@@ -5,11 +5,18 @@ import { readFileSync, writeFileSync, watch } from 'node:fs'
 import { join } from 'node:path'
 
 const MODELS = ['deepseek-flash', 'deepseek-v4-pro']
+let 默认模型 = process.env.DEEPSEEK_MODEL || 'deepseek-flash'
+
+/** 当前默认模型（设置页要读）。 */
+export function 看默认模型() { return 默认模型 }
+/** 改默认模型（设置页要写）。空值不动。 */
+export function 设默认模型(值) { if (typeof 值 === 'string' && 值 !== '') 默认模型 = 值 }
+/** 可选的模型清单（设置页要读）。 */
+export function 看模型们() { return MODELS }
 
 export function 造配置(ROOT) {
   const 配置路 = join(ROOT, '配置.json')
   const CONFIG_FILE = join(ROOT, 'config.json')
-  const DEFAULT_MODEL = process.env.DEEPSEEK_MODEL || 'deepseek-flash'
 
   /** 读配置.json（位置/授权）。 */
   function 读配置() { try { return JSON.parse(readFileSync(配置路, 'utf8')) } catch { return {} } }
@@ -19,16 +26,16 @@ export function 造配置(ROOT) {
   function readConfig() {
     try {
       const raw = JSON.parse(readFileSync(CONFIG_FILE, 'utf8'))
-      return { model: MODELS.includes(raw.model) ? raw.model : DEFAULT_MODEL, 思考: raw.思考 !== false }
+      return { model: MODELS.includes(raw.model) ? raw.model : 默认模型, 思考: raw.思考 !== false }
     } catch {
-      return { model: DEFAULT_MODEL, 思考: true }
+      return { model: 默认模型, 思考: true }
     }
   }
 
   function writeConfig(next) {
     const cur = readConfig()
     const merged = { ...cur, ...next }
-    if (!MODELS.includes(merged.model)) merged.model = DEFAULT_MODEL
+    if (!MODELS.includes(merged.model)) merged.model = 默认模型
     writeFileSync(CONFIG_FILE, JSON.stringify(merged, null, 2) + '\n', 'utf8')
     return merged
   }
