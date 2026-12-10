@@ -35,6 +35,7 @@ import { 做守门 } from '../程序/核心/守门.js'
 import { 看全部 as 看能力们, 拨 as 拨能力 } from '../程序/核心/插件表.js'
 import { 设问答 } from '../程序/核心/问答.js'
 import { 开一轮, 关一轮 } from '../程序/核心/请求.js'
+import { 造模型调用 } from '../程序/核心/模型调用.js'
 
 
 /** 叫停：老大按停，这一轮就松手（2026-12-01）。一次一轮，进来就复位。 */
@@ -177,149 +178,10 @@ function 灌账本(会话) {
   return 条数
 }
 
-/**
- * 调模型：真流式。思考走 onDelta('reason', …)，正文走 onDelta('text', …)。
- * 返回整条的 { content, tool_calls, reasoning }。
- */
-async function 调模型(messages, tools, maxTokens = 2000, onDelta = () => {}) {
-  const 配置 = readConfig()
-  const 端点 = (process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com/v1').replace(/\/$/, '')
-  // 请求体交给适配器（2026-12-03）：内核只说「要不要想、多少字」，不写字段名
-  const 适配 = 根?.适配器?.取 ? 根.适配器.取(配置) : null
-  if (适配 === null) throw new Error('适配器插件没挂上：根上没有 适配器.取')
-  const body = 适配.拼请求({ 模型: 配置.model, 历史: messages, 工具: tools, 字数: maxTokens, 想思考: 配置.思考 === true })
-
-  const res = await fetch(端点 + '/chat/completions', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.DEEPSEEK_API_KEY}` },
-    body: JSON.stringify(body),
-  })
-  if (!res.ok) throw new Error(`接口 ${res.status}：${(await res.text()).slice(0, 200)}`)
-
-  const reader = res.body.getReader()
-  const decoder = new TextDecoder()
-  let buf = ''
-  let 正文 = ''
-  let 思考 = ''
-  const 调用 = []
-  const 正文闸 = new 复读闸()
-  const 思考闸 = new 思考退化闸()
-  let 掐了 = ''
-
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-    buf += decoder.decode(value, { stream: true })
-    const lines = buf.split('\n')
-    buf = lines.pop() ?? ''
-    for (const line of lines) {
-      const t = line.trim()
-      if (!t.startsWith('data:')) continue
-      const payload = t.slice(5).trim()
-      if (payload === '[DONE]') continue
-      let obj
-      try {
-        obj = JSON.parse(payload)
-      } catch {
-        continue
-      }
-      // 用量的那一包没有正文，只有 usage
-      if (obj?.usage) {
-        const u = obj.usage
-        总用量.提示 += Number(u.prompt_tokens) || 0
-        总用量.完成 += Number(u.completion_tokens) || 0
-        总用量.命中 += Number(u.prompt_cache_hit_tokens) || Number(u.prompt_tokens_details?.cached_tokens) || 0
-        总用量.未中 += Number(u.prompt_cache_miss_tokens) || 0
-        总用量.调用 += 1
-        // 末次提示 = 这一次调用真正带进去的上下文大小（2026-12-02 修）。
-        // 上面那几个是「一轮累计」，一轮里有几次工具调用就加几次，加起来能到一百万，
-        // 那不是上下文。上下文只有末次提示这一个数。
-        总用量.末次提示 = Number(u.prompt_tokens) || 总用量.末次提示
-        总用量.末次命中 = Number(u.prompt_cache_hit_tokens) || Number(u.prompt_tokens_details?.cached_tokens) || 0
-      }
-      const d = obj?.choices?.[0]?.delta
-      if (d === undefined) continue
-      // 增量也交给适配器读（2026-12-03）：字段名不写在核心里
-      const 增 = 适配.读增量(d)
-      if (增.思考 !== '') {
-        思考 += 增.思考
-        onDelta('reason', 增.思考)
-        if (思考闸.喂(增.思考)) { 掐了 = '思考段复读'; break }
-      }
-      if (增.正文 !== '') {
-        正文 += 增.正文
-        onDelta('text', 增.正文)
-        if (正文闸.喂(增.正文)) { 掐了 = '正文复读'; break }
-      }
-      if (Array.isArray(增.工具们)) {
-        for (const piece of d.tool_calls) {
-          const i = Number(piece.index) || 0
-          if (调用[i] === undefined) 调用[i] = { id: '', type: 'function', function: { name: '', arguments: '' } }
-          if (piece.id) 调用[i].id = piece.id
-          if (piece.function?.name) 调用[i].function.name += piece.function.name
-          if (piece.function?.arguments) 调用[i].function.arguments += piece.function.arguments
-        }
-      }
-    }
-  }
-
-  if (掐了 === '') {
-    思考闸.收尾()
-    正文闸.收尾()
-    if (思考闸.触发) 掐了 = '思考段复读（收尾时才够数）'
-    else if (正文闸.触发) 掐了 = '正文复读（收尾时才够数）'
-  }
-  if (掐了 !== '') {
-    const 前 = 正文.length
-    正文 = 正文闸.截断(正文)
-    try { reader.cancel() } catch {}
-    console.log(`[防退化] ${掐了}：正文 ${前} 字截到 ${正文.length} 字`)
-    onDelta('cut', `（${掐了}，掐断了）`)
-  }
-
-  return {
-    content: 正文,
-    思考,
-    掐了,
-    tool_calls: 调用.length > 0 ? 调用.filter(Boolean) : undefined,
-  }
-}
-
 /** 累计用量：每轮快照一次差值，就当这一轮花了多少。 */
 const 总用量 = { 提示: 0, 完成: 0, 命中: 0, 未中: 0, 调用: 0 }
 
-/** 调模型 + 重试：网络抽风很常见，别一次失败就放弃（2026-11-30）。 */
-/**
- * 调模型 + 重试：网络抽风很常见，别一次失败就放弃（2026-11-30）。
- * 两种失败都重试：①抛错 ②接上了但正文和工具调用都空（看着像断了，其实是空回）。
- */
-async function 调模型稳(messages, tools, maxTokens, onDelta) {
-  let 最后错 = null
-  for (let 次 = 1; 次 <= 4; 次 += 1) {
-    try {
-      const 果 = await 调模型(messages, tools, maxTokens, onDelta)
-      const 有正文 = String(果?.content ?? "").trim() !== ""
-      const 有调用 = Array.isArray(果?.tool_calls) && 果.tool_calls.length > 0
-      const 有思考 = String(果?.思考 ?? 果?.reasoning ?? "").trim() !== ""
-      if (有正文 || 有调用) return 果
-      最后错 = new Error(有思考 ? "只出了思考，正文和工具都是空的" : "回了个空的")
-      console.log(`[重试] 第 ${次} 次${有思考 ? "空回（只有思考）" : "空回"}`)
-    } catch (e) {
-      最后错 = e
-      console.log(`[重试] 第 ${次} 次失败：${String(e?.message ?? e)}`)
-    }
-    if (次 < 4) await new Promise((r) => setTimeout(r, 600 * 次 + Math.random() * 400))
-  }
-  throw 最后错
-}
-
-const 判模型 = async (system, user, 额度 = 1200) => {
-  const r = await 调模型([
-    { role: 'system', content: system },
-    { role: 'user', content: user },
-  ], null, Math.max(800, Number(额度) || 1200)) // 判断给 1200；写摘要要更多（思考会吃额度）
-  return r.content
-}
+const { 调模型, 调模型稳, 判模型, 查余额 } = 造模型调用({ 读配置: readConfig, 取根: () => 根, 用量: 总用量 })
 
 const 选项 = {
   archiveRoot,
@@ -529,26 +391,6 @@ async function 心跳醒来(info) {
     return "炸了：" + (e?.message ?? e)
   }
 }
-
-/** 查真余额：官方 /user/balance。查不到就回 null。 */
-async function 查余额() {
-  try {
-    const 配 = 根?.models?.读 ? 根.models.读() : { 接口们: [] }
-    const 名 = 配?.默认 ?? ""
-    const 条 = (配?.接口们 ?? []).find((x) => x.名 === 名) ?? (配?.接口们 ?? [])[0]
-    const 钥匙 = String(条?.钥匙 ?? process.env.DEEPSEEK_API_KEY ?? "")
-    if (钥匙 === "") return null
-    const 基 = String(条?.地址 ?? 'https://api.deepseek.com/v1').replace(/\/v1\/?$/, '')
-    const r = await fetch(基 + "/user/balance", { headers: { authorization: "Bearer " + 钥匙 }, signal: AbortSignal.timeout(12000) })
-    if (!r.ok) return null
-    const j = await r.json()
-    const 币 = (j?.balance_infos ?? [])[0] ?? {}
-    return Number(币?.total_balance ?? NaN)
-  } catch {
-    return null
-  }
-}
-
 
 const 路由 = new 路由表()
 注册运维(路由, {
