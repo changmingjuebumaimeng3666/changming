@@ -2,7 +2,7 @@
 // 清配对是全项目踩坑最多的地方：孤儿结果、悬空调用、空助手消息，一个都不能漏。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { 清配对, 造请求, 补这一圈的悬空 } from '../核心/一轮.js'
+import { 清配对, 造请求, 补这一圈的悬空 } from '../核心/配平.js'
 import { 原生会话 } from '../核心/会话.js'
 
 const 调用 = (id) => ({ id, type: 'function', function: { name: 'f', arguments: '{}' } })
