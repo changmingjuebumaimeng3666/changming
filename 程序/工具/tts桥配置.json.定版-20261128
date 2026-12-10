@@ -1,0 +1,13 @@
+{
+  "voiceRef": "D:/breeze/voice/ref.wav",
+  "referenceText": "本来是我特意为贝尔德精选的影片，但她总是瞧不上，嫌它们聒噪……现在用不上了，留给你吧。都是些蓝卡坞的经典喜剧，任何人都不应该错过。",
+  "instruction": "一位二十出头的女生在说话，年轻、日常像朋友聊天，亲切自然，声音比中音再高一点点，亮而稳，清亮；不要气声，声音实，别发虚，别带魅惑感；语速稍快一点，尾音平着落，不要拖长，句尾别上扬，起伏收着点，别端着。",
+  "seed": 20261101,
+  "temperature": 0.6,
+  "bridgePort": 7870,
+  "breezePort": 7860,
+  "breezeExe": "D:\\breeze\\breezetts2-main\\runtime-stream\\audiocpp_server.exe",
+  "breezeCwd": "D:\\breeze\\breezetts2-main\\runtime-stream",
+  "breezeCfg": "D:\\breeze\\breezetts2-main\\server_cuda.json",
+  "breezeTmp": "D:\\breeze\\tmp"
+}

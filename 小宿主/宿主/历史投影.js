@@ -1,0 +1,168 @@
+// 宿主 · 历史投影（2026-12-04 从 server.js 抽出来）
+//
+// 纯函数：吃一个会话，吐页面要的消息列表。不写文件、不改状态，
+// 同样的账本进来，永远得同样的结果（会话说刷新能还原，靠的就是这个）。
+export function 投影历史(会话, dayStr) {
+  const 文本 = (e) => (e.data?.content ?? e.data?.message?.content ?? []).map((b) => b?.text ?? '').join('')
+  const messages = []
+  let 待注入 = []
+  for (const e of 会话.surfaceEvents()) {
+    // 压缩记录（2026-12-06）：让「收了一段」这张卡留在历史里，刷新也不丢
+    if (e.type === 'compact/记录') {
+      const 条 = Number(e.data?.条) || 0
+      const 归档 = String(e.data?.归档 ?? '')
+      messages.push({
+        role: 'system',
+        parts: [{ type: 'note', 级: 'cut', text: `（压缩了一段：${条} 条 → 归档 ${归档}）` }],
+        seq: e.seq,
+        seqs: [e.seq],
+      })
+      continue
+    }
+    if (e.type === 'summary/块') {
+      messages.push({ role: 'summary', parts: [{ type: 'summary', 日期: String(e.data?.日期 ?? ''), text: String(e.data?.正文 ?? '') }], seq: e.seq, seqs: [e.seq] })
+      continue
+    }
+    if (e.type === '注入/记录') {
+      const 这条 = { 名: String(e.data?.名 ?? '注入'), 字: String(e.data?.文本 ?? '').length, 文本: String(e.data?.文本 ?? '').slice(0, 1200) }
+      const 回合 = Number(e.data?.回合 ?? 0) || 0
+      let 目标 = null
+      if (回合 > 0) {
+        // 挂到这一轮的回复上（2026-12-06）：以前从后往前找第一条 seq 更大的，
+        // 找到的往往是后面几轮的话，注入就顶在老大的消息前头了。
+        // 现在从回合起点往后找第一条助手消息，那才是这轮我说的话。
+        for (let i = 0; i < messages.length; i += 1) {
+          const m = messages[i]
+          if (m.role === 'assistant' && Number(m.seq ?? 0) > 回合) { 目标 = m; break }
+        }
+      }
+      // 老记录没有回合号（2026-12-05）：按 seq 就近挂到它前面最近的一条消息上，
+      // 别一律挂到最后一条——那会让「上面几轮的注入」看起来消失了。
+      if (目标 === null) {
+        let 最近 = null
+        for (let i = messages.length - 1; i >= 0; i -= 1) {
+          const m = messages[i]
+          if (Number(m.seq ?? 0) > 0 && Number(m.seq) < Number(e.seq ?? 0)) { 最近 = m; break }
+        }
+        目标 = 最近 ?? (messages.length > 0 ? messages[messages.length - 1] : null)
+      }
+      if (目标) 目标.注入 = Array.isArray(目标.注入) ? [...目标.注入, 这条] : [这条]
+      else 待注入.push(这条)
+      continue
+    }
+    if (e.type === 'user/message') {
+      const 块们 = e.data?.content ?? e.data?.message?.content ?? []
+      const 图块们 = 块们.filter((b) => b?.type === 'image' && typeof b?.path === 'string')
+      const 源类 = String(e.data?.source?.kind ?? '')
+      if (源类 === 'compact-checkpoint' || 源类 === 'summary-fold' || 源类 === 'summary-rehydrate') {
+        messages.push({
+          role: 'summary',
+          parts: [{ type: 'summary', 日期: String(e.data?.source?.日期 ?? e.data?.source?.compactionId ?? ''), text: 文本(e) }],
+          seq: e.seq,
+          seqs: [e.seq],
+        })
+        continue
+      }
+      const 部件 = [{ type: 'text', text: 文本(e) }]
+      for (const 图 of 图块们) 部件.push({ type: 'image', path: 图.path })
+      const 是系统 = typeof e.data?.来源 === 'string' && e.data.来源 !== ''
+      // 注入只挂回复（2026-12-06）：以前待注入会挂到用户消息上，看起来就像顶在老大话前面。
+      // 用户消息不吃，一直留着，等这一轮我的回复来。
+      messages.push({ role: 是系统 ? 'system' : 'user', 来源: e.data?.来源 ?? '', parts: 部件, seq: e.seq, seqs: [e.seq], 改写: e.data?.改写 ?? null, 合得: false, 注入: 是系统 ? 待注入 : [] })
+      if (是系统) 待注入 = []
+    } else if (e.type === 'assistant/message') {
+      const parts = []
+      const 思考 = String(e.data?.reasoning ?? '')
+      if (思考 !== '') parts.push({ type: 'think', text: 思考 })
+      const 正文 = 文本(e)
+      if (正文 !== '') parts.push({ type: 'text', text: 正文 })
+      for (const c of (e.data?.message?.tool_calls ?? e.data?.tool_calls ?? [])) {
+        parts.push({
+          type: 'tool',
+          名: String(c?.function?.name ?? ''),
+          参: String(c?.function?.arguments ?? ''),
+          出: '',
+          态: '跑着',
+          id: String(c?.id ?? ''),
+        })
+      }
+      if (parts.length > 0) {
+        if (待注入.length > 0) {
+          const 尾 = messages[messages.length - 1]
+          if (尾 !== undefined && 尾.role === 'assistant') 尾.注入 = Array.isArray(尾.注入) ? [...尾.注入, ...待注入] : [...待注入]
+          待注入 = []
+        }
+        const 上一 = messages[messages.length - 1]
+        if (上一 !== undefined && 上一.role === 'assistant' && 上一.合得 === true) {
+          上一.parts.push(...parts)
+          if (Array.isArray(上一.seqs)) 上一.seqs.push(e.seq)
+        } else {
+          messages.push({ role: 'assistant', parts, seq: e.seq, seqs: [e.seq], 改写: e.data?.改写 ?? null, 合得: true })
+        }
+      }
+    } else if (e.type === 'prompt/记录') {
+      for (let i = messages.length - 1; i >= 0; i -= 1) {
+        if (messages[i].role === 'assistant') { messages[i].注入 = e.data?.清单 ?? []; break }
+      }
+    } else if (e.type === 'tool/result') {
+      const id = String(e.data?.callId ?? '')
+      const 结果 = 文本(e)
+      for (let i = messages.length - 1; i >= 0; i -= 1) {
+        const 命 = (messages[i].parts ?? []).find((p) => p.type === 'tool' && p.态 === '跑着' && (id === '' || p.id === id))
+        if (命) {
+          命.出 = 结果
+          命.态 = '完了'
+          命.失败 = /^(参数错了|被拦住了|执行出错|超时了|没有这个工具|找不到)/.test(结果)
+          const 母 = messages[i]
+          if (Array.isArray(母.seqs)) 母.seqs.push(e.seq)
+          break
+        }
+      }
+    }
+  }
+
+  // 兜底：callId 对不上时，按先后顺序把结果配给还挂着的工具
+  try {
+    const 未用 = []
+    for (const e of 会话.surfaceEvents()) {
+      if (e.type !== 'tool/result') continue
+      const t = 文本(e)
+      if (t !== '') 未用.push(t)
+    }
+    for (const m of messages) {
+      for (const p of m.parts ?? []) {
+        if (p.type !== 'tool') continue
+        const i = 未用.indexOf(String(p.出 ?? ''))
+        if (i >= 0) 未用.splice(i, 1)
+      }
+    }
+    for (const m of messages) {
+      for (const p of m.parts ?? []) {
+        if (p.type === 'tool' && p.态 === '跑着' && 未用.length > 0) {
+          p.出 = 未用.shift()
+          p.态 = '完了'
+          p.失败 = /^(参数错了|被拦住了|执行出错|超时了|没有这个工具|找不到)/.test(p.出)
+        }
+      }
+    }
+  } catch {}
+
+  for (const m of messages) {
+    for (const p of m.parts ?? []) if (p.type === 'tool' && p.态 === '跑着') { p.态 = '完了'; p.出 = '（这一轮没留下结果）' }
+  }
+
+  let 上一轮用量 = null
+  for (const e of 会话.surfaceEvents()) {
+    if (e.type === 'usage/记录') {
+      上一轮用量 = {
+        ...e.data,
+        缓存命中率: e.data?.提示 > 0 ? Math.round(((e.data.命中 ?? 0) / e.data.提示) * 100) : 0,
+        速度: e.data?.完成 > 0 && e.data?.毫秒 > 0 ? Math.round((e.data.完成 / e.data.毫秒) * 1000) : 0,
+      }
+    }
+  }
+  for (const m of messages) {
+    try { m.时间 = 会话.eventAt(m.seq)?.time ?? 0 } catch { m.时间 = 0 }
+  }
+  return { day: dayStr(), messages, 用量: 上一轮用量 }
+}

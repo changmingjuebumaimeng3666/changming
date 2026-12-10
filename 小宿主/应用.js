@@ -1,0 +1,338 @@
+// 小宿主的根（2026-11-29）
+// 一个 Cordis 上下文装所有要用的东西：谁用谁从 ctx 上拿，不用知道它在哪个文件。
+// 服务名一律英文——中文名挂上去取不到（试过）。
+//
+// 两种身份：
+//   内核服务（session / memory / compaction / hydrate）—— 承重墙，焊死在根上，少一样内核拒绝启动。
+//   插件（以后）—— 家具，可挂可卸，坏了搬走就是。
+
+import { Context, Service } from '@deepseek-ai/cordis'
+import { 原生会话 } from '../程序/核心/会话.js'
+import { 压一轮 } from '../程序/核心/压缩.js'
+import { 折叠一轮 } from '../程序/核心/折叠.js'
+import { readJudgments, appendJudgments } from '../程序/dsh-study/lib/判断库.js'
+import { hydratePersona } from '../程序/dsh-study/lib/人格.js'
+import { 读画像两份 } from '../程序/核心/一轮.js'
+import { 设家, 设允许根, 设地盘, 设自留地, 设人格目录, 设后台服务, 设基础额外根 } from '../程序/核心/工具.js'
+import { 设命令行程序, 设沙箱, 设问审批 } from '../程序/核心/工作台.js'
+import { ToolService } from '../程序/核心/工具服务.js'
+import { 审批服务 } from '../程序/核心/审批.js'
+import { 做守门 } from '../程序/核心/守门.js'
+import { 设问答 } from '../程序/核心/问答.js'
+import { 读模型配置, 写模型配置, 抹掉钥匙, 测接口 } from '../程序/核心/模型配置.js'
+import { searchArchive } from '../程序/dsh-metabolism/recall.js'
+import { cleanHits, pickWorth, renderPicked } from '../程序/dsh-metabolism/水合.js'
+
+/** 会话服务：把原生会话包一层，挂成 ctx.session。 */
+export class SessionService extends Service {
+  constructor(ctx, options = {}) {
+    super(ctx, 'session')
+    this.原生 = new 原生会话(options.id)
+  }
+  get id() { return this.原生.id }
+  get seq() { return this.原生.seq }
+  get surface() { return this.原生.surface }
+  append(type, data, opts) { return this.原生.append(type, data, opts) }
+  eventAt(seq) { return this.原生.eventAt(seq) }
+  requestHeader() { return this.原生.requestHeader() }
+  setHeader(h) { return this.原生.setHeader(h) }
+  toolHistory() { return this.原生.toolHistory() }
+  allEvents() { return this.原生.allEvents() }
+  surfaceEvents() { return this.原生.surfaceEvents() }
+}
+
+/** 记忆服务：判断库的读写。 */
+export class MemoryService extends Service {
+  constructor(ctx, options = {}) {
+    super(ctx, 'memory')
+    this.archiveRoot = options.archiveRoot ?? ''
+  }
+  读判断(条件 = {}) { return readJudgments(this.archiveRoot, 条件) }
+  加判断(条目) { return appendJudgments(this.archiveRoot, 条目) }
+}
+
+/** 压缩服务：对话压缩、工具结果掐中段、折叠。 */
+export class CompactionService extends Service {
+  constructor(ctx, options = {}) {
+    super(ctx, 'compaction')
+    this.选项 = options
+  }
+  压对话(session, options, log, callModel) { return 压一轮(session, options ?? this.选项, log, callModel) }
+  折叠(session, options, log, callModel) { return 折叠一轮(session, { ...this.选项, ...(options ?? {}) }, log, callModel) }
+}
+
+/** 人格服务（2026-12-05）：宪法、画像、人格水合，都从这儿出。 */
+export class PersonaService extends Service {
+  constructor(ctx, options = {}) {
+    super(ctx, 'persona')
+    this.archiveRoot = options.archiveRoot ?? ''
+  }
+  /** 读宪法与画像（带封顶）。服务没建好时调用方自己兜底。 */
+  读画像(log) {
+    return 读画像两份(this.archiveRoot, log)
+  }
+  /** 人格水合：从判断库里挑这轮相关的。 */
+  水合(session, options, log, judge) {
+    return hydratePersona(session, { archiveRoot: this.archiveRoot, personaHydrate: true, ...(options ?? {}) }, log, judge)
+  }
+}
+
+/** 水合服务：人格水合 + 原文水合。 */
+export class HydrateService extends Service {
+  constructor(ctx, options = {}) {
+    super(ctx, 'hydrate')
+    this.archiveRoot = options.archiveRoot ?? ''
+  }
+  人格(session, options, log, judge) {
+    return hydratePersona(session, { archiveRoot: this.archiveRoot, personaHydrate: true, ...(options ?? {}) }, log, judge)
+  }
+  async 原文(你说, judge, log) {
+    const 结果 = searchArchive(this.archiveRoot, 你说, { limit: 10 })
+    const cleaned = cleanHits(结果.hits, 你说, {})
+    const picked = await pickWorth(你说, cleaned, judge ?? null, log)
+    return renderPicked(picked)
+  }
+}
+
+/**
+ * 工具服务（2026-11-30）：把它挂到根上，工具就从一张模块级的表变成根上的东西。
+ * 谁都能 ctx.tools.注册(...)，声明和用法都从这儿出，按名字排序，前缀才稳。
+ */
+export class ToolsService extends Service {
+  constructor(ctx, options = {}) {
+    super(ctx, 'tools')
+    this.工具 = new ToolService()
+    if (typeof options.记 === 'function') this.工具.设日志(options.记)
+  }
+  注册(定义, 执行, 选项) {
+    return this.工具.注册(定义, 执行, 选项)
+  }
+  注销(名) {
+    return this.工具.注销(名)
+  }
+  有(名) {
+    return this.工具.有(名)
+  }
+  声明() {
+    return this.工具.声明()
+  }
+  用法() {
+    return this.工具.用法()
+  }
+  用法表() {
+    return this.工具.用法表()
+  }
+  执行(名, 参数) {
+    return this.工具.执行(名, 参数)
+  }
+  名字表() {
+    return this.工具.名字表()
+  }
+  /** 工具变更监听（2026-12-02，照 DSH 的 tools/change）。 */
+  监听(fn) {
+    return this.工具.监听(fn)
+  }
+  /** 注册版本：装/卸一次 +1。 */
+  版本() {
+    return this.工具.版本()
+  }
+  设守门(守) {
+    this.工具.设守门(守)
+  }
+  /** 超长输出的落盘目录（2026-12-02 照 DSH：截到尾、全文落盘、路径报给模型）。 */
+  设落盘(目录) {
+    this.工具.设落盘(目录)
+  }
+  有守门() {
+    return this.工具.有守门()
+  }
+}
+
+/** 审批服务：谁都能问一句「这次许不许」。宿主负责把问题送到人眼前。 */
+export class ApprovalService extends Service {
+  constructor(ctx, options = {}) {
+    super(ctx, 'approval')
+    this.审批 = new 审批服务()
+    if (typeof options.记 === 'function') this.审批.设日志(options.记)
+    if (options.策略 !== undefined) this.审批.设策略(options.策略)
+  }
+  设策略(值) {
+    return this.审批.设策略(值)
+  }
+  看策略() {
+    return this.审批.看策略()
+  }
+  设应答方(方) {
+    this.审批.设应答方(方)
+  }
+  有应答方() {
+    return this.审批.有应答方()
+  }
+  问(请求) {
+    return this.审批.问(请求)
+  }
+}
+
+/**
+ * 模型接口服务（2026-11-30）：管几把钥匙、几个地址、哪个当默认、谁管什么活。
+ * 钥匙只落本地文件，绝不进账本、绝不进上下文。
+ */
+export class ModelsService extends Service {
+  constructor(ctx, options = {}) {
+    super(ctx, 'models')
+    this.根 = String(options.根 ?? "")
+  }
+  读() {
+    return 读模型配置(this.根)
+  }
+  给页面看() {
+    return 抹掉钥匙(this.读())
+  }
+  写(配置) {
+    return 写模型配置(this.根, 配置)
+  }
+  测(接口) {
+    return 测接口(接口)
+  }
+}
+
+/** 每个服务一句说明：面板上要念给人看的（2026-11-30）。 */
+export const 服务说明 = Object.freeze({
+  session: '会话：事件流 + 表层。所有话都记在这儿，删东西只是从表层拿掉，账本不动。',
+  memory: '记忆：茅房归档、检索、去重。原文永远在这儿。',
+  compaction: '压缩：阈值、摘要、折叠、掐工具结果。',
+  hydrate: '水合：判断水合和原文水合，决定每轮给什么背景。',
+  tools: '工具：声明、执行、守门。插件也往这儿注。',
+  approval: '审批：越界要点头。四种结果，没人应答就失败关闭。',
+  models: '模型接口：几把钥匙、几个地址、谁管什么活。钥匙只落本地文件。',
+})
+
+import { 心跳 } from '../程序/核心/心跳.js'
+
+/**
+ * 心跳服务（2026-12-01）：挂到根上，带着开关。
+ * 它不是外挂——要读花费、读约定、跑一轮、动工具，这些都在核心里。
+ * 但必须有开关：配置里一句话就能停，出事时老大不用等我改代码。
+ */
+export class HeartbeatService extends Service {
+  constructor(ctx, options = {}) {
+    super(ctx, 'heartbeat')
+    this.开关 = options.开关 !== false
+    this.器 = null
+  }
+  /** 宿主把「醒来做什么」和「查余额」接进来，然后调 开始。 */
+  装配(配置) {
+    if (!this.开关) return false
+    try {
+      this.器 = new 心跳(配置)
+      return true
+    } catch (e) {
+      this.器 = null
+      return String(e && e.message ? e.message : e)
+    }
+  }
+  开始() {
+    if (this.器 === null) return false
+    this.器.开始()
+    return true
+  }
+  停() {
+    this.器?.停()
+  }
+  让路() {
+    try { this.器?.让路() } catch {}
+  }
+  手动醒() {
+    return this.器?.手动醒() ?? null
+  }
+  /** 重排（2026-12-08）：我定了时间后立刻按它挂定时器。 */
+  重排() {
+    try { return this.器?.重排?.() ?? null } catch { return null }
+  }
+  看() {
+    if (this.器 === null) return { 在跑: false, 开关: this.开关 }
+    return { ...this.器.看(), 开关: this.开关 }
+  }
+}
+
+/** 内核必须要有的服务：软启动，缺了只记一笔，不拦路。 */
+const 内核服务 = ['session', 'memory', 'compaction', 'hydrate', 'tools', 'approval', 'models']
+
+/** 立根：把所有内核服务挂上去，再自检一遍。 */
+/** 最近一次建根的体检结果：缺了什么、为什么。 */
+let 最近体检 = []
+export function 看体检() {
+  return 最近体检
+}
+
+export async function 建根(选项 = {}) {
+  // 捞记忆那个工具要跟着家走
+  if (typeof 选项.archiveRoot === 'string' && 选项.archiveRoot !== '') 设家(选项.archiveRoot)
+  // 允许根（工具能碰的范围）也从位置上读，别写死在代码里
+  if (typeof 选项.允许根 === 'string' && 选项.允许根 !== '') 设允许根(选项.允许根)
+  // 沙箱额外根（家、程序、logs、临时）也要报给工作台，否则写这几个地方永远判越界（2026-12-08）
+  if (Array.isArray(选项?.沙箱?.额外根)) 设基础额外根(选项.沙箱.额外根)
+  console.log('[允许根] 收到=' + 选项.允许根)
+  // 地盘：不传就还指着 D 盘，搬家后会往旧地方写（2026-12-01）
+  if (typeof 选项.地盘 === 'string' && 选项.地盘 !== '') 设地盘(选项.地盘)
+  if (typeof 选项.命令行程序 === 'string' && 选项.命令行程序 !== '') 设命令行程序(选项.命令行程序)
+  if (选项.沙箱 && typeof 选项.沙箱 === 'object') 设沙箱(选项.沙箱)
+  if (typeof 选项.设问答 === 'function') 设问审批(选项.设问答)
+  // 自留地：我的地方，自由写（2026-11-30）
+  if (typeof 选项.自留地 === 'string' && 选项.自留地 !== '') 设自留地(选项.自留地)
+  // 人格目录：心跳自己能改（宪法另有硬拦）
+  if (typeof 选项.人格目录 === 'string' && 选项.人格目录 !== '') 设人格目录(选项.人格目录)
+  const ctx = new Context()
+  // 软启动（2026-12-01 老大定）：每个服务单独挂、单独兜住。
+  // 缺了只记一笔，绝不拒绝启动——能进去才有得修。
+  const 体检表 = []
+  const 挂 = async (名, 类, 参) => {
+    try {
+      await ctx.plugin(类, 参)
+      体检表.push({ 名, 好了: true })
+      return true
+    } catch (e) {
+      体检表.push({ 名, 好了: false, 错误: String(e && e.message ? e.message : e) })
+      return false
+    }
+  }
+  await 挂('session', SessionService, { id: 选项.id })
+  await 挂('memory', MemoryService, { archiveRoot: 选项.archiveRoot })
+  await 挂('compaction', CompactionService, 选项)
+  await 挂('hydrate', HydrateService, { archiveRoot: 选项.archiveRoot })
+  await 挂('persona', PersonaService, { archiveRoot: 选项.archiveRoot })
+  // 工具服务：挂上之后把十二个内置的注进去（插件以后也往这儿注）
+  await 挂('approval', ApprovalService, { 记: 选项.记, 策略: 选项.审批策略 })
+  // 模型接口：管钥匙和地址（不进账本、不进上下文）
+  await 挂('models', ModelsService, { 根: 选项.宿主根 })
+  await 挂('tools', ToolsService, { 记: 选项.记 })
+  // 心跳：根上的服务，带开关
+  await 挂('heartbeat', HeartbeatService, { 开关: 选项.心跳开关 !== false })
+  // 守门：越界要点头（2026-11-30）
+  // 注意：守门必须在这里造——它要拿根上的审批服务，早一步就没有。
+  if (选项.守门配置 !== undefined && 选项.守门配置 !== null) {
+    ctx.tools.设守门(做守门({ ...选项.守门配置, 审批: ctx.approval?.审批 }))
+  } else if (typeof 选项.守门 === 'function') {
+    // 兼容：外面直接给一只守门函数（测试用）
+    ctx.tools.设守门(选项.守门)
+  }
+  // 后台任务搬成插件（2026-12-04）：内核只问根上要，不再 import
+  设后台服务(() => ctx.后台任务)
+  // 工具不再由内核全量注册（2026-12-04）：五个工具插件各自点名注册（见 插件/工具-*）。
+  // 这样做的好处是只有一条路——根上的 tools 服务；坏处是插件没挂上时工具一个都没有，
+  // 所以加载器会把失败记进体检表，/kernel 面板上看得见。
+
+
+
+  // 提问：工具里问老大一句，由宿主送到页面
+  if (typeof 选项.设问答 === 'function') 设问答(选项.设问答)
+
+  // 审批：谁能问 → 由宿主送出去（server.js 里接的 问页面）
+  if (typeof 选项.设应答方 === 'function' && ctx.approval !== undefined) {
+    ctx.approval.设应答方(选项.设应答方)
+  }
+
+  最近体检 = 体检表
+  return ctx
+}
+

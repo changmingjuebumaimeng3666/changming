@@ -1,0 +1,66 @@
+{
+  "name": "dsh-metabolism",
+  "version": "0.4.1",
+  "type": "module",
+  "description": "上下文代谢：压缩前的原文全量收进本地「茅房」，窗口里只留一块有味道的摘要；原文永远在，细节能翻回来。往上长着检索、哈希标签、关系史时间线、被动水合、骨架卡、昨日快照——回看、筛、浮、记事各一层，互不挤。",
+  "license": "MIT",
+  "author": "长命 (Changming) — 第一作者; 久安 (Jiuan)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/changmingjuebumaimeng3666/dsh-metabolism.git"
+  },
+  "homepage": "https://github.com/changmingjuebumaimeng3666/dsh-metabolism#readme",
+  "bugs": {
+    "url": "https://github.com/changmingjuebumaimeng3666/dsh-metabolism/issues"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./engine": "./engine.js",
+    "./recall": "./recall.js",
+    "./骨架": "./骨架.js",
+    "./骨架工具": "./骨架工具.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "engine.js",
+    "recall.js",
+    "骨架.js",
+    "骨架工具.js",
+    "向量.js",
+    "重排.js",
+    "贴条.js",
+    "守卫.js",
+    "摘要块.js",
+    "时间线.js",
+    "快照.js",
+    "水合.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "compaction",
+    "context",
+    "archive",
+    "recall",
+    "memory"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "optionalDependencies": {
+    "@huggingface/transformers": "^4.3.2"
+  }
+}

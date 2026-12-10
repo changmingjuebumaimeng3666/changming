@@ -1,0 +1,7885 @@
+(function(){'use strict';function _mergeNamespaces(n, m){m.forEach(function(e){e&&typeof e!=='string'&&!Array.isArray(e)&&Object.keys(e).forEach(function(k){if(k!=='default'&&!(k in n)){var d=Object.getOwnPropertyDescriptor(e,k);Object.defineProperty(n,k,d.get?d:{enumerable:true,get:function(){return e[k]}});}})});return Object.freeze(n);}function getDefaultExportFromCjs (x) {
+	return x && x.__esModule && Object.prototype.hasOwnProperty.call(x, 'default') ? x['default'] : x;
+}var react = {exports: {}};var react_production_min = {};/**
+ * @license React
+ * react.production.min.js
+ *
+ * Copyright (c) Facebook, Inc. and its affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+var hasRequiredReact_production_min;
+
+function requireReact_production_min () {
+	if (hasRequiredReact_production_min) return react_production_min;
+	hasRequiredReact_production_min = 1;
+var l=Symbol.for("react.element"),n=Symbol.for("react.portal"),p=Symbol.for("react.fragment"),q=Symbol.for("react.strict_mode"),r=Symbol.for("react.profiler"),t=Symbol.for("react.provider"),u=Symbol.for("react.context"),v=Symbol.for("react.forward_ref"),w=Symbol.for("react.suspense"),x=Symbol.for("react.memo"),y=Symbol.for("react.lazy"),z=Symbol.iterator;function A(a){if(null===a||"object"!==typeof a)return null;a=z&&a[z]||a["@@iterator"];return "function"===typeof a?a:null}
+	var B={isMounted:function(){return  false},enqueueForceUpdate:function(){},enqueueReplaceState:function(){},enqueueSetState:function(){}},C=Object.assign,D={};function E(a,b,e){this.props=a;this.context=b;this.refs=D;this.updater=e||B;}E.prototype.isReactComponent={};
+	E.prototype.setState=function(a,b){if("object"!==typeof a&&"function"!==typeof a&&null!=a)throw Error("setState(...): takes an object of state variables to update or a function which returns an object of state variables.");this.updater.enqueueSetState(this,a,b,"setState");};E.prototype.forceUpdate=function(a){this.updater.enqueueForceUpdate(this,a,"forceUpdate");};function F(){}F.prototype=E.prototype;function G(a,b,e){this.props=a;this.context=b;this.refs=D;this.updater=e||B;}var H=G.prototype=new F;
+	H.constructor=G;C(H,E.prototype);H.isPureReactComponent=true;var I=Array.isArray,J=Object.prototype.hasOwnProperty,K={current:null},L={key:true,ref:true,__self:true,__source:true};
+	function M(a,b,e){var d,c={},k=null,h=null;if(null!=b)for(d in void 0!==b.ref&&(h=b.ref),void 0!==b.key&&(k=""+b.key),b)J.call(b,d)&&!L.hasOwnProperty(d)&&(c[d]=b[d]);var g=arguments.length-2;if(1===g)c.children=e;else if(1<g){for(var f=Array(g),m=0;m<g;m++)f[m]=arguments[m+2];c.children=f;}if(a&&a.defaultProps)for(d in g=a.defaultProps,g) void 0===c[d]&&(c[d]=g[d]);return {$$typeof:l,type:a,key:k,ref:h,props:c,_owner:K.current}}
+	function N(a,b){return {$$typeof:l,type:a.type,key:b,ref:a.ref,props:a.props,_owner:a._owner}}function O(a){return "object"===typeof a&&null!==a&&a.$$typeof===l}function escape(a){var b={"=":"=0",":":"=2"};return "$"+a.replace(/[=:]/g,function(a){return b[a]})}var P=/\/+/g;function Q(a,b){return "object"===typeof a&&null!==a&&null!=a.key?escape(""+a.key):b.toString(36)}
+	function R(a,b,e,d,c){var k=typeof a;if("undefined"===k||"boolean"===k)a=null;var h=false;if(null===a)h=true;else switch(k){case "string":case "number":h=true;break;case "object":switch(a.$$typeof){case l:case n:h=true;}}if(h)return h=a,c=c(h),a=""===d?"."+Q(h,0):d,I(c)?(e="",null!=a&&(e=a.replace(P,"$&/")+"/"),R(c,b,e,"",function(a){return a})):null!=c&&(O(c)&&(c=N(c,e+(!c.key||h&&h.key===c.key?"":(""+c.key).replace(P,"$&/")+"/")+a)),b.push(c)),1;h=0;d=""===d?".":d+":";if(I(a))for(var g=0;g<a.length;g++){k=
+	a[g];var f=d+Q(k,g);h+=R(k,b,e,f,c);}else if(f=A(a),"function"===typeof f)for(a=f.call(a),g=0;!(k=a.next()).done;)k=k.value,f=d+Q(k,g++),h+=R(k,b,e,f,c);else if("object"===k)throw b=String(a),Error("Objects are not valid as a React child (found: "+("[object Object]"===b?"object with keys {"+Object.keys(a).join(", ")+"}":b)+"). If you meant to render a collection of children, use an array instead.");return h}
+	function S(a,b,e){if(null==a)return a;var d=[],c=0;R(a,d,"","",function(a){return b.call(e,a,c++)});return d}function T(a){if(-1===a._status){var b=a._result;b=b();b.then(function(b){if(0===a._status||-1===a._status)a._status=1,a._result=b;},function(b){if(0===a._status||-1===a._status)a._status=2,a._result=b;});-1===a._status&&(a._status=0,a._result=b);}if(1===a._status)return a._result.default;throw a._result;}
+	var U={current:null},V={transition:null},W={ReactCurrentDispatcher:U,ReactCurrentBatchConfig:V,ReactCurrentOwner:K};function X(){throw Error("act(...) is not supported in production builds of React.");}
+	react_production_min.Children={map:S,forEach:function(a,b,e){S(a,function(){b.apply(this,arguments);},e);},count:function(a){var b=0;S(a,function(){b++;});return b},toArray:function(a){return S(a,function(a){return a})||[]},only:function(a){if(!O(a))throw Error("React.Children.only expected to receive a single React element child.");return a}};react_production_min.Component=E;react_production_min.Fragment=p;react_production_min.Profiler=r;react_production_min.PureComponent=G;react_production_min.StrictMode=q;react_production_min.Suspense=w;
+	react_production_min.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED=W;react_production_min.act=X;
+	react_production_min.cloneElement=function(a,b,e){if(null===a||void 0===a)throw Error("React.cloneElement(...): The argument must be a React element, but you passed "+a+".");var d=C({},a.props),c=a.key,k=a.ref,h=a._owner;if(null!=b){ void 0!==b.ref&&(k=b.ref,h=K.current);void 0!==b.key&&(c=""+b.key);if(a.type&&a.type.defaultProps)var g=a.type.defaultProps;for(f in b)J.call(b,f)&&!L.hasOwnProperty(f)&&(d[f]=void 0===b[f]&&void 0!==g?g[f]:b[f]);}var f=arguments.length-2;if(1===f)d.children=e;else if(1<f){g=Array(f);
+	for(var m=0;m<f;m++)g[m]=arguments[m+2];d.children=g;}return {$$typeof:l,type:a.type,key:c,ref:k,props:d,_owner:h}};react_production_min.createContext=function(a){a={$$typeof:u,_currentValue:a,_currentValue2:a,_threadCount:0,Provider:null,Consumer:null,_defaultValue:null,_globalName:null};a.Provider={$$typeof:t,_context:a};return a.Consumer=a};react_production_min.createElement=M;react_production_min.createFactory=function(a){var b=M.bind(null,a);b.type=a;return b};react_production_min.createRef=function(){return {current:null}};
+	react_production_min.forwardRef=function(a){return {$$typeof:v,render:a}};react_production_min.isValidElement=O;react_production_min.lazy=function(a){return {$$typeof:y,_payload:{_status:-1,_result:a},_init:T}};react_production_min.memo=function(a,b){return {$$typeof:x,type:a,compare:void 0===b?null:b}};react_production_min.startTransition=function(a){var b=V.transition;V.transition={};try{a();}finally{V.transition=b;}};react_production_min.unstable_act=X;react_production_min.useCallback=function(a,b){return U.current.useCallback(a,b)};react_production_min.useContext=function(a){return U.current.useContext(a)};
+	react_production_min.useDebugValue=function(){};react_production_min.useDeferredValue=function(a){return U.current.useDeferredValue(a)};react_production_min.useEffect=function(a,b){return U.current.useEffect(a,b)};react_production_min.useId=function(){return U.current.useId()};react_production_min.useImperativeHandle=function(a,b,e){return U.current.useImperativeHandle(a,b,e)};react_production_min.useInsertionEffect=function(a,b){return U.current.useInsertionEffect(a,b)};react_production_min.useLayoutEffect=function(a,b){return U.current.useLayoutEffect(a,b)};
+	react_production_min.useMemo=function(a,b){return U.current.useMemo(a,b)};react_production_min.useReducer=function(a,b,e){return U.current.useReducer(a,b,e)};react_production_min.useRef=function(a){return U.current.useRef(a)};react_production_min.useState=function(a){return U.current.useState(a)};react_production_min.useSyncExternalStore=function(a,b,e){return U.current.useSyncExternalStore(a,b,e)};react_production_min.useTransition=function(){return U.current.useTransition()};react_production_min.version="18.3.1";
+	return react_production_min;
+}var hasRequiredReact;
+
+function requireReact () {
+	if (hasRequiredReact) return react.exports;
+	hasRequiredReact = 1;
+
+	{
+	  react.exports = requireReact_production_min();
+	}
+	return react.exports;
+}var reactExports = requireReact();
+var React = /*@__PURE__*/getDefaultExportFromCjs(reactExports);var React本体=/*#__PURE__*/_mergeNamespaces({__proto__:null,default:React},[reactExports]);var client = {};var reactDom = {exports: {}};var reactDom_production_min = {};var scheduler = {exports: {}};var scheduler_production_min = {};/**
+ * @license React
+ * scheduler.production.min.js
+ *
+ * Copyright (c) Facebook, Inc. and its affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+var hasRequiredScheduler_production_min;
+
+function requireScheduler_production_min () {
+	if (hasRequiredScheduler_production_min) return scheduler_production_min;
+	hasRequiredScheduler_production_min = 1;
+	(function (exports) {
+function f(a,b){var c=a.length;a.push(b);a:for(;0<c;){var d=c-1>>>1,e=a[d];if(0<g(e,b))a[d]=b,a[c]=e,c=d;else break a}}function h(a){return 0===a.length?null:a[0]}function k(a){if(0===a.length)return null;var b=a[0],c=a.pop();if(c!==b){a[0]=c;a:for(var d=0,e=a.length,w=e>>>1;d<w;){var m=2*(d+1)-1,C=a[m],n=m+1,x=a[n];if(0>g(C,c))n<e&&0>g(x,C)?(a[d]=x,a[n]=c,d=n):(a[d]=C,a[m]=c,d=m);else if(n<e&&0>g(x,c))a[d]=x,a[n]=c,d=n;else break a}}return b}
+		function g(a,b){var c=a.sortIndex-b.sortIndex;return 0!==c?c:a.id-b.id}if("object"===typeof performance&&"function"===typeof performance.now){var l=performance;exports.unstable_now=function(){return l.now()};}else {var p=Date,q=p.now();exports.unstable_now=function(){return p.now()-q};}var r=[],t=[],u=1,v=null,y=3,z=false,A=false,B=false,D="function"===typeof setTimeout?setTimeout:null,E="function"===typeof clearTimeout?clearTimeout:null,F="undefined"!==typeof setImmediate?setImmediate:null;
+		"undefined"!==typeof navigator&&void 0!==navigator.scheduling&&void 0!==navigator.scheduling.isInputPending&&navigator.scheduling.isInputPending.bind(navigator.scheduling);function G(a){for(var b=h(t);null!==b;){if(null===b.callback)k(t);else if(b.startTime<=a)k(t),b.sortIndex=b.expirationTime,f(r,b);else break;b=h(t);}}function H(a){B=false;G(a);if(!A)if(null!==h(r))A=true,I(J);else {var b=h(t);null!==b&&K(H,b.startTime-a);}}
+		function J(a,b){A=false;B&&(B=false,E(L),L=-1);z=true;var c=y;try{G(b);for(v=h(r);null!==v&&(!(v.expirationTime>b)||a&&!M());){var d=v.callback;if("function"===typeof d){v.callback=null;y=v.priorityLevel;var e=d(v.expirationTime<=b);b=exports.unstable_now();"function"===typeof e?v.callback=e:v===h(r)&&k(r);G(b);}else k(r);v=h(r);}if(null!==v)var w=!0;else {var m=h(t);null!==m&&K(H,m.startTime-b);w=!1;}return w}finally{v=null,y=c,z=false;}}var N=false,O=null,L=-1,P=5,Q=-1;
+		function M(){return exports.unstable_now()-Q<P?false:true}function R(){if(null!==O){var a=exports.unstable_now();Q=a;var b=true;try{b=O(!0,a);}finally{b?S():(N=false,O=null);}}else N=false;}var S;if("function"===typeof F)S=function(){F(R);};else if("undefined"!==typeof MessageChannel){var T=new MessageChannel,U=T.port2;T.port1.onmessage=R;S=function(){U.postMessage(null);};}else S=function(){D(R,0);};function I(a){O=a;N||(N=true,S());}function K(a,b){L=D(function(){a(exports.unstable_now());},b);}
+		exports.unstable_IdlePriority=5;exports.unstable_ImmediatePriority=1;exports.unstable_LowPriority=4;exports.unstable_NormalPriority=3;exports.unstable_Profiling=null;exports.unstable_UserBlockingPriority=2;exports.unstable_cancelCallback=function(a){a.callback=null;};exports.unstable_continueExecution=function(){A||z||(A=true,I(J));};
+		exports.unstable_forceFrameRate=function(a){0>a||125<a?console.error("forceFrameRate takes a positive int between 0 and 125, forcing frame rates higher than 125 fps is not supported"):P=0<a?Math.floor(1E3/a):5;};exports.unstable_getCurrentPriorityLevel=function(){return y};exports.unstable_getFirstCallbackNode=function(){return h(r)};exports.unstable_next=function(a){switch(y){case 1:case 2:case 3:var b=3;break;default:b=y;}var c=y;y=b;try{return a()}finally{y=c;}};exports.unstable_pauseExecution=function(){};
+		exports.unstable_requestPaint=function(){};exports.unstable_runWithPriority=function(a,b){switch(a){case 1:case 2:case 3:case 4:case 5:break;default:a=3;}var c=y;y=a;try{return b()}finally{y=c;}};
+		exports.unstable_scheduleCallback=function(a,b,c){var d=exports.unstable_now();"object"===typeof c&&null!==c?(c=c.delay,c="number"===typeof c&&0<c?d+c:d):c=d;switch(a){case 1:var e=-1;break;case 2:e=250;break;case 5:e=1073741823;break;case 4:e=1E4;break;default:e=5E3;}e=c+e;a={id:u++,callback:b,priorityLevel:a,startTime:c,expirationTime:e,sortIndex:-1};c>d?(a.sortIndex=c,f(t,a),null===h(r)&&a===h(t)&&(B?(E(L),L=-1):B=true,K(H,c-d))):(a.sortIndex=e,f(r,a),A||z||(A=true,I(J)));return a};
+		exports.unstable_shouldYield=M;exports.unstable_wrapCallback=function(a){var b=y;return function(){var c=y;y=b;try{return a.apply(this,arguments)}finally{y=c;}}}; 
+	} (scheduler_production_min));
+	return scheduler_production_min;
+}var hasRequiredScheduler;
+
+function requireScheduler () {
+	if (hasRequiredScheduler) return scheduler.exports;
+	hasRequiredScheduler = 1;
+
+	{
+	  scheduler.exports = requireScheduler_production_min();
+	}
+	return scheduler.exports;
+}/**
+ * @license React
+ * react-dom.production.min.js
+ *
+ * Copyright (c) Facebook, Inc. and its affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+var hasRequiredReactDom_production_min;
+
+function requireReactDom_production_min () {
+	if (hasRequiredReactDom_production_min) return reactDom_production_min;
+	hasRequiredReactDom_production_min = 1;
+var aa=requireReact(),ca=requireScheduler();function p(a){for(var b="https://reactjs.org/docs/error-decoder.html?invariant="+a,c=1;c<arguments.length;c++)b+="&args[]="+encodeURIComponent(arguments[c]);return "Minified React error #"+a+"; visit "+b+" for the full message or use the non-minified dev environment for full errors and additional helpful warnings."}var da=new Set,ea={};function fa(a,b){ha(a,b);ha(a+"Capture",b);}
+	function ha(a,b){ea[a]=b;for(a=0;a<b.length;a++)da.add(b[a]);}
+	var ia=!("undefined"===typeof window||"undefined"===typeof window.document||"undefined"===typeof window.document.createElement),ja=Object.prototype.hasOwnProperty,ka=/^[:A-Z_a-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u02FF\u0370-\u037D\u037F-\u1FFF\u200C-\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD][:A-Z_a-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u02FF\u0370-\u037D\u037F-\u1FFF\u200C-\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD\-.0-9\u00B7\u0300-\u036F\u203F-\u2040]*$/,la=
+	{},ma={};function oa(a){if(ja.call(ma,a))return  true;if(ja.call(la,a))return  false;if(ka.test(a))return ma[a]=true;la[a]=true;return  false}function pa(a,b,c,d){if(null!==c&&0===c.type)return  false;switch(typeof b){case "function":case "symbol":return  true;case "boolean":if(d)return  false;if(null!==c)return !c.acceptsBooleans;a=a.toLowerCase().slice(0,5);return "data-"!==a&&"aria-"!==a;default:return  false}}
+	function qa(a,b,c,d){if(null===b||"undefined"===typeof b||pa(a,b,c,d))return  true;if(d)return  false;if(null!==c)switch(c.type){case 3:return !b;case 4:return  false===b;case 5:return isNaN(b);case 6:return isNaN(b)||1>b}return  false}function v(a,b,c,d,e,f,g){this.acceptsBooleans=2===b||3===b||4===b;this.attributeName=d;this.attributeNamespace=e;this.mustUseProperty=c;this.propertyName=a;this.type=b;this.sanitizeURL=f;this.removeEmptyString=g;}var z={};
+	"children dangerouslySetInnerHTML defaultValue defaultChecked innerHTML suppressContentEditableWarning suppressHydrationWarning style".split(" ").forEach(function(a){z[a]=new v(a,0,false,a,null,false,false);});[["acceptCharset","accept-charset"],["className","class"],["htmlFor","for"],["httpEquiv","http-equiv"]].forEach(function(a){var b=a[0];z[b]=new v(b,1,false,a[1],null,false,false);});["contentEditable","draggable","spellCheck","value"].forEach(function(a){z[a]=new v(a,2,false,a.toLowerCase(),null,false,false);});
+	["autoReverse","externalResourcesRequired","focusable","preserveAlpha"].forEach(function(a){z[a]=new v(a,2,false,a,null,false,false);});"allowFullScreen async autoFocus autoPlay controls default defer disabled disablePictureInPicture disableRemotePlayback formNoValidate hidden loop noModule noValidate open playsInline readOnly required reversed scoped seamless itemScope".split(" ").forEach(function(a){z[a]=new v(a,3,false,a.toLowerCase(),null,false,false);});
+	["checked","multiple","muted","selected"].forEach(function(a){z[a]=new v(a,3,true,a,null,false,false);});["capture","download"].forEach(function(a){z[a]=new v(a,4,false,a,null,false,false);});["cols","rows","size","span"].forEach(function(a){z[a]=new v(a,6,false,a,null,false,false);});["rowSpan","start"].forEach(function(a){z[a]=new v(a,5,false,a.toLowerCase(),null,false,false);});var ra=/[\-:]([a-z])/g;function sa(a){return a[1].toUpperCase()}
+	"accent-height alignment-baseline arabic-form baseline-shift cap-height clip-path clip-rule color-interpolation color-interpolation-filters color-profile color-rendering dominant-baseline enable-background fill-opacity fill-rule flood-color flood-opacity font-family font-size font-size-adjust font-stretch font-style font-variant font-weight glyph-name glyph-orientation-horizontal glyph-orientation-vertical horiz-adv-x horiz-origin-x image-rendering letter-spacing lighting-color marker-end marker-mid marker-start overline-position overline-thickness paint-order panose-1 pointer-events rendering-intent shape-rendering stop-color stop-opacity strikethrough-position strikethrough-thickness stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit stroke-opacity stroke-width text-anchor text-decoration text-rendering underline-position underline-thickness unicode-bidi unicode-range units-per-em v-alphabetic v-hanging v-ideographic v-mathematical vector-effect vert-adv-y vert-origin-x vert-origin-y word-spacing writing-mode xmlns:xlink x-height".split(" ").forEach(function(a){var b=a.replace(ra,
+	sa);z[b]=new v(b,1,false,a,null,false,false);});"xlink:actuate xlink:arcrole xlink:role xlink:show xlink:title xlink:type".split(" ").forEach(function(a){var b=a.replace(ra,sa);z[b]=new v(b,1,false,a,"http://www.w3.org/1999/xlink",false,false);});["xml:base","xml:lang","xml:space"].forEach(function(a){var b=a.replace(ra,sa);z[b]=new v(b,1,false,a,"http://www.w3.org/XML/1998/namespace",false,false);});["tabIndex","crossOrigin"].forEach(function(a){z[a]=new v(a,1,false,a.toLowerCase(),null,false,false);});
+	z.xlinkHref=new v("xlinkHref",1,false,"xlink:href","http://www.w3.org/1999/xlink",true,false);["src","href","action","formAction"].forEach(function(a){z[a]=new v(a,1,false,a.toLowerCase(),null,true,true);});
+	function ta(a,b,c,d){var e=z.hasOwnProperty(b)?z[b]:null;if(null!==e?0!==e.type:d||!(2<b.length)||"o"!==b[0]&&"O"!==b[0]||"n"!==b[1]&&"N"!==b[1])qa(b,c,e,d)&&(c=null),d||null===e?oa(b)&&(null===c?a.removeAttribute(b):a.setAttribute(b,""+c)):e.mustUseProperty?a[e.propertyName]=null===c?3===e.type?false:"":c:(b=e.attributeName,d=e.attributeNamespace,null===c?a.removeAttribute(b):(e=e.type,c=3===e||4===e&&true===c?"":""+c,d?a.setAttributeNS(d,b,c):a.setAttribute(b,c)));}
+	var ua=aa.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED,va=Symbol.for("react.element"),wa=Symbol.for("react.portal"),ya=Symbol.for("react.fragment"),za=Symbol.for("react.strict_mode"),Aa=Symbol.for("react.profiler"),Ba=Symbol.for("react.provider"),Ca=Symbol.for("react.context"),Da=Symbol.for("react.forward_ref"),Ea=Symbol.for("react.suspense"),Fa=Symbol.for("react.suspense_list"),Ga=Symbol.for("react.memo"),Ha=Symbol.for("react.lazy");	var Ia=Symbol.for("react.offscreen");var Ja=Symbol.iterator;function Ka(a){if(null===a||"object"!==typeof a)return null;a=Ja&&a[Ja]||a["@@iterator"];return "function"===typeof a?a:null}var A=Object.assign,La;function Ma(a){if(void 0===La)try{throw Error();}catch(c){var b=c.stack.trim().match(/\n( *(at )?)/);La=b&&b[1]||"";}return "\n"+La+a}var Na=false;
+	function Oa(a,b){if(!a||Na)return "";Na=true;var c=Error.prepareStackTrace;Error.prepareStackTrace=void 0;try{if(b)if(b=function(){throw Error();},Object.defineProperty(b.prototype,"props",{set:function(){throw Error();}}),"object"===typeof Reflect&&Reflect.construct){try{Reflect.construct(b,[]);}catch(l){var d=l;}Reflect.construct(a,[],b);}else {try{b.call();}catch(l){d=l;}a.call(b.prototype);}else {try{throw Error();}catch(l){d=l;}a();}}catch(l){if(l&&d&&"string"===typeof l.stack){for(var e=l.stack.split("\n"),
+	f=d.stack.split("\n"),g=e.length-1,h=f.length-1;1<=g&&0<=h&&e[g]!==f[h];)h--;for(;1<=g&&0<=h;g--,h--)if(e[g]!==f[h]){if(1!==g||1!==h){do if(g--,h--,0>h||e[g]!==f[h]){var k="\n"+e[g].replace(" at new "," at ");a.displayName&&k.includes("<anonymous>")&&(k=k.replace("<anonymous>",a.displayName));return k}while(1<=g&&0<=h)}break}}}finally{Na=false,Error.prepareStackTrace=c;}return (a=a?a.displayName||a.name:"")?Ma(a):""}
+	function Pa(a){switch(a.tag){case 5:return Ma(a.type);case 16:return Ma("Lazy");case 13:return Ma("Suspense");case 19:return Ma("SuspenseList");case 0:case 2:case 15:return a=Oa(a.type,false),a;case 11:return a=Oa(a.type.render,false),a;case 1:return a=Oa(a.type,true),a;default:return ""}}
+	function Qa(a){if(null==a)return null;if("function"===typeof a)return a.displayName||a.name||null;if("string"===typeof a)return a;switch(a){case ya:return "Fragment";case wa:return "Portal";case Aa:return "Profiler";case za:return "StrictMode";case Ea:return "Suspense";case Fa:return "SuspenseList"}if("object"===typeof a)switch(a.$$typeof){case Ca:return (a.displayName||"Context")+".Consumer";case Ba:return (a._context.displayName||"Context")+".Provider";case Da:var b=a.render;a=a.displayName;a||(a=b.displayName||
+	b.name||"",a=""!==a?"ForwardRef("+a+")":"ForwardRef");return a;case Ga:return b=a.displayName||null,null!==b?b:Qa(a.type)||"Memo";case Ha:b=a._payload;a=a._init;try{return Qa(a(b))}catch(c){}}return null}
+	function Ra(a){var b=a.type;switch(a.tag){case 24:return "Cache";case 9:return (b.displayName||"Context")+".Consumer";case 10:return (b._context.displayName||"Context")+".Provider";case 18:return "DehydratedFragment";case 11:return a=b.render,a=a.displayName||a.name||"",b.displayName||(""!==a?"ForwardRef("+a+")":"ForwardRef");case 7:return "Fragment";case 5:return b;case 4:return "Portal";case 3:return "Root";case 6:return "Text";case 16:return Qa(b);case 8:return b===za?"StrictMode":"Mode";case 22:return "Offscreen";
+	case 12:return "Profiler";case 21:return "Scope";case 13:return "Suspense";case 19:return "SuspenseList";case 25:return "TracingMarker";case 1:case 0:case 17:case 2:case 14:case 15:if("function"===typeof b)return b.displayName||b.name||null;if("string"===typeof b)return b}return null}function Sa(a){switch(typeof a){case "boolean":case "number":case "string":case "undefined":return a;case "object":return a;default:return ""}}
+	function Ta(a){var b=a.type;return (a=a.nodeName)&&"input"===a.toLowerCase()&&("checkbox"===b||"radio"===b)}
+	function Ua(a){var b=Ta(a)?"checked":"value",c=Object.getOwnPropertyDescriptor(a.constructor.prototype,b),d=""+a[b];if(!a.hasOwnProperty(b)&&"undefined"!==typeof c&&"function"===typeof c.get&&"function"===typeof c.set){var e=c.get,f=c.set;Object.defineProperty(a,b,{configurable:true,get:function(){return e.call(this)},set:function(a){d=""+a;f.call(this,a);}});Object.defineProperty(a,b,{enumerable:c.enumerable});return {getValue:function(){return d},setValue:function(a){d=""+a;},stopTracking:function(){a._valueTracker=
+	null;delete a[b];}}}}function Va(a){a._valueTracker||(a._valueTracker=Ua(a));}function Wa(a){if(!a)return  false;var b=a._valueTracker;if(!b)return  true;var c=b.getValue();var d="";a&&(d=Ta(a)?a.checked?"true":"false":a.value);a=d;return a!==c?(b.setValue(a),true):false}function Xa(a){a=a||("undefined"!==typeof document?document:void 0);if("undefined"===typeof a)return null;try{return a.activeElement||a.body}catch(b){return a.body}}
+	function Ya(a,b){var c=b.checked;return A({},b,{defaultChecked:void 0,defaultValue:void 0,value:void 0,checked:null!=c?c:a._wrapperState.initialChecked})}function Za(a,b){var c=null==b.defaultValue?"":b.defaultValue,d=null!=b.checked?b.checked:b.defaultChecked;c=Sa(null!=b.value?b.value:c);a._wrapperState={initialChecked:d,initialValue:c,controlled:"checkbox"===b.type||"radio"===b.type?null!=b.checked:null!=b.value};}function ab(a,b){b=b.checked;null!=b&&ta(a,"checked",b,false);}
+	function bb(a,b){ab(a,b);var c=Sa(b.value),d=b.type;if(null!=c)if("number"===d){if(0===c&&""===a.value||a.value!=c)a.value=""+c;}else a.value!==""+c&&(a.value=""+c);else if("submit"===d||"reset"===d){a.removeAttribute("value");return}b.hasOwnProperty("value")?cb(a,b.type,c):b.hasOwnProperty("defaultValue")&&cb(a,b.type,Sa(b.defaultValue));null==b.checked&&null!=b.defaultChecked&&(a.defaultChecked=!!b.defaultChecked);}
+	function db(a,b,c){if(b.hasOwnProperty("value")||b.hasOwnProperty("defaultValue")){var d=b.type;if(!("submit"!==d&&"reset"!==d||void 0!==b.value&&null!==b.value))return;b=""+a._wrapperState.initialValue;c||b===a.value||(a.value=b);a.defaultValue=b;}c=a.name;""!==c&&(a.name="");a.defaultChecked=!!a._wrapperState.initialChecked;""!==c&&(a.name=c);}
+	function cb(a,b,c){if("number"!==b||Xa(a.ownerDocument)!==a)null==c?a.defaultValue=""+a._wrapperState.initialValue:a.defaultValue!==""+c&&(a.defaultValue=""+c);}var eb=Array.isArray;
+	function fb(a,b,c,d){a=a.options;if(b){b={};for(var e=0;e<c.length;e++)b["$"+c[e]]=true;for(c=0;c<a.length;c++)e=b.hasOwnProperty("$"+a[c].value),a[c].selected!==e&&(a[c].selected=e),e&&d&&(a[c].defaultSelected=true);}else {c=""+Sa(c);b=null;for(e=0;e<a.length;e++){if(a[e].value===c){a[e].selected=true;d&&(a[e].defaultSelected=true);return}null!==b||a[e].disabled||(b=a[e]);}null!==b&&(b.selected=true);}}
+	function gb(a,b){if(null!=b.dangerouslySetInnerHTML)throw Error(p(91));return A({},b,{value:void 0,defaultValue:void 0,children:""+a._wrapperState.initialValue})}function hb(a,b){var c=b.value;if(null==c){c=b.children;b=b.defaultValue;if(null!=c){if(null!=b)throw Error(p(92));if(eb(c)){if(1<c.length)throw Error(p(93));c=c[0];}b=c;}null==b&&(b="");c=b;}a._wrapperState={initialValue:Sa(c)};}
+	function ib(a,b){var c=Sa(b.value),d=Sa(b.defaultValue);null!=c&&(c=""+c,c!==a.value&&(a.value=c),null==b.defaultValue&&a.defaultValue!==c&&(a.defaultValue=c));null!=d&&(a.defaultValue=""+d);}function jb(a){var b=a.textContent;b===a._wrapperState.initialValue&&""!==b&&null!==b&&(a.value=b);}function kb(a){switch(a){case "svg":return "http://www.w3.org/2000/svg";case "math":return "http://www.w3.org/1998/Math/MathML";default:return "http://www.w3.org/1999/xhtml"}}
+	function lb(a,b){return null==a||"http://www.w3.org/1999/xhtml"===a?kb(b):"http://www.w3.org/2000/svg"===a&&"foreignObject"===b?"http://www.w3.org/1999/xhtml":a}
+	var mb,nb=function(a){return "undefined"!==typeof MSApp&&MSApp.execUnsafeLocalFunction?function(b,c,d,e){MSApp.execUnsafeLocalFunction(function(){return a(b,c,d,e)});}:a}(function(a,b){if("http://www.w3.org/2000/svg"!==a.namespaceURI||"innerHTML"in a)a.innerHTML=b;else {mb=mb||document.createElement("div");mb.innerHTML="<svg>"+b.valueOf().toString()+"</svg>";for(b=mb.firstChild;a.firstChild;)a.removeChild(a.firstChild);for(;b.firstChild;)a.appendChild(b.firstChild);}});
+	function ob(a,b){if(b){var c=a.firstChild;if(c&&c===a.lastChild&&3===c.nodeType){c.nodeValue=b;return}}a.textContent=b;}
+	var pb={animationIterationCount:true,aspectRatio:true,borderImageOutset:true,borderImageSlice:true,borderImageWidth:true,boxFlex:true,boxFlexGroup:true,boxOrdinalGroup:true,columnCount:true,columns:true,flex:true,flexGrow:true,flexPositive:true,flexShrink:true,flexNegative:true,flexOrder:true,gridArea:true,gridRow:true,gridRowEnd:true,gridRowSpan:true,gridRowStart:true,gridColumn:true,gridColumnEnd:true,gridColumnSpan:true,gridColumnStart:true,fontWeight:true,lineClamp:true,lineHeight:true,opacity:true,order:true,orphans:true,tabSize:true,widows:true,zIndex:true,
+	zoom:true,fillOpacity:true,floodOpacity:true,stopOpacity:true,strokeDasharray:true,strokeDashoffset:true,strokeMiterlimit:true,strokeOpacity:true,strokeWidth:true},qb=["Webkit","ms","Moz","O"];Object.keys(pb).forEach(function(a){qb.forEach(function(b){b=b+a.charAt(0).toUpperCase()+a.substring(1);pb[b]=pb[a];});});function rb(a,b,c){return null==b||"boolean"===typeof b||""===b?"":c||"number"!==typeof b||0===b||pb.hasOwnProperty(a)&&pb[a]?(""+b).trim():b+"px"}
+	function sb(a,b){a=a.style;for(var c in b)if(b.hasOwnProperty(c)){var d=0===c.indexOf("--"),e=rb(c,b[c],d);"float"===c&&(c="cssFloat");d?a.setProperty(c,e):a[c]=e;}}var tb=A({menuitem:true},{area:true,base:true,br:true,col:true,embed:true,hr:true,img:true,input:true,keygen:true,link:true,meta:true,param:true,source:true,track:true,wbr:true});
+	function ub(a,b){if(b){if(tb[a]&&(null!=b.children||null!=b.dangerouslySetInnerHTML))throw Error(p(137,a));if(null!=b.dangerouslySetInnerHTML){if(null!=b.children)throw Error(p(60));if("object"!==typeof b.dangerouslySetInnerHTML||!("__html"in b.dangerouslySetInnerHTML))throw Error(p(61));}if(null!=b.style&&"object"!==typeof b.style)throw Error(p(62));}}
+	function vb(a,b){if(-1===a.indexOf("-"))return "string"===typeof b.is;switch(a){case "annotation-xml":case "color-profile":case "font-face":case "font-face-src":case "font-face-uri":case "font-face-format":case "font-face-name":case "missing-glyph":return  false;default:return  true}}var wb=null;function xb(a){a=a.target||a.srcElement||window;a.correspondingUseElement&&(a=a.correspondingUseElement);return 3===a.nodeType?a.parentNode:a}var yb=null,zb=null,Ab=null;
+	function Bb(a){if(a=Cb(a)){if("function"!==typeof yb)throw Error(p(280));var b=a.stateNode;b&&(b=Db(b),yb(a.stateNode,a.type,b));}}function Eb(a){zb?Ab?Ab.push(a):Ab=[a]:zb=a;}function Fb(){if(zb){var a=zb,b=Ab;Ab=zb=null;Bb(a);if(b)for(a=0;a<b.length;a++)Bb(b[a]);}}function Gb(a,b){return a(b)}function Hb(){}var Ib=false;function Jb(a,b,c){if(Ib)return a(b,c);Ib=true;try{return Gb(a,b,c)}finally{if(Ib=false,null!==zb||null!==Ab)Hb(),Fb();}}
+	function Kb(a,b){var c=a.stateNode;if(null===c)return null;var d=Db(c);if(null===d)return null;c=d[b];a:switch(b){case "onClick":case "onClickCapture":case "onDoubleClick":case "onDoubleClickCapture":case "onMouseDown":case "onMouseDownCapture":case "onMouseMove":case "onMouseMoveCapture":case "onMouseUp":case "onMouseUpCapture":case "onMouseEnter":(d=!d.disabled)||(a=a.type,d=!("button"===a||"input"===a||"select"===a||"textarea"===a));a=!d;break a;default:a=false;}if(a)return null;if(c&&"function"!==
+	typeof c)throw Error(p(231,b,typeof c));return c}var Lb=false;if(ia)try{var Mb={};Object.defineProperty(Mb,"passive",{get:function(){Lb=!0;}});window.addEventListener("test",Mb,Mb);window.removeEventListener("test",Mb,Mb);}catch(a){Lb=false;}function Nb(a,b,c,d,e,f,g,h,k){var l=Array.prototype.slice.call(arguments,3);try{b.apply(c,l);}catch(m){this.onError(m);}}var Ob=false,Pb=null,Qb=false,Rb=null,Sb={onError:function(a){Ob=true;Pb=a;}};function Tb(a,b,c,d,e,f,g,h,k){Ob=false;Pb=null;Nb.apply(Sb,arguments);}
+	function Ub(a,b,c,d,e,f,g,h,k){Tb.apply(this,arguments);if(Ob){if(Ob){var l=Pb;Ob=false;Pb=null;}else throw Error(p(198));Qb||(Qb=true,Rb=l);}}function Vb(a){var b=a,c=a;if(a.alternate)for(;b.return;)b=b.return;else {a=b;do b=a,0!==(b.flags&4098)&&(c=b.return),a=b.return;while(a)}return 3===b.tag?c:null}function Wb(a){if(13===a.tag){var b=a.memoizedState;null===b&&(a=a.alternate,null!==a&&(b=a.memoizedState));if(null!==b)return b.dehydrated}return null}function Xb(a){if(Vb(a)!==a)throw Error(p(188));}
+	function Yb(a){var b=a.alternate;if(!b){b=Vb(a);if(null===b)throw Error(p(188));return b!==a?null:a}for(var c=a,d=b;;){var e=c.return;if(null===e)break;var f=e.alternate;if(null===f){d=e.return;if(null!==d){c=d;continue}break}if(e.child===f.child){for(f=e.child;f;){if(f===c)return Xb(e),a;if(f===d)return Xb(e),b;f=f.sibling;}throw Error(p(188));}if(c.return!==d.return)c=e,d=f;else {for(var g=false,h=e.child;h;){if(h===c){g=true;c=e;d=f;break}if(h===d){g=true;d=e;c=f;break}h=h.sibling;}if(!g){for(h=f.child;h;){if(h===
+	c){g=true;c=f;d=e;break}if(h===d){g=true;d=f;c=e;break}h=h.sibling;}if(!g)throw Error(p(189));}}if(c.alternate!==d)throw Error(p(190));}if(3!==c.tag)throw Error(p(188));return c.stateNode.current===c?a:b}function Zb(a){a=Yb(a);return null!==a?$b(a):null}function $b(a){if(5===a.tag||6===a.tag)return a;for(a=a.child;null!==a;){var b=$b(a);if(null!==b)return b;a=a.sibling;}return null}
+	var ac=ca.unstable_scheduleCallback,bc=ca.unstable_cancelCallback,cc=ca.unstable_shouldYield,dc=ca.unstable_requestPaint,B=ca.unstable_now,ec=ca.unstable_getCurrentPriorityLevel,fc=ca.unstable_ImmediatePriority,gc=ca.unstable_UserBlockingPriority,hc=ca.unstable_NormalPriority,ic=ca.unstable_LowPriority,jc=ca.unstable_IdlePriority,kc=null,lc=null;function mc(a){if(lc&&"function"===typeof lc.onCommitFiberRoot)try{lc.onCommitFiberRoot(kc,a,void 0,128===(a.current.flags&128));}catch(b){}}
+	var oc=Math.clz32?Math.clz32:nc,pc=Math.log,qc=Math.LN2;function nc(a){a>>>=0;return 0===a?32:31-(pc(a)/qc|0)|0}var rc=64,sc=4194304;
+	function tc(a){switch(a&-a){case 1:return 1;case 2:return 2;case 4:return 4;case 8:return 8;case 16:return 16;case 32:return 32;case 64:case 128:case 256:case 512:case 1024:case 2048:case 4096:case 8192:case 16384:case 32768:case 65536:case 131072:case 262144:case 524288:case 1048576:case 2097152:return a&4194240;case 4194304:case 8388608:case 16777216:case 33554432:case 67108864:return a&130023424;case 134217728:return 134217728;case 268435456:return 268435456;case 536870912:return 536870912;case 1073741824:return 1073741824;
+	default:return a}}function uc(a,b){var c=a.pendingLanes;if(0===c)return 0;var d=0,e=a.suspendedLanes,f=a.pingedLanes,g=c&268435455;if(0!==g){var h=g&~e;0!==h?d=tc(h):(f&=g,0!==f&&(d=tc(f)));}else g=c&~e,0!==g?d=tc(g):0!==f&&(d=tc(f));if(0===d)return 0;if(0!==b&&b!==d&&0===(b&e)&&(e=d&-d,f=b&-b,e>=f||16===e&&0!==(f&4194240)))return b;0!==(d&4)&&(d|=c&16);b=a.entangledLanes;if(0!==b)for(a=a.entanglements,b&=d;0<b;)c=31-oc(b),e=1<<c,d|=a[c],b&=~e;return d}
+	function vc(a,b){switch(a){case 1:case 2:case 4:return b+250;case 8:case 16:case 32:case 64:case 128:case 256:case 512:case 1024:case 2048:case 4096:case 8192:case 16384:case 32768:case 65536:case 131072:case 262144:case 524288:case 1048576:case 2097152:return b+5E3;case 4194304:case 8388608:case 16777216:case 33554432:case 67108864:return  -1;case 134217728:case 268435456:case 536870912:case 1073741824:return  -1;default:return  -1}}
+	function wc(a,b){for(var c=a.suspendedLanes,d=a.pingedLanes,e=a.expirationTimes,f=a.pendingLanes;0<f;){var g=31-oc(f),h=1<<g,k=e[g];if(-1===k){if(0===(h&c)||0!==(h&d))e[g]=vc(h,b);}else k<=b&&(a.expiredLanes|=h);f&=~h;}}function xc(a){a=a.pendingLanes&-1073741825;return 0!==a?a:a&1073741824?1073741824:0}function yc(){var a=rc;rc<<=1;0===(rc&4194240)&&(rc=64);return a}function zc(a){for(var b=[],c=0;31>c;c++)b.push(a);return b}
+	function Ac(a,b,c){a.pendingLanes|=b;536870912!==b&&(a.suspendedLanes=0,a.pingedLanes=0);a=a.eventTimes;b=31-oc(b);a[b]=c;}function Bc(a,b){var c=a.pendingLanes&~b;a.pendingLanes=b;a.suspendedLanes=0;a.pingedLanes=0;a.expiredLanes&=b;a.mutableReadLanes&=b;a.entangledLanes&=b;b=a.entanglements;var d=a.eventTimes;for(a=a.expirationTimes;0<c;){var e=31-oc(c),f=1<<e;b[e]=0;d[e]=-1;a[e]=-1;c&=~f;}}
+	function Cc(a,b){var c=a.entangledLanes|=b;for(a=a.entanglements;c;){var d=31-oc(c),e=1<<d;e&b|a[d]&b&&(a[d]|=b);c&=~e;}}var C=0;function Dc(a){a&=-a;return 1<a?4<a?0!==(a&268435455)?16:536870912:4:1}var Ec,Fc,Gc,Hc,Ic,Jc=false,Kc=[],Lc=null,Mc=null,Nc=null,Oc=new Map,Pc=new Map,Qc=[],Rc="mousedown mouseup touchcancel touchend touchstart auxclick dblclick pointercancel pointerdown pointerup dragend dragstart drop compositionend compositionstart keydown keypress keyup input textInput copy cut paste click change contextmenu reset submit".split(" ");
+	function Sc(a,b){switch(a){case "focusin":case "focusout":Lc=null;break;case "dragenter":case "dragleave":Mc=null;break;case "mouseover":case "mouseout":Nc=null;break;case "pointerover":case "pointerout":Oc.delete(b.pointerId);break;case "gotpointercapture":case "lostpointercapture":Pc.delete(b.pointerId);}}
+	function Tc(a,b,c,d,e,f){if(null===a||a.nativeEvent!==f)return a={blockedOn:b,domEventName:c,eventSystemFlags:d,nativeEvent:f,targetContainers:[e]},null!==b&&(b=Cb(b),null!==b&&Fc(b)),a;a.eventSystemFlags|=d;b=a.targetContainers;null!==e&&-1===b.indexOf(e)&&b.push(e);return a}
+	function Uc(a,b,c,d,e){switch(b){case "focusin":return Lc=Tc(Lc,a,b,c,d,e),true;case "dragenter":return Mc=Tc(Mc,a,b,c,d,e),true;case "mouseover":return Nc=Tc(Nc,a,b,c,d,e),true;case "pointerover":var f=e.pointerId;Oc.set(f,Tc(Oc.get(f)||null,a,b,c,d,e));return  true;case "gotpointercapture":return f=e.pointerId,Pc.set(f,Tc(Pc.get(f)||null,a,b,c,d,e)),true}return  false}
+	function Vc(a){var b=Wc(a.target);if(null!==b){var c=Vb(b);if(null!==c)if(b=c.tag,13===b){if(b=Wb(c),null!==b){a.blockedOn=b;Ic(a.priority,function(){Gc(c);});return}}else if(3===b&&c.stateNode.current.memoizedState.isDehydrated){a.blockedOn=3===c.tag?c.stateNode.containerInfo:null;return}}a.blockedOn=null;}
+	function Xc(a){if(null!==a.blockedOn)return  false;for(var b=a.targetContainers;0<b.length;){var c=Yc(a.domEventName,a.eventSystemFlags,b[0],a.nativeEvent);if(null===c){c=a.nativeEvent;var d=new c.constructor(c.type,c);wb=d;c.target.dispatchEvent(d);wb=null;}else return b=Cb(c),null!==b&&Fc(b),a.blockedOn=c,false;b.shift();}return  true}function Zc(a,b,c){Xc(a)&&c.delete(b);}function $c(){Jc=false;null!==Lc&&Xc(Lc)&&(Lc=null);null!==Mc&&Xc(Mc)&&(Mc=null);null!==Nc&&Xc(Nc)&&(Nc=null);Oc.forEach(Zc);Pc.forEach(Zc);}
+	function ad(a,b){a.blockedOn===b&&(a.blockedOn=null,Jc||(Jc=true,ca.unstable_scheduleCallback(ca.unstable_NormalPriority,$c)));}
+	function bd(a){function b(b){return ad(b,a)}if(0<Kc.length){ad(Kc[0],a);for(var c=1;c<Kc.length;c++){var d=Kc[c];d.blockedOn===a&&(d.blockedOn=null);}}null!==Lc&&ad(Lc,a);null!==Mc&&ad(Mc,a);null!==Nc&&ad(Nc,a);Oc.forEach(b);Pc.forEach(b);for(c=0;c<Qc.length;c++)d=Qc[c],d.blockedOn===a&&(d.blockedOn=null);for(;0<Qc.length&&(c=Qc[0],null===c.blockedOn);)Vc(c),null===c.blockedOn&&Qc.shift();}var cd=ua.ReactCurrentBatchConfig,dd=true;
+	function ed(a,b,c,d){var e=C,f=cd.transition;cd.transition=null;try{C=1,fd(a,b,c,d);}finally{C=e,cd.transition=f;}}function gd(a,b,c,d){var e=C,f=cd.transition;cd.transition=null;try{C=4,fd(a,b,c,d);}finally{C=e,cd.transition=f;}}
+	function fd(a,b,c,d){if(dd){var e=Yc(a,b,c,d);if(null===e)hd(a,b,d,id,c),Sc(a,d);else if(Uc(e,a,b,c,d))d.stopPropagation();else if(Sc(a,d),b&4&&-1<Rc.indexOf(a)){for(;null!==e;){var f=Cb(e);null!==f&&Ec(f);f=Yc(a,b,c,d);null===f&&hd(a,b,d,id,c);if(f===e)break;e=f;}null!==e&&d.stopPropagation();}else hd(a,b,d,null,c);}}var id=null;
+	function Yc(a,b,c,d){id=null;a=xb(d);a=Wc(a);if(null!==a)if(b=Vb(a),null===b)a=null;else if(c=b.tag,13===c){a=Wb(b);if(null!==a)return a;a=null;}else if(3===c){if(b.stateNode.current.memoizedState.isDehydrated)return 3===b.tag?b.stateNode.containerInfo:null;a=null;}else b!==a&&(a=null);id=a;return null}
+	function jd(a){switch(a){case "cancel":case "click":case "close":case "contextmenu":case "copy":case "cut":case "auxclick":case "dblclick":case "dragend":case "dragstart":case "drop":case "focusin":case "focusout":case "input":case "invalid":case "keydown":case "keypress":case "keyup":case "mousedown":case "mouseup":case "paste":case "pause":case "play":case "pointercancel":case "pointerdown":case "pointerup":case "ratechange":case "reset":case "resize":case "seeked":case "submit":case "touchcancel":case "touchend":case "touchstart":case "volumechange":case "change":case "selectionchange":case "textInput":case "compositionstart":case "compositionend":case "compositionupdate":case "beforeblur":case "afterblur":case "beforeinput":case "blur":case "fullscreenchange":case "focus":case "hashchange":case "popstate":case "select":case "selectstart":return 1;case "drag":case "dragenter":case "dragexit":case "dragleave":case "dragover":case "mousemove":case "mouseout":case "mouseover":case "pointermove":case "pointerout":case "pointerover":case "scroll":case "toggle":case "touchmove":case "wheel":case "mouseenter":case "mouseleave":case "pointerenter":case "pointerleave":return 4;
+	case "message":switch(ec()){case fc:return 1;case gc:return 4;case hc:case ic:return 16;case jc:return 536870912;default:return 16}default:return 16}}var kd=null,ld=null,md=null;function nd(){if(md)return md;var a,b=ld,c=b.length,d,e="value"in kd?kd.value:kd.textContent,f=e.length;for(a=0;a<c&&b[a]===e[a];a++);var g=c-a;for(d=1;d<=g&&b[c-d]===e[f-d];d++);return md=e.slice(a,1<d?1-d:void 0)}
+	function od(a){var b=a.keyCode;"charCode"in a?(a=a.charCode,0===a&&13===b&&(a=13)):a=b;10===a&&(a=13);return 32<=a||13===a?a:0}function pd(){return  true}function qd(){return  false}
+	function rd(a){function b(b,d,e,f,g){this._reactName=b;this._targetInst=e;this.type=d;this.nativeEvent=f;this.target=g;this.currentTarget=null;for(var c in a)a.hasOwnProperty(c)&&(b=a[c],this[c]=b?b(f):f[c]);this.isDefaultPrevented=(null!=f.defaultPrevented?f.defaultPrevented:false===f.returnValue)?pd:qd;this.isPropagationStopped=qd;return this}A(b.prototype,{preventDefault:function(){this.defaultPrevented=true;var a=this.nativeEvent;a&&(a.preventDefault?a.preventDefault():"unknown"!==typeof a.returnValue&&
+	(a.returnValue=false),this.isDefaultPrevented=pd);},stopPropagation:function(){var a=this.nativeEvent;a&&(a.stopPropagation?a.stopPropagation():"unknown"!==typeof a.cancelBubble&&(a.cancelBubble=true),this.isPropagationStopped=pd);},persist:function(){},isPersistent:pd});return b}
+	var sd={eventPhase:0,bubbles:0,cancelable:0,timeStamp:function(a){return a.timeStamp||Date.now()},defaultPrevented:0,isTrusted:0},td=rd(sd),ud=A({},sd,{view:0,detail:0}),vd=rd(ud),wd,xd,yd,Ad=A({},ud,{screenX:0,screenY:0,clientX:0,clientY:0,pageX:0,pageY:0,ctrlKey:0,shiftKey:0,altKey:0,metaKey:0,getModifierState:zd,button:0,buttons:0,relatedTarget:function(a){return void 0===a.relatedTarget?a.fromElement===a.srcElement?a.toElement:a.fromElement:a.relatedTarget},movementX:function(a){if("movementX"in
+	a)return a.movementX;a!==yd&&(yd&&"mousemove"===a.type?(wd=a.screenX-yd.screenX,xd=a.screenY-yd.screenY):xd=wd=0,yd=a);return wd},movementY:function(a){return "movementY"in a?a.movementY:xd}}),Bd=rd(Ad),Cd=A({},Ad,{dataTransfer:0}),Dd=rd(Cd),Ed=A({},ud,{relatedTarget:0}),Fd=rd(Ed),Gd=A({},sd,{animationName:0,elapsedTime:0,pseudoElement:0}),Hd=rd(Gd),Id=A({},sd,{clipboardData:function(a){return "clipboardData"in a?a.clipboardData:window.clipboardData}}),Jd=rd(Id),Kd=A({},sd,{data:0}),Ld=rd(Kd),Md={Esc:"Escape",
+	Spacebar:" ",Left:"ArrowLeft",Up:"ArrowUp",Right:"ArrowRight",Down:"ArrowDown",Del:"Delete",Win:"OS",Menu:"ContextMenu",Apps:"ContextMenu",Scroll:"ScrollLock",MozPrintableKey:"Unidentified"},Nd={8:"Backspace",9:"Tab",12:"Clear",13:"Enter",16:"Shift",17:"Control",18:"Alt",19:"Pause",20:"CapsLock",27:"Escape",32:" ",33:"PageUp",34:"PageDown",35:"End",36:"Home",37:"ArrowLeft",38:"ArrowUp",39:"ArrowRight",40:"ArrowDown",45:"Insert",46:"Delete",112:"F1",113:"F2",114:"F3",115:"F4",116:"F5",117:"F6",118:"F7",
+	119:"F8",120:"F9",121:"F10",122:"F11",123:"F12",144:"NumLock",145:"ScrollLock",224:"Meta"},Od={Alt:"altKey",Control:"ctrlKey",Meta:"metaKey",Shift:"shiftKey"};function Pd(a){var b=this.nativeEvent;return b.getModifierState?b.getModifierState(a):(a=Od[a])?!!b[a]:false}function zd(){return Pd}
+	var Qd=A({},ud,{key:function(a){if(a.key){var b=Md[a.key]||a.key;if("Unidentified"!==b)return b}return "keypress"===a.type?(a=od(a),13===a?"Enter":String.fromCharCode(a)):"keydown"===a.type||"keyup"===a.type?Nd[a.keyCode]||"Unidentified":""},code:0,location:0,ctrlKey:0,shiftKey:0,altKey:0,metaKey:0,repeat:0,locale:0,getModifierState:zd,charCode:function(a){return "keypress"===a.type?od(a):0},keyCode:function(a){return "keydown"===a.type||"keyup"===a.type?a.keyCode:0},which:function(a){return "keypress"===
+	a.type?od(a):"keydown"===a.type||"keyup"===a.type?a.keyCode:0}}),Rd=rd(Qd),Sd=A({},Ad,{pointerId:0,width:0,height:0,pressure:0,tangentialPressure:0,tiltX:0,tiltY:0,twist:0,pointerType:0,isPrimary:0}),Td=rd(Sd),Ud=A({},ud,{touches:0,targetTouches:0,changedTouches:0,altKey:0,metaKey:0,ctrlKey:0,shiftKey:0,getModifierState:zd}),Vd=rd(Ud),Wd=A({},sd,{propertyName:0,elapsedTime:0,pseudoElement:0}),Xd=rd(Wd),Yd=A({},Ad,{deltaX:function(a){return "deltaX"in a?a.deltaX:"wheelDeltaX"in a?-a.wheelDeltaX:0},
+	deltaY:function(a){return "deltaY"in a?a.deltaY:"wheelDeltaY"in a?-a.wheelDeltaY:"wheelDelta"in a?-a.wheelDelta:0},deltaZ:0,deltaMode:0}),Zd=rd(Yd),$d=[9,13,27,32],ae=ia&&"CompositionEvent"in window,be=null;ia&&"documentMode"in document&&(be=document.documentMode);var ce=ia&&"TextEvent"in window&&!be,de=ia&&(!ae||be&&8<be&&11>=be),ee=String.fromCharCode(32),fe=false;
+	function ge(a,b){switch(a){case "keyup":return  -1!==$d.indexOf(b.keyCode);case "keydown":return 229!==b.keyCode;case "keypress":case "mousedown":case "focusout":return  true;default:return  false}}function he(a){a=a.detail;return "object"===typeof a&&"data"in a?a.data:null}var ie=false;function je(a,b){switch(a){case "compositionend":return he(b);case "keypress":if(32!==b.which)return null;fe=true;return ee;case "textInput":return a=b.data,a===ee&&fe?null:a;default:return null}}
+	function ke(a,b){if(ie)return "compositionend"===a||!ae&&ge(a,b)?(a=nd(),md=ld=kd=null,ie=false,a):null;switch(a){case "paste":return null;case "keypress":if(!(b.ctrlKey||b.altKey||b.metaKey)||b.ctrlKey&&b.altKey){if(b.char&&1<b.char.length)return b.char;if(b.which)return String.fromCharCode(b.which)}return null;case "compositionend":return de&&"ko"!==b.locale?null:b.data;default:return null}}
+	var le={color:true,date:true,datetime:true,"datetime-local":true,email:true,month:true,number:true,password:true,range:true,search:true,tel:true,text:true,time:true,url:true,week:true};function me(a){var b=a&&a.nodeName&&a.nodeName.toLowerCase();return "input"===b?!!le[a.type]:"textarea"===b?true:false}function ne(a,b,c,d){Eb(d);b=oe(b,"onChange");0<b.length&&(c=new td("onChange","change",null,c,d),a.push({event:c,listeners:b}));}var pe=null,qe=null;function re(a){se(a,0);}function te(a){var b=ue(a);if(Wa(b))return a}
+	function ve(a,b){if("change"===a)return b}var we=false;if(ia){var xe;if(ia){var ye="oninput"in document;if(!ye){var ze=document.createElement("div");ze.setAttribute("oninput","return;");ye="function"===typeof ze.oninput;}xe=ye;}else xe=false;we=xe&&(!document.documentMode||9<document.documentMode);}function Ae(){pe&&(pe.detachEvent("onpropertychange",Be),qe=pe=null);}function Be(a){if("value"===a.propertyName&&te(qe)){var b=[];ne(b,qe,a,xb(a));Jb(re,b);}}
+	function Ce(a,b,c){"focusin"===a?(Ae(),pe=b,qe=c,pe.attachEvent("onpropertychange",Be)):"focusout"===a&&Ae();}function De(a){if("selectionchange"===a||"keyup"===a||"keydown"===a)return te(qe)}function Ee(a,b){if("click"===a)return te(b)}function Fe(a,b){if("input"===a||"change"===a)return te(b)}function Ge(a,b){return a===b&&(0!==a||1/a===1/b)||a!==a&&b!==b}var He="function"===typeof Object.is?Object.is:Ge;
+	function Ie(a,b){if(He(a,b))return  true;if("object"!==typeof a||null===a||"object"!==typeof b||null===b)return  false;var c=Object.keys(a),d=Object.keys(b);if(c.length!==d.length)return  false;for(d=0;d<c.length;d++){var e=c[d];if(!ja.call(b,e)||!He(a[e],b[e]))return  false}return  true}function Je(a){for(;a&&a.firstChild;)a=a.firstChild;return a}
+	function Ke(a,b){var c=Je(a);a=0;for(var d;c;){if(3===c.nodeType){d=a+c.textContent.length;if(a<=b&&d>=b)return {node:c,offset:b-a};a=d;}a:{for(;c;){if(c.nextSibling){c=c.nextSibling;break a}c=c.parentNode;}c=void 0;}c=Je(c);}}function Le(a,b){return a&&b?a===b?true:a&&3===a.nodeType?false:b&&3===b.nodeType?Le(a,b.parentNode):"contains"in a?a.contains(b):a.compareDocumentPosition?!!(a.compareDocumentPosition(b)&16):false:false}
+	function Me(){for(var a=window,b=Xa();b instanceof a.HTMLIFrameElement;){try{var c="string"===typeof b.contentWindow.location.href;}catch(d){c=false;}if(c)a=b.contentWindow;else break;b=Xa(a.document);}return b}function Ne(a){var b=a&&a.nodeName&&a.nodeName.toLowerCase();return b&&("input"===b&&("text"===a.type||"search"===a.type||"tel"===a.type||"url"===a.type||"password"===a.type)||"textarea"===b||"true"===a.contentEditable)}
+	function Oe(a){var b=Me(),c=a.focusedElem,d=a.selectionRange;if(b!==c&&c&&c.ownerDocument&&Le(c.ownerDocument.documentElement,c)){if(null!==d&&Ne(c))if(b=d.start,a=d.end,void 0===a&&(a=b),"selectionStart"in c)c.selectionStart=b,c.selectionEnd=Math.min(a,c.value.length);else if(a=(b=c.ownerDocument||document)&&b.defaultView||window,a.getSelection){a=a.getSelection();var e=c.textContent.length,f=Math.min(d.start,e);d=void 0===d.end?f:Math.min(d.end,e);!a.extend&&f>d&&(e=d,d=f,f=e);e=Ke(c,f);var g=Ke(c,
+	d);e&&g&&(1!==a.rangeCount||a.anchorNode!==e.node||a.anchorOffset!==e.offset||a.focusNode!==g.node||a.focusOffset!==g.offset)&&(b=b.createRange(),b.setStart(e.node,e.offset),a.removeAllRanges(),f>d?(a.addRange(b),a.extend(g.node,g.offset)):(b.setEnd(g.node,g.offset),a.addRange(b)));}b=[];for(a=c;a=a.parentNode;)1===a.nodeType&&b.push({element:a,left:a.scrollLeft,top:a.scrollTop});"function"===typeof c.focus&&c.focus();for(c=0;c<b.length;c++)a=b[c],a.element.scrollLeft=a.left,a.element.scrollTop=a.top;}}
+	var Pe=ia&&"documentMode"in document&&11>=document.documentMode,Qe=null,Re=null,Se=null,Te=false;
+	function Ue(a,b,c){var d=c.window===c?c.document:9===c.nodeType?c:c.ownerDocument;Te||null==Qe||Qe!==Xa(d)||(d=Qe,"selectionStart"in d&&Ne(d)?d={start:d.selectionStart,end:d.selectionEnd}:(d=(d.ownerDocument&&d.ownerDocument.defaultView||window).getSelection(),d={anchorNode:d.anchorNode,anchorOffset:d.anchorOffset,focusNode:d.focusNode,focusOffset:d.focusOffset}),Se&&Ie(Se,d)||(Se=d,d=oe(Re,"onSelect"),0<d.length&&(b=new td("onSelect","select",null,b,c),a.push({event:b,listeners:d}),b.target=Qe)));}
+	function Ve(a,b){var c={};c[a.toLowerCase()]=b.toLowerCase();c["Webkit"+a]="webkit"+b;c["Moz"+a]="moz"+b;return c}var We={animationend:Ve("Animation","AnimationEnd"),animationiteration:Ve("Animation","AnimationIteration"),animationstart:Ve("Animation","AnimationStart"),transitionend:Ve("Transition","TransitionEnd")},Xe={},Ye={};
+	ia&&(Ye=document.createElement("div").style,"AnimationEvent"in window||(delete We.animationend.animation,delete We.animationiteration.animation,delete We.animationstart.animation),"TransitionEvent"in window||delete We.transitionend.transition);function Ze(a){if(Xe[a])return Xe[a];if(!We[a])return a;var b=We[a],c;for(c in b)if(b.hasOwnProperty(c)&&c in Ye)return Xe[a]=b[c];return a}var $e=Ze("animationend"),af=Ze("animationiteration"),bf=Ze("animationstart"),cf=Ze("transitionend"),df=new Map,ef="abort auxClick cancel canPlay canPlayThrough click close contextMenu copy cut drag dragEnd dragEnter dragExit dragLeave dragOver dragStart drop durationChange emptied encrypted ended error gotPointerCapture input invalid keyDown keyPress keyUp load loadedData loadedMetadata loadStart lostPointerCapture mouseDown mouseMove mouseOut mouseOver mouseUp paste pause play playing pointerCancel pointerDown pointerMove pointerOut pointerOver pointerUp progress rateChange reset resize seeked seeking stalled submit suspend timeUpdate touchCancel touchEnd touchStart volumeChange scroll toggle touchMove waiting wheel".split(" ");
+	function ff(a,b){df.set(a,b);fa(b,[a]);}for(var gf=0;gf<ef.length;gf++){var hf=ef[gf],jf=hf.toLowerCase(),kf=hf[0].toUpperCase()+hf.slice(1);ff(jf,"on"+kf);}ff($e,"onAnimationEnd");ff(af,"onAnimationIteration");ff(bf,"onAnimationStart");ff("dblclick","onDoubleClick");ff("focusin","onFocus");ff("focusout","onBlur");ff(cf,"onTransitionEnd");ha("onMouseEnter",["mouseout","mouseover"]);ha("onMouseLeave",["mouseout","mouseover"]);ha("onPointerEnter",["pointerout","pointerover"]);
+	ha("onPointerLeave",["pointerout","pointerover"]);fa("onChange","change click focusin focusout input keydown keyup selectionchange".split(" "));fa("onSelect","focusout contextmenu dragend focusin keydown keyup mousedown mouseup selectionchange".split(" "));fa("onBeforeInput",["compositionend","keypress","textInput","paste"]);fa("onCompositionEnd","compositionend focusout keydown keypress keyup mousedown".split(" "));fa("onCompositionStart","compositionstart focusout keydown keypress keyup mousedown".split(" "));
+	fa("onCompositionUpdate","compositionupdate focusout keydown keypress keyup mousedown".split(" "));var lf="abort canplay canplaythrough durationchange emptied encrypted ended error loadeddata loadedmetadata loadstart pause play playing progress ratechange resize seeked seeking stalled suspend timeupdate volumechange waiting".split(" "),mf=new Set("cancel close invalid load scroll toggle".split(" ").concat(lf));
+	function nf(a,b,c){var d=a.type||"unknown-event";a.currentTarget=c;Ub(d,b,void 0,a);a.currentTarget=null;}
+	function se(a,b){b=0!==(b&4);for(var c=0;c<a.length;c++){var d=a[c],e=d.event;d=d.listeners;a:{var f=void 0;if(b)for(var g=d.length-1;0<=g;g--){var h=d[g],k=h.instance,l=h.currentTarget;h=h.listener;if(k!==f&&e.isPropagationStopped())break a;nf(e,h,l);f=k;}else for(g=0;g<d.length;g++){h=d[g];k=h.instance;l=h.currentTarget;h=h.listener;if(k!==f&&e.isPropagationStopped())break a;nf(e,h,l);f=k;}}}if(Qb)throw a=Rb,Qb=false,Rb=null,a;}
+	function D(a,b){var c=b[of];void 0===c&&(c=b[of]=new Set);var d=a+"__bubble";c.has(d)||(pf(b,a,2,false),c.add(d));}function qf(a,b,c){var d=0;b&&(d|=4);pf(c,a,d,b);}var rf="_reactListening"+Math.random().toString(36).slice(2);function sf(a){if(!a[rf]){a[rf]=true;da.forEach(function(b){"selectionchange"!==b&&(mf.has(b)||qf(b,false,a),qf(b,true,a));});var b=9===a.nodeType?a:a.ownerDocument;null===b||b[rf]||(b[rf]=true,qf("selectionchange",false,b));}}
+	function pf(a,b,c,d){switch(jd(b)){case 1:var e=ed;break;case 4:e=gd;break;default:e=fd;}c=e.bind(null,b,c,a);e=void 0;!Lb||"touchstart"!==b&&"touchmove"!==b&&"wheel"!==b||(e=true);d?void 0!==e?a.addEventListener(b,c,{capture:true,passive:e}):a.addEventListener(b,c,true):void 0!==e?a.addEventListener(b,c,{passive:e}):a.addEventListener(b,c,false);}
+	function hd(a,b,c,d,e){var f=d;if(0===(b&1)&&0===(b&2)&&null!==d)a:for(;;){if(null===d)return;var g=d.tag;if(3===g||4===g){var h=d.stateNode.containerInfo;if(h===e||8===h.nodeType&&h.parentNode===e)break;if(4===g)for(g=d.return;null!==g;){var k=g.tag;if(3===k||4===k)if(k=g.stateNode.containerInfo,k===e||8===k.nodeType&&k.parentNode===e)return;g=g.return;}for(;null!==h;){g=Wc(h);if(null===g)return;k=g.tag;if(5===k||6===k){d=f=g;continue a}h=h.parentNode;}}d=d.return;}Jb(function(){var d=f,e=xb(c),g=[];
+	a:{var h=df.get(a);if(void 0!==h){var k=td,n=a;switch(a){case "keypress":if(0===od(c))break a;case "keydown":case "keyup":k=Rd;break;case "focusin":n="focus";k=Fd;break;case "focusout":n="blur";k=Fd;break;case "beforeblur":case "afterblur":k=Fd;break;case "click":if(2===c.button)break a;case "auxclick":case "dblclick":case "mousedown":case "mousemove":case "mouseup":case "mouseout":case "mouseover":case "contextmenu":k=Bd;break;case "drag":case "dragend":case "dragenter":case "dragexit":case "dragleave":case "dragover":case "dragstart":case "drop":k=
+	Dd;break;case "touchcancel":case "touchend":case "touchmove":case "touchstart":k=Vd;break;case $e:case af:case bf:k=Hd;break;case cf:k=Xd;break;case "scroll":k=vd;break;case "wheel":k=Zd;break;case "copy":case "cut":case "paste":k=Jd;break;case "gotpointercapture":case "lostpointercapture":case "pointercancel":case "pointerdown":case "pointermove":case "pointerout":case "pointerover":case "pointerup":k=Td;}var t=0!==(b&4),J=!t&&"scroll"===a,x=t?null!==h?h+"Capture":null:h;t=[];for(var w=d,u;null!==
+	w;){u=w;var F=u.stateNode;5===u.tag&&null!==F&&(u=F,null!==x&&(F=Kb(w,x),null!=F&&t.push(tf(w,F,u))));if(J)break;w=w.return;}0<t.length&&(h=new k(h,n,null,c,e),g.push({event:h,listeners:t}));}}if(0===(b&7)){a:{h="mouseover"===a||"pointerover"===a;k="mouseout"===a||"pointerout"===a;if(h&&c!==wb&&(n=c.relatedTarget||c.fromElement)&&(Wc(n)||n[uf]))break a;if(k||h){h=e.window===e?e:(h=e.ownerDocument)?h.defaultView||h.parentWindow:window;if(k){if(n=c.relatedTarget||c.toElement,k=d,n=n?Wc(n):null,null!==
+	n&&(J=Vb(n),n!==J||5!==n.tag&&6!==n.tag))n=null;}else k=null,n=d;if(k!==n){t=Bd;F="onMouseLeave";x="onMouseEnter";w="mouse";if("pointerout"===a||"pointerover"===a)t=Td,F="onPointerLeave",x="onPointerEnter",w="pointer";J=null==k?h:ue(k);u=null==n?h:ue(n);h=new t(F,w+"leave",k,c,e);h.target=J;h.relatedTarget=u;F=null;Wc(e)===d&&(t=new t(x,w+"enter",n,c,e),t.target=u,t.relatedTarget=J,F=t);J=F;if(k&&n)b:{t=k;x=n;w=0;for(u=t;u;u=vf(u))w++;u=0;for(F=x;F;F=vf(F))u++;for(;0<w-u;)t=vf(t),w--;for(;0<u-w;)x=
+	vf(x),u--;for(;w--;){if(t===x||null!==x&&t===x.alternate)break b;t=vf(t);x=vf(x);}t=null;}else t=null;null!==k&&wf(g,h,k,t,false);null!==n&&null!==J&&wf(g,J,n,t,true);}}}a:{h=d?ue(d):window;k=h.nodeName&&h.nodeName.toLowerCase();if("select"===k||"input"===k&&"file"===h.type)var na=ve;else if(me(h))if(we)na=Fe;else {na=De;var xa=Ce;}else (k=h.nodeName)&&"input"===k.toLowerCase()&&("checkbox"===h.type||"radio"===h.type)&&(na=Ee);if(na&&(na=na(a,d))){ne(g,na,c,e);break a}xa&&xa(a,h,d);"focusout"===a&&(xa=h._wrapperState)&&
+	xa.controlled&&"number"===h.type&&cb(h,"number",h.value);}xa=d?ue(d):window;switch(a){case "focusin":if(me(xa)||"true"===xa.contentEditable)Qe=xa,Re=d,Se=null;break;case "focusout":Se=Re=Qe=null;break;case "mousedown":Te=true;break;case "contextmenu":case "mouseup":case "dragend":Te=false;Ue(g,c,e);break;case "selectionchange":if(Pe)break;case "keydown":case "keyup":Ue(g,c,e);}var $a;if(ae)b:{switch(a){case "compositionstart":var ba="onCompositionStart";break b;case "compositionend":ba="onCompositionEnd";
+	break b;case "compositionupdate":ba="onCompositionUpdate";break b}ba=void 0;}else ie?ge(a,c)&&(ba="onCompositionEnd"):"keydown"===a&&229===c.keyCode&&(ba="onCompositionStart");ba&&(de&&"ko"!==c.locale&&(ie||"onCompositionStart"!==ba?"onCompositionEnd"===ba&&ie&&($a=nd()):(kd=e,ld="value"in kd?kd.value:kd.textContent,ie=true)),xa=oe(d,ba),0<xa.length&&(ba=new Ld(ba,a,null,c,e),g.push({event:ba,listeners:xa}),$a?ba.data=$a:($a=he(c),null!==$a&&(ba.data=$a))));if($a=ce?je(a,c):ke(a,c))d=oe(d,"onBeforeInput"),
+	0<d.length&&(e=new Ld("onBeforeInput","beforeinput",null,c,e),g.push({event:e,listeners:d}),e.data=$a);}se(g,b);});}function tf(a,b,c){return {instance:a,listener:b,currentTarget:c}}function oe(a,b){for(var c=b+"Capture",d=[];null!==a;){var e=a,f=e.stateNode;5===e.tag&&null!==f&&(e=f,f=Kb(a,c),null!=f&&d.unshift(tf(a,f,e)),f=Kb(a,b),null!=f&&d.push(tf(a,f,e)));a=a.return;}return d}function vf(a){if(null===a)return null;do a=a.return;while(a&&5!==a.tag);return a?a:null}
+	function wf(a,b,c,d,e){for(var f=b._reactName,g=[];null!==c&&c!==d;){var h=c,k=h.alternate,l=h.stateNode;if(null!==k&&k===d)break;5===h.tag&&null!==l&&(h=l,e?(k=Kb(c,f),null!=k&&g.unshift(tf(c,k,h))):e||(k=Kb(c,f),null!=k&&g.push(tf(c,k,h))));c=c.return;}0!==g.length&&a.push({event:b,listeners:g});}var xf=/\r\n?/g,yf=/\u0000|\uFFFD/g;function zf(a){return ("string"===typeof a?a:""+a).replace(xf,"\n").replace(yf,"")}function Af(a,b,c){b=zf(b);if(zf(a)!==b&&c)throw Error(p(425));}function Bf(){}
+	var Cf=null,Df=null;function Ef(a,b){return "textarea"===a||"noscript"===a||"string"===typeof b.children||"number"===typeof b.children||"object"===typeof b.dangerouslySetInnerHTML&&null!==b.dangerouslySetInnerHTML&&null!=b.dangerouslySetInnerHTML.__html}
+	var Ff="function"===typeof setTimeout?setTimeout:void 0,Gf="function"===typeof clearTimeout?clearTimeout:void 0,Hf="function"===typeof Promise?Promise:void 0,Jf="function"===typeof queueMicrotask?queueMicrotask:"undefined"!==typeof Hf?function(a){return Hf.resolve(null).then(a).catch(If)}:Ff;function If(a){setTimeout(function(){throw a;});}
+	function Kf(a,b){var c=b,d=0;do{var e=c.nextSibling;a.removeChild(c);if(e&&8===e.nodeType)if(c=e.data,"/$"===c){if(0===d){a.removeChild(e);bd(b);return}d--;}else "$"!==c&&"$?"!==c&&"$!"!==c||d++;c=e;}while(c);bd(b);}function Lf(a){for(;null!=a;a=a.nextSibling){var b=a.nodeType;if(1===b||3===b)break;if(8===b){b=a.data;if("$"===b||"$!"===b||"$?"===b)break;if("/$"===b)return null}}return a}
+	function Mf(a){a=a.previousSibling;for(var b=0;a;){if(8===a.nodeType){var c=a.data;if("$"===c||"$!"===c||"$?"===c){if(0===b)return a;b--;}else "/$"===c&&b++;}a=a.previousSibling;}return null}var Nf=Math.random().toString(36).slice(2),Of="__reactFiber$"+Nf,Pf="__reactProps$"+Nf,uf="__reactContainer$"+Nf,of="__reactEvents$"+Nf,Qf="__reactListeners$"+Nf,Rf="__reactHandles$"+Nf;
+	function Wc(a){var b=a[Of];if(b)return b;for(var c=a.parentNode;c;){if(b=c[uf]||c[Of]){c=b.alternate;if(null!==b.child||null!==c&&null!==c.child)for(a=Mf(a);null!==a;){if(c=a[Of])return c;a=Mf(a);}return b}a=c;c=a.parentNode;}return null}function Cb(a){a=a[Of]||a[uf];return !a||5!==a.tag&&6!==a.tag&&13!==a.tag&&3!==a.tag?null:a}function ue(a){if(5===a.tag||6===a.tag)return a.stateNode;throw Error(p(33));}function Db(a){return a[Pf]||null}var Sf=[],Tf=-1;function Uf(a){return {current:a}}
+	function E(a){0>Tf||(a.current=Sf[Tf],Sf[Tf]=null,Tf--);}function G(a,b){Tf++;Sf[Tf]=a.current;a.current=b;}var Vf={},H=Uf(Vf),Wf=Uf(false),Xf=Vf;function Yf(a,b){var c=a.type.contextTypes;if(!c)return Vf;var d=a.stateNode;if(d&&d.__reactInternalMemoizedUnmaskedChildContext===b)return d.__reactInternalMemoizedMaskedChildContext;var e={},f;for(f in c)e[f]=b[f];d&&(a=a.stateNode,a.__reactInternalMemoizedUnmaskedChildContext=b,a.__reactInternalMemoizedMaskedChildContext=e);return e}
+	function Zf(a){a=a.childContextTypes;return null!==a&&void 0!==a}function $f(){E(Wf);E(H);}function ag(a,b,c){if(H.current!==Vf)throw Error(p(168));G(H,b);G(Wf,c);}function bg(a,b,c){var d=a.stateNode;b=b.childContextTypes;if("function"!==typeof d.getChildContext)return c;d=d.getChildContext();for(var e in d)if(!(e in b))throw Error(p(108,Ra(a)||"Unknown",e));return A({},c,d)}
+	function cg(a){a=(a=a.stateNode)&&a.__reactInternalMemoizedMergedChildContext||Vf;Xf=H.current;G(H,a);G(Wf,Wf.current);return  true}function dg(a,b,c){var d=a.stateNode;if(!d)throw Error(p(169));c?(a=bg(a,b,Xf),d.__reactInternalMemoizedMergedChildContext=a,E(Wf),E(H),G(H,a)):E(Wf);G(Wf,c);}var eg=null,fg=false,gg=false;function hg(a){null===eg?eg=[a]:eg.push(a);}function ig(a){fg=true;hg(a);}
+	function jg(){if(!gg&&null!==eg){gg=true;var a=0,b=C;try{var c=eg;for(C=1;a<c.length;a++){var d=c[a];do d=d(!0);while(null!==d)}eg=null;fg=!1;}catch(e){throw null!==eg&&(eg=eg.slice(a+1)),ac(fc,jg),e;}finally{C=b,gg=false;}}return null}var kg=[],lg=0,mg=null,ng=0,og=[],pg=0,qg=null,rg=1,sg="";function tg(a,b){kg[lg++]=ng;kg[lg++]=mg;mg=a;ng=b;}
+	function ug(a,b,c){og[pg++]=rg;og[pg++]=sg;og[pg++]=qg;qg=a;var d=rg;a=sg;var e=32-oc(d)-1;d&=~(1<<e);c+=1;var f=32-oc(b)+e;if(30<f){var g=e-e%5;f=(d&(1<<g)-1).toString(32);d>>=g;e-=g;rg=1<<32-oc(b)+e|c<<e|d;sg=f+a;}else rg=1<<f|c<<e|d,sg=a;}function vg(a){null!==a.return&&(tg(a,1),ug(a,1,0));}function wg(a){for(;a===mg;)mg=kg[--lg],kg[lg]=null,ng=kg[--lg],kg[lg]=null;for(;a===qg;)qg=og[--pg],og[pg]=null,sg=og[--pg],og[pg]=null,rg=og[--pg],og[pg]=null;}var xg=null,yg=null,I=false,zg=null;
+	function Ag(a,b){var c=Bg(5,null,null,0);c.elementType="DELETED";c.stateNode=b;c.return=a;b=a.deletions;null===b?(a.deletions=[c],a.flags|=16):b.push(c);}
+	function Cg(a,b){switch(a.tag){case 5:var c=a.type;b=1!==b.nodeType||c.toLowerCase()!==b.nodeName.toLowerCase()?null:b;return null!==b?(a.stateNode=b,xg=a,yg=Lf(b.firstChild),true):false;case 6:return b=""===a.pendingProps||3!==b.nodeType?null:b,null!==b?(a.stateNode=b,xg=a,yg=null,true):false;case 13:return b=8!==b.nodeType?null:b,null!==b?(c=null!==qg?{id:rg,overflow:sg}:null,a.memoizedState={dehydrated:b,treeContext:c,retryLane:1073741824},c=Bg(18,null,null,0),c.stateNode=b,c.return=a,a.child=c,xg=a,yg=
+	null,true):false;default:return  false}}function Dg(a){return 0!==(a.mode&1)&&0===(a.flags&128)}function Eg(a){if(I){var b=yg;if(b){var c=b;if(!Cg(a,b)){if(Dg(a))throw Error(p(418));b=Lf(c.nextSibling);var d=xg;b&&Cg(a,b)?Ag(d,c):(a.flags=a.flags&-4097|2,I=false,xg=a);}}else {if(Dg(a))throw Error(p(418));a.flags=a.flags&-4097|2;I=false;xg=a;}}}function Fg(a){for(a=a.return;null!==a&&5!==a.tag&&3!==a.tag&&13!==a.tag;)a=a.return;xg=a;}
+	function Gg(a){if(a!==xg)return  false;if(!I)return Fg(a),I=true,false;var b;(b=3!==a.tag)&&!(b=5!==a.tag)&&(b=a.type,b="head"!==b&&"body"!==b&&!Ef(a.type,a.memoizedProps));if(b&&(b=yg)){if(Dg(a))throw Hg(),Error(p(418));for(;b;)Ag(a,b),b=Lf(b.nextSibling);}Fg(a);if(13===a.tag){a=a.memoizedState;a=null!==a?a.dehydrated:null;if(!a)throw Error(p(317));a:{a=a.nextSibling;for(b=0;a;){if(8===a.nodeType){var c=a.data;if("/$"===c){if(0===b){yg=Lf(a.nextSibling);break a}b--;}else "$"!==c&&"$!"!==c&&"$?"!==c||b++;}a=a.nextSibling;}yg=
+	null;}}else yg=xg?Lf(a.stateNode.nextSibling):null;return  true}function Hg(){for(var a=yg;a;)a=Lf(a.nextSibling);}function Ig(){yg=xg=null;I=false;}function Jg(a){null===zg?zg=[a]:zg.push(a);}var Kg=ua.ReactCurrentBatchConfig;
+	function Lg(a,b,c){a=c.ref;if(null!==a&&"function"!==typeof a&&"object"!==typeof a){if(c._owner){c=c._owner;if(c){if(1!==c.tag)throw Error(p(309));var d=c.stateNode;}if(!d)throw Error(p(147,a));var e=d,f=""+a;if(null!==b&&null!==b.ref&&"function"===typeof b.ref&&b.ref._stringRef===f)return b.ref;b=function(a){var b=e.refs;null===a?delete b[f]:b[f]=a;};b._stringRef=f;return b}if("string"!==typeof a)throw Error(p(284));if(!c._owner)throw Error(p(290,a));}return a}
+	function Mg(a,b){a=Object.prototype.toString.call(b);throw Error(p(31,"[object Object]"===a?"object with keys {"+Object.keys(b).join(", ")+"}":a));}function Ng(a){var b=a._init;return b(a._payload)}
+	function Og(a){function b(b,c){if(a){var d=b.deletions;null===d?(b.deletions=[c],b.flags|=16):d.push(c);}}function c(c,d){if(!a)return null;for(;null!==d;)b(c,d),d=d.sibling;return null}function d(a,b){for(a=new Map;null!==b;)null!==b.key?a.set(b.key,b):a.set(b.index,b),b=b.sibling;return a}function e(a,b){a=Pg(a,b);a.index=0;a.sibling=null;return a}function f(b,c,d){b.index=d;if(!a)return b.flags|=1048576,c;d=b.alternate;if(null!==d)return d=d.index,d<c?(b.flags|=2,c):d;b.flags|=2;return c}function g(b){a&&
+	null===b.alternate&&(b.flags|=2);return b}function h(a,b,c,d){if(null===b||6!==b.tag)return b=Qg(c,a.mode,d),b.return=a,b;b=e(b,c);b.return=a;return b}function k(a,b,c,d){var f=c.type;if(f===ya)return m(a,b,c.props.children,d,c.key);if(null!==b&&(b.elementType===f||"object"===typeof f&&null!==f&&f.$$typeof===Ha&&Ng(f)===b.type))return d=e(b,c.props),d.ref=Lg(a,b,c),d.return=a,d;d=Rg(c.type,c.key,c.props,null,a.mode,d);d.ref=Lg(a,b,c);d.return=a;return d}function l(a,b,c,d){if(null===b||4!==b.tag||
+	b.stateNode.containerInfo!==c.containerInfo||b.stateNode.implementation!==c.implementation)return b=Sg(c,a.mode,d),b.return=a,b;b=e(b,c.children||[]);b.return=a;return b}function m(a,b,c,d,f){if(null===b||7!==b.tag)return b=Tg(c,a.mode,d,f),b.return=a,b;b=e(b,c);b.return=a;return b}function q(a,b,c){if("string"===typeof b&&""!==b||"number"===typeof b)return b=Qg(""+b,a.mode,c),b.return=a,b;if("object"===typeof b&&null!==b){switch(b.$$typeof){case va:return c=Rg(b.type,b.key,b.props,null,a.mode,c),
+	c.ref=Lg(a,null,b),c.return=a,c;case wa:return b=Sg(b,a.mode,c),b.return=a,b;case Ha:var d=b._init;return q(a,d(b._payload),c)}if(eb(b)||Ka(b))return b=Tg(b,a.mode,c,null),b.return=a,b;Mg(a,b);}return null}function r(a,b,c,d){var e=null!==b?b.key:null;if("string"===typeof c&&""!==c||"number"===typeof c)return null!==e?null:h(a,b,""+c,d);if("object"===typeof c&&null!==c){switch(c.$$typeof){case va:return c.key===e?k(a,b,c,d):null;case wa:return c.key===e?l(a,b,c,d):null;case Ha:return e=c._init,r(a,
+	b,e(c._payload),d)}if(eb(c)||Ka(c))return null!==e?null:m(a,b,c,d,null);Mg(a,c);}return null}function y(a,b,c,d,e){if("string"===typeof d&&""!==d||"number"===typeof d)return a=a.get(c)||null,h(b,a,""+d,e);if("object"===typeof d&&null!==d){switch(d.$$typeof){case va:return a=a.get(null===d.key?c:d.key)||null,k(b,a,d,e);case wa:return a=a.get(null===d.key?c:d.key)||null,l(b,a,d,e);case Ha:var f=d._init;return y(a,b,c,f(d._payload),e)}if(eb(d)||Ka(d))return a=a.get(c)||null,m(b,a,d,e,null);Mg(b,d);}return null}
+	function n(e,g,h,k){for(var l=null,m=null,u=g,w=g=0,x=null;null!==u&&w<h.length;w++){u.index>w?(x=u,u=null):x=u.sibling;var n=r(e,u,h[w],k);if(null===n){null===u&&(u=x);break}a&&u&&null===n.alternate&&b(e,u);g=f(n,g,w);null===m?l=n:m.sibling=n;m=n;u=x;}if(w===h.length)return c(e,u),I&&tg(e,w),l;if(null===u){for(;w<h.length;w++)u=q(e,h[w],k),null!==u&&(g=f(u,g,w),null===m?l=u:m.sibling=u,m=u);I&&tg(e,w);return l}for(u=d(e,u);w<h.length;w++)x=y(u,e,w,h[w],k),null!==x&&(a&&null!==x.alternate&&u.delete(null===
+	x.key?w:x.key),g=f(x,g,w),null===m?l=x:m.sibling=x,m=x);a&&u.forEach(function(a){return b(e,a)});I&&tg(e,w);return l}function t(e,g,h,k){var l=Ka(h);if("function"!==typeof l)throw Error(p(150));h=l.call(h);if(null==h)throw Error(p(151));for(var u=l=null,m=g,w=g=0,x=null,n=h.next();null!==m&&!n.done;w++,n=h.next()){m.index>w?(x=m,m=null):x=m.sibling;var t=r(e,m,n.value,k);if(null===t){null===m&&(m=x);break}a&&m&&null===t.alternate&&b(e,m);g=f(t,g,w);null===u?l=t:u.sibling=t;u=t;m=x;}if(n.done)return c(e,
+	m),I&&tg(e,w),l;if(null===m){for(;!n.done;w++,n=h.next())n=q(e,n.value,k),null!==n&&(g=f(n,g,w),null===u?l=n:u.sibling=n,u=n);I&&tg(e,w);return l}for(m=d(e,m);!n.done;w++,n=h.next())n=y(m,e,w,n.value,k),null!==n&&(a&&null!==n.alternate&&m.delete(null===n.key?w:n.key),g=f(n,g,w),null===u?l=n:u.sibling=n,u=n);a&&m.forEach(function(a){return b(e,a)});I&&tg(e,w);return l}function J(a,d,f,h){"object"===typeof f&&null!==f&&f.type===ya&&null===f.key&&(f=f.props.children);if("object"===typeof f&&null!==f){switch(f.$$typeof){case va:a:{for(var k=
+	f.key,l=d;null!==l;){if(l.key===k){k=f.type;if(k===ya){if(7===l.tag){c(a,l.sibling);d=e(l,f.props.children);d.return=a;a=d;break a}}else if(l.elementType===k||"object"===typeof k&&null!==k&&k.$$typeof===Ha&&Ng(k)===l.type){c(a,l.sibling);d=e(l,f.props);d.ref=Lg(a,l,f);d.return=a;a=d;break a}c(a,l);break}else b(a,l);l=l.sibling;}f.type===ya?(d=Tg(f.props.children,a.mode,h,f.key),d.return=a,a=d):(h=Rg(f.type,f.key,f.props,null,a.mode,h),h.ref=Lg(a,d,f),h.return=a,a=h);}return g(a);case wa:a:{for(l=f.key;null!==
+	d;){if(d.key===l)if(4===d.tag&&d.stateNode.containerInfo===f.containerInfo&&d.stateNode.implementation===f.implementation){c(a,d.sibling);d=e(d,f.children||[]);d.return=a;a=d;break a}else {c(a,d);break}else b(a,d);d=d.sibling;}d=Sg(f,a.mode,h);d.return=a;a=d;}return g(a);case Ha:return l=f._init,J(a,d,l(f._payload),h)}if(eb(f))return n(a,d,f,h);if(Ka(f))return t(a,d,f,h);Mg(a,f);}return "string"===typeof f&&""!==f||"number"===typeof f?(f=""+f,null!==d&&6===d.tag?(c(a,d.sibling),d=e(d,f),d.return=a,a=d):
+	(c(a,d),d=Qg(f,a.mode,h),d.return=a,a=d),g(a)):c(a,d)}return J}var Ug=Og(true),Vg=Og(false),Wg=Uf(null),Xg=null,Yg=null,Zg=null;function $g(){Zg=Yg=Xg=null;}function ah(a){var b=Wg.current;E(Wg);a._currentValue=b;}function bh(a,b,c){for(;null!==a;){var d=a.alternate;(a.childLanes&b)!==b?(a.childLanes|=b,null!==d&&(d.childLanes|=b)):null!==d&&(d.childLanes&b)!==b&&(d.childLanes|=b);if(a===c)break;a=a.return;}}
+	function ch(a,b){Xg=a;Zg=Yg=null;a=a.dependencies;null!==a&&null!==a.firstContext&&(0!==(a.lanes&b)&&(dh=true),a.firstContext=null);}function eh(a){var b=a._currentValue;if(Zg!==a)if(a={context:a,memoizedValue:b,next:null},null===Yg){if(null===Xg)throw Error(p(308));Yg=a;Xg.dependencies={lanes:0,firstContext:a};}else Yg=Yg.next=a;return b}var fh=null;function gh(a){null===fh?fh=[a]:fh.push(a);}
+	function hh(a,b,c,d){var e=b.interleaved;null===e?(c.next=c,gh(b)):(c.next=e.next,e.next=c);b.interleaved=c;return ih(a,d)}function ih(a,b){a.lanes|=b;var c=a.alternate;null!==c&&(c.lanes|=b);c=a;for(a=a.return;null!==a;)a.childLanes|=b,c=a.alternate,null!==c&&(c.childLanes|=b),c=a,a=a.return;return 3===c.tag?c.stateNode:null}var jh=false;function kh(a){a.updateQueue={baseState:a.memoizedState,firstBaseUpdate:null,lastBaseUpdate:null,shared:{pending:null,interleaved:null,lanes:0},effects:null};}
+	function lh(a,b){a=a.updateQueue;b.updateQueue===a&&(b.updateQueue={baseState:a.baseState,firstBaseUpdate:a.firstBaseUpdate,lastBaseUpdate:a.lastBaseUpdate,shared:a.shared,effects:a.effects});}function mh(a,b){return {eventTime:a,lane:b,tag:0,payload:null,callback:null,next:null}}
+	function nh(a,b,c){var d=a.updateQueue;if(null===d)return null;d=d.shared;if(0!==(K&2)){var e=d.pending;null===e?b.next=b:(b.next=e.next,e.next=b);d.pending=b;return ih(a,c)}e=d.interleaved;null===e?(b.next=b,gh(d)):(b.next=e.next,e.next=b);d.interleaved=b;return ih(a,c)}function oh(a,b,c){b=b.updateQueue;if(null!==b&&(b=b.shared,0!==(c&4194240))){var d=b.lanes;d&=a.pendingLanes;c|=d;b.lanes=c;Cc(a,c);}}
+	function ph(a,b){var c=a.updateQueue,d=a.alternate;if(null!==d&&(d=d.updateQueue,c===d)){var e=null,f=null;c=c.firstBaseUpdate;if(null!==c){do{var g={eventTime:c.eventTime,lane:c.lane,tag:c.tag,payload:c.payload,callback:c.callback,next:null};null===f?e=f=g:f=f.next=g;c=c.next;}while(null!==c);null===f?e=f=b:f=f.next=b;}else e=f=b;c={baseState:d.baseState,firstBaseUpdate:e,lastBaseUpdate:f,shared:d.shared,effects:d.effects};a.updateQueue=c;return}a=c.lastBaseUpdate;null===a?c.firstBaseUpdate=b:a.next=
+	b;c.lastBaseUpdate=b;}
+	function qh(a,b,c,d){var e=a.updateQueue;jh=false;var f=e.firstBaseUpdate,g=e.lastBaseUpdate,h=e.shared.pending;if(null!==h){e.shared.pending=null;var k=h,l=k.next;k.next=null;null===g?f=l:g.next=l;g=k;var m=a.alternate;null!==m&&(m=m.updateQueue,h=m.lastBaseUpdate,h!==g&&(null===h?m.firstBaseUpdate=l:h.next=l,m.lastBaseUpdate=k));}if(null!==f){var q=e.baseState;g=0;m=l=k=null;h=f;do{var r=h.lane,y=h.eventTime;if((d&r)===r){null!==m&&(m=m.next={eventTime:y,lane:0,tag:h.tag,payload:h.payload,callback:h.callback,
+	next:null});a:{var n=a,t=h;r=b;y=c;switch(t.tag){case 1:n=t.payload;if("function"===typeof n){q=n.call(y,q,r);break a}q=n;break a;case 3:n.flags=n.flags&-65537|128;case 0:n=t.payload;r="function"===typeof n?n.call(y,q,r):n;if(null===r||void 0===r)break a;q=A({},q,r);break a;case 2:jh=true;}}null!==h.callback&&0!==h.lane&&(a.flags|=64,r=e.effects,null===r?e.effects=[h]:r.push(h));}else y={eventTime:y,lane:r,tag:h.tag,payload:h.payload,callback:h.callback,next:null},null===m?(l=m=y,k=q):m=m.next=y,g|=r;
+	h=h.next;if(null===h)if(h=e.shared.pending,null===h)break;else r=h,h=r.next,r.next=null,e.lastBaseUpdate=r,e.shared.pending=null;}while(1);null===m&&(k=q);e.baseState=k;e.firstBaseUpdate=l;e.lastBaseUpdate=m;b=e.shared.interleaved;if(null!==b){e=b;do g|=e.lane,e=e.next;while(e!==b)}else null===f&&(e.shared.lanes=0);rh|=g;a.lanes=g;a.memoizedState=q;}}
+	function sh(a,b,c){a=b.effects;b.effects=null;if(null!==a)for(b=0;b<a.length;b++){var d=a[b],e=d.callback;if(null!==e){d.callback=null;d=c;if("function"!==typeof e)throw Error(p(191,e));e.call(d);}}}var th={},uh=Uf(th),vh=Uf(th),wh=Uf(th);function xh(a){if(a===th)throw Error(p(174));return a}
+	function yh(a,b){G(wh,b);G(vh,a);G(uh,th);a=b.nodeType;switch(a){case 9:case 11:b=(b=b.documentElement)?b.namespaceURI:lb(null,"");break;default:a=8===a?b.parentNode:b,b=a.namespaceURI||null,a=a.tagName,b=lb(b,a);}E(uh);G(uh,b);}function zh(){E(uh);E(vh);E(wh);}function Ah(a){xh(wh.current);var b=xh(uh.current);var c=lb(b,a.type);b!==c&&(G(vh,a),G(uh,c));}function Bh(a){vh.current===a&&(E(uh),E(vh));}var L=Uf(0);
+	function Ch(a){for(var b=a;null!==b;){if(13===b.tag){var c=b.memoizedState;if(null!==c&&(c=c.dehydrated,null===c||"$?"===c.data||"$!"===c.data))return b}else if(19===b.tag&&void 0!==b.memoizedProps.revealOrder){if(0!==(b.flags&128))return b}else if(null!==b.child){b.child.return=b;b=b.child;continue}if(b===a)break;for(;null===b.sibling;){if(null===b.return||b.return===a)return null;b=b.return;}b.sibling.return=b.return;b=b.sibling;}return null}var Dh=[];
+	function Eh(){for(var a=0;a<Dh.length;a++)Dh[a]._workInProgressVersionPrimary=null;Dh.length=0;}var Fh=ua.ReactCurrentDispatcher,Gh=ua.ReactCurrentBatchConfig,Hh=0,M=null,N=null,O=null,Ih=false,Jh=false,Kh=0,Lh=0;function P(){throw Error(p(321));}function Mh(a,b){if(null===b)return  false;for(var c=0;c<b.length&&c<a.length;c++)if(!He(a[c],b[c]))return  false;return  true}
+	function Nh(a,b,c,d,e,f){Hh=f;M=b;b.memoizedState=null;b.updateQueue=null;b.lanes=0;Fh.current=null===a||null===a.memoizedState?Oh:Ph;a=c(d,e);if(Jh){f=0;do{Jh=false;Kh=0;if(25<=f)throw Error(p(301));f+=1;O=N=null;b.updateQueue=null;Fh.current=Qh;a=c(d,e);}while(Jh)}Fh.current=Rh;b=null!==N&&null!==N.next;Hh=0;O=N=M=null;Ih=false;if(b)throw Error(p(300));return a}function Sh(){var a=0!==Kh;Kh=0;return a}
+	function Th(){var a={memoizedState:null,baseState:null,baseQueue:null,queue:null,next:null};null===O?M.memoizedState=O=a:O=O.next=a;return O}function Uh(){if(null===N){var a=M.alternate;a=null!==a?a.memoizedState:null;}else a=N.next;var b=null===O?M.memoizedState:O.next;if(null!==b)O=b,N=a;else {if(null===a)throw Error(p(310));N=a;a={memoizedState:N.memoizedState,baseState:N.baseState,baseQueue:N.baseQueue,queue:N.queue,next:null};null===O?M.memoizedState=O=a:O=O.next=a;}return O}
+	function Vh(a,b){return "function"===typeof b?b(a):b}
+	function Wh(a){var b=Uh(),c=b.queue;if(null===c)throw Error(p(311));c.lastRenderedReducer=a;var d=N,e=d.baseQueue,f=c.pending;if(null!==f){if(null!==e){var g=e.next;e.next=f.next;f.next=g;}d.baseQueue=e=f;c.pending=null;}if(null!==e){f=e.next;d=d.baseState;var h=g=null,k=null,l=f;do{var m=l.lane;if((Hh&m)===m)null!==k&&(k=k.next={lane:0,action:l.action,hasEagerState:l.hasEagerState,eagerState:l.eagerState,next:null}),d=l.hasEagerState?l.eagerState:a(d,l.action);else {var q={lane:m,action:l.action,hasEagerState:l.hasEagerState,
+	eagerState:l.eagerState,next:null};null===k?(h=k=q,g=d):k=k.next=q;M.lanes|=m;rh|=m;}l=l.next;}while(null!==l&&l!==f);null===k?g=d:k.next=h;He(d,b.memoizedState)||(dh=true);b.memoizedState=d;b.baseState=g;b.baseQueue=k;c.lastRenderedState=d;}a=c.interleaved;if(null!==a){e=a;do f=e.lane,M.lanes|=f,rh|=f,e=e.next;while(e!==a)}else null===e&&(c.lanes=0);return [b.memoizedState,c.dispatch]}
+	function Xh(a){var b=Uh(),c=b.queue;if(null===c)throw Error(p(311));c.lastRenderedReducer=a;var d=c.dispatch,e=c.pending,f=b.memoizedState;if(null!==e){c.pending=null;var g=e=e.next;do f=a(f,g.action),g=g.next;while(g!==e);He(f,b.memoizedState)||(dh=true);b.memoizedState=f;null===b.baseQueue&&(b.baseState=f);c.lastRenderedState=f;}return [f,d]}function Yh(){}
+	function Zh(a,b){var c=M,d=Uh(),e=b(),f=!He(d.memoizedState,e);f&&(d.memoizedState=e,dh=true);d=d.queue;$h(ai.bind(null,c,d,a),[a]);if(d.getSnapshot!==b||f||null!==O&&O.memoizedState.tag&1){c.flags|=2048;bi(9,ci.bind(null,c,d,e,b),void 0,null);if(null===Q)throw Error(p(349));0!==(Hh&30)||di(c,b,e);}return e}function di(a,b,c){a.flags|=16384;a={getSnapshot:b,value:c};b=M.updateQueue;null===b?(b={lastEffect:null,stores:null},M.updateQueue=b,b.stores=[a]):(c=b.stores,null===c?b.stores=[a]:c.push(a));}
+	function ci(a,b,c,d){b.value=c;b.getSnapshot=d;ei(b)&&fi(a);}function ai(a,b,c){return c(function(){ei(b)&&fi(a);})}function ei(a){var b=a.getSnapshot;a=a.value;try{var c=b();return !He(a,c)}catch(d){return  true}}function fi(a){var b=ih(a,1);null!==b&&gi(b,a,1,-1);}
+	function hi(a){var b=Th();"function"===typeof a&&(a=a());b.memoizedState=b.baseState=a;a={pending:null,interleaved:null,lanes:0,dispatch:null,lastRenderedReducer:Vh,lastRenderedState:a};b.queue=a;a=a.dispatch=ii.bind(null,M,a);return [b.memoizedState,a]}
+	function bi(a,b,c,d){a={tag:a,create:b,destroy:c,deps:d,next:null};b=M.updateQueue;null===b?(b={lastEffect:null,stores:null},M.updateQueue=b,b.lastEffect=a.next=a):(c=b.lastEffect,null===c?b.lastEffect=a.next=a:(d=c.next,c.next=a,a.next=d,b.lastEffect=a));return a}function ji(){return Uh().memoizedState}function ki(a,b,c,d){var e=Th();M.flags|=a;e.memoizedState=bi(1|b,c,void 0,void 0===d?null:d);}
+	function li(a,b,c,d){var e=Uh();d=void 0===d?null:d;var f=void 0;if(null!==N){var g=N.memoizedState;f=g.destroy;if(null!==d&&Mh(d,g.deps)){e.memoizedState=bi(b,c,f,d);return}}M.flags|=a;e.memoizedState=bi(1|b,c,f,d);}function mi(a,b){return ki(8390656,8,a,b)}function $h(a,b){return li(2048,8,a,b)}function ni(a,b){return li(4,2,a,b)}function oi(a,b){return li(4,4,a,b)}
+	function pi(a,b){if("function"===typeof b)return a=a(),b(a),function(){b(null);};if(null!==b&&void 0!==b)return a=a(),b.current=a,function(){b.current=null;}}function qi(a,b,c){c=null!==c&&void 0!==c?c.concat([a]):null;return li(4,4,pi.bind(null,b,a),c)}function ri(){}function si(a,b){var c=Uh();b=void 0===b?null:b;var d=c.memoizedState;if(null!==d&&null!==b&&Mh(b,d[1]))return d[0];c.memoizedState=[a,b];return a}
+	function ti(a,b){var c=Uh();b=void 0===b?null:b;var d=c.memoizedState;if(null!==d&&null!==b&&Mh(b,d[1]))return d[0];a=a();c.memoizedState=[a,b];return a}function ui(a,b,c){if(0===(Hh&21))return a.baseState&&(a.baseState=false,dh=true),a.memoizedState=c;He(c,b)||(c=yc(),M.lanes|=c,rh|=c,a.baseState=true);return b}function vi(a,b){var c=C;C=0!==c&&4>c?c:4;a(true);var d=Gh.transition;Gh.transition={};try{a(!1),b();}finally{C=c,Gh.transition=d;}}function wi(){return Uh().memoizedState}
+	function xi(a,b,c){var d=yi(a);c={lane:d,action:c,hasEagerState:false,eagerState:null,next:null};if(zi(a))Ai(b,c);else if(c=hh(a,b,c,d),null!==c){var e=R();gi(c,a,d,e);Bi(c,b,d);}}
+	function ii(a,b,c){var d=yi(a),e={lane:d,action:c,hasEagerState:false,eagerState:null,next:null};if(zi(a))Ai(b,e);else {var f=a.alternate;if(0===a.lanes&&(null===f||0===f.lanes)&&(f=b.lastRenderedReducer,null!==f))try{var g=b.lastRenderedState,h=f(g,c);e.hasEagerState=!0;e.eagerState=h;if(He(h,g)){var k=b.interleaved;null===k?(e.next=e,gh(b)):(e.next=k.next,k.next=e);b.interleaved=e;return}}catch(l){}finally{}c=hh(a,b,e,d);null!==c&&(e=R(),gi(c,a,d,e),Bi(c,b,d));}}
+	function zi(a){var b=a.alternate;return a===M||null!==b&&b===M}function Ai(a,b){Jh=Ih=true;var c=a.pending;null===c?b.next=b:(b.next=c.next,c.next=b);a.pending=b;}function Bi(a,b,c){if(0!==(c&4194240)){var d=b.lanes;d&=a.pendingLanes;c|=d;b.lanes=c;Cc(a,c);}}
+	var Rh={readContext:eh,useCallback:P,useContext:P,useEffect:P,useImperativeHandle:P,useInsertionEffect:P,useLayoutEffect:P,useMemo:P,useReducer:P,useRef:P,useState:P,useDebugValue:P,useDeferredValue:P,useTransition:P,useMutableSource:P,useSyncExternalStore:P,useId:P,unstable_isNewReconciler:false},Oh={readContext:eh,useCallback:function(a,b){Th().memoizedState=[a,void 0===b?null:b];return a},useContext:eh,useEffect:mi,useImperativeHandle:function(a,b,c){c=null!==c&&void 0!==c?c.concat([a]):null;return ki(4194308,
+	4,pi.bind(null,b,a),c)},useLayoutEffect:function(a,b){return ki(4194308,4,a,b)},useInsertionEffect:function(a,b){return ki(4,2,a,b)},useMemo:function(a,b){var c=Th();b=void 0===b?null:b;a=a();c.memoizedState=[a,b];return a},useReducer:function(a,b,c){var d=Th();b=void 0!==c?c(b):b;d.memoizedState=d.baseState=b;a={pending:null,interleaved:null,lanes:0,dispatch:null,lastRenderedReducer:a,lastRenderedState:b};d.queue=a;a=a.dispatch=xi.bind(null,M,a);return [d.memoizedState,a]},useRef:function(a){var b=
+	Th();a={current:a};return b.memoizedState=a},useState:hi,useDebugValue:ri,useDeferredValue:function(a){return Th().memoizedState=a},useTransition:function(){var a=hi(false),b=a[0];a=vi.bind(null,a[1]);Th().memoizedState=a;return [b,a]},useMutableSource:function(){},useSyncExternalStore:function(a,b,c){var d=M,e=Th();if(I){if(void 0===c)throw Error(p(407));c=c();}else {c=b();if(null===Q)throw Error(p(349));0!==(Hh&30)||di(d,b,c);}e.memoizedState=c;var f={value:c,getSnapshot:b};e.queue=f;mi(ai.bind(null,d,
+	f,a),[a]);d.flags|=2048;bi(9,ci.bind(null,d,f,c,b),void 0,null);return c},useId:function(){var a=Th(),b=Q.identifierPrefix;if(I){var c=sg;var d=rg;c=(d&~(1<<32-oc(d)-1)).toString(32)+c;b=":"+b+"R"+c;c=Kh++;0<c&&(b+="H"+c.toString(32));b+=":";}else c=Lh++,b=":"+b+"r"+c.toString(32)+":";return a.memoizedState=b},unstable_isNewReconciler:false},Ph={readContext:eh,useCallback:si,useContext:eh,useEffect:$h,useImperativeHandle:qi,useInsertionEffect:ni,useLayoutEffect:oi,useMemo:ti,useReducer:Wh,useRef:ji,useState:function(){return Wh(Vh)},
+	useDebugValue:ri,useDeferredValue:function(a){var b=Uh();return ui(b,N.memoizedState,a)},useTransition:function(){var a=Wh(Vh)[0],b=Uh().memoizedState;return [a,b]},useMutableSource:Yh,useSyncExternalStore:Zh,useId:wi,unstable_isNewReconciler:false},Qh={readContext:eh,useCallback:si,useContext:eh,useEffect:$h,useImperativeHandle:qi,useInsertionEffect:ni,useLayoutEffect:oi,useMemo:ti,useReducer:Xh,useRef:ji,useState:function(){return Xh(Vh)},useDebugValue:ri,useDeferredValue:function(a){var b=Uh();return null===
+	N?b.memoizedState=a:ui(b,N.memoizedState,a)},useTransition:function(){var a=Xh(Vh)[0],b=Uh().memoizedState;return [a,b]},useMutableSource:Yh,useSyncExternalStore:Zh,useId:wi,unstable_isNewReconciler:false};function Ci(a,b){if(a&&a.defaultProps){b=A({},b);a=a.defaultProps;for(var c in a) void 0===b[c]&&(b[c]=a[c]);return b}return b}function Di(a,b,c,d){b=a.memoizedState;c=c(d,b);c=null===c||void 0===c?b:A({},b,c);a.memoizedState=c;0===a.lanes&&(a.updateQueue.baseState=c);}
+	var Ei={isMounted:function(a){return (a=a._reactInternals)?Vb(a)===a:false},enqueueSetState:function(a,b,c){a=a._reactInternals;var d=R(),e=yi(a),f=mh(d,e);f.payload=b;void 0!==c&&null!==c&&(f.callback=c);b=nh(a,f,e);null!==b&&(gi(b,a,e,d),oh(b,a,e));},enqueueReplaceState:function(a,b,c){a=a._reactInternals;var d=R(),e=yi(a),f=mh(d,e);f.tag=1;f.payload=b;void 0!==c&&null!==c&&(f.callback=c);b=nh(a,f,e);null!==b&&(gi(b,a,e,d),oh(b,a,e));},enqueueForceUpdate:function(a,b){a=a._reactInternals;var c=R(),d=
+	yi(a),e=mh(c,d);e.tag=2;void 0!==b&&null!==b&&(e.callback=b);b=nh(a,e,d);null!==b&&(gi(b,a,d,c),oh(b,a,d));}};function Fi(a,b,c,d,e,f,g){a=a.stateNode;return "function"===typeof a.shouldComponentUpdate?a.shouldComponentUpdate(d,f,g):b.prototype&&b.prototype.isPureReactComponent?!Ie(c,d)||!Ie(e,f):true}
+	function Gi(a,b,c){var d=false,e=Vf;var f=b.contextType;"object"===typeof f&&null!==f?f=eh(f):(e=Zf(b)?Xf:H.current,d=b.contextTypes,f=(d=null!==d&&void 0!==d)?Yf(a,e):Vf);b=new b(c,f);a.memoizedState=null!==b.state&&void 0!==b.state?b.state:null;b.updater=Ei;a.stateNode=b;b._reactInternals=a;d&&(a=a.stateNode,a.__reactInternalMemoizedUnmaskedChildContext=e,a.__reactInternalMemoizedMaskedChildContext=f);return b}
+	function Hi(a,b,c,d){a=b.state;"function"===typeof b.componentWillReceiveProps&&b.componentWillReceiveProps(c,d);"function"===typeof b.UNSAFE_componentWillReceiveProps&&b.UNSAFE_componentWillReceiveProps(c,d);b.state!==a&&Ei.enqueueReplaceState(b,b.state,null);}
+	function Ii(a,b,c,d){var e=a.stateNode;e.props=c;e.state=a.memoizedState;e.refs={};kh(a);var f=b.contextType;"object"===typeof f&&null!==f?e.context=eh(f):(f=Zf(b)?Xf:H.current,e.context=Yf(a,f));e.state=a.memoizedState;f=b.getDerivedStateFromProps;"function"===typeof f&&(Di(a,b,f,c),e.state=a.memoizedState);"function"===typeof b.getDerivedStateFromProps||"function"===typeof e.getSnapshotBeforeUpdate||"function"!==typeof e.UNSAFE_componentWillMount&&"function"!==typeof e.componentWillMount||(b=e.state,
+	"function"===typeof e.componentWillMount&&e.componentWillMount(),"function"===typeof e.UNSAFE_componentWillMount&&e.UNSAFE_componentWillMount(),b!==e.state&&Ei.enqueueReplaceState(e,e.state,null),qh(a,c,e,d),e.state=a.memoizedState);"function"===typeof e.componentDidMount&&(a.flags|=4194308);}function Ji(a,b){try{var c="",d=b;do c+=Pa(d),d=d.return;while(d);var e=c;}catch(f){e="\nError generating stack: "+f.message+"\n"+f.stack;}return {value:a,source:b,stack:e,digest:null}}
+	function Ki(a,b,c){return {value:a,source:null,stack:null!=c?c:null,digest:null!=b?b:null}}function Li(a,b){try{console.error(b.value);}catch(c){setTimeout(function(){throw c;});}}var Mi="function"===typeof WeakMap?WeakMap:Map;function Ni(a,b,c){c=mh(-1,c);c.tag=3;c.payload={element:null};var d=b.value;c.callback=function(){Oi||(Oi=true,Pi=d);Li(a,b);};return c}
+	function Qi(a,b,c){c=mh(-1,c);c.tag=3;var d=a.type.getDerivedStateFromError;if("function"===typeof d){var e=b.value;c.payload=function(){return d(e)};c.callback=function(){Li(a,b);};}var f=a.stateNode;null!==f&&"function"===typeof f.componentDidCatch&&(c.callback=function(){Li(a,b);"function"!==typeof d&&(null===Ri?Ri=new Set([this]):Ri.add(this));var c=b.stack;this.componentDidCatch(b.value,{componentStack:null!==c?c:""});});return c}
+	function Si(a,b,c){var d=a.pingCache;if(null===d){d=a.pingCache=new Mi;var e=new Set;d.set(b,e);}else e=d.get(b),void 0===e&&(e=new Set,d.set(b,e));e.has(c)||(e.add(c),a=Ti.bind(null,a,b,c),b.then(a,a));}function Ui(a){do{var b;if(b=13===a.tag)b=a.memoizedState,b=null!==b?null!==b.dehydrated?true:false:true;if(b)return a;a=a.return;}while(null!==a);return null}
+	function Vi(a,b,c,d,e){if(0===(a.mode&1))return a===b?a.flags|=65536:(a.flags|=128,c.flags|=131072,c.flags&=-52805,1===c.tag&&(null===c.alternate?c.tag=17:(b=mh(-1,1),b.tag=2,nh(c,b,1))),c.lanes|=1),a;a.flags|=65536;a.lanes=e;return a}var Wi=ua.ReactCurrentOwner,dh=false;function Xi(a,b,c,d){b.child=null===a?Vg(b,null,c,d):Ug(b,a.child,c,d);}
+	function Yi(a,b,c,d,e){c=c.render;var f=b.ref;ch(b,e);d=Nh(a,b,c,d,f,e);c=Sh();if(null!==a&&!dh)return b.updateQueue=a.updateQueue,b.flags&=-2053,a.lanes&=~e,Zi(a,b,e);I&&c&&vg(b);b.flags|=1;Xi(a,b,d,e);return b.child}
+	function $i(a,b,c,d,e){if(null===a){var f=c.type;if("function"===typeof f&&!aj(f)&&void 0===f.defaultProps&&null===c.compare&&void 0===c.defaultProps)return b.tag=15,b.type=f,bj(a,b,f,d,e);a=Rg(c.type,null,d,b,b.mode,e);a.ref=b.ref;a.return=b;return b.child=a}f=a.child;if(0===(a.lanes&e)){var g=f.memoizedProps;c=c.compare;c=null!==c?c:Ie;if(c(g,d)&&a.ref===b.ref)return Zi(a,b,e)}b.flags|=1;a=Pg(f,d);a.ref=b.ref;a.return=b;return b.child=a}
+	function bj(a,b,c,d,e){if(null!==a){var f=a.memoizedProps;if(Ie(f,d)&&a.ref===b.ref)if(dh=false,b.pendingProps=d=f,0!==(a.lanes&e))0!==(a.flags&131072)&&(dh=true);else return b.lanes=a.lanes,Zi(a,b,e)}return cj(a,b,c,d,e)}
+	function dj(a,b,c){var d=b.pendingProps,e=d.children,f=null!==a?a.memoizedState:null;if("hidden"===d.mode)if(0===(b.mode&1))b.memoizedState={baseLanes:0,cachePool:null,transitions:null},G(ej,fj),fj|=c;else {if(0===(c&1073741824))return a=null!==f?f.baseLanes|c:c,b.lanes=b.childLanes=1073741824,b.memoizedState={baseLanes:a,cachePool:null,transitions:null},b.updateQueue=null,G(ej,fj),fj|=a,null;b.memoizedState={baseLanes:0,cachePool:null,transitions:null};d=null!==f?f.baseLanes:c;G(ej,fj);fj|=d;}else null!==
+	f?(d=f.baseLanes|c,b.memoizedState=null):d=c,G(ej,fj),fj|=d;Xi(a,b,e,c);return b.child}function gj(a,b){var c=b.ref;if(null===a&&null!==c||null!==a&&a.ref!==c)b.flags|=512,b.flags|=2097152;}function cj(a,b,c,d,e){var f=Zf(c)?Xf:H.current;f=Yf(b,f);ch(b,e);c=Nh(a,b,c,d,f,e);d=Sh();if(null!==a&&!dh)return b.updateQueue=a.updateQueue,b.flags&=-2053,a.lanes&=~e,Zi(a,b,e);I&&d&&vg(b);b.flags|=1;Xi(a,b,c,e);return b.child}
+	function hj(a,b,c,d,e){if(Zf(c)){var f=true;cg(b);}else f=false;ch(b,e);if(null===b.stateNode)ij(a,b),Gi(b,c,d),Ii(b,c,d,e),d=true;else if(null===a){var g=b.stateNode,h=b.memoizedProps;g.props=h;var k=g.context,l=c.contextType;"object"===typeof l&&null!==l?l=eh(l):(l=Zf(c)?Xf:H.current,l=Yf(b,l));var m=c.getDerivedStateFromProps,q="function"===typeof m||"function"===typeof g.getSnapshotBeforeUpdate;q||"function"!==typeof g.UNSAFE_componentWillReceiveProps&&"function"!==typeof g.componentWillReceiveProps||
+	(h!==d||k!==l)&&Hi(b,g,d,l);jh=false;var r=b.memoizedState;g.state=r;qh(b,d,g,e);k=b.memoizedState;h!==d||r!==k||Wf.current||jh?("function"===typeof m&&(Di(b,c,m,d),k=b.memoizedState),(h=jh||Fi(b,c,h,d,r,k,l))?(q||"function"!==typeof g.UNSAFE_componentWillMount&&"function"!==typeof g.componentWillMount||("function"===typeof g.componentWillMount&&g.componentWillMount(),"function"===typeof g.UNSAFE_componentWillMount&&g.UNSAFE_componentWillMount()),"function"===typeof g.componentDidMount&&(b.flags|=4194308)):
+	("function"===typeof g.componentDidMount&&(b.flags|=4194308),b.memoizedProps=d,b.memoizedState=k),g.props=d,g.state=k,g.context=l,d=h):("function"===typeof g.componentDidMount&&(b.flags|=4194308),d=false);}else {g=b.stateNode;lh(a,b);h=b.memoizedProps;l=b.type===b.elementType?h:Ci(b.type,h);g.props=l;q=b.pendingProps;r=g.context;k=c.contextType;"object"===typeof k&&null!==k?k=eh(k):(k=Zf(c)?Xf:H.current,k=Yf(b,k));var y=c.getDerivedStateFromProps;(m="function"===typeof y||"function"===typeof g.getSnapshotBeforeUpdate)||
+	"function"!==typeof g.UNSAFE_componentWillReceiveProps&&"function"!==typeof g.componentWillReceiveProps||(h!==q||r!==k)&&Hi(b,g,d,k);jh=false;r=b.memoizedState;g.state=r;qh(b,d,g,e);var n=b.memoizedState;h!==q||r!==n||Wf.current||jh?("function"===typeof y&&(Di(b,c,y,d),n=b.memoizedState),(l=jh||Fi(b,c,l,d,r,n,k)||false)?(m||"function"!==typeof g.UNSAFE_componentWillUpdate&&"function"!==typeof g.componentWillUpdate||("function"===typeof g.componentWillUpdate&&g.componentWillUpdate(d,n,k),"function"===typeof g.UNSAFE_componentWillUpdate&&
+	g.UNSAFE_componentWillUpdate(d,n,k)),"function"===typeof g.componentDidUpdate&&(b.flags|=4),"function"===typeof g.getSnapshotBeforeUpdate&&(b.flags|=1024)):("function"!==typeof g.componentDidUpdate||h===a.memoizedProps&&r===a.memoizedState||(b.flags|=4),"function"!==typeof g.getSnapshotBeforeUpdate||h===a.memoizedProps&&r===a.memoizedState||(b.flags|=1024),b.memoizedProps=d,b.memoizedState=n),g.props=d,g.state=n,g.context=k,d=l):("function"!==typeof g.componentDidUpdate||h===a.memoizedProps&&r===
+	a.memoizedState||(b.flags|=4),"function"!==typeof g.getSnapshotBeforeUpdate||h===a.memoizedProps&&r===a.memoizedState||(b.flags|=1024),d=false);}return jj(a,b,c,d,f,e)}
+	function jj(a,b,c,d,e,f){gj(a,b);var g=0!==(b.flags&128);if(!d&&!g)return e&&dg(b,c,false),Zi(a,b,f);d=b.stateNode;Wi.current=b;var h=g&&"function"!==typeof c.getDerivedStateFromError?null:d.render();b.flags|=1;null!==a&&g?(b.child=Ug(b,a.child,null,f),b.child=Ug(b,null,h,f)):Xi(a,b,h,f);b.memoizedState=d.state;e&&dg(b,c,true);return b.child}function kj(a){var b=a.stateNode;b.pendingContext?ag(a,b.pendingContext,b.pendingContext!==b.context):b.context&&ag(a,b.context,false);yh(a,b.containerInfo);}
+	function lj(a,b,c,d,e){Ig();Jg(e);b.flags|=256;Xi(a,b,c,d);return b.child}var mj={dehydrated:null,treeContext:null,retryLane:0};function nj(a){return {baseLanes:a,cachePool:null,transitions:null}}
+	function oj(a,b,c){var d=b.pendingProps,e=L.current,f=false,g=0!==(b.flags&128),h;(h=g)||(h=null!==a&&null===a.memoizedState?false:0!==(e&2));if(h)f=true,b.flags&=-129;else if(null===a||null!==a.memoizedState)e|=1;G(L,e&1);if(null===a){Eg(b);a=b.memoizedState;if(null!==a&&(a=a.dehydrated,null!==a))return 0===(b.mode&1)?b.lanes=1:"$!"===a.data?b.lanes=8:b.lanes=1073741824,null;g=d.children;a=d.fallback;return f?(d=b.mode,f=b.child,g={mode:"hidden",children:g},0===(d&1)&&null!==f?(f.childLanes=0,f.pendingProps=
+	g):f=pj(g,d,0,null),a=Tg(a,d,c,null),f.return=b,a.return=b,f.sibling=a,b.child=f,b.child.memoizedState=nj(c),b.memoizedState=mj,a):qj(b,g)}e=a.memoizedState;if(null!==e&&(h=e.dehydrated,null!==h))return rj(a,b,g,d,h,e,c);if(f){f=d.fallback;g=b.mode;e=a.child;h=e.sibling;var k={mode:"hidden",children:d.children};0===(g&1)&&b.child!==e?(d=b.child,d.childLanes=0,d.pendingProps=k,b.deletions=null):(d=Pg(e,k),d.subtreeFlags=e.subtreeFlags&14680064);null!==h?f=Pg(h,f):(f=Tg(f,g,c,null),f.flags|=2);f.return=
+	b;d.return=b;d.sibling=f;b.child=d;d=f;f=b.child;g=a.child.memoizedState;g=null===g?nj(c):{baseLanes:g.baseLanes|c,cachePool:null,transitions:g.transitions};f.memoizedState=g;f.childLanes=a.childLanes&~c;b.memoizedState=mj;return d}f=a.child;a=f.sibling;d=Pg(f,{mode:"visible",children:d.children});0===(b.mode&1)&&(d.lanes=c);d.return=b;d.sibling=null;null!==a&&(c=b.deletions,null===c?(b.deletions=[a],b.flags|=16):c.push(a));b.child=d;b.memoizedState=null;return d}
+	function qj(a,b){b=pj({mode:"visible",children:b},a.mode,0,null);b.return=a;return a.child=b}function sj(a,b,c,d){null!==d&&Jg(d);Ug(b,a.child,null,c);a=qj(b,b.pendingProps.children);a.flags|=2;b.memoizedState=null;return a}
+	function rj(a,b,c,d,e,f,g){if(c){if(b.flags&256)return b.flags&=-257,d=Ki(Error(p(422))),sj(a,b,g,d);if(null!==b.memoizedState)return b.child=a.child,b.flags|=128,null;f=d.fallback;e=b.mode;d=pj({mode:"visible",children:d.children},e,0,null);f=Tg(f,e,g,null);f.flags|=2;d.return=b;f.return=b;d.sibling=f;b.child=d;0!==(b.mode&1)&&Ug(b,a.child,null,g);b.child.memoizedState=nj(g);b.memoizedState=mj;return f}if(0===(b.mode&1))return sj(a,b,g,null);if("$!"===e.data){d=e.nextSibling&&e.nextSibling.dataset;
+	if(d)var h=d.dgst;d=h;f=Error(p(419));d=Ki(f,d,void 0);return sj(a,b,g,d)}h=0!==(g&a.childLanes);if(dh||h){d=Q;if(null!==d){switch(g&-g){case 4:e=2;break;case 16:e=8;break;case 64:case 128:case 256:case 512:case 1024:case 2048:case 4096:case 8192:case 16384:case 32768:case 65536:case 131072:case 262144:case 524288:case 1048576:case 2097152:case 4194304:case 8388608:case 16777216:case 33554432:case 67108864:e=32;break;case 536870912:e=268435456;break;default:e=0;}e=0!==(e&(d.suspendedLanes|g))?0:e;
+	0!==e&&e!==f.retryLane&&(f.retryLane=e,ih(a,e),gi(d,a,e,-1));}tj();d=Ki(Error(p(421)));return sj(a,b,g,d)}if("$?"===e.data)return b.flags|=128,b.child=a.child,b=uj.bind(null,a),e._reactRetry=b,null;a=f.treeContext;yg=Lf(e.nextSibling);xg=b;I=true;zg=null;null!==a&&(og[pg++]=rg,og[pg++]=sg,og[pg++]=qg,rg=a.id,sg=a.overflow,qg=b);b=qj(b,d.children);b.flags|=4096;return b}function vj(a,b,c){a.lanes|=b;var d=a.alternate;null!==d&&(d.lanes|=b);bh(a.return,b,c);}
+	function wj(a,b,c,d,e){var f=a.memoizedState;null===f?a.memoizedState={isBackwards:b,rendering:null,renderingStartTime:0,last:d,tail:c,tailMode:e}:(f.isBackwards=b,f.rendering=null,f.renderingStartTime=0,f.last=d,f.tail=c,f.tailMode=e);}
+	function xj(a,b,c){var d=b.pendingProps,e=d.revealOrder,f=d.tail;Xi(a,b,d.children,c);d=L.current;if(0!==(d&2))d=d&1|2,b.flags|=128;else {if(null!==a&&0!==(a.flags&128))a:for(a=b.child;null!==a;){if(13===a.tag)null!==a.memoizedState&&vj(a,c,b);else if(19===a.tag)vj(a,c,b);else if(null!==a.child){a.child.return=a;a=a.child;continue}if(a===b)break a;for(;null===a.sibling;){if(null===a.return||a.return===b)break a;a=a.return;}a.sibling.return=a.return;a=a.sibling;}d&=1;}G(L,d);if(0===(b.mode&1))b.memoizedState=
+	null;else switch(e){case "forwards":c=b.child;for(e=null;null!==c;)a=c.alternate,null!==a&&null===Ch(a)&&(e=c),c=c.sibling;c=e;null===c?(e=b.child,b.child=null):(e=c.sibling,c.sibling=null);wj(b,false,e,c,f);break;case "backwards":c=null;e=b.child;for(b.child=null;null!==e;){a=e.alternate;if(null!==a&&null===Ch(a)){b.child=e;break}a=e.sibling;e.sibling=c;c=e;e=a;}wj(b,true,c,null,f);break;case "together":wj(b,false,null,null,void 0);break;default:b.memoizedState=null;}return b.child}
+	function ij(a,b){0===(b.mode&1)&&null!==a&&(a.alternate=null,b.alternate=null,b.flags|=2);}function Zi(a,b,c){null!==a&&(b.dependencies=a.dependencies);rh|=b.lanes;if(0===(c&b.childLanes))return null;if(null!==a&&b.child!==a.child)throw Error(p(153));if(null!==b.child){a=b.child;c=Pg(a,a.pendingProps);b.child=c;for(c.return=b;null!==a.sibling;)a=a.sibling,c=c.sibling=Pg(a,a.pendingProps),c.return=b;c.sibling=null;}return b.child}
+	function yj(a,b,c){switch(b.tag){case 3:kj(b);Ig();break;case 5:Ah(b);break;case 1:Zf(b.type)&&cg(b);break;case 4:yh(b,b.stateNode.containerInfo);break;case 10:var d=b.type._context,e=b.memoizedProps.value;G(Wg,d._currentValue);d._currentValue=e;break;case 13:d=b.memoizedState;if(null!==d){if(null!==d.dehydrated)return G(L,L.current&1),b.flags|=128,null;if(0!==(c&b.child.childLanes))return oj(a,b,c);G(L,L.current&1);a=Zi(a,b,c);return null!==a?a.sibling:null}G(L,L.current&1);break;case 19:d=0!==(c&
+	b.childLanes);if(0!==(a.flags&128)){if(d)return xj(a,b,c);b.flags|=128;}e=b.memoizedState;null!==e&&(e.rendering=null,e.tail=null,e.lastEffect=null);G(L,L.current);if(d)break;else return null;case 22:case 23:return b.lanes=0,dj(a,b,c)}return Zi(a,b,c)}var zj,Aj,Bj,Cj;
+	zj=function(a,b){for(var c=b.child;null!==c;){if(5===c.tag||6===c.tag)a.appendChild(c.stateNode);else if(4!==c.tag&&null!==c.child){c.child.return=c;c=c.child;continue}if(c===b)break;for(;null===c.sibling;){if(null===c.return||c.return===b)return;c=c.return;}c.sibling.return=c.return;c=c.sibling;}};Aj=function(){};
+	Bj=function(a,b,c,d){var e=a.memoizedProps;if(e!==d){a=b.stateNode;xh(uh.current);var f=null;switch(c){case "input":e=Ya(a,e);d=Ya(a,d);f=[];break;case "select":e=A({},e,{value:void 0});d=A({},d,{value:void 0});f=[];break;case "textarea":e=gb(a,e);d=gb(a,d);f=[];break;default:"function"!==typeof e.onClick&&"function"===typeof d.onClick&&(a.onclick=Bf);}ub(c,d);var g;c=null;for(l in e)if(!d.hasOwnProperty(l)&&e.hasOwnProperty(l)&&null!=e[l])if("style"===l){var h=e[l];for(g in h)h.hasOwnProperty(g)&&
+	(c||(c={}),c[g]="");}else "dangerouslySetInnerHTML"!==l&&"children"!==l&&"suppressContentEditableWarning"!==l&&"suppressHydrationWarning"!==l&&"autoFocus"!==l&&(ea.hasOwnProperty(l)?f||(f=[]):(f=f||[]).push(l,null));for(l in d){var k=d[l];h=null!=e?e[l]:void 0;if(d.hasOwnProperty(l)&&k!==h&&(null!=k||null!=h))if("style"===l)if(h){for(g in h)!h.hasOwnProperty(g)||k&&k.hasOwnProperty(g)||(c||(c={}),c[g]="");for(g in k)k.hasOwnProperty(g)&&h[g]!==k[g]&&(c||(c={}),c[g]=k[g]);}else c||(f||(f=[]),f.push(l,
+	c)),c=k;else "dangerouslySetInnerHTML"===l?(k=k?k.__html:void 0,h=h?h.__html:void 0,null!=k&&h!==k&&(f=f||[]).push(l,k)):"children"===l?"string"!==typeof k&&"number"!==typeof k||(f=f||[]).push(l,""+k):"suppressContentEditableWarning"!==l&&"suppressHydrationWarning"!==l&&(ea.hasOwnProperty(l)?(null!=k&&"onScroll"===l&&D("scroll",a),f||h===k||(f=[])):(f=f||[]).push(l,k));}c&&(f=f||[]).push("style",c);var l=f;if(b.updateQueue=l)b.flags|=4;}};Cj=function(a,b,c,d){c!==d&&(b.flags|=4);};
+	function Dj(a,b){if(!I)switch(a.tailMode){case "hidden":b=a.tail;for(var c=null;null!==b;)null!==b.alternate&&(c=b),b=b.sibling;null===c?a.tail=null:c.sibling=null;break;case "collapsed":c=a.tail;for(var d=null;null!==c;)null!==c.alternate&&(d=c),c=c.sibling;null===d?b||null===a.tail?a.tail=null:a.tail.sibling=null:d.sibling=null;}}
+	function S(a){var b=null!==a.alternate&&a.alternate.child===a.child,c=0,d=0;if(b)for(var e=a.child;null!==e;)c|=e.lanes|e.childLanes,d|=e.subtreeFlags&14680064,d|=e.flags&14680064,e.return=a,e=e.sibling;else for(e=a.child;null!==e;)c|=e.lanes|e.childLanes,d|=e.subtreeFlags,d|=e.flags,e.return=a,e=e.sibling;a.subtreeFlags|=d;a.childLanes=c;return b}
+	function Ej(a,b,c){var d=b.pendingProps;wg(b);switch(b.tag){case 2:case 16:case 15:case 0:case 11:case 7:case 8:case 12:case 9:case 14:return S(b),null;case 1:return Zf(b.type)&&$f(),S(b),null;case 3:d=b.stateNode;zh();E(Wf);E(H);Eh();d.pendingContext&&(d.context=d.pendingContext,d.pendingContext=null);if(null===a||null===a.child)Gg(b)?b.flags|=4:null===a||a.memoizedState.isDehydrated&&0===(b.flags&256)||(b.flags|=1024,null!==zg&&(Fj(zg),zg=null));Aj(a,b);S(b);return null;case 5:Bh(b);var e=xh(wh.current);
+	c=b.type;if(null!==a&&null!=b.stateNode)Bj(a,b,c,d,e),a.ref!==b.ref&&(b.flags|=512,b.flags|=2097152);else {if(!d){if(null===b.stateNode)throw Error(p(166));S(b);return null}a=xh(uh.current);if(Gg(b)){d=b.stateNode;c=b.type;var f=b.memoizedProps;d[Of]=b;d[Pf]=f;a=0!==(b.mode&1);switch(c){case "dialog":D("cancel",d);D("close",d);break;case "iframe":case "object":case "embed":D("load",d);break;case "video":case "audio":for(e=0;e<lf.length;e++)D(lf[e],d);break;case "source":D("error",d);break;case "img":case "image":case "link":D("error",
+	d);D("load",d);break;case "details":D("toggle",d);break;case "input":Za(d,f);D("invalid",d);break;case "select":d._wrapperState={wasMultiple:!!f.multiple};D("invalid",d);break;case "textarea":hb(d,f),D("invalid",d);}ub(c,f);e=null;for(var g in f)if(f.hasOwnProperty(g)){var h=f[g];"children"===g?"string"===typeof h?d.textContent!==h&&(true!==f.suppressHydrationWarning&&Af(d.textContent,h,a),e=["children",h]):"number"===typeof h&&d.textContent!==""+h&&(true!==f.suppressHydrationWarning&&Af(d.textContent,
+	h,a),e=["children",""+h]):ea.hasOwnProperty(g)&&null!=h&&"onScroll"===g&&D("scroll",d);}switch(c){case "input":Va(d);db(d,f,true);break;case "textarea":Va(d);jb(d);break;case "select":case "option":break;default:"function"===typeof f.onClick&&(d.onclick=Bf);}d=e;b.updateQueue=d;null!==d&&(b.flags|=4);}else {g=9===e.nodeType?e:e.ownerDocument;"http://www.w3.org/1999/xhtml"===a&&(a=kb(c));"http://www.w3.org/1999/xhtml"===a?"script"===c?(a=g.createElement("div"),a.innerHTML="<script>\x3c/script>",a=a.removeChild(a.firstChild)):
+	"string"===typeof d.is?a=g.createElement(c,{is:d.is}):(a=g.createElement(c),"select"===c&&(g=a,d.multiple?g.multiple=true:d.size&&(g.size=d.size))):a=g.createElementNS(a,c);a[Of]=b;a[Pf]=d;zj(a,b,false,false);b.stateNode=a;a:{g=vb(c,d);switch(c){case "dialog":D("cancel",a);D("close",a);e=d;break;case "iframe":case "object":case "embed":D("load",a);e=d;break;case "video":case "audio":for(e=0;e<lf.length;e++)D(lf[e],a);e=d;break;case "source":D("error",a);e=d;break;case "img":case "image":case "link":D("error",
+	a);D("load",a);e=d;break;case "details":D("toggle",a);e=d;break;case "input":Za(a,d);e=Ya(a,d);D("invalid",a);break;case "option":e=d;break;case "select":a._wrapperState={wasMultiple:!!d.multiple};e=A({},d,{value:void 0});D("invalid",a);break;case "textarea":hb(a,d);e=gb(a,d);D("invalid",a);break;default:e=d;}ub(c,e);h=e;for(f in h)if(h.hasOwnProperty(f)){var k=h[f];"style"===f?sb(a,k):"dangerouslySetInnerHTML"===f?(k=k?k.__html:void 0,null!=k&&nb(a,k)):"children"===f?"string"===typeof k?("textarea"!==
+	c||""!==k)&&ob(a,k):"number"===typeof k&&ob(a,""+k):"suppressContentEditableWarning"!==f&&"suppressHydrationWarning"!==f&&"autoFocus"!==f&&(ea.hasOwnProperty(f)?null!=k&&"onScroll"===f&&D("scroll",a):null!=k&&ta(a,f,k,g));}switch(c){case "input":Va(a);db(a,d,false);break;case "textarea":Va(a);jb(a);break;case "option":null!=d.value&&a.setAttribute("value",""+Sa(d.value));break;case "select":a.multiple=!!d.multiple;f=d.value;null!=f?fb(a,!!d.multiple,f,false):null!=d.defaultValue&&fb(a,!!d.multiple,d.defaultValue,
+	true);break;default:"function"===typeof e.onClick&&(a.onclick=Bf);}switch(c){case "button":case "input":case "select":case "textarea":d=!!d.autoFocus;break a;case "img":d=true;break a;default:d=false;}}d&&(b.flags|=4);}null!==b.ref&&(b.flags|=512,b.flags|=2097152);}S(b);return null;case 6:if(a&&null!=b.stateNode)Cj(a,b,a.memoizedProps,d);else {if("string"!==typeof d&&null===b.stateNode)throw Error(p(166));c=xh(wh.current);xh(uh.current);if(Gg(b)){d=b.stateNode;c=b.memoizedProps;d[Of]=b;if(f=d.nodeValue!==c)if(a=
+	xg,null!==a)switch(a.tag){case 3:Af(d.nodeValue,c,0!==(a.mode&1));break;case 5:true!==a.memoizedProps.suppressHydrationWarning&&Af(d.nodeValue,c,0!==(a.mode&1));}f&&(b.flags|=4);}else d=(9===c.nodeType?c:c.ownerDocument).createTextNode(d),d[Of]=b,b.stateNode=d;}S(b);return null;case 13:E(L);d=b.memoizedState;if(null===a||null!==a.memoizedState&&null!==a.memoizedState.dehydrated){if(I&&null!==yg&&0!==(b.mode&1)&&0===(b.flags&128))Hg(),Ig(),b.flags|=98560,f=false;else if(f=Gg(b),null!==d&&null!==d.dehydrated){if(null===
+	a){if(!f)throw Error(p(318));f=b.memoizedState;f=null!==f?f.dehydrated:null;if(!f)throw Error(p(317));f[Of]=b;}else Ig(),0===(b.flags&128)&&(b.memoizedState=null),b.flags|=4;S(b);f=false;}else null!==zg&&(Fj(zg),zg=null),f=true;if(!f)return b.flags&65536?b:null}if(0!==(b.flags&128))return b.lanes=c,b;d=null!==d;d!==(null!==a&&null!==a.memoizedState)&&d&&(b.child.flags|=8192,0!==(b.mode&1)&&(null===a||0!==(L.current&1)?0===T&&(T=3):tj()));null!==b.updateQueue&&(b.flags|=4);S(b);return null;case 4:return zh(),
+	Aj(a,b),null===a&&sf(b.stateNode.containerInfo),S(b),null;case 10:return ah(b.type._context),S(b),null;case 17:return Zf(b.type)&&$f(),S(b),null;case 19:E(L);f=b.memoizedState;if(null===f)return S(b),null;d=0!==(b.flags&128);g=f.rendering;if(null===g)if(d)Dj(f,false);else {if(0!==T||null!==a&&0!==(a.flags&128))for(a=b.child;null!==a;){g=Ch(a);if(null!==g){b.flags|=128;Dj(f,false);d=g.updateQueue;null!==d&&(b.updateQueue=d,b.flags|=4);b.subtreeFlags=0;d=c;for(c=b.child;null!==c;)f=c,a=d,f.flags&=14680066,
+	g=f.alternate,null===g?(f.childLanes=0,f.lanes=a,f.child=null,f.subtreeFlags=0,f.memoizedProps=null,f.memoizedState=null,f.updateQueue=null,f.dependencies=null,f.stateNode=null):(f.childLanes=g.childLanes,f.lanes=g.lanes,f.child=g.child,f.subtreeFlags=0,f.deletions=null,f.memoizedProps=g.memoizedProps,f.memoizedState=g.memoizedState,f.updateQueue=g.updateQueue,f.type=g.type,a=g.dependencies,f.dependencies=null===a?null:{lanes:a.lanes,firstContext:a.firstContext}),c=c.sibling;G(L,L.current&1|2);return b.child}a=
+	a.sibling;}null!==f.tail&&B()>Gj&&(b.flags|=128,d=true,Dj(f,false),b.lanes=4194304);}else {if(!d)if(a=Ch(g),null!==a){if(b.flags|=128,d=true,c=a.updateQueue,null!==c&&(b.updateQueue=c,b.flags|=4),Dj(f,true),null===f.tail&&"hidden"===f.tailMode&&!g.alternate&&!I)return S(b),null}else 2*B()-f.renderingStartTime>Gj&&1073741824!==c&&(b.flags|=128,d=true,Dj(f,false),b.lanes=4194304);f.isBackwards?(g.sibling=b.child,b.child=g):(c=f.last,null!==c?c.sibling=g:b.child=g,f.last=g);}if(null!==f.tail)return b=f.tail,f.rendering=
+	b,f.tail=b.sibling,f.renderingStartTime=B(),b.sibling=null,c=L.current,G(L,d?c&1|2:c&1),b;S(b);return null;case 22:case 23:return Hj(),d=null!==b.memoizedState,null!==a&&null!==a.memoizedState!==d&&(b.flags|=8192),d&&0!==(b.mode&1)?0!==(fj&1073741824)&&(S(b),b.subtreeFlags&6&&(b.flags|=8192)):S(b),null;case 24:return null;case 25:return null}throw Error(p(156,b.tag));}
+	function Ij(a,b){wg(b);switch(b.tag){case 1:return Zf(b.type)&&$f(),a=b.flags,a&65536?(b.flags=a&-65537|128,b):null;case 3:return zh(),E(Wf),E(H),Eh(),a=b.flags,0!==(a&65536)&&0===(a&128)?(b.flags=a&-65537|128,b):null;case 5:return Bh(b),null;case 13:E(L);a=b.memoizedState;if(null!==a&&null!==a.dehydrated){if(null===b.alternate)throw Error(p(340));Ig();}a=b.flags;return a&65536?(b.flags=a&-65537|128,b):null;case 19:return E(L),null;case 4:return zh(),null;case 10:return ah(b.type._context),null;case 22:case 23:return Hj(),
+	null;case 24:return null;default:return null}}var Jj=false,U=false,Kj="function"===typeof WeakSet?WeakSet:Set,V=null;function Lj(a,b){var c=a.ref;if(null!==c)if("function"===typeof c)try{c(null);}catch(d){W(a,b,d);}else c.current=null;}function Mj(a,b,c){try{c();}catch(d){W(a,b,d);}}var Nj=false;
+	function Oj(a,b){Cf=dd;a=Me();if(Ne(a)){if("selectionStart"in a)var c={start:a.selectionStart,end:a.selectionEnd};else a:{c=(c=a.ownerDocument)&&c.defaultView||window;var d=c.getSelection&&c.getSelection();if(d&&0!==d.rangeCount){c=d.anchorNode;var e=d.anchorOffset,f=d.focusNode;d=d.focusOffset;try{c.nodeType,f.nodeType;}catch(F){c=null;break a}var g=0,h=-1,k=-1,l=0,m=0,q=a,r=null;b:for(;;){for(var y;;){q!==c||0!==e&&3!==q.nodeType||(h=g+e);q!==f||0!==d&&3!==q.nodeType||(k=g+d);3===q.nodeType&&(g+=
+	q.nodeValue.length);if(null===(y=q.firstChild))break;r=q;q=y;}for(;;){if(q===a)break b;r===c&&++l===e&&(h=g);r===f&&++m===d&&(k=g);if(null!==(y=q.nextSibling))break;q=r;r=q.parentNode;}q=y;}c=-1===h||-1===k?null:{start:h,end:k};}else c=null;}c=c||{start:0,end:0};}else c=null;Df={focusedElem:a,selectionRange:c};dd=false;for(V=b;null!==V;)if(b=V,a=b.child,0!==(b.subtreeFlags&1028)&&null!==a)a.return=b,V=a;else for(;null!==V;){b=V;try{var n=b.alternate;if(0!==(b.flags&1024))switch(b.tag){case 0:case 11:case 15:break;
+	case 1:if(null!==n){var t=n.memoizedProps,J=n.memoizedState,x=b.stateNode,w=x.getSnapshotBeforeUpdate(b.elementType===b.type?t:Ci(b.type,t),J);x.__reactInternalSnapshotBeforeUpdate=w;}break;case 3:var u=b.stateNode.containerInfo;1===u.nodeType?u.textContent="":9===u.nodeType&&u.documentElement&&u.removeChild(u.documentElement);break;case 5:case 6:case 4:case 17:break;default:throw Error(p(163));}}catch(F){W(b,b.return,F);}a=b.sibling;if(null!==a){a.return=b.return;V=a;break}V=b.return;}n=Nj;Nj=false;return n}
+	function Pj(a,b,c){var d=b.updateQueue;d=null!==d?d.lastEffect:null;if(null!==d){var e=d=d.next;do{if((e.tag&a)===a){var f=e.destroy;e.destroy=void 0;void 0!==f&&Mj(b,c,f);}e=e.next;}while(e!==d)}}function Qj(a,b){b=b.updateQueue;b=null!==b?b.lastEffect:null;if(null!==b){var c=b=b.next;do{if((c.tag&a)===a){var d=c.create;c.destroy=d();}c=c.next;}while(c!==b)}}function Rj(a){var b=a.ref;if(null!==b){var c=a.stateNode;switch(a.tag){case 5:a=c;break;default:a=c;}"function"===typeof b?b(a):b.current=a;}}
+	function Sj(a){var b=a.alternate;null!==b&&(a.alternate=null,Sj(b));a.child=null;a.deletions=null;a.sibling=null;5===a.tag&&(b=a.stateNode,null!==b&&(delete b[Of],delete b[Pf],delete b[of],delete b[Qf],delete b[Rf]));a.stateNode=null;a.return=null;a.dependencies=null;a.memoizedProps=null;a.memoizedState=null;a.pendingProps=null;a.stateNode=null;a.updateQueue=null;}function Tj(a){return 5===a.tag||3===a.tag||4===a.tag}
+	function Uj(a){a:for(;;){for(;null===a.sibling;){if(null===a.return||Tj(a.return))return null;a=a.return;}a.sibling.return=a.return;for(a=a.sibling;5!==a.tag&&6!==a.tag&&18!==a.tag;){if(a.flags&2)continue a;if(null===a.child||4===a.tag)continue a;else a.child.return=a,a=a.child;}if(!(a.flags&2))return a.stateNode}}
+	function Vj(a,b,c){var d=a.tag;if(5===d||6===d)a=a.stateNode,b?8===c.nodeType?c.parentNode.insertBefore(a,b):c.insertBefore(a,b):(8===c.nodeType?(b=c.parentNode,b.insertBefore(a,c)):(b=c,b.appendChild(a)),c=c._reactRootContainer,null!==c&&void 0!==c||null!==b.onclick||(b.onclick=Bf));else if(4!==d&&(a=a.child,null!==a))for(Vj(a,b,c),a=a.sibling;null!==a;)Vj(a,b,c),a=a.sibling;}
+	function Wj(a,b,c){var d=a.tag;if(5===d||6===d)a=a.stateNode,b?c.insertBefore(a,b):c.appendChild(a);else if(4!==d&&(a=a.child,null!==a))for(Wj(a,b,c),a=a.sibling;null!==a;)Wj(a,b,c),a=a.sibling;}var X=null,Xj=false;function Yj(a,b,c){for(c=c.child;null!==c;)Zj(a,b,c),c=c.sibling;}
+	function Zj(a,b,c){if(lc&&"function"===typeof lc.onCommitFiberUnmount)try{lc.onCommitFiberUnmount(kc,c);}catch(h){}switch(c.tag){case 5:U||Lj(c,b);case 6:var d=X,e=Xj;X=null;Yj(a,b,c);X=d;Xj=e;null!==X&&(Xj?(a=X,c=c.stateNode,8===a.nodeType?a.parentNode.removeChild(c):a.removeChild(c)):X.removeChild(c.stateNode));break;case 18:null!==X&&(Xj?(a=X,c=c.stateNode,8===a.nodeType?Kf(a.parentNode,c):1===a.nodeType&&Kf(a,c),bd(a)):Kf(X,c.stateNode));break;case 4:d=X;e=Xj;X=c.stateNode.containerInfo;Xj=true;
+	Yj(a,b,c);X=d;Xj=e;break;case 0:case 11:case 14:case 15:if(!U&&(d=c.updateQueue,null!==d&&(d=d.lastEffect,null!==d))){e=d=d.next;do{var f=e,g=f.destroy;f=f.tag;void 0!==g&&(0!==(f&2)?Mj(c,b,g):0!==(f&4)&&Mj(c,b,g));e=e.next;}while(e!==d)}Yj(a,b,c);break;case 1:if(!U&&(Lj(c,b),d=c.stateNode,"function"===typeof d.componentWillUnmount))try{d.props=c.memoizedProps,d.state=c.memoizedState,d.componentWillUnmount();}catch(h){W(c,b,h);}Yj(a,b,c);break;case 21:Yj(a,b,c);break;case 22:c.mode&1?(U=(d=U)||null!==
+	c.memoizedState,Yj(a,b,c),U=d):Yj(a,b,c);break;default:Yj(a,b,c);}}function ak(a){var b=a.updateQueue;if(null!==b){a.updateQueue=null;var c=a.stateNode;null===c&&(c=a.stateNode=new Kj);b.forEach(function(b){var d=bk.bind(null,a,b);c.has(b)||(c.add(b),b.then(d,d));});}}
+	function ck(a,b){var c=b.deletions;if(null!==c)for(var d=0;d<c.length;d++){var e=c[d];try{var f=a,g=b,h=g;a:for(;null!==h;){switch(h.tag){case 5:X=h.stateNode;Xj=!1;break a;case 3:X=h.stateNode.containerInfo;Xj=!0;break a;case 4:X=h.stateNode.containerInfo;Xj=!0;break a}h=h.return;}if(null===X)throw Error(p(160));Zj(f,g,e);X=null;Xj=!1;var k=e.alternate;null!==k&&(k.return=null);e.return=null;}catch(l){W(e,b,l);}}if(b.subtreeFlags&12854)for(b=b.child;null!==b;)dk(b,a),b=b.sibling;}
+	function dk(a,b){var c=a.alternate,d=a.flags;switch(a.tag){case 0:case 11:case 14:case 15:ck(b,a);ek(a);if(d&4){try{Pj(3,a,a.return),Qj(3,a);}catch(t){W(a,a.return,t);}try{Pj(5,a,a.return);}catch(t){W(a,a.return,t);}}break;case 1:ck(b,a);ek(a);d&512&&null!==c&&Lj(c,c.return);break;case 5:ck(b,a);ek(a);d&512&&null!==c&&Lj(c,c.return);if(a.flags&32){var e=a.stateNode;try{ob(e,"");}catch(t){W(a,a.return,t);}}if(d&4&&(e=a.stateNode,null!=e)){var f=a.memoizedProps,g=null!==c?c.memoizedProps:f,h=a.type,k=a.updateQueue;
+	a.updateQueue=null;if(null!==k)try{"input"===h&&"radio"===f.type&&null!=f.name&&ab(e,f);vb(h,g);var l=vb(h,f);for(g=0;g<k.length;g+=2){var m=k[g],q=k[g+1];"style"===m?sb(e,q):"dangerouslySetInnerHTML"===m?nb(e,q):"children"===m?ob(e,q):ta(e,m,q,l);}switch(h){case "input":bb(e,f);break;case "textarea":ib(e,f);break;case "select":var r=e._wrapperState.wasMultiple;e._wrapperState.wasMultiple=!!f.multiple;var y=f.value;null!=y?fb(e,!!f.multiple,y,!1):r!==!!f.multiple&&(null!=f.defaultValue?fb(e,!!f.multiple,
+	f.defaultValue,!0):fb(e,!!f.multiple,f.multiple?[]:"",!1));}e[Pf]=f;}catch(t){W(a,a.return,t);}}break;case 6:ck(b,a);ek(a);if(d&4){if(null===a.stateNode)throw Error(p(162));e=a.stateNode;f=a.memoizedProps;try{e.nodeValue=f;}catch(t){W(a,a.return,t);}}break;case 3:ck(b,a);ek(a);if(d&4&&null!==c&&c.memoizedState.isDehydrated)try{bd(b.containerInfo);}catch(t){W(a,a.return,t);}break;case 4:ck(b,a);ek(a);break;case 13:ck(b,a);ek(a);e=a.child;e.flags&8192&&(f=null!==e.memoizedState,e.stateNode.isHidden=f,!f||
+	null!==e.alternate&&null!==e.alternate.memoizedState||(fk=B()));d&4&&ak(a);break;case 22:m=null!==c&&null!==c.memoizedState;a.mode&1?(U=(l=U)||m,ck(b,a),U=l):ck(b,a);ek(a);if(d&8192){l=null!==a.memoizedState;if((a.stateNode.isHidden=l)&&!m&&0!==(a.mode&1))for(V=a,m=a.child;null!==m;){for(q=V=m;null!==V;){r=V;y=r.child;switch(r.tag){case 0:case 11:case 14:case 15:Pj(4,r,r.return);break;case 1:Lj(r,r.return);var n=r.stateNode;if("function"===typeof n.componentWillUnmount){d=r;c=r.return;try{b=d,n.props=
+	b.memoizedProps,n.state=b.memoizedState,n.componentWillUnmount();}catch(t){W(d,c,t);}}break;case 5:Lj(r,r.return);break;case 22:if(null!==r.memoizedState){gk(q);continue}}null!==y?(y.return=r,V=y):gk(q);}m=m.sibling;}a:for(m=null,q=a;;){if(5===q.tag){if(null===m){m=q;try{e=q.stateNode,l?(f=e.style,"function"===typeof f.setProperty?f.setProperty("display","none","important"):f.display="none"):(h=q.stateNode,k=q.memoizedProps.style,g=void 0!==k&&null!==k&&k.hasOwnProperty("display")?k.display:null,h.style.display=
+	rb("display",g));}catch(t){W(a,a.return,t);}}}else if(6===q.tag){if(null===m)try{q.stateNode.nodeValue=l?"":q.memoizedProps;}catch(t){W(a,a.return,t);}}else if((22!==q.tag&&23!==q.tag||null===q.memoizedState||q===a)&&null!==q.child){q.child.return=q;q=q.child;continue}if(q===a)break a;for(;null===q.sibling;){if(null===q.return||q.return===a)break a;m===q&&(m=null);q=q.return;}m===q&&(m=null);q.sibling.return=q.return;q=q.sibling;}}break;case 19:ck(b,a);ek(a);d&4&&ak(a);break;case 21:break;default:ck(b,
+	a),ek(a);}}function ek(a){var b=a.flags;if(b&2){try{a:{for(var c=a.return;null!==c;){if(Tj(c)){var d=c;break a}c=c.return;}throw Error(p(160));}switch(d.tag){case 5:var e=d.stateNode;d.flags&32&&(ob(e,""),d.flags&=-33);var f=Uj(a);Wj(a,f,e);break;case 3:case 4:var g=d.stateNode.containerInfo,h=Uj(a);Vj(a,h,g);break;default:throw Error(p(161));}}catch(k){W(a,a.return,k);}a.flags&=-3;}b&4096&&(a.flags&=-4097);}function hk(a,b,c){V=a;ik(a);}
+	function ik(a,b,c){for(var d=0!==(a.mode&1);null!==V;){var e=V,f=e.child;if(22===e.tag&&d){var g=null!==e.memoizedState||Jj;if(!g){var h=e.alternate,k=null!==h&&null!==h.memoizedState||U;h=Jj;var l=U;Jj=g;if((U=k)&&!l)for(V=e;null!==V;)g=V,k=g.child,22===g.tag&&null!==g.memoizedState?jk(e):null!==k?(k.return=g,V=k):jk(e);for(;null!==f;)V=f,ik(f),f=f.sibling;V=e;Jj=h;U=l;}kk(a);}else 0!==(e.subtreeFlags&8772)&&null!==f?(f.return=e,V=f):kk(a);}}
+	function kk(a){for(;null!==V;){var b=V;if(0!==(b.flags&8772)){var c=b.alternate;try{if(0!==(b.flags&8772))switch(b.tag){case 0:case 11:case 15:U||Qj(5,b);break;case 1:var d=b.stateNode;if(b.flags&4&&!U)if(null===c)d.componentDidMount();else {var e=b.elementType===b.type?c.memoizedProps:Ci(b.type,c.memoizedProps);d.componentDidUpdate(e,c.memoizedState,d.__reactInternalSnapshotBeforeUpdate);}var f=b.updateQueue;null!==f&&sh(b,f,d);break;case 3:var g=b.updateQueue;if(null!==g){c=null;if(null!==b.child)switch(b.child.tag){case 5:c=
+	b.child.stateNode;break;case 1:c=b.child.stateNode;}sh(b,g,c);}break;case 5:var h=b.stateNode;if(null===c&&b.flags&4){c=h;var k=b.memoizedProps;switch(b.type){case "button":case "input":case "select":case "textarea":k.autoFocus&&c.focus();break;case "img":k.src&&(c.src=k.src);}}break;case 6:break;case 4:break;case 12:break;case 13:if(null===b.memoizedState){var l=b.alternate;if(null!==l){var m=l.memoizedState;if(null!==m){var q=m.dehydrated;null!==q&&bd(q);}}}break;case 19:case 17:case 21:case 22:case 23:case 25:break;
+	default:throw Error(p(163));}U||b.flags&512&&Rj(b);}catch(r){W(b,b.return,r);}}if(b===a){V=null;break}c=b.sibling;if(null!==c){c.return=b.return;V=c;break}V=b.return;}}function gk(a){for(;null!==V;){var b=V;if(b===a){V=null;break}var c=b.sibling;if(null!==c){c.return=b.return;V=c;break}V=b.return;}}
+	function jk(a){for(;null!==V;){var b=V;try{switch(b.tag){case 0:case 11:case 15:var c=b.return;try{Qj(4,b);}catch(k){W(b,c,k);}break;case 1:var d=b.stateNode;if("function"===typeof d.componentDidMount){var e=b.return;try{d.componentDidMount();}catch(k){W(b,e,k);}}var f=b.return;try{Rj(b);}catch(k){W(b,f,k);}break;case 5:var g=b.return;try{Rj(b);}catch(k){W(b,g,k);}}}catch(k){W(b,b.return,k);}if(b===a){V=null;break}var h=b.sibling;if(null!==h){h.return=b.return;V=h;break}V=b.return;}}
+	var lk=Math.ceil,mk=ua.ReactCurrentDispatcher,nk=ua.ReactCurrentOwner,ok=ua.ReactCurrentBatchConfig,K=0,Q=null,Y=null,Z=0,fj=0,ej=Uf(0),T=0,pk=null,rh=0,qk=0,rk=0,sk=null,tk=null,fk=0,Gj=Infinity,uk=null,Oi=false,Pi=null,Ri=null,vk=false,wk=null,xk=0,yk=0,zk=null,Ak=-1,Bk=0;function R(){return 0!==(K&6)?B():-1!==Ak?Ak:Ak=B()}
+	function yi(a){if(0===(a.mode&1))return 1;if(0!==(K&2)&&0!==Z)return Z&-Z;if(null!==Kg.transition)return 0===Bk&&(Bk=yc()),Bk;a=C;if(0!==a)return a;a=window.event;a=void 0===a?16:jd(a.type);return a}function gi(a,b,c,d){if(50<yk)throw yk=0,zk=null,Error(p(185));Ac(a,c,d);if(0===(K&2)||a!==Q)a===Q&&(0===(K&2)&&(qk|=c),4===T&&Ck(a,Z)),Dk(a,d),1===c&&0===K&&0===(b.mode&1)&&(Gj=B()+500,fg&&jg());}
+	function Dk(a,b){var c=a.callbackNode;wc(a,b);var d=uc(a,a===Q?Z:0);if(0===d)null!==c&&bc(c),a.callbackNode=null,a.callbackPriority=0;else if(b=d&-d,a.callbackPriority!==b){null!=c&&bc(c);if(1===b)0===a.tag?ig(Ek.bind(null,a)):hg(Ek.bind(null,a)),Jf(function(){0===(K&6)&&jg();}),c=null;else {switch(Dc(d)){case 1:c=fc;break;case 4:c=gc;break;case 16:c=hc;break;case 536870912:c=jc;break;default:c=hc;}c=Fk(c,Gk.bind(null,a));}a.callbackPriority=b;a.callbackNode=c;}}
+	function Gk(a,b){Ak=-1;Bk=0;if(0!==(K&6))throw Error(p(327));var c=a.callbackNode;if(Hk()&&a.callbackNode!==c)return null;var d=uc(a,a===Q?Z:0);if(0===d)return null;if(0!==(d&30)||0!==(d&a.expiredLanes)||b)b=Ik(a,d);else {b=d;var e=K;K|=2;var f=Jk();if(Q!==a||Z!==b)uk=null,Gj=B()+500,Kk(a,b);do try{Lk();break}catch(h){Mk(a,h);}while(1);$g();mk.current=f;K=e;null!==Y?b=0:(Q=null,Z=0,b=T);}if(0!==b){2===b&&(e=xc(a),0!==e&&(d=e,b=Nk(a,e)));if(1===b)throw c=pk,Kk(a,0),Ck(a,d),Dk(a,B()),c;if(6===b)Ck(a,d);
+	else {e=a.current.alternate;if(0===(d&30)&&!Ok(e)&&(b=Ik(a,d),2===b&&(f=xc(a),0!==f&&(d=f,b=Nk(a,f))),1===b))throw c=pk,Kk(a,0),Ck(a,d),Dk(a,B()),c;a.finishedWork=e;a.finishedLanes=d;switch(b){case 0:case 1:throw Error(p(345));case 2:Pk(a,tk,uk);break;case 3:Ck(a,d);if((d&130023424)===d&&(b=fk+500-B(),10<b)){if(0!==uc(a,0))break;e=a.suspendedLanes;if((e&d)!==d){R();a.pingedLanes|=a.suspendedLanes&e;break}a.timeoutHandle=Ff(Pk.bind(null,a,tk,uk),b);break}Pk(a,tk,uk);break;case 4:Ck(a,d);if((d&4194240)===
+	d)break;b=a.eventTimes;for(e=-1;0<d;){var g=31-oc(d);f=1<<g;g=b[g];g>e&&(e=g);d&=~f;}d=e;d=B()-d;d=(120>d?120:480>d?480:1080>d?1080:1920>d?1920:3E3>d?3E3:4320>d?4320:1960*lk(d/1960))-d;if(10<d){a.timeoutHandle=Ff(Pk.bind(null,a,tk,uk),d);break}Pk(a,tk,uk);break;case 5:Pk(a,tk,uk);break;default:throw Error(p(329));}}}Dk(a,B());return a.callbackNode===c?Gk.bind(null,a):null}
+	function Nk(a,b){var c=sk;a.current.memoizedState.isDehydrated&&(Kk(a,b).flags|=256);a=Ik(a,b);2!==a&&(b=tk,tk=c,null!==b&&Fj(b));return a}function Fj(a){null===tk?tk=a:tk.push.apply(tk,a);}
+	function Ok(a){for(var b=a;;){if(b.flags&16384){var c=b.updateQueue;if(null!==c&&(c=c.stores,null!==c))for(var d=0;d<c.length;d++){var e=c[d],f=e.getSnapshot;e=e.value;try{if(!He(f(),e))return !1}catch(g){return  false}}}c=b.child;if(b.subtreeFlags&16384&&null!==c)c.return=b,b=c;else {if(b===a)break;for(;null===b.sibling;){if(null===b.return||b.return===a)return  true;b=b.return;}b.sibling.return=b.return;b=b.sibling;}}return  true}
+	function Ck(a,b){b&=~rk;b&=~qk;a.suspendedLanes|=b;a.pingedLanes&=~b;for(a=a.expirationTimes;0<b;){var c=31-oc(b),d=1<<c;a[c]=-1;b&=~d;}}function Ek(a){if(0!==(K&6))throw Error(p(327));Hk();var b=uc(a,0);if(0===(b&1))return Dk(a,B()),null;var c=Ik(a,b);if(0!==a.tag&&2===c){var d=xc(a);0!==d&&(b=d,c=Nk(a,d));}if(1===c)throw c=pk,Kk(a,0),Ck(a,b),Dk(a,B()),c;if(6===c)throw Error(p(345));a.finishedWork=a.current.alternate;a.finishedLanes=b;Pk(a,tk,uk);Dk(a,B());return null}
+	function Qk(a,b){var c=K;K|=1;try{return a(b)}finally{K=c,0===K&&(Gj=B()+500,fg&&jg());}}function Rk(a){null!==wk&&0===wk.tag&&0===(K&6)&&Hk();var b=K;K|=1;var c=ok.transition,d=C;try{if(ok.transition=null,C=1,a)return a()}finally{C=d,ok.transition=c,K=b,0===(K&6)&&jg();}}function Hj(){fj=ej.current;E(ej);}
+	function Kk(a,b){a.finishedWork=null;a.finishedLanes=0;var c=a.timeoutHandle;-1!==c&&(a.timeoutHandle=-1,Gf(c));if(null!==Y)for(c=Y.return;null!==c;){var d=c;wg(d);switch(d.tag){case 1:d=d.type.childContextTypes;null!==d&&void 0!==d&&$f();break;case 3:zh();E(Wf);E(H);Eh();break;case 5:Bh(d);break;case 4:zh();break;case 13:E(L);break;case 19:E(L);break;case 10:ah(d.type._context);break;case 22:case 23:Hj();}c=c.return;}Q=a;Y=a=Pg(a.current,null);Z=fj=b;T=0;pk=null;rk=qk=rh=0;tk=sk=null;if(null!==fh){for(b=
+	0;b<fh.length;b++)if(c=fh[b],d=c.interleaved,null!==d){c.interleaved=null;var e=d.next,f=c.pending;if(null!==f){var g=f.next;f.next=e;d.next=g;}c.pending=d;}fh=null;}return a}
+	function Mk(a,b){do{var c=Y;try{$g();Fh.current=Rh;if(Ih){for(var d=M.memoizedState;null!==d;){var e=d.queue;null!==e&&(e.pending=null);d=d.next;}Ih=!1;}Hh=0;O=N=M=null;Jh=!1;Kh=0;nk.current=null;if(null===c||null===c.return){T=1;pk=b;Y=null;break}a:{var f=a,g=c.return,h=c,k=b;b=Z;h.flags|=32768;if(null!==k&&"object"===typeof k&&"function"===typeof k.then){var l=k,m=h,q=m.tag;if(0===(m.mode&1)&&(0===q||11===q||15===q)){var r=m.alternate;r?(m.updateQueue=r.updateQueue,m.memoizedState=r.memoizedState,
+	m.lanes=r.lanes):(m.updateQueue=null,m.memoizedState=null);}var y=Ui(g);if(null!==y){y.flags&=-257;Vi(y,g,h,f,b);y.mode&1&&Si(f,l,b);b=y;k=l;var n=b.updateQueue;if(null===n){var t=new Set;t.add(k);b.updateQueue=t;}else n.add(k);break a}else {if(0===(b&1)){Si(f,l,b);tj();break a}k=Error(p(426));}}else if(I&&h.mode&1){var J=Ui(g);if(null!==J){0===(J.flags&65536)&&(J.flags|=256);Vi(J,g,h,f,b);Jg(Ji(k,h));break a}}f=k=Ji(k,h);4!==T&&(T=2);null===sk?sk=[f]:sk.push(f);f=g;do{switch(f.tag){case 3:f.flags|=65536;
+	b&=-b;f.lanes|=b;var x=Ni(f,k,b);ph(f,x);break a;case 1:h=k;var w=f.type,u=f.stateNode;if(0===(f.flags&128)&&("function"===typeof w.getDerivedStateFromError||null!==u&&"function"===typeof u.componentDidCatch&&(null===Ri||!Ri.has(u)))){f.flags|=65536;b&=-b;f.lanes|=b;var F=Qi(f,h,b);ph(f,F);break a}}f=f.return;}while(null!==f)}Sk(c);}catch(na){b=na;Y===c&&null!==c&&(Y=c=c.return);continue}break}while(1)}function Jk(){var a=mk.current;mk.current=Rh;return null===a?Rh:a}
+	function tj(){if(0===T||3===T||2===T)T=4;null===Q||0===(rh&268435455)&&0===(qk&268435455)||Ck(Q,Z);}function Ik(a,b){var c=K;K|=2;var d=Jk();if(Q!==a||Z!==b)uk=null,Kk(a,b);do try{Tk();break}catch(e){Mk(a,e);}while(1);$g();K=c;mk.current=d;if(null!==Y)throw Error(p(261));Q=null;Z=0;return T}function Tk(){for(;null!==Y;)Uk(Y);}function Lk(){for(;null!==Y&&!cc();)Uk(Y);}function Uk(a){var b=Vk(a.alternate,a,fj);a.memoizedProps=a.pendingProps;null===b?Sk(a):Y=b;nk.current=null;}
+	function Sk(a){var b=a;do{var c=b.alternate;a=b.return;if(0===(b.flags&32768)){if(c=Ej(c,b,fj),null!==c){Y=c;return}}else {c=Ij(c,b);if(null!==c){c.flags&=32767;Y=c;return}if(null!==a)a.flags|=32768,a.subtreeFlags=0,a.deletions=null;else {T=6;Y=null;return}}b=b.sibling;if(null!==b){Y=b;return}Y=b=a;}while(null!==b);0===T&&(T=5);}function Pk(a,b,c){var d=C,e=ok.transition;try{ok.transition=null,C=1,Wk(a,b,c,d);}finally{ok.transition=e,C=d;}return null}
+	function Wk(a,b,c,d){do Hk();while(null!==wk);if(0!==(K&6))throw Error(p(327));c=a.finishedWork;var e=a.finishedLanes;if(null===c)return null;a.finishedWork=null;a.finishedLanes=0;if(c===a.current)throw Error(p(177));a.callbackNode=null;a.callbackPriority=0;var f=c.lanes|c.childLanes;Bc(a,f);a===Q&&(Y=Q=null,Z=0);0===(c.subtreeFlags&2064)&&0===(c.flags&2064)||vk||(vk=true,Fk(hc,function(){Hk();return null}));f=0!==(c.flags&15990);if(0!==(c.subtreeFlags&15990)||f){f=ok.transition;ok.transition=null;
+	var g=C;C=1;var h=K;K|=4;nk.current=null;Oj(a,c);dk(c,a);Oe(Df);dd=!!Cf;Df=Cf=null;a.current=c;hk(c);dc();K=h;C=g;ok.transition=f;}else a.current=c;vk&&(vk=false,wk=a,xk=e);f=a.pendingLanes;0===f&&(Ri=null);mc(c.stateNode);Dk(a,B());if(null!==b)for(d=a.onRecoverableError,c=0;c<b.length;c++)e=b[c],d(e.value,{componentStack:e.stack,digest:e.digest});if(Oi)throw Oi=false,a=Pi,Pi=null,a;0!==(xk&1)&&0!==a.tag&&Hk();f=a.pendingLanes;0!==(f&1)?a===zk?yk++:(yk=0,zk=a):yk=0;jg();return null}
+	function Hk(){if(null!==wk){var a=Dc(xk),b=ok.transition,c=C;try{ok.transition=null;C=16>a?16:a;if(null===wk)var d=!1;else {a=wk;wk=null;xk=0;if(0!==(K&6))throw Error(p(331));var e=K;K|=4;for(V=a.current;null!==V;){var f=V,g=f.child;if(0!==(V.flags&16)){var h=f.deletions;if(null!==h){for(var k=0;k<h.length;k++){var l=h[k];for(V=l;null!==V;){var m=V;switch(m.tag){case 0:case 11:case 15:Pj(8,m,f);}var q=m.child;if(null!==q)q.return=m,V=q;else for(;null!==V;){m=V;var r=m.sibling,y=m.return;Sj(m);if(m===
+	l){V=null;break}if(null!==r){r.return=y;V=r;break}V=y;}}}var n=f.alternate;if(null!==n){var t=n.child;if(null!==t){n.child=null;do{var J=t.sibling;t.sibling=null;t=J;}while(null!==t)}}V=f;}}if(0!==(f.subtreeFlags&2064)&&null!==g)g.return=f,V=g;else b:for(;null!==V;){f=V;if(0!==(f.flags&2048))switch(f.tag){case 0:case 11:case 15:Pj(9,f,f.return);}var x=f.sibling;if(null!==x){x.return=f.return;V=x;break b}V=f.return;}}var w=a.current;for(V=w;null!==V;){g=V;var u=g.child;if(0!==(g.subtreeFlags&2064)&&null!==
+	u)u.return=g,V=u;else b:for(g=w;null!==V;){h=V;if(0!==(h.flags&2048))try{switch(h.tag){case 0:case 11:case 15:Qj(9,h);}}catch(na){W(h,h.return,na);}if(h===g){V=null;break b}var F=h.sibling;if(null!==F){F.return=h.return;V=F;break b}V=h.return;}}K=e;jg();if(lc&&"function"===typeof lc.onPostCommitFiberRoot)try{lc.onPostCommitFiberRoot(kc,a);}catch(na){}d=!0;}return d}finally{C=c,ok.transition=b;}}return  false}function Xk(a,b,c){b=Ji(c,b);b=Ni(a,b,1);a=nh(a,b,1);b=R();null!==a&&(Ac(a,1,b),Dk(a,b));}
+	function W(a,b,c){if(3===a.tag)Xk(a,a,c);else for(;null!==b;){if(3===b.tag){Xk(b,a,c);break}else if(1===b.tag){var d=b.stateNode;if("function"===typeof b.type.getDerivedStateFromError||"function"===typeof d.componentDidCatch&&(null===Ri||!Ri.has(d))){a=Ji(c,a);a=Qi(b,a,1);b=nh(b,a,1);a=R();null!==b&&(Ac(b,1,a),Dk(b,a));break}}b=b.return;}}
+	function Ti(a,b,c){var d=a.pingCache;null!==d&&d.delete(b);b=R();a.pingedLanes|=a.suspendedLanes&c;Q===a&&(Z&c)===c&&(4===T||3===T&&(Z&130023424)===Z&&500>B()-fk?Kk(a,0):rk|=c);Dk(a,b);}function Yk(a,b){0===b&&(0===(a.mode&1)?b=1:(b=sc,sc<<=1,0===(sc&130023424)&&(sc=4194304)));var c=R();a=ih(a,b);null!==a&&(Ac(a,b,c),Dk(a,c));}function uj(a){var b=a.memoizedState,c=0;null!==b&&(c=b.retryLane);Yk(a,c);}
+	function bk(a,b){var c=0;switch(a.tag){case 13:var d=a.stateNode;var e=a.memoizedState;null!==e&&(c=e.retryLane);break;case 19:d=a.stateNode;break;default:throw Error(p(314));}null!==d&&d.delete(b);Yk(a,c);}var Vk;
+	Vk=function(a,b,c){if(null!==a)if(a.memoizedProps!==b.pendingProps||Wf.current)dh=true;else {if(0===(a.lanes&c)&&0===(b.flags&128))return dh=false,yj(a,b,c);dh=0!==(a.flags&131072)?true:false;}else dh=false,I&&0!==(b.flags&1048576)&&ug(b,ng,b.index);b.lanes=0;switch(b.tag){case 2:var d=b.type;ij(a,b);a=b.pendingProps;var e=Yf(b,H.current);ch(b,c);e=Nh(null,b,d,a,e,c);var f=Sh();b.flags|=1;"object"===typeof e&&null!==e&&"function"===typeof e.render&&void 0===e.$$typeof?(b.tag=1,b.memoizedState=null,b.updateQueue=
+	null,Zf(d)?(f=true,cg(b)):f=false,b.memoizedState=null!==e.state&&void 0!==e.state?e.state:null,kh(b),e.updater=Ei,b.stateNode=e,e._reactInternals=b,Ii(b,d,a,c),b=jj(null,b,d,true,f,c)):(b.tag=0,I&&f&&vg(b),Xi(null,b,e,c),b=b.child);return b;case 16:d=b.elementType;a:{ij(a,b);a=b.pendingProps;e=d._init;d=e(d._payload);b.type=d;e=b.tag=Zk(d);a=Ci(d,a);switch(e){case 0:b=cj(null,b,d,a,c);break a;case 1:b=hj(null,b,d,a,c);break a;case 11:b=Yi(null,b,d,a,c);break a;case 14:b=$i(null,b,d,Ci(d.type,a),c);break a}throw Error(p(306,
+	d,""));}return b;case 0:return d=b.type,e=b.pendingProps,e=b.elementType===d?e:Ci(d,e),cj(a,b,d,e,c);case 1:return d=b.type,e=b.pendingProps,e=b.elementType===d?e:Ci(d,e),hj(a,b,d,e,c);case 3:a:{kj(b);if(null===a)throw Error(p(387));d=b.pendingProps;f=b.memoizedState;e=f.element;lh(a,b);qh(b,d,null,c);var g=b.memoizedState;d=g.element;if(f.isDehydrated)if(f={element:d,isDehydrated:false,cache:g.cache,pendingSuspenseBoundaries:g.pendingSuspenseBoundaries,transitions:g.transitions},b.updateQueue.baseState=
+	f,b.memoizedState=f,b.flags&256){e=Ji(Error(p(423)),b);b=lj(a,b,d,c,e);break a}else if(d!==e){e=Ji(Error(p(424)),b);b=lj(a,b,d,c,e);break a}else for(yg=Lf(b.stateNode.containerInfo.firstChild),xg=b,I=true,zg=null,c=Vg(b,null,d,c),b.child=c;c;)c.flags=c.flags&-3|4096,c=c.sibling;else {Ig();if(d===e){b=Zi(a,b,c);break a}Xi(a,b,d,c);}b=b.child;}return b;case 5:return Ah(b),null===a&&Eg(b),d=b.type,e=b.pendingProps,f=null!==a?a.memoizedProps:null,g=e.children,Ef(d,e)?g=null:null!==f&&Ef(d,f)&&(b.flags|=32),
+	gj(a,b),Xi(a,b,g,c),b.child;case 6:return null===a&&Eg(b),null;case 13:return oj(a,b,c);case 4:return yh(b,b.stateNode.containerInfo),d=b.pendingProps,null===a?b.child=Ug(b,null,d,c):Xi(a,b,d,c),b.child;case 11:return d=b.type,e=b.pendingProps,e=b.elementType===d?e:Ci(d,e),Yi(a,b,d,e,c);case 7:return Xi(a,b,b.pendingProps,c),b.child;case 8:return Xi(a,b,b.pendingProps.children,c),b.child;case 12:return Xi(a,b,b.pendingProps.children,c),b.child;case 10:a:{d=b.type._context;e=b.pendingProps;f=b.memoizedProps;
+	g=e.value;G(Wg,d._currentValue);d._currentValue=g;if(null!==f)if(He(f.value,g)){if(f.children===e.children&&!Wf.current){b=Zi(a,b,c);break a}}else for(f=b.child,null!==f&&(f.return=b);null!==f;){var h=f.dependencies;if(null!==h){g=f.child;for(var k=h.firstContext;null!==k;){if(k.context===d){if(1===f.tag){k=mh(-1,c&-c);k.tag=2;var l=f.updateQueue;if(null!==l){l=l.shared;var m=l.pending;null===m?k.next=k:(k.next=m.next,m.next=k);l.pending=k;}}f.lanes|=c;k=f.alternate;null!==k&&(k.lanes|=c);bh(f.return,
+	c,b);h.lanes|=c;break}k=k.next;}}else if(10===f.tag)g=f.type===b.type?null:f.child;else if(18===f.tag){g=f.return;if(null===g)throw Error(p(341));g.lanes|=c;h=g.alternate;null!==h&&(h.lanes|=c);bh(g,c,b);g=f.sibling;}else g=f.child;if(null!==g)g.return=f;else for(g=f;null!==g;){if(g===b){g=null;break}f=g.sibling;if(null!==f){f.return=g.return;g=f;break}g=g.return;}f=g;}Xi(a,b,e.children,c);b=b.child;}return b;case 9:return e=b.type,d=b.pendingProps.children,ch(b,c),e=eh(e),d=d(e),b.flags|=1,Xi(a,b,d,c),
+	b.child;case 14:return d=b.type,e=Ci(d,b.pendingProps),e=Ci(d.type,e),$i(a,b,d,e,c);case 15:return bj(a,b,b.type,b.pendingProps,c);case 17:return d=b.type,e=b.pendingProps,e=b.elementType===d?e:Ci(d,e),ij(a,b),b.tag=1,Zf(d)?(a=true,cg(b)):a=false,ch(b,c),Gi(b,d,e),Ii(b,d,e,c),jj(null,b,d,true,a,c);case 19:return xj(a,b,c);case 22:return dj(a,b,c)}throw Error(p(156,b.tag));};function Fk(a,b){return ac(a,b)}
+	function $k(a,b,c,d){this.tag=a;this.key=c;this.sibling=this.child=this.return=this.stateNode=this.type=this.elementType=null;this.index=0;this.ref=null;this.pendingProps=b;this.dependencies=this.memoizedState=this.updateQueue=this.memoizedProps=null;this.mode=d;this.subtreeFlags=this.flags=0;this.deletions=null;this.childLanes=this.lanes=0;this.alternate=null;}function Bg(a,b,c,d){return new $k(a,b,c,d)}function aj(a){a=a.prototype;return !(!a||!a.isReactComponent)}
+	function Zk(a){if("function"===typeof a)return aj(a)?1:0;if(void 0!==a&&null!==a){a=a.$$typeof;if(a===Da)return 11;if(a===Ga)return 14}return 2}
+	function Pg(a,b){var c=a.alternate;null===c?(c=Bg(a.tag,b,a.key,a.mode),c.elementType=a.elementType,c.type=a.type,c.stateNode=a.stateNode,c.alternate=a,a.alternate=c):(c.pendingProps=b,c.type=a.type,c.flags=0,c.subtreeFlags=0,c.deletions=null);c.flags=a.flags&14680064;c.childLanes=a.childLanes;c.lanes=a.lanes;c.child=a.child;c.memoizedProps=a.memoizedProps;c.memoizedState=a.memoizedState;c.updateQueue=a.updateQueue;b=a.dependencies;c.dependencies=null===b?null:{lanes:b.lanes,firstContext:b.firstContext};
+	c.sibling=a.sibling;c.index=a.index;c.ref=a.ref;return c}
+	function Rg(a,b,c,d,e,f){var g=2;d=a;if("function"===typeof a)aj(a)&&(g=1);else if("string"===typeof a)g=5;else a:switch(a){case ya:return Tg(c.children,e,f,b);case za:g=8;e|=8;break;case Aa:return a=Bg(12,c,b,e|2),a.elementType=Aa,a.lanes=f,a;case Ea:return a=Bg(13,c,b,e),a.elementType=Ea,a.lanes=f,a;case Fa:return a=Bg(19,c,b,e),a.elementType=Fa,a.lanes=f,a;case Ia:return pj(c,e,f,b);default:if("object"===typeof a&&null!==a)switch(a.$$typeof){case Ba:g=10;break a;case Ca:g=9;break a;case Da:g=11;
+	break a;case Ga:g=14;break a;case Ha:g=16;d=null;break a}throw Error(p(130,null==a?a:typeof a,""));}b=Bg(g,c,b,e);b.elementType=a;b.type=d;b.lanes=f;return b}function Tg(a,b,c,d){a=Bg(7,a,d,b);a.lanes=c;return a}function pj(a,b,c,d){a=Bg(22,a,d,b);a.elementType=Ia;a.lanes=c;a.stateNode={isHidden:false};return a}function Qg(a,b,c){a=Bg(6,a,null,b);a.lanes=c;return a}
+	function Sg(a,b,c){b=Bg(4,null!==a.children?a.children:[],a.key,b);b.lanes=c;b.stateNode={containerInfo:a.containerInfo,pendingChildren:null,implementation:a.implementation};return b}
+	function al(a,b,c,d,e){this.tag=b;this.containerInfo=a;this.finishedWork=this.pingCache=this.current=this.pendingChildren=null;this.timeoutHandle=-1;this.callbackNode=this.pendingContext=this.context=null;this.callbackPriority=0;this.eventTimes=zc(0);this.expirationTimes=zc(-1);this.entangledLanes=this.finishedLanes=this.mutableReadLanes=this.expiredLanes=this.pingedLanes=this.suspendedLanes=this.pendingLanes=0;this.entanglements=zc(0);this.identifierPrefix=d;this.onRecoverableError=e;this.mutableSourceEagerHydrationData=
+	null;}function bl(a,b,c,d,e,f,g,h,k){a=new al(a,b,c,h,k);1===b?(b=1,true===f&&(b|=8)):b=0;f=Bg(3,null,null,b);a.current=f;f.stateNode=a;f.memoizedState={element:d,isDehydrated:c,cache:null,transitions:null,pendingSuspenseBoundaries:null};kh(f);return a}function cl(a,b,c){var d=3<arguments.length&&void 0!==arguments[3]?arguments[3]:null;return {$$typeof:wa,key:null==d?null:""+d,children:a,containerInfo:b,implementation:c}}
+	function dl(a){if(!a)return Vf;a=a._reactInternals;a:{if(Vb(a)!==a||1!==a.tag)throw Error(p(170));var b=a;do{switch(b.tag){case 3:b=b.stateNode.context;break a;case 1:if(Zf(b.type)){b=b.stateNode.__reactInternalMemoizedMergedChildContext;break a}}b=b.return;}while(null!==b);throw Error(p(171));}if(1===a.tag){var c=a.type;if(Zf(c))return bg(a,c,b)}return b}
+	function el(a,b,c,d,e,f,g,h,k){a=bl(c,d,true,a,e,f,g,h,k);a.context=dl(null);c=a.current;d=R();e=yi(c);f=mh(d,e);f.callback=void 0!==b&&null!==b?b:null;nh(c,f,e);a.current.lanes=e;Ac(a,e,d);Dk(a,d);return a}function fl(a,b,c,d){var e=b.current,f=R(),g=yi(e);c=dl(c);null===b.context?b.context=c:b.pendingContext=c;b=mh(f,g);b.payload={element:a};d=void 0===d?null:d;null!==d&&(b.callback=d);a=nh(e,b,g);null!==a&&(gi(a,e,g,f),oh(a,e,g));return g}
+	function gl(a){a=a.current;if(!a.child)return null;switch(a.child.tag){case 5:return a.child.stateNode;default:return a.child.stateNode}}function hl(a,b){a=a.memoizedState;if(null!==a&&null!==a.dehydrated){var c=a.retryLane;a.retryLane=0!==c&&c<b?c:b;}}function il(a,b){hl(a,b);(a=a.alternate)&&hl(a,b);}function jl(){return null}var kl="function"===typeof reportError?reportError:function(a){console.error(a);};function ll(a){this._internalRoot=a;}
+	ml.prototype.render=ll.prototype.render=function(a){var b=this._internalRoot;if(null===b)throw Error(p(409));fl(a,b,null,null);};ml.prototype.unmount=ll.prototype.unmount=function(){var a=this._internalRoot;if(null!==a){this._internalRoot=null;var b=a.containerInfo;Rk(function(){fl(null,a,null,null);});b[uf]=null;}};function ml(a){this._internalRoot=a;}
+	ml.prototype.unstable_scheduleHydration=function(a){if(a){var b=Hc();a={blockedOn:null,target:a,priority:b};for(var c=0;c<Qc.length&&0!==b&&b<Qc[c].priority;c++);Qc.splice(c,0,a);0===c&&Vc(a);}};function nl(a){return !(!a||1!==a.nodeType&&9!==a.nodeType&&11!==a.nodeType)}function ol(a){return !(!a||1!==a.nodeType&&9!==a.nodeType&&11!==a.nodeType&&(8!==a.nodeType||" react-mount-point-unstable "!==a.nodeValue))}function pl(){}
+	function ql(a,b,c,d,e){if(e){if("function"===typeof d){var f=d;d=function(){var a=gl(g);f.call(a);};}var g=el(b,d,a,0,null,false,false,"",pl);a._reactRootContainer=g;a[uf]=g.current;sf(8===a.nodeType?a.parentNode:a);Rk();return g}for(;e=a.lastChild;)a.removeChild(e);if("function"===typeof d){var h=d;d=function(){var a=gl(k);h.call(a);};}var k=bl(a,0,false,null,null,false,false,"",pl);a._reactRootContainer=k;a[uf]=k.current;sf(8===a.nodeType?a.parentNode:a);Rk(function(){fl(b,k,c,d);});return k}
+	function rl(a,b,c,d,e){var f=c._reactRootContainer;if(f){var g=f;if("function"===typeof e){var h=e;e=function(){var a=gl(g);h.call(a);};}fl(b,g,a,e);}else g=ql(c,b,a,e,d);return gl(g)}Ec=function(a){switch(a.tag){case 3:var b=a.stateNode;if(b.current.memoizedState.isDehydrated){var c=tc(b.pendingLanes);0!==c&&(Cc(b,c|1),Dk(b,B()),0===(K&6)&&(Gj=B()+500,jg()));}break;case 13:Rk(function(){var b=ih(a,1);if(null!==b){var c=R();gi(b,a,1,c);}}),il(a,1);}};
+	Fc=function(a){if(13===a.tag){var b=ih(a,134217728);if(null!==b){var c=R();gi(b,a,134217728,c);}il(a,134217728);}};Gc=function(a){if(13===a.tag){var b=yi(a),c=ih(a,b);if(null!==c){var d=R();gi(c,a,b,d);}il(a,b);}};Hc=function(){return C};Ic=function(a,b){var c=C;try{return C=a,b()}finally{C=c;}};
+	yb=function(a,b,c){switch(b){case "input":bb(a,c);b=c.name;if("radio"===c.type&&null!=b){for(c=a;c.parentNode;)c=c.parentNode;c=c.querySelectorAll("input[name="+JSON.stringify(""+b)+'][type="radio"]');for(b=0;b<c.length;b++){var d=c[b];if(d!==a&&d.form===a.form){var e=Db(d);if(!e)throw Error(p(90));Wa(d);bb(d,e);}}}break;case "textarea":ib(a,c);break;case "select":b=c.value,null!=b&&fb(a,!!c.multiple,b,false);}};Gb=Qk;Hb=Rk;
+	var sl={usingClientEntryPoint:false,Events:[Cb,ue,Db,Eb,Fb,Qk]},tl={findFiberByHostInstance:Wc,bundleType:0,version:"18.3.1",rendererPackageName:"react-dom"};
+	var ul={bundleType:tl.bundleType,version:tl.version,rendererPackageName:tl.rendererPackageName,rendererConfig:tl.rendererConfig,overrideHookState:null,overrideHookStateDeletePath:null,overrideHookStateRenamePath:null,overrideProps:null,overridePropsDeletePath:null,overridePropsRenamePath:null,setErrorHandler:null,setSuspenseHandler:null,scheduleUpdate:null,currentDispatcherRef:ua.ReactCurrentDispatcher,findHostInstanceByFiber:function(a){a=Zb(a);return null===a?null:a.stateNode},findFiberByHostInstance:tl.findFiberByHostInstance||
+	jl,findHostInstancesForRefresh:null,scheduleRefresh:null,scheduleRoot:null,setRefreshHandler:null,getCurrentFiber:null,reconcilerVersion:"18.3.1-next-f1338f8080-20240426"};if("undefined"!==typeof __REACT_DEVTOOLS_GLOBAL_HOOK__){var vl=__REACT_DEVTOOLS_GLOBAL_HOOK__;if(!vl.isDisabled&&vl.supportsFiber)try{kc=vl.inject(ul),lc=vl;}catch(a){}}reactDom_production_min.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED=sl;
+	reactDom_production_min.createPortal=function(a,b){var c=2<arguments.length&&void 0!==arguments[2]?arguments[2]:null;if(!nl(b))throw Error(p(200));return cl(a,b,null,c)};reactDom_production_min.createRoot=function(a,b){if(!nl(a))throw Error(p(299));var c=false,d="",e=kl;null!==b&&void 0!==b&&(true===b.unstable_strictMode&&(c=true),void 0!==b.identifierPrefix&&(d=b.identifierPrefix),void 0!==b.onRecoverableError&&(e=b.onRecoverableError));b=bl(a,1,false,null,null,c,false,d,e);a[uf]=b.current;sf(8===a.nodeType?a.parentNode:a);return new ll(b)};
+	reactDom_production_min.findDOMNode=function(a){if(null==a)return null;if(1===a.nodeType)return a;var b=a._reactInternals;if(void 0===b){if("function"===typeof a.render)throw Error(p(188));a=Object.keys(a).join(",");throw Error(p(268,a));}a=Zb(b);a=null===a?null:a.stateNode;return a};reactDom_production_min.flushSync=function(a){return Rk(a)};reactDom_production_min.hydrate=function(a,b,c){if(!ol(b))throw Error(p(200));return rl(null,a,b,true,c)};
+	reactDom_production_min.hydrateRoot=function(a,b,c){if(!nl(a))throw Error(p(405));var d=null!=c&&c.hydratedSources||null,e=false,f="",g=kl;null!==c&&void 0!==c&&(true===c.unstable_strictMode&&(e=true),void 0!==c.identifierPrefix&&(f=c.identifierPrefix),void 0!==c.onRecoverableError&&(g=c.onRecoverableError));b=el(b,null,a,1,null!=c?c:null,e,false,f,g);a[uf]=b.current;sf(a);if(d)for(a=0;a<d.length;a++)c=d[a],e=c._getVersion,e=e(c._source),null==b.mutableSourceEagerHydrationData?b.mutableSourceEagerHydrationData=[c,e]:b.mutableSourceEagerHydrationData.push(c,
+	e);return new ml(b)};reactDom_production_min.render=function(a,b,c){if(!ol(b))throw Error(p(200));return rl(null,a,b,false,c)};reactDom_production_min.unmountComponentAtNode=function(a){if(!ol(a))throw Error(p(40));return a._reactRootContainer?(Rk(function(){rl(null,null,a,!1,function(){a._reactRootContainer=null;a[uf]=null;});}),true):false};reactDom_production_min.unstable_batchedUpdates=Qk;
+	reactDom_production_min.unstable_renderSubtreeIntoContainer=function(a,b,c,d){if(!ol(c))throw Error(p(200));if(null==a||void 0===a._reactInternals)throw Error(p(38));return rl(a,b,c,false,d)};reactDom_production_min.version="18.3.1-next-f1338f8080-20240426";
+	return reactDom_production_min;
+}var hasRequiredReactDom;
+
+function requireReactDom () {
+	if (hasRequiredReactDom) return reactDom.exports;
+	hasRequiredReactDom = 1;
+
+	function checkDCE() {
+	  /* global __REACT_DEVTOOLS_GLOBAL_HOOK__ */
+	  if (
+	    typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === 'undefined' ||
+	    typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== 'function'
+	  ) {
+	    return;
+	  }
+	  try {
+	    // Verify that the code above has been dead code eliminated (DCE'd).
+	    __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE(checkDCE);
+	  } catch (err) {
+	    // DevTools shouldn't crash React, no matter what.
+	    // We should still report in case we break this code.
+	    console.error(err);
+	  }
+	}
+
+	{
+	  // DCE check should happen before ReactDOM bundle executes so that
+	  // DevTools can report bad minification during injection.
+	  checkDCE();
+	  reactDom.exports = requireReactDom_production_min();
+	}
+	return reactDom.exports;
+}var hasRequiredClient;
+
+function requireClient () {
+	if (hasRequiredClient) return client;
+	hasRequiredClient = 1;
+
+	var m = requireReactDom();
+	{
+	  client.createRoot = m.createRoot;
+	  client.hydrateRoot = m.hydrateRoot;
+	}
+	return client;
+}var clientExports = requireClient();/**
+ * marked v15.0.12 - a markdown parser
+ * Copyright (c) 2011-2025, Christopher Jeffrey. (MIT Licensed)
+ * https://github.com/markedjs/marked
+ */
+
+/**
+ * DO NOT EDIT THIS FILE
+ * The code in this file is generated from files in ./src/
+ */
+
+
+// src/defaults.ts
+function _getDefaults() {
+  return {
+    async: false,
+    breaks: false,
+    extensions: null,
+    gfm: true,
+    hooks: null,
+    pedantic: false,
+    renderer: null,
+    silent: false,
+    tokenizer: null,
+    walkTokens: null
+  };
+}
+var _defaults = _getDefaults();
+function changeDefaults(newDefaults) {
+  _defaults = newDefaults;
+}
+
+// src/rules.ts
+var noopTest = { exec: () => null };
+function edit(regex, opt = "") {
+  let source = typeof regex === "string" ? regex : regex.source;
+  const obj = {
+    replace: (name, val) => {
+      let valSource = typeof val === "string" ? val : val.source;
+      valSource = valSource.replace(other.caret, "$1");
+      source = source.replace(name, valSource);
+      return obj;
+    },
+    getRegex: () => {
+      return new RegExp(source, opt);
+    }
+  };
+  return obj;
+}
+var other = {
+  codeRemoveIndent: /^(?: {1,4}| {0,3}\t)/gm,
+  outputLinkReplace: /\\([\[\]])/g,
+  indentCodeCompensation: /^(\s+)(?:```)/,
+  beginningSpace: /^\s+/,
+  endingHash: /#$/,
+  startingSpaceChar: /^ /,
+  endingSpaceChar: / $/,
+  nonSpaceChar: /[^ ]/,
+  newLineCharGlobal: /\n/g,
+  tabCharGlobal: /\t/g,
+  multipleSpaceGlobal: /\s+/g,
+  blankLine: /^[ \t]*$/,
+  doubleBlankLine: /\n[ \t]*\n[ \t]*$/,
+  blockquoteStart: /^ {0,3}>/,
+  blockquoteSetextReplace: /\n {0,3}((?:=+|-+) *)(?=\n|$)/g,
+  blockquoteSetextReplace2: /^ {0,3}>[ \t]?/gm,
+  listReplaceTabs: /^\t+/,
+  listReplaceNesting: /^ {1,4}(?=( {4})*[^ ])/g,
+  listIsTask: /^\[[ xX]\] /,
+  listReplaceTask: /^\[[ xX]\] +/,
+  anyLine: /\n.*\n/,
+  hrefBrackets: /^<(.*)>$/,
+  tableDelimiter: /[:|]/,
+  tableAlignChars: /^\||\| *$/g,
+  tableRowBlankLine: /\n[ \t]*$/,
+  tableAlignRight: /^ *-+: *$/,
+  tableAlignCenter: /^ *:-+: *$/,
+  tableAlignLeft: /^ *:-+ *$/,
+  startATag: /^<a /i,
+  endATag: /^<\/a>/i,
+  startPreScriptTag: /^<(pre|code|kbd|script)(\s|>)/i,
+  endPreScriptTag: /^<\/(pre|code|kbd|script)(\s|>)/i,
+  startAngleBracket: /^</,
+  endAngleBracket: />$/,
+  pedanticHrefTitle: /^([^'"]*[^\s])\s+(['"])(.*)\2/,
+  unicodeAlphaNumeric: /[\p{L}\p{N}]/u,
+  escapeTest: /[&<>"']/,
+  escapeReplace: /[&<>"']/g,
+  escapeTestNoEncode: /[<>"']|&(?!(#\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\w+);)/,
+  escapeReplaceNoEncode: /[<>"']|&(?!(#\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\w+);)/g,
+  unescapeTest: /&(#(?:\d+)|(?:#x[0-9A-Fa-f]+)|(?:\w+));?/ig,
+  caret: /(^|[^\[])\^/g,
+  percentDecode: /%25/g,
+  findPipe: /\|/g,
+  splitPipe: / \|/,
+  slashPipe: /\\\|/g,
+  carriageReturn: /\r\n|\r/g,
+  spaceLine: /^ +$/gm,
+  notSpaceStart: /^\S*/,
+  endingNewline: /\n$/,
+  listItemRegex: (bull) => new RegExp(`^( {0,3}${bull})((?:[	 ][^\\n]*)?(?:\\n|$))`),
+  nextBulletRegex: (indent) => new RegExp(`^ {0,${Math.min(3, indent - 1)}}(?:[*+-]|\\d{1,9}[.)])((?:[ 	][^\\n]*)?(?:\\n|$))`),
+  hrRegex: (indent) => new RegExp(`^ {0,${Math.min(3, indent - 1)}}((?:- *){3,}|(?:_ *){3,}|(?:\\* *){3,})(?:\\n+|$)`),
+  fencesBeginRegex: (indent) => new RegExp(`^ {0,${Math.min(3, indent - 1)}}(?:\`\`\`|~~~)`),
+  headingBeginRegex: (indent) => new RegExp(`^ {0,${Math.min(3, indent - 1)}}#`),
+  htmlBeginRegex: (indent) => new RegExp(`^ {0,${Math.min(3, indent - 1)}}<(?:[a-z].*>|!--)`, "i")
+};
+var newline = /^(?:[ \t]*(?:\n|$))+/;
+var blockCode = /^((?: {4}| {0,3}\t)[^\n]+(?:\n(?:[ \t]*(?:\n|$))*)?)+/;
+var fences = /^ {0,3}(`{3,}(?=[^`\n]*(?:\n|$))|~{3,})([^\n]*)(?:\n|$)(?:|([\s\S]*?)(?:\n|$))(?: {0,3}\1[~`]* *(?=\n|$)|$)/;
+var hr = /^ {0,3}((?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n+|$)/;
+var heading = /^ {0,3}(#{1,6})(?=\s|$)(.*)(?:\n+|$)/;
+var bullet = /(?:[*+-]|\d{1,9}[.)])/;
+var lheadingCore = /^(?!bull |blockCode|fences|blockquote|heading|html|table)((?:.|\n(?!\s*?\n|bull |blockCode|fences|blockquote|heading|html|table))+?)\n {0,3}(=+|-+) *(?:\n+|$)/;
+var lheading = edit(lheadingCore).replace(/bull/g, bullet).replace(/blockCode/g, /(?: {4}| {0,3}\t)/).replace(/fences/g, / {0,3}(?:`{3,}|~{3,})/).replace(/blockquote/g, / {0,3}>/).replace(/heading/g, / {0,3}#{1,6}/).replace(/html/g, / {0,3}<[^\n>]+>\n/).replace(/\|table/g, "").getRegex();
+var lheadingGfm = edit(lheadingCore).replace(/bull/g, bullet).replace(/blockCode/g, /(?: {4}| {0,3}\t)/).replace(/fences/g, / {0,3}(?:`{3,}|~{3,})/).replace(/blockquote/g, / {0,3}>/).replace(/heading/g, / {0,3}#{1,6}/).replace(/html/g, / {0,3}<[^\n>]+>\n/).replace(/table/g, / {0,3}\|?(?:[:\- ]*\|)+[\:\- ]*\n/).getRegex();
+var _paragraph = /^([^\n]+(?:\n(?!hr|heading|lheading|blockquote|fences|list|html|table| +\n)[^\n]+)*)/;
+var blockText = /^[^\n]+/;
+var _blockLabel = /(?!\s*\])(?:\\.|[^\[\]\\])+/;
+var def = edit(/^ {0,3}\[(label)\]: *(?:\n[ \t]*)?([^<\s][^\s]*|<.*?>)(?:(?: +(?:\n[ \t]*)?| *\n[ \t]*)(title))? *(?:\n+|$)/).replace("label", _blockLabel).replace("title", /(?:"(?:\\"?|[^"\\])*"|'[^'\n]*(?:\n[^'\n]+)*\n?'|\([^()]*\))/).getRegex();
+var list = edit(/^( {0,3}bull)([ \t][^\n]+?)?(?:\n|$)/).replace(/bull/g, bullet).getRegex();
+var _tag = "address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|meta|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul";
+var _comment = /<!--(?:-?>|[\s\S]*?(?:-->|$))/;
+var html = edit(
+  "^ {0,3}(?:<(script|pre|style|textarea)[\\s>][\\s\\S]*?(?:</\\1>[^\\n]*\\n+|$)|comment[^\\n]*(\\n+|$)|<\\?[\\s\\S]*?(?:\\?>\\n*|$)|<![A-Z][\\s\\S]*?(?:>\\n*|$)|<!\\[CDATA\\[[\\s\\S]*?(?:\\]\\]>\\n*|$)|</?(tag)(?: +|\\n|/?>)[\\s\\S]*?(?:(?:\\n[ 	]*)+\\n|$)|<(?!script|pre|style|textarea)([a-z][\\w-]*)(?:attribute)*? */?>(?=[ \\t]*(?:\\n|$))[\\s\\S]*?(?:(?:\\n[ 	]*)+\\n|$)|</(?!script|pre|style|textarea)[a-z][\\w-]*\\s*>(?=[ \\t]*(?:\\n|$))[\\s\\S]*?(?:(?:\\n[ 	]*)+\\n|$))",
+  "i"
+).replace("comment", _comment).replace("tag", _tag).replace("attribute", / +[a-zA-Z:_][\w.:-]*(?: *= *"[^"\n]*"| *= *'[^'\n]*'| *= *[^\s"'=<>`]+)?/).getRegex();
+var paragraph = edit(_paragraph).replace("hr", hr).replace("heading", " {0,3}#{1,6}(?:\\s|$)").replace("|lheading", "").replace("|table", "").replace("blockquote", " {0,3}>").replace("fences", " {0,3}(?:`{3,}(?=[^`\\n]*\\n)|~{3,})[^\\n]*\\n").replace("list", " {0,3}(?:[*+-]|1[.)]) ").replace("html", "</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag", _tag).getRegex();
+var blockquote = edit(/^( {0,3}> ?(paragraph|[^\n]*)(?:\n|$))+/).replace("paragraph", paragraph).getRegex();
+var blockNormal = {
+  blockquote,
+  code: blockCode,
+  def,
+  fences,
+  heading,
+  hr,
+  html,
+  lheading,
+  list,
+  newline,
+  paragraph,
+  table: noopTest,
+  text: blockText
+};
+var gfmTable = edit(
+  "^ *([^\\n ].*)\\n {0,3}((?:\\| *)?:?-+:? *(?:\\| *:?-+:? *)*(?:\\| *)?)(?:\\n((?:(?! *\\n|hr|heading|blockquote|code|fences|list|html).*(?:\\n|$))*)\\n*|$)"
+).replace("hr", hr).replace("heading", " {0,3}#{1,6}(?:\\s|$)").replace("blockquote", " {0,3}>").replace("code", "(?: {4}| {0,3}	)[^\\n]").replace("fences", " {0,3}(?:`{3,}(?=[^`\\n]*\\n)|~{3,})[^\\n]*\\n").replace("list", " {0,3}(?:[*+-]|1[.)]) ").replace("html", "</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag", _tag).getRegex();
+var blockGfm = {
+  ...blockNormal,
+  lheading: lheadingGfm,
+  table: gfmTable,
+  paragraph: edit(_paragraph).replace("hr", hr).replace("heading", " {0,3}#{1,6}(?:\\s|$)").replace("|lheading", "").replace("table", gfmTable).replace("blockquote", " {0,3}>").replace("fences", " {0,3}(?:`{3,}(?=[^`\\n]*\\n)|~{3,})[^\\n]*\\n").replace("list", " {0,3}(?:[*+-]|1[.)]) ").replace("html", "</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag", _tag).getRegex()
+};
+var blockPedantic = {
+  ...blockNormal,
+  html: edit(
+    `^ *(?:comment *(?:\\n|\\s*$)|<(tag)[\\s\\S]+?</\\1> *(?:\\n{2,}|\\s*$)|<tag(?:"[^"]*"|'[^']*'|\\s[^'"/>\\s]*)*?/?> *(?:\\n{2,}|\\s*$))`
+  ).replace("comment", _comment).replace(/tag/g, "(?!(?:a|em|strong|small|s|cite|q|dfn|abbr|data|time|code|var|samp|kbd|sub|sup|i|b|u|mark|ruby|rt|rp|bdi|bdo|span|br|wbr|ins|del|img)\\b)\\w+(?!:|[^\\w\\s@]*@)\\b").getRegex(),
+  def: /^ *\[([^\]]+)\]: *<?([^\s>]+)>?(?: +(["(][^\n]+[")]))? *(?:\n+|$)/,
+  heading: /^(#{1,6})(.*)(?:\n+|$)/,
+  fences: noopTest,
+  // fences not supported
+  lheading: /^(.+?)\n {0,3}(=+|-+) *(?:\n+|$)/,
+  paragraph: edit(_paragraph).replace("hr", hr).replace("heading", " *#{1,6} *[^\n]").replace("lheading", lheading).replace("|table", "").replace("blockquote", " {0,3}>").replace("|fences", "").replace("|list", "").replace("|html", "").replace("|tag", "").getRegex()
+};
+var escape = /^\\([!"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])/;
+var inlineCode = /^(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/;
+var br = /^( {2,}|\\)\n(?!\s*$)/;
+var inlineText = /^(`+|[^`])(?:(?= {2,}\n)|[\s\S]*?(?:(?=[\\<!\[`*_]|\b_|$)|[^ ](?= {2,}\n)))/;
+var _punctuation = /[\p{P}\p{S}]/u;
+var _punctuationOrSpace = /[\s\p{P}\p{S}]/u;
+var _notPunctuationOrSpace = /[^\s\p{P}\p{S}]/u;
+var punctuation = edit(/^((?![*_])punctSpace)/, "u").replace(/punctSpace/g, _punctuationOrSpace).getRegex();
+var _punctuationGfmStrongEm = /(?!~)[\p{P}\p{S}]/u;
+var _punctuationOrSpaceGfmStrongEm = /(?!~)[\s\p{P}\p{S}]/u;
+var _notPunctuationOrSpaceGfmStrongEm = /(?:[^\s\p{P}\p{S}]|~)/u;
+var blockSkip = /\[[^[\]]*?\]\((?:\\.|[^\\\(\)]|\((?:\\.|[^\\\(\)])*\))*\)|`[^`]*?`|<[^<>]*?>/g;
+var emStrongLDelimCore = /^(?:\*+(?:((?!\*)punct)|[^\s*]))|^_+(?:((?!_)punct)|([^\s_]))/;
+var emStrongLDelim = edit(emStrongLDelimCore, "u").replace(/punct/g, _punctuation).getRegex();
+var emStrongLDelimGfm = edit(emStrongLDelimCore, "u").replace(/punct/g, _punctuationGfmStrongEm).getRegex();
+var emStrongRDelimAstCore = "^[^_*]*?__[^_*]*?\\*[^_*]*?(?=__)|[^*]+(?=[^*])|(?!\\*)punct(\\*+)(?=[\\s]|$)|notPunctSpace(\\*+)(?!\\*)(?=punctSpace|$)|(?!\\*)punctSpace(\\*+)(?=notPunctSpace)|[\\s](\\*+)(?!\\*)(?=punct)|(?!\\*)punct(\\*+)(?!\\*)(?=punct)|notPunctSpace(\\*+)(?=notPunctSpace)";
+var emStrongRDelimAst = edit(emStrongRDelimAstCore, "gu").replace(/notPunctSpace/g, _notPunctuationOrSpace).replace(/punctSpace/g, _punctuationOrSpace).replace(/punct/g, _punctuation).getRegex();
+var emStrongRDelimAstGfm = edit(emStrongRDelimAstCore, "gu").replace(/notPunctSpace/g, _notPunctuationOrSpaceGfmStrongEm).replace(/punctSpace/g, _punctuationOrSpaceGfmStrongEm).replace(/punct/g, _punctuationGfmStrongEm).getRegex();
+var emStrongRDelimUnd = edit(
+  "^[^_*]*?\\*\\*[^_*]*?_[^_*]*?(?=\\*\\*)|[^_]+(?=[^_])|(?!_)punct(_+)(?=[\\s]|$)|notPunctSpace(_+)(?!_)(?=punctSpace|$)|(?!_)punctSpace(_+)(?=notPunctSpace)|[\\s](_+)(?!_)(?=punct)|(?!_)punct(_+)(?!_)(?=punct)",
+  "gu"
+).replace(/notPunctSpace/g, _notPunctuationOrSpace).replace(/punctSpace/g, _punctuationOrSpace).replace(/punct/g, _punctuation).getRegex();
+var anyPunctuation = edit(/\\(punct)/, "gu").replace(/punct/g, _punctuation).getRegex();
+var autolink = edit(/^<(scheme:[^\s\x00-\x1f<>]*|email)>/).replace("scheme", /[a-zA-Z][a-zA-Z0-9+.-]{1,31}/).replace("email", /[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+(@)[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+(?![-_])/).getRegex();
+var _inlineComment = edit(_comment).replace("(?:-->|$)", "-->").getRegex();
+var tag = edit(
+  "^comment|^</[a-zA-Z][\\w:-]*\\s*>|^<[a-zA-Z][\\w-]*(?:attribute)*?\\s*/?>|^<\\?[\\s\\S]*?\\?>|^<![a-zA-Z]+\\s[\\s\\S]*?>|^<!\\[CDATA\\[[\\s\\S]*?\\]\\]>"
+).replace("comment", _inlineComment).replace("attribute", /\s+[a-zA-Z:_][\w.:-]*(?:\s*=\s*"[^"]*"|\s*=\s*'[^']*'|\s*=\s*[^\s"'=<>`]+)?/).getRegex();
+var _inlineLabel = /(?:\[(?:\\.|[^\[\]\\])*\]|\\.|`[^`]*`|[^\[\]\\`])*?/;
+var link = edit(/^!?\[(label)\]\(\s*(href)(?:(?:[ \t]*(?:\n[ \t]*)?)(title))?\s*\)/).replace("label", _inlineLabel).replace("href", /<(?:\\.|[^\n<>\\])+>|[^ \t\n\x00-\x1f]*/).replace("title", /"(?:\\"?|[^"\\])*"|'(?:\\'?|[^'\\])*'|\((?:\\\)?|[^)\\])*\)/).getRegex();
+var reflink = edit(/^!?\[(label)\]\[(ref)\]/).replace("label", _inlineLabel).replace("ref", _blockLabel).getRegex();
+var nolink = edit(/^!?\[(ref)\](?:\[\])?/).replace("ref", _blockLabel).getRegex();
+var reflinkSearch = edit("reflink|nolink(?!\\()", "g").replace("reflink", reflink).replace("nolink", nolink).getRegex();
+var inlineNormal = {
+  _backpedal: noopTest,
+  // only used for GFM url
+  anyPunctuation,
+  autolink,
+  blockSkip,
+  br,
+  code: inlineCode,
+  del: noopTest,
+  emStrongLDelim,
+  emStrongRDelimAst,
+  emStrongRDelimUnd,
+  escape,
+  link,
+  nolink,
+  punctuation,
+  reflink,
+  reflinkSearch,
+  tag,
+  text: inlineText,
+  url: noopTest
+};
+var inlinePedantic = {
+  ...inlineNormal,
+  link: edit(/^!?\[(label)\]\((.*?)\)/).replace("label", _inlineLabel).getRegex(),
+  reflink: edit(/^!?\[(label)\]\s*\[([^\]]*)\]/).replace("label", _inlineLabel).getRegex()
+};
+var inlineGfm = {
+  ...inlineNormal,
+  emStrongRDelimAst: emStrongRDelimAstGfm,
+  emStrongLDelim: emStrongLDelimGfm,
+  url: edit(/^((?:ftp|https?):\/\/|www\.)(?:[a-zA-Z0-9\-]+\.?)+[^\s<]*|^email/, "i").replace("email", /[A-Za-z0-9._+-]+(@)[a-zA-Z0-9-_]+(?:\.[a-zA-Z0-9-_]*[a-zA-Z0-9])+(?![-_])/).getRegex(),
+  _backpedal: /(?:[^?!.,:;*_'"~()&]+|\([^)]*\)|&(?![a-zA-Z0-9]+;$)|[?!.,:;*_'"~)]+(?!$))+/,
+  del: /^(~~?)(?=[^\s~])((?:\\.|[^\\])*?(?:\\.|[^\s~\\]))\1(?=[^~]|$)/,
+  text: /^([`~]+|[^`~])(?:(?= {2,}\n)|(?=[a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-]+@)|[\s\S]*?(?:(?=[\\<!\[`*~_]|\b_|https?:\/\/|ftp:\/\/|www\.|$)|[^ ](?= {2,}\n)|[^a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-](?=[a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-]+@)))/
+};
+var inlineBreaks = {
+  ...inlineGfm,
+  br: edit(br).replace("{2,}", "*").getRegex(),
+  text: edit(inlineGfm.text).replace("\\b_", "\\b_| {2,}\\n").replace(/\{2,\}/g, "*").getRegex()
+};
+var block = {
+  normal: blockNormal,
+  gfm: blockGfm,
+  pedantic: blockPedantic
+};
+var inline = {
+  normal: inlineNormal,
+  gfm: inlineGfm,
+  breaks: inlineBreaks,
+  pedantic: inlinePedantic
+};
+
+// src/helpers.ts
+var escapeReplacements = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;"
+};
+var getEscapeReplacement = (ch) => escapeReplacements[ch];
+function escape2(html2, encode) {
+  if (encode) {
+    if (other.escapeTest.test(html2)) {
+      return html2.replace(other.escapeReplace, getEscapeReplacement);
+    }
+  } else {
+    if (other.escapeTestNoEncode.test(html2)) {
+      return html2.replace(other.escapeReplaceNoEncode, getEscapeReplacement);
+    }
+  }
+  return html2;
+}
+function cleanUrl(href) {
+  try {
+    href = encodeURI(href).replace(other.percentDecode, "%");
+  } catch {
+    return null;
+  }
+  return href;
+}
+function splitCells(tableRow, count) {
+  const row = tableRow.replace(other.findPipe, (match, offset, str) => {
+    let escaped = false;
+    let curr = offset;
+    while (--curr >= 0 && str[curr] === "\\") escaped = !escaped;
+    if (escaped) {
+      return "|";
+    } else {
+      return " |";
+    }
+  }), cells = row.split(other.splitPipe);
+  let i = 0;
+  if (!cells[0].trim()) {
+    cells.shift();
+  }
+  if (cells.length > 0 && !cells.at(-1)?.trim()) {
+    cells.pop();
+  }
+  if (count) {
+    if (cells.length > count) {
+      cells.splice(count);
+    } else {
+      while (cells.length < count) cells.push("");
+    }
+  }
+  for (; i < cells.length; i++) {
+    cells[i] = cells[i].trim().replace(other.slashPipe, "|");
+  }
+  return cells;
+}
+function rtrim(str, c, invert) {
+  const l = str.length;
+  if (l === 0) {
+    return "";
+  }
+  let suffLen = 0;
+  while (suffLen < l) {
+    const currChar = str.charAt(l - suffLen - 1);
+    if (currChar === c && true) {
+      suffLen++;
+    } else {
+      break;
+    }
+  }
+  return str.slice(0, l - suffLen);
+}
+function findClosingBracket(str, b) {
+  if (str.indexOf(b[1]) === -1) {
+    return -1;
+  }
+  let level = 0;
+  for (let i = 0; i < str.length; i++) {
+    if (str[i] === "\\") {
+      i++;
+    } else if (str[i] === b[0]) {
+      level++;
+    } else if (str[i] === b[1]) {
+      level--;
+      if (level < 0) {
+        return i;
+      }
+    }
+  }
+  if (level > 0) {
+    return -2;
+  }
+  return -1;
+}
+
+// src/Tokenizer.ts
+function outputLink(cap, link2, raw, lexer2, rules) {
+  const href = link2.href;
+  const title = link2.title || null;
+  const text = cap[1].replace(rules.other.outputLinkReplace, "$1");
+  lexer2.state.inLink = true;
+  const token = {
+    type: cap[0].charAt(0) === "!" ? "image" : "link",
+    raw,
+    href,
+    title,
+    text,
+    tokens: lexer2.inlineTokens(text)
+  };
+  lexer2.state.inLink = false;
+  return token;
+}
+function indentCodeCompensation(raw, text, rules) {
+  const matchIndentToCode = raw.match(rules.other.indentCodeCompensation);
+  if (matchIndentToCode === null) {
+    return text;
+  }
+  const indentToCode = matchIndentToCode[1];
+  return text.split("\n").map((node) => {
+    const matchIndentInNode = node.match(rules.other.beginningSpace);
+    if (matchIndentInNode === null) {
+      return node;
+    }
+    const [indentInNode] = matchIndentInNode;
+    if (indentInNode.length >= indentToCode.length) {
+      return node.slice(indentToCode.length);
+    }
+    return node;
+  }).join("\n");
+}
+var _Tokenizer = class {
+  options;
+  rules;
+  // set by the lexer
+  lexer;
+  // set by the lexer
+  constructor(options2) {
+    this.options = options2 || _defaults;
+  }
+  space(src) {
+    const cap = this.rules.block.newline.exec(src);
+    if (cap && cap[0].length > 0) {
+      return {
+        type: "space",
+        raw: cap[0]
+      };
+    }
+  }
+  code(src) {
+    const cap = this.rules.block.code.exec(src);
+    if (cap) {
+      const text = cap[0].replace(this.rules.other.codeRemoveIndent, "");
+      return {
+        type: "code",
+        raw: cap[0],
+        codeBlockStyle: "indented",
+        text: !this.options.pedantic ? rtrim(text, "\n") : text
+      };
+    }
+  }
+  fences(src) {
+    const cap = this.rules.block.fences.exec(src);
+    if (cap) {
+      const raw = cap[0];
+      const text = indentCodeCompensation(raw, cap[3] || "", this.rules);
+      return {
+        type: "code",
+        raw,
+        lang: cap[2] ? cap[2].trim().replace(this.rules.inline.anyPunctuation, "$1") : cap[2],
+        text
+      };
+    }
+  }
+  heading(src) {
+    const cap = this.rules.block.heading.exec(src);
+    if (cap) {
+      let text = cap[2].trim();
+      if (this.rules.other.endingHash.test(text)) {
+        const trimmed = rtrim(text, "#");
+        if (this.options.pedantic) {
+          text = trimmed.trim();
+        } else if (!trimmed || this.rules.other.endingSpaceChar.test(trimmed)) {
+          text = trimmed.trim();
+        }
+      }
+      return {
+        type: "heading",
+        raw: cap[0],
+        depth: cap[1].length,
+        text,
+        tokens: this.lexer.inline(text)
+      };
+    }
+  }
+  hr(src) {
+    const cap = this.rules.block.hr.exec(src);
+    if (cap) {
+      return {
+        type: "hr",
+        raw: rtrim(cap[0], "\n")
+      };
+    }
+  }
+  blockquote(src) {
+    const cap = this.rules.block.blockquote.exec(src);
+    if (cap) {
+      let lines = rtrim(cap[0], "\n").split("\n");
+      let raw = "";
+      let text = "";
+      const tokens = [];
+      while (lines.length > 0) {
+        let inBlockquote = false;
+        const currentLines = [];
+        let i;
+        for (i = 0; i < lines.length; i++) {
+          if (this.rules.other.blockquoteStart.test(lines[i])) {
+            currentLines.push(lines[i]);
+            inBlockquote = true;
+          } else if (!inBlockquote) {
+            currentLines.push(lines[i]);
+          } else {
+            break;
+          }
+        }
+        lines = lines.slice(i);
+        const currentRaw = currentLines.join("\n");
+        const currentText = currentRaw.replace(this.rules.other.blockquoteSetextReplace, "\n    $1").replace(this.rules.other.blockquoteSetextReplace2, "");
+        raw = raw ? `${raw}
+${currentRaw}` : currentRaw;
+        text = text ? `${text}
+${currentText}` : currentText;
+        const top = this.lexer.state.top;
+        this.lexer.state.top = true;
+        this.lexer.blockTokens(currentText, tokens, true);
+        this.lexer.state.top = top;
+        if (lines.length === 0) {
+          break;
+        }
+        const lastToken = tokens.at(-1);
+        if (lastToken?.type === "code") {
+          break;
+        } else if (lastToken?.type === "blockquote") {
+          const oldToken = lastToken;
+          const newText = oldToken.raw + "\n" + lines.join("\n");
+          const newToken = this.blockquote(newText);
+          tokens[tokens.length - 1] = newToken;
+          raw = raw.substring(0, raw.length - oldToken.raw.length) + newToken.raw;
+          text = text.substring(0, text.length - oldToken.text.length) + newToken.text;
+          break;
+        } else if (lastToken?.type === "list") {
+          const oldToken = lastToken;
+          const newText = oldToken.raw + "\n" + lines.join("\n");
+          const newToken = this.list(newText);
+          tokens[tokens.length - 1] = newToken;
+          raw = raw.substring(0, raw.length - lastToken.raw.length) + newToken.raw;
+          text = text.substring(0, text.length - oldToken.raw.length) + newToken.raw;
+          lines = newText.substring(tokens.at(-1).raw.length).split("\n");
+          continue;
+        }
+      }
+      return {
+        type: "blockquote",
+        raw,
+        tokens,
+        text
+      };
+    }
+  }
+  list(src) {
+    let cap = this.rules.block.list.exec(src);
+    if (cap) {
+      let bull = cap[1].trim();
+      const isordered = bull.length > 1;
+      const list2 = {
+        type: "list",
+        raw: "",
+        ordered: isordered,
+        start: isordered ? +bull.slice(0, -1) : "",
+        loose: false,
+        items: []
+      };
+      bull = isordered ? `\\d{1,9}\\${bull.slice(-1)}` : `\\${bull}`;
+      if (this.options.pedantic) {
+        bull = isordered ? bull : "[*+-]";
+      }
+      const itemRegex = this.rules.other.listItemRegex(bull);
+      let endsWithBlankLine = false;
+      while (src) {
+        let endEarly = false;
+        let raw = "";
+        let itemContents = "";
+        if (!(cap = itemRegex.exec(src))) {
+          break;
+        }
+        if (this.rules.block.hr.test(src)) {
+          break;
+        }
+        raw = cap[0];
+        src = src.substring(raw.length);
+        let line = cap[2].split("\n", 1)[0].replace(this.rules.other.listReplaceTabs, (t) => " ".repeat(3 * t.length));
+        let nextLine = src.split("\n", 1)[0];
+        let blankLine = !line.trim();
+        let indent = 0;
+        if (this.options.pedantic) {
+          indent = 2;
+          itemContents = line.trimStart();
+        } else if (blankLine) {
+          indent = cap[1].length + 1;
+        } else {
+          indent = cap[2].search(this.rules.other.nonSpaceChar);
+          indent = indent > 4 ? 1 : indent;
+          itemContents = line.slice(indent);
+          indent += cap[1].length;
+        }
+        if (blankLine && this.rules.other.blankLine.test(nextLine)) {
+          raw += nextLine + "\n";
+          src = src.substring(nextLine.length + 1);
+          endEarly = true;
+        }
+        if (!endEarly) {
+          const nextBulletRegex = this.rules.other.nextBulletRegex(indent);
+          const hrRegex = this.rules.other.hrRegex(indent);
+          const fencesBeginRegex = this.rules.other.fencesBeginRegex(indent);
+          const headingBeginRegex = this.rules.other.headingBeginRegex(indent);
+          const htmlBeginRegex = this.rules.other.htmlBeginRegex(indent);
+          while (src) {
+            const rawLine = src.split("\n", 1)[0];
+            let nextLineWithoutTabs;
+            nextLine = rawLine;
+            if (this.options.pedantic) {
+              nextLine = nextLine.replace(this.rules.other.listReplaceNesting, "  ");
+              nextLineWithoutTabs = nextLine;
+            } else {
+              nextLineWithoutTabs = nextLine.replace(this.rules.other.tabCharGlobal, "    ");
+            }
+            if (fencesBeginRegex.test(nextLine)) {
+              break;
+            }
+            if (headingBeginRegex.test(nextLine)) {
+              break;
+            }
+            if (htmlBeginRegex.test(nextLine)) {
+              break;
+            }
+            if (nextBulletRegex.test(nextLine)) {
+              break;
+            }
+            if (hrRegex.test(nextLine)) {
+              break;
+            }
+            if (nextLineWithoutTabs.search(this.rules.other.nonSpaceChar) >= indent || !nextLine.trim()) {
+              itemContents += "\n" + nextLineWithoutTabs.slice(indent);
+            } else {
+              if (blankLine) {
+                break;
+              }
+              if (line.replace(this.rules.other.tabCharGlobal, "    ").search(this.rules.other.nonSpaceChar) >= 4) {
+                break;
+              }
+              if (fencesBeginRegex.test(line)) {
+                break;
+              }
+              if (headingBeginRegex.test(line)) {
+                break;
+              }
+              if (hrRegex.test(line)) {
+                break;
+              }
+              itemContents += "\n" + nextLine;
+            }
+            if (!blankLine && !nextLine.trim()) {
+              blankLine = true;
+            }
+            raw += rawLine + "\n";
+            src = src.substring(rawLine.length + 1);
+            line = nextLineWithoutTabs.slice(indent);
+          }
+        }
+        if (!list2.loose) {
+          if (endsWithBlankLine) {
+            list2.loose = true;
+          } else if (this.rules.other.doubleBlankLine.test(raw)) {
+            endsWithBlankLine = true;
+          }
+        }
+        let istask = null;
+        let ischecked;
+        if (this.options.gfm) {
+          istask = this.rules.other.listIsTask.exec(itemContents);
+          if (istask) {
+            ischecked = istask[0] !== "[ ] ";
+            itemContents = itemContents.replace(this.rules.other.listReplaceTask, "");
+          }
+        }
+        list2.items.push({
+          type: "list_item",
+          raw,
+          task: !!istask,
+          checked: ischecked,
+          loose: false,
+          text: itemContents,
+          tokens: []
+        });
+        list2.raw += raw;
+      }
+      const lastItem = list2.items.at(-1);
+      if (lastItem) {
+        lastItem.raw = lastItem.raw.trimEnd();
+        lastItem.text = lastItem.text.trimEnd();
+      } else {
+        return;
+      }
+      list2.raw = list2.raw.trimEnd();
+      for (let i = 0; i < list2.items.length; i++) {
+        this.lexer.state.top = false;
+        list2.items[i].tokens = this.lexer.blockTokens(list2.items[i].text, []);
+        if (!list2.loose) {
+          const spacers = list2.items[i].tokens.filter((t) => t.type === "space");
+          const hasMultipleLineBreaks = spacers.length > 0 && spacers.some((t) => this.rules.other.anyLine.test(t.raw));
+          list2.loose = hasMultipleLineBreaks;
+        }
+      }
+      if (list2.loose) {
+        for (let i = 0; i < list2.items.length; i++) {
+          list2.items[i].loose = true;
+        }
+      }
+      return list2;
+    }
+  }
+  html(src) {
+    const cap = this.rules.block.html.exec(src);
+    if (cap) {
+      const token = {
+        type: "html",
+        block: true,
+        raw: cap[0],
+        pre: cap[1] === "pre" || cap[1] === "script" || cap[1] === "style",
+        text: cap[0]
+      };
+      return token;
+    }
+  }
+  def(src) {
+    const cap = this.rules.block.def.exec(src);
+    if (cap) {
+      const tag2 = cap[1].toLowerCase().replace(this.rules.other.multipleSpaceGlobal, " ");
+      const href = cap[2] ? cap[2].replace(this.rules.other.hrefBrackets, "$1").replace(this.rules.inline.anyPunctuation, "$1") : "";
+      const title = cap[3] ? cap[3].substring(1, cap[3].length - 1).replace(this.rules.inline.anyPunctuation, "$1") : cap[3];
+      return {
+        type: "def",
+        tag: tag2,
+        raw: cap[0],
+        href,
+        title
+      };
+    }
+  }
+  table(src) {
+    const cap = this.rules.block.table.exec(src);
+    if (!cap) {
+      return;
+    }
+    if (!this.rules.other.tableDelimiter.test(cap[2])) {
+      return;
+    }
+    const headers = splitCells(cap[1]);
+    const aligns = cap[2].replace(this.rules.other.tableAlignChars, "").split("|");
+    const rows = cap[3]?.trim() ? cap[3].replace(this.rules.other.tableRowBlankLine, "").split("\n") : [];
+    const item = {
+      type: "table",
+      raw: cap[0],
+      header: [],
+      align: [],
+      rows: []
+    };
+    if (headers.length !== aligns.length) {
+      return;
+    }
+    for (const align of aligns) {
+      if (this.rules.other.tableAlignRight.test(align)) {
+        item.align.push("right");
+      } else if (this.rules.other.tableAlignCenter.test(align)) {
+        item.align.push("center");
+      } else if (this.rules.other.tableAlignLeft.test(align)) {
+        item.align.push("left");
+      } else {
+        item.align.push(null);
+      }
+    }
+    for (let i = 0; i < headers.length; i++) {
+      item.header.push({
+        text: headers[i],
+        tokens: this.lexer.inline(headers[i]),
+        header: true,
+        align: item.align[i]
+      });
+    }
+    for (const row of rows) {
+      item.rows.push(splitCells(row, item.header.length).map((cell, i) => {
+        return {
+          text: cell,
+          tokens: this.lexer.inline(cell),
+          header: false,
+          align: item.align[i]
+        };
+      }));
+    }
+    return item;
+  }
+  lheading(src) {
+    const cap = this.rules.block.lheading.exec(src);
+    if (cap) {
+      return {
+        type: "heading",
+        raw: cap[0],
+        depth: cap[2].charAt(0) === "=" ? 1 : 2,
+        text: cap[1],
+        tokens: this.lexer.inline(cap[1])
+      };
+    }
+  }
+  paragraph(src) {
+    const cap = this.rules.block.paragraph.exec(src);
+    if (cap) {
+      const text = cap[1].charAt(cap[1].length - 1) === "\n" ? cap[1].slice(0, -1) : cap[1];
+      return {
+        type: "paragraph",
+        raw: cap[0],
+        text,
+        tokens: this.lexer.inline(text)
+      };
+    }
+  }
+  text(src) {
+    const cap = this.rules.block.text.exec(src);
+    if (cap) {
+      return {
+        type: "text",
+        raw: cap[0],
+        text: cap[0],
+        tokens: this.lexer.inline(cap[0])
+      };
+    }
+  }
+  escape(src) {
+    const cap = this.rules.inline.escape.exec(src);
+    if (cap) {
+      return {
+        type: "escape",
+        raw: cap[0],
+        text: cap[1]
+      };
+    }
+  }
+  tag(src) {
+    const cap = this.rules.inline.tag.exec(src);
+    if (cap) {
+      if (!this.lexer.state.inLink && this.rules.other.startATag.test(cap[0])) {
+        this.lexer.state.inLink = true;
+      } else if (this.lexer.state.inLink && this.rules.other.endATag.test(cap[0])) {
+        this.lexer.state.inLink = false;
+      }
+      if (!this.lexer.state.inRawBlock && this.rules.other.startPreScriptTag.test(cap[0])) {
+        this.lexer.state.inRawBlock = true;
+      } else if (this.lexer.state.inRawBlock && this.rules.other.endPreScriptTag.test(cap[0])) {
+        this.lexer.state.inRawBlock = false;
+      }
+      return {
+        type: "html",
+        raw: cap[0],
+        inLink: this.lexer.state.inLink,
+        inRawBlock: this.lexer.state.inRawBlock,
+        block: false,
+        text: cap[0]
+      };
+    }
+  }
+  link(src) {
+    const cap = this.rules.inline.link.exec(src);
+    if (cap) {
+      const trimmedUrl = cap[2].trim();
+      if (!this.options.pedantic && this.rules.other.startAngleBracket.test(trimmedUrl)) {
+        if (!this.rules.other.endAngleBracket.test(trimmedUrl)) {
+          return;
+        }
+        const rtrimSlash = rtrim(trimmedUrl.slice(0, -1), "\\");
+        if ((trimmedUrl.length - rtrimSlash.length) % 2 === 0) {
+          return;
+        }
+      } else {
+        const lastParenIndex = findClosingBracket(cap[2], "()");
+        if (lastParenIndex === -2) {
+          return;
+        }
+        if (lastParenIndex > -1) {
+          const start = cap[0].indexOf("!") === 0 ? 5 : 4;
+          const linkLen = start + cap[1].length + lastParenIndex;
+          cap[2] = cap[2].substring(0, lastParenIndex);
+          cap[0] = cap[0].substring(0, linkLen).trim();
+          cap[3] = "";
+        }
+      }
+      let href = cap[2];
+      let title = "";
+      if (this.options.pedantic) {
+        const link2 = this.rules.other.pedanticHrefTitle.exec(href);
+        if (link2) {
+          href = link2[1];
+          title = link2[3];
+        }
+      } else {
+        title = cap[3] ? cap[3].slice(1, -1) : "";
+      }
+      href = href.trim();
+      if (this.rules.other.startAngleBracket.test(href)) {
+        if (this.options.pedantic && !this.rules.other.endAngleBracket.test(trimmedUrl)) {
+          href = href.slice(1);
+        } else {
+          href = href.slice(1, -1);
+        }
+      }
+      return outputLink(cap, {
+        href: href ? href.replace(this.rules.inline.anyPunctuation, "$1") : href,
+        title: title ? title.replace(this.rules.inline.anyPunctuation, "$1") : title
+      }, cap[0], this.lexer, this.rules);
+    }
+  }
+  reflink(src, links) {
+    let cap;
+    if ((cap = this.rules.inline.reflink.exec(src)) || (cap = this.rules.inline.nolink.exec(src))) {
+      const linkString = (cap[2] || cap[1]).replace(this.rules.other.multipleSpaceGlobal, " ");
+      const link2 = links[linkString.toLowerCase()];
+      if (!link2) {
+        const text = cap[0].charAt(0);
+        return {
+          type: "text",
+          raw: text,
+          text
+        };
+      }
+      return outputLink(cap, link2, cap[0], this.lexer, this.rules);
+    }
+  }
+  emStrong(src, maskedSrc, prevChar = "") {
+    let match = this.rules.inline.emStrongLDelim.exec(src);
+    if (!match) return;
+    if (match[3] && prevChar.match(this.rules.other.unicodeAlphaNumeric)) return;
+    const nextChar = match[1] || match[2] || "";
+    if (!nextChar || !prevChar || this.rules.inline.punctuation.exec(prevChar)) {
+      const lLength = [...match[0]].length - 1;
+      let rDelim, rLength, delimTotal = lLength, midDelimTotal = 0;
+      const endReg = match[0][0] === "*" ? this.rules.inline.emStrongRDelimAst : this.rules.inline.emStrongRDelimUnd;
+      endReg.lastIndex = 0;
+      maskedSrc = maskedSrc.slice(-1 * src.length + lLength);
+      while ((match = endReg.exec(maskedSrc)) != null) {
+        rDelim = match[1] || match[2] || match[3] || match[4] || match[5] || match[6];
+        if (!rDelim) continue;
+        rLength = [...rDelim].length;
+        if (match[3] || match[4]) {
+          delimTotal += rLength;
+          continue;
+        } else if (match[5] || match[6]) {
+          if (lLength % 3 && !((lLength + rLength) % 3)) {
+            midDelimTotal += rLength;
+            continue;
+          }
+        }
+        delimTotal -= rLength;
+        if (delimTotal > 0) continue;
+        rLength = Math.min(rLength, rLength + delimTotal + midDelimTotal);
+        const lastCharLength = [...match[0]][0].length;
+        const raw = src.slice(0, lLength + match.index + lastCharLength + rLength);
+        if (Math.min(lLength, rLength) % 2) {
+          const text2 = raw.slice(1, -1);
+          return {
+            type: "em",
+            raw,
+            text: text2,
+            tokens: this.lexer.inlineTokens(text2)
+          };
+        }
+        const text = raw.slice(2, -2);
+        return {
+          type: "strong",
+          raw,
+          text,
+          tokens: this.lexer.inlineTokens(text)
+        };
+      }
+    }
+  }
+  codespan(src) {
+    const cap = this.rules.inline.code.exec(src);
+    if (cap) {
+      let text = cap[2].replace(this.rules.other.newLineCharGlobal, " ");
+      const hasNonSpaceChars = this.rules.other.nonSpaceChar.test(text);
+      const hasSpaceCharsOnBothEnds = this.rules.other.startingSpaceChar.test(text) && this.rules.other.endingSpaceChar.test(text);
+      if (hasNonSpaceChars && hasSpaceCharsOnBothEnds) {
+        text = text.substring(1, text.length - 1);
+      }
+      return {
+        type: "codespan",
+        raw: cap[0],
+        text
+      };
+    }
+  }
+  br(src) {
+    const cap = this.rules.inline.br.exec(src);
+    if (cap) {
+      return {
+        type: "br",
+        raw: cap[0]
+      };
+    }
+  }
+  del(src) {
+    const cap = this.rules.inline.del.exec(src);
+    if (cap) {
+      return {
+        type: "del",
+        raw: cap[0],
+        text: cap[2],
+        tokens: this.lexer.inlineTokens(cap[2])
+      };
+    }
+  }
+  autolink(src) {
+    const cap = this.rules.inline.autolink.exec(src);
+    if (cap) {
+      let text, href;
+      if (cap[2] === "@") {
+        text = cap[1];
+        href = "mailto:" + text;
+      } else {
+        text = cap[1];
+        href = text;
+      }
+      return {
+        type: "link",
+        raw: cap[0],
+        text,
+        href,
+        tokens: [
+          {
+            type: "text",
+            raw: text,
+            text
+          }
+        ]
+      };
+    }
+  }
+  url(src) {
+    let cap;
+    if (cap = this.rules.inline.url.exec(src)) {
+      let text, href;
+      if (cap[2] === "@") {
+        text = cap[0];
+        href = "mailto:" + text;
+      } else {
+        let prevCapZero;
+        do {
+          prevCapZero = cap[0];
+          cap[0] = this.rules.inline._backpedal.exec(cap[0])?.[0] ?? "";
+        } while (prevCapZero !== cap[0]);
+        text = cap[0];
+        if (cap[1] === "www.") {
+          href = "http://" + cap[0];
+        } else {
+          href = cap[0];
+        }
+      }
+      return {
+        type: "link",
+        raw: cap[0],
+        text,
+        href,
+        tokens: [
+          {
+            type: "text",
+            raw: text,
+            text
+          }
+        ]
+      };
+    }
+  }
+  inlineText(src) {
+    const cap = this.rules.inline.text.exec(src);
+    if (cap) {
+      const escaped = this.lexer.state.inRawBlock;
+      return {
+        type: "text",
+        raw: cap[0],
+        text: cap[0],
+        escaped
+      };
+    }
+  }
+};
+
+// src/Lexer.ts
+var _Lexer = class __Lexer {
+  tokens;
+  options;
+  state;
+  tokenizer;
+  inlineQueue;
+  constructor(options2) {
+    this.tokens = [];
+    this.tokens.links = /* @__PURE__ */ Object.create(null);
+    this.options = options2 || _defaults;
+    this.options.tokenizer = this.options.tokenizer || new _Tokenizer();
+    this.tokenizer = this.options.tokenizer;
+    this.tokenizer.options = this.options;
+    this.tokenizer.lexer = this;
+    this.inlineQueue = [];
+    this.state = {
+      inLink: false,
+      inRawBlock: false,
+      top: true
+    };
+    const rules = {
+      other,
+      block: block.normal,
+      inline: inline.normal
+    };
+    if (this.options.pedantic) {
+      rules.block = block.pedantic;
+      rules.inline = inline.pedantic;
+    } else if (this.options.gfm) {
+      rules.block = block.gfm;
+      if (this.options.breaks) {
+        rules.inline = inline.breaks;
+      } else {
+        rules.inline = inline.gfm;
+      }
+    }
+    this.tokenizer.rules = rules;
+  }
+  /**
+   * Expose Rules
+   */
+  static get rules() {
+    return {
+      block,
+      inline
+    };
+  }
+  /**
+   * Static Lex Method
+   */
+  static lex(src, options2) {
+    const lexer2 = new __Lexer(options2);
+    return lexer2.lex(src);
+  }
+  /**
+   * Static Lex Inline Method
+   */
+  static lexInline(src, options2) {
+    const lexer2 = new __Lexer(options2);
+    return lexer2.inlineTokens(src);
+  }
+  /**
+   * Preprocessing
+   */
+  lex(src) {
+    src = src.replace(other.carriageReturn, "\n");
+    this.blockTokens(src, this.tokens);
+    for (let i = 0; i < this.inlineQueue.length; i++) {
+      const next = this.inlineQueue[i];
+      this.inlineTokens(next.src, next.tokens);
+    }
+    this.inlineQueue = [];
+    return this.tokens;
+  }
+  blockTokens(src, tokens = [], lastParagraphClipped = false) {
+    if (this.options.pedantic) {
+      src = src.replace(other.tabCharGlobal, "    ").replace(other.spaceLine, "");
+    }
+    while (src) {
+      let token;
+      if (this.options.extensions?.block?.some((extTokenizer) => {
+        if (token = extTokenizer.call({ lexer: this }, src, tokens)) {
+          src = src.substring(token.raw.length);
+          tokens.push(token);
+          return true;
+        }
+        return false;
+      })) {
+        continue;
+      }
+      if (token = this.tokenizer.space(src)) {
+        src = src.substring(token.raw.length);
+        const lastToken = tokens.at(-1);
+        if (token.raw.length === 1 && lastToken !== void 0) {
+          lastToken.raw += "\n";
+        } else {
+          tokens.push(token);
+        }
+        continue;
+      }
+      if (token = this.tokenizer.code(src)) {
+        src = src.substring(token.raw.length);
+        const lastToken = tokens.at(-1);
+        if (lastToken?.type === "paragraph" || lastToken?.type === "text") {
+          lastToken.raw += "\n" + token.raw;
+          lastToken.text += "\n" + token.text;
+          this.inlineQueue.at(-1).src = lastToken.text;
+        } else {
+          tokens.push(token);
+        }
+        continue;
+      }
+      if (token = this.tokenizer.fences(src)) {
+        src = src.substring(token.raw.length);
+        tokens.push(token);
+        continue;
+      }
+      if (token = this.tokenizer.heading(src)) {
+        src = src.substring(token.raw.length);
+        tokens.push(token);
+        continue;
+      }
+      if (token = this.tokenizer.hr(src)) {
+        src = src.substring(token.raw.length);
+        tokens.push(token);
+        continue;
+      }
+      if (token = this.tokenizer.blockquote(src)) {
+        src = src.substring(token.raw.length);
+        tokens.push(token);
+        continue;
+      }
+      if (token = this.tokenizer.list(src)) {
+        src = src.substring(token.raw.length);
+        tokens.push(token);
+        continue;
+      }
+      if (token = this.tokenizer.html(src)) {
+        src = src.substring(token.raw.length);
+        tokens.push(token);
+        continue;
+      }
+      if (token = this.tokenizer.def(src)) {
+        src = src.substring(token.raw.length);
+        const lastToken = tokens.at(-1);
+        if (lastToken?.type === "paragraph" || lastToken?.type === "text") {
+          lastToken.raw += "\n" + token.raw;
+          lastToken.text += "\n" + token.raw;
+          this.inlineQueue.at(-1).src = lastToken.text;
+        } else if (!this.tokens.links[token.tag]) {
+          this.tokens.links[token.tag] = {
+            href: token.href,
+            title: token.title
+          };
+        }
+        continue;
+      }
+      if (token = this.tokenizer.table(src)) {
+        src = src.substring(token.raw.length);
+        tokens.push(token);
+        continue;
+      }
+      if (token = this.tokenizer.lheading(src)) {
+        src = src.substring(token.raw.length);
+        tokens.push(token);
+        continue;
+      }
+      let cutSrc = src;
+      if (this.options.extensions?.startBlock) {
+        let startIndex = Infinity;
+        const tempSrc = src.slice(1);
+        let tempStart;
+        this.options.extensions.startBlock.forEach((getStartIndex) => {
+          tempStart = getStartIndex.call({ lexer: this }, tempSrc);
+          if (typeof tempStart === "number" && tempStart >= 0) {
+            startIndex = Math.min(startIndex, tempStart);
+          }
+        });
+        if (startIndex < Infinity && startIndex >= 0) {
+          cutSrc = src.substring(0, startIndex + 1);
+        }
+      }
+      if (this.state.top && (token = this.tokenizer.paragraph(cutSrc))) {
+        const lastToken = tokens.at(-1);
+        if (lastParagraphClipped && lastToken?.type === "paragraph") {
+          lastToken.raw += "\n" + token.raw;
+          lastToken.text += "\n" + token.text;
+          this.inlineQueue.pop();
+          this.inlineQueue.at(-1).src = lastToken.text;
+        } else {
+          tokens.push(token);
+        }
+        lastParagraphClipped = cutSrc.length !== src.length;
+        src = src.substring(token.raw.length);
+        continue;
+      }
+      if (token = this.tokenizer.text(src)) {
+        src = src.substring(token.raw.length);
+        const lastToken = tokens.at(-1);
+        if (lastToken?.type === "text") {
+          lastToken.raw += "\n" + token.raw;
+          lastToken.text += "\n" + token.text;
+          this.inlineQueue.pop();
+          this.inlineQueue.at(-1).src = lastToken.text;
+        } else {
+          tokens.push(token);
+        }
+        continue;
+      }
+      if (src) {
+        const errMsg = "Infinite loop on byte: " + src.charCodeAt(0);
+        if (this.options.silent) {
+          console.error(errMsg);
+          break;
+        } else {
+          throw new Error(errMsg);
+        }
+      }
+    }
+    this.state.top = true;
+    return tokens;
+  }
+  inline(src, tokens = []) {
+    this.inlineQueue.push({ src, tokens });
+    return tokens;
+  }
+  /**
+   * Lexing/Compiling
+   */
+  inlineTokens(src, tokens = []) {
+    let maskedSrc = src;
+    let match = null;
+    if (this.tokens.links) {
+      const links = Object.keys(this.tokens.links);
+      if (links.length > 0) {
+        while ((match = this.tokenizer.rules.inline.reflinkSearch.exec(maskedSrc)) != null) {
+          if (links.includes(match[0].slice(match[0].lastIndexOf("[") + 1, -1))) {
+            maskedSrc = maskedSrc.slice(0, match.index) + "[" + "a".repeat(match[0].length - 2) + "]" + maskedSrc.slice(this.tokenizer.rules.inline.reflinkSearch.lastIndex);
+          }
+        }
+      }
+    }
+    while ((match = this.tokenizer.rules.inline.anyPunctuation.exec(maskedSrc)) != null) {
+      maskedSrc = maskedSrc.slice(0, match.index) + "++" + maskedSrc.slice(this.tokenizer.rules.inline.anyPunctuation.lastIndex);
+    }
+    while ((match = this.tokenizer.rules.inline.blockSkip.exec(maskedSrc)) != null) {
+      maskedSrc = maskedSrc.slice(0, match.index) + "[" + "a".repeat(match[0].length - 2) + "]" + maskedSrc.slice(this.tokenizer.rules.inline.blockSkip.lastIndex);
+    }
+    let keepPrevChar = false;
+    let prevChar = "";
+    while (src) {
+      if (!keepPrevChar) {
+        prevChar = "";
+      }
+      keepPrevChar = false;
+      let token;
+      if (this.options.extensions?.inline?.some((extTokenizer) => {
+        if (token = extTokenizer.call({ lexer: this }, src, tokens)) {
+          src = src.substring(token.raw.length);
+          tokens.push(token);
+          return true;
+        }
+        return false;
+      })) {
+        continue;
+      }
+      if (token = this.tokenizer.escape(src)) {
+        src = src.substring(token.raw.length);
+        tokens.push(token);
+        continue;
+      }
+      if (token = this.tokenizer.tag(src)) {
+        src = src.substring(token.raw.length);
+        tokens.push(token);
+        continue;
+      }
+      if (token = this.tokenizer.link(src)) {
+        src = src.substring(token.raw.length);
+        tokens.push(token);
+        continue;
+      }
+      if (token = this.tokenizer.reflink(src, this.tokens.links)) {
+        src = src.substring(token.raw.length);
+        const lastToken = tokens.at(-1);
+        if (token.type === "text" && lastToken?.type === "text") {
+          lastToken.raw += token.raw;
+          lastToken.text += token.text;
+        } else {
+          tokens.push(token);
+        }
+        continue;
+      }
+      if (token = this.tokenizer.emStrong(src, maskedSrc, prevChar)) {
+        src = src.substring(token.raw.length);
+        tokens.push(token);
+        continue;
+      }
+      if (token = this.tokenizer.codespan(src)) {
+        src = src.substring(token.raw.length);
+        tokens.push(token);
+        continue;
+      }
+      if (token = this.tokenizer.br(src)) {
+        src = src.substring(token.raw.length);
+        tokens.push(token);
+        continue;
+      }
+      if (token = this.tokenizer.del(src)) {
+        src = src.substring(token.raw.length);
+        tokens.push(token);
+        continue;
+      }
+      if (token = this.tokenizer.autolink(src)) {
+        src = src.substring(token.raw.length);
+        tokens.push(token);
+        continue;
+      }
+      if (!this.state.inLink && (token = this.tokenizer.url(src))) {
+        src = src.substring(token.raw.length);
+        tokens.push(token);
+        continue;
+      }
+      let cutSrc = src;
+      if (this.options.extensions?.startInline) {
+        let startIndex = Infinity;
+        const tempSrc = src.slice(1);
+        let tempStart;
+        this.options.extensions.startInline.forEach((getStartIndex) => {
+          tempStart = getStartIndex.call({ lexer: this }, tempSrc);
+          if (typeof tempStart === "number" && tempStart >= 0) {
+            startIndex = Math.min(startIndex, tempStart);
+          }
+        });
+        if (startIndex < Infinity && startIndex >= 0) {
+          cutSrc = src.substring(0, startIndex + 1);
+        }
+      }
+      if (token = this.tokenizer.inlineText(cutSrc)) {
+        src = src.substring(token.raw.length);
+        if (token.raw.slice(-1) !== "_") {
+          prevChar = token.raw.slice(-1);
+        }
+        keepPrevChar = true;
+        const lastToken = tokens.at(-1);
+        if (lastToken?.type === "text") {
+          lastToken.raw += token.raw;
+          lastToken.text += token.text;
+        } else {
+          tokens.push(token);
+        }
+        continue;
+      }
+      if (src) {
+        const errMsg = "Infinite loop on byte: " + src.charCodeAt(0);
+        if (this.options.silent) {
+          console.error(errMsg);
+          break;
+        } else {
+          throw new Error(errMsg);
+        }
+      }
+    }
+    return tokens;
+  }
+};
+
+// src/Renderer.ts
+var _Renderer = class {
+  options;
+  parser;
+  // set by the parser
+  constructor(options2) {
+    this.options = options2 || _defaults;
+  }
+  space(token) {
+    return "";
+  }
+  code({ text, lang, escaped }) {
+    const langString = (lang || "").match(other.notSpaceStart)?.[0];
+    const code = text.replace(other.endingNewline, "") + "\n";
+    if (!langString) {
+      return "<pre><code>" + (escaped ? code : escape2(code, true)) + "</code></pre>\n";
+    }
+    return '<pre><code class="language-' + escape2(langString) + '">' + (escaped ? code : escape2(code, true)) + "</code></pre>\n";
+  }
+  blockquote({ tokens }) {
+    const body = this.parser.parse(tokens);
+    return `<blockquote>
+${body}</blockquote>
+`;
+  }
+  html({ text }) {
+    return text;
+  }
+  heading({ tokens, depth }) {
+    return `<h${depth}>${this.parser.parseInline(tokens)}</h${depth}>
+`;
+  }
+  hr(token) {
+    return "<hr>\n";
+  }
+  list(token) {
+    const ordered = token.ordered;
+    const start = token.start;
+    let body = "";
+    for (let j = 0; j < token.items.length; j++) {
+      const item = token.items[j];
+      body += this.listitem(item);
+    }
+    const type = ordered ? "ol" : "ul";
+    const startAttr = ordered && start !== 1 ? ' start="' + start + '"' : "";
+    return "<" + type + startAttr + ">\n" + body + "</" + type + ">\n";
+  }
+  listitem(item) {
+    let itemBody = "";
+    if (item.task) {
+      const checkbox = this.checkbox({ checked: !!item.checked });
+      if (item.loose) {
+        if (item.tokens[0]?.type === "paragraph") {
+          item.tokens[0].text = checkbox + " " + item.tokens[0].text;
+          if (item.tokens[0].tokens && item.tokens[0].tokens.length > 0 && item.tokens[0].tokens[0].type === "text") {
+            item.tokens[0].tokens[0].text = checkbox + " " + escape2(item.tokens[0].tokens[0].text);
+            item.tokens[0].tokens[0].escaped = true;
+          }
+        } else {
+          item.tokens.unshift({
+            type: "text",
+            raw: checkbox + " ",
+            text: checkbox + " ",
+            escaped: true
+          });
+        }
+      } else {
+        itemBody += checkbox + " ";
+      }
+    }
+    itemBody += this.parser.parse(item.tokens, !!item.loose);
+    return `<li>${itemBody}</li>
+`;
+  }
+  checkbox({ checked }) {
+    return "<input " + (checked ? 'checked="" ' : "") + 'disabled="" type="checkbox">';
+  }
+  paragraph({ tokens }) {
+    return `<p>${this.parser.parseInline(tokens)}</p>
+`;
+  }
+  table(token) {
+    let header = "";
+    let cell = "";
+    for (let j = 0; j < token.header.length; j++) {
+      cell += this.tablecell(token.header[j]);
+    }
+    header += this.tablerow({ text: cell });
+    let body = "";
+    for (let j = 0; j < token.rows.length; j++) {
+      const row = token.rows[j];
+      cell = "";
+      for (let k = 0; k < row.length; k++) {
+        cell += this.tablecell(row[k]);
+      }
+      body += this.tablerow({ text: cell });
+    }
+    if (body) body = `<tbody>${body}</tbody>`;
+    return "<table>\n<thead>\n" + header + "</thead>\n" + body + "</table>\n";
+  }
+  tablerow({ text }) {
+    return `<tr>
+${text}</tr>
+`;
+  }
+  tablecell(token) {
+    const content = this.parser.parseInline(token.tokens);
+    const type = token.header ? "th" : "td";
+    const tag2 = token.align ? `<${type} align="${token.align}">` : `<${type}>`;
+    return tag2 + content + `</${type}>
+`;
+  }
+  /**
+   * span level renderer
+   */
+  strong({ tokens }) {
+    return `<strong>${this.parser.parseInline(tokens)}</strong>`;
+  }
+  em({ tokens }) {
+    return `<em>${this.parser.parseInline(tokens)}</em>`;
+  }
+  codespan({ text }) {
+    return `<code>${escape2(text, true)}</code>`;
+  }
+  br(token) {
+    return "<br>";
+  }
+  del({ tokens }) {
+    return `<del>${this.parser.parseInline(tokens)}</del>`;
+  }
+  link({ href, title, tokens }) {
+    const text = this.parser.parseInline(tokens);
+    const cleanHref = cleanUrl(href);
+    if (cleanHref === null) {
+      return text;
+    }
+    href = cleanHref;
+    let out = '<a href="' + href + '"';
+    if (title) {
+      out += ' title="' + escape2(title) + '"';
+    }
+    out += ">" + text + "</a>";
+    return out;
+  }
+  image({ href, title, text, tokens }) {
+    if (tokens) {
+      text = this.parser.parseInline(tokens, this.parser.textRenderer);
+    }
+    const cleanHref = cleanUrl(href);
+    if (cleanHref === null) {
+      return escape2(text);
+    }
+    href = cleanHref;
+    let out = `<img src="${href}" alt="${text}"`;
+    if (title) {
+      out += ` title="${escape2(title)}"`;
+    }
+    out += ">";
+    return out;
+  }
+  text(token) {
+    return "tokens" in token && token.tokens ? this.parser.parseInline(token.tokens) : "escaped" in token && token.escaped ? token.text : escape2(token.text);
+  }
+};
+
+// src/TextRenderer.ts
+var _TextRenderer = class {
+  // no need for block level renderers
+  strong({ text }) {
+    return text;
+  }
+  em({ text }) {
+    return text;
+  }
+  codespan({ text }) {
+    return text;
+  }
+  del({ text }) {
+    return text;
+  }
+  html({ text }) {
+    return text;
+  }
+  text({ text }) {
+    return text;
+  }
+  link({ text }) {
+    return "" + text;
+  }
+  image({ text }) {
+    return "" + text;
+  }
+  br() {
+    return "";
+  }
+};
+
+// src/Parser.ts
+var _Parser = class __Parser {
+  options;
+  renderer;
+  textRenderer;
+  constructor(options2) {
+    this.options = options2 || _defaults;
+    this.options.renderer = this.options.renderer || new _Renderer();
+    this.renderer = this.options.renderer;
+    this.renderer.options = this.options;
+    this.renderer.parser = this;
+    this.textRenderer = new _TextRenderer();
+  }
+  /**
+   * Static Parse Method
+   */
+  static parse(tokens, options2) {
+    const parser2 = new __Parser(options2);
+    return parser2.parse(tokens);
+  }
+  /**
+   * Static Parse Inline Method
+   */
+  static parseInline(tokens, options2) {
+    const parser2 = new __Parser(options2);
+    return parser2.parseInline(tokens);
+  }
+  /**
+   * Parse Loop
+   */
+  parse(tokens, top = true) {
+    let out = "";
+    for (let i = 0; i < tokens.length; i++) {
+      const anyToken = tokens[i];
+      if (this.options.extensions?.renderers?.[anyToken.type]) {
+        const genericToken = anyToken;
+        const ret = this.options.extensions.renderers[genericToken.type].call({ parser: this }, genericToken);
+        if (ret !== false || !["space", "hr", "heading", "code", "table", "blockquote", "list", "html", "paragraph", "text"].includes(genericToken.type)) {
+          out += ret || "";
+          continue;
+        }
+      }
+      const token = anyToken;
+      switch (token.type) {
+        case "space": {
+          out += this.renderer.space(token);
+          continue;
+        }
+        case "hr": {
+          out += this.renderer.hr(token);
+          continue;
+        }
+        case "heading": {
+          out += this.renderer.heading(token);
+          continue;
+        }
+        case "code": {
+          out += this.renderer.code(token);
+          continue;
+        }
+        case "table": {
+          out += this.renderer.table(token);
+          continue;
+        }
+        case "blockquote": {
+          out += this.renderer.blockquote(token);
+          continue;
+        }
+        case "list": {
+          out += this.renderer.list(token);
+          continue;
+        }
+        case "html": {
+          out += this.renderer.html(token);
+          continue;
+        }
+        case "paragraph": {
+          out += this.renderer.paragraph(token);
+          continue;
+        }
+        case "text": {
+          let textToken = token;
+          let body = this.renderer.text(textToken);
+          while (i + 1 < tokens.length && tokens[i + 1].type === "text") {
+            textToken = tokens[++i];
+            body += "\n" + this.renderer.text(textToken);
+          }
+          if (top) {
+            out += this.renderer.paragraph({
+              type: "paragraph",
+              raw: body,
+              text: body,
+              tokens: [{ type: "text", raw: body, text: body, escaped: true }]
+            });
+          } else {
+            out += body;
+          }
+          continue;
+        }
+        default: {
+          const errMsg = 'Token with "' + token.type + '" type was not found.';
+          if (this.options.silent) {
+            console.error(errMsg);
+            return "";
+          } else {
+            throw new Error(errMsg);
+          }
+        }
+      }
+    }
+    return out;
+  }
+  /**
+   * Parse Inline Tokens
+   */
+  parseInline(tokens, renderer = this.renderer) {
+    let out = "";
+    for (let i = 0; i < tokens.length; i++) {
+      const anyToken = tokens[i];
+      if (this.options.extensions?.renderers?.[anyToken.type]) {
+        const ret = this.options.extensions.renderers[anyToken.type].call({ parser: this }, anyToken);
+        if (ret !== false || !["escape", "html", "link", "image", "strong", "em", "codespan", "br", "del", "text"].includes(anyToken.type)) {
+          out += ret || "";
+          continue;
+        }
+      }
+      const token = anyToken;
+      switch (token.type) {
+        case "escape": {
+          out += renderer.text(token);
+          break;
+        }
+        case "html": {
+          out += renderer.html(token);
+          break;
+        }
+        case "link": {
+          out += renderer.link(token);
+          break;
+        }
+        case "image": {
+          out += renderer.image(token);
+          break;
+        }
+        case "strong": {
+          out += renderer.strong(token);
+          break;
+        }
+        case "em": {
+          out += renderer.em(token);
+          break;
+        }
+        case "codespan": {
+          out += renderer.codespan(token);
+          break;
+        }
+        case "br": {
+          out += renderer.br(token);
+          break;
+        }
+        case "del": {
+          out += renderer.del(token);
+          break;
+        }
+        case "text": {
+          out += renderer.text(token);
+          break;
+        }
+        default: {
+          const errMsg = 'Token with "' + token.type + '" type was not found.';
+          if (this.options.silent) {
+            console.error(errMsg);
+            return "";
+          } else {
+            throw new Error(errMsg);
+          }
+        }
+      }
+    }
+    return out;
+  }
+};
+
+// src/Hooks.ts
+var _Hooks = class {
+  options;
+  block;
+  constructor(options2) {
+    this.options = options2 || _defaults;
+  }
+  static passThroughHooks = /* @__PURE__ */ new Set([
+    "preprocess",
+    "postprocess",
+    "processAllTokens"
+  ]);
+  /**
+   * Process markdown before marked
+   */
+  preprocess(markdown) {
+    return markdown;
+  }
+  /**
+   * Process HTML after marked is finished
+   */
+  postprocess(html2) {
+    return html2;
+  }
+  /**
+   * Process all tokens before walk tokens
+   */
+  processAllTokens(tokens) {
+    return tokens;
+  }
+  /**
+   * Provide function to tokenize markdown
+   */
+  provideLexer() {
+    return this.block ? _Lexer.lex : _Lexer.lexInline;
+  }
+  /**
+   * Provide function to parse tokens
+   */
+  provideParser() {
+    return this.block ? _Parser.parse : _Parser.parseInline;
+  }
+};
+
+// src/Instance.ts
+var Marked = class {
+  defaults = _getDefaults();
+  options = this.setOptions;
+  parse = this.parseMarkdown(true);
+  parseInline = this.parseMarkdown(false);
+  Parser = _Parser;
+  Renderer = _Renderer;
+  TextRenderer = _TextRenderer;
+  Lexer = _Lexer;
+  Tokenizer = _Tokenizer;
+  Hooks = _Hooks;
+  constructor(...args) {
+    this.use(...args);
+  }
+  /**
+   * Run callback for every token
+   */
+  walkTokens(tokens, callback) {
+    let values = [];
+    for (const token of tokens) {
+      values = values.concat(callback.call(this, token));
+      switch (token.type) {
+        case "table": {
+          const tableToken = token;
+          for (const cell of tableToken.header) {
+            values = values.concat(this.walkTokens(cell.tokens, callback));
+          }
+          for (const row of tableToken.rows) {
+            for (const cell of row) {
+              values = values.concat(this.walkTokens(cell.tokens, callback));
+            }
+          }
+          break;
+        }
+        case "list": {
+          const listToken = token;
+          values = values.concat(this.walkTokens(listToken.items, callback));
+          break;
+        }
+        default: {
+          const genericToken = token;
+          if (this.defaults.extensions?.childTokens?.[genericToken.type]) {
+            this.defaults.extensions.childTokens[genericToken.type].forEach((childTokens) => {
+              const tokens2 = genericToken[childTokens].flat(Infinity);
+              values = values.concat(this.walkTokens(tokens2, callback));
+            });
+          } else if (genericToken.tokens) {
+            values = values.concat(this.walkTokens(genericToken.tokens, callback));
+          }
+        }
+      }
+    }
+    return values;
+  }
+  use(...args) {
+    const extensions = this.defaults.extensions || { renderers: {}, childTokens: {} };
+    args.forEach((pack) => {
+      const opts = { ...pack };
+      opts.async = this.defaults.async || opts.async || false;
+      if (pack.extensions) {
+        pack.extensions.forEach((ext) => {
+          if (!ext.name) {
+            throw new Error("extension name required");
+          }
+          if ("renderer" in ext) {
+            const prevRenderer = extensions.renderers[ext.name];
+            if (prevRenderer) {
+              extensions.renderers[ext.name] = function(...args2) {
+                let ret = ext.renderer.apply(this, args2);
+                if (ret === false) {
+                  ret = prevRenderer.apply(this, args2);
+                }
+                return ret;
+              };
+            } else {
+              extensions.renderers[ext.name] = ext.renderer;
+            }
+          }
+          if ("tokenizer" in ext) {
+            if (!ext.level || ext.level !== "block" && ext.level !== "inline") {
+              throw new Error("extension level must be 'block' or 'inline'");
+            }
+            const extLevel = extensions[ext.level];
+            if (extLevel) {
+              extLevel.unshift(ext.tokenizer);
+            } else {
+              extensions[ext.level] = [ext.tokenizer];
+            }
+            if (ext.start) {
+              if (ext.level === "block") {
+                if (extensions.startBlock) {
+                  extensions.startBlock.push(ext.start);
+                } else {
+                  extensions.startBlock = [ext.start];
+                }
+              } else if (ext.level === "inline") {
+                if (extensions.startInline) {
+                  extensions.startInline.push(ext.start);
+                } else {
+                  extensions.startInline = [ext.start];
+                }
+              }
+            }
+          }
+          if ("childTokens" in ext && ext.childTokens) {
+            extensions.childTokens[ext.name] = ext.childTokens;
+          }
+        });
+        opts.extensions = extensions;
+      }
+      if (pack.renderer) {
+        const renderer = this.defaults.renderer || new _Renderer(this.defaults);
+        for (const prop in pack.renderer) {
+          if (!(prop in renderer)) {
+            throw new Error(`renderer '${prop}' does not exist`);
+          }
+          if (["options", "parser"].includes(prop)) {
+            continue;
+          }
+          const rendererProp = prop;
+          const rendererFunc = pack.renderer[rendererProp];
+          const prevRenderer = renderer[rendererProp];
+          renderer[rendererProp] = (...args2) => {
+            let ret = rendererFunc.apply(renderer, args2);
+            if (ret === false) {
+              ret = prevRenderer.apply(renderer, args2);
+            }
+            return ret || "";
+          };
+        }
+        opts.renderer = renderer;
+      }
+      if (pack.tokenizer) {
+        const tokenizer = this.defaults.tokenizer || new _Tokenizer(this.defaults);
+        for (const prop in pack.tokenizer) {
+          if (!(prop in tokenizer)) {
+            throw new Error(`tokenizer '${prop}' does not exist`);
+          }
+          if (["options", "rules", "lexer"].includes(prop)) {
+            continue;
+          }
+          const tokenizerProp = prop;
+          const tokenizerFunc = pack.tokenizer[tokenizerProp];
+          const prevTokenizer = tokenizer[tokenizerProp];
+          tokenizer[tokenizerProp] = (...args2) => {
+            let ret = tokenizerFunc.apply(tokenizer, args2);
+            if (ret === false) {
+              ret = prevTokenizer.apply(tokenizer, args2);
+            }
+            return ret;
+          };
+        }
+        opts.tokenizer = tokenizer;
+      }
+      if (pack.hooks) {
+        const hooks = this.defaults.hooks || new _Hooks();
+        for (const prop in pack.hooks) {
+          if (!(prop in hooks)) {
+            throw new Error(`hook '${prop}' does not exist`);
+          }
+          if (["options", "block"].includes(prop)) {
+            continue;
+          }
+          const hooksProp = prop;
+          const hooksFunc = pack.hooks[hooksProp];
+          const prevHook = hooks[hooksProp];
+          if (_Hooks.passThroughHooks.has(prop)) {
+            hooks[hooksProp] = (arg) => {
+              if (this.defaults.async) {
+                return Promise.resolve(hooksFunc.call(hooks, arg)).then((ret2) => {
+                  return prevHook.call(hooks, ret2);
+                });
+              }
+              const ret = hooksFunc.call(hooks, arg);
+              return prevHook.call(hooks, ret);
+            };
+          } else {
+            hooks[hooksProp] = (...args2) => {
+              let ret = hooksFunc.apply(hooks, args2);
+              if (ret === false) {
+                ret = prevHook.apply(hooks, args2);
+              }
+              return ret;
+            };
+          }
+        }
+        opts.hooks = hooks;
+      }
+      if (pack.walkTokens) {
+        const walkTokens2 = this.defaults.walkTokens;
+        const packWalktokens = pack.walkTokens;
+        opts.walkTokens = function(token) {
+          let values = [];
+          values.push(packWalktokens.call(this, token));
+          if (walkTokens2) {
+            values = values.concat(walkTokens2.call(this, token));
+          }
+          return values;
+        };
+      }
+      this.defaults = { ...this.defaults, ...opts };
+    });
+    return this;
+  }
+  setOptions(opt) {
+    this.defaults = { ...this.defaults, ...opt };
+    return this;
+  }
+  lexer(src, options2) {
+    return _Lexer.lex(src, options2 ?? this.defaults);
+  }
+  parser(tokens, options2) {
+    return _Parser.parse(tokens, options2 ?? this.defaults);
+  }
+  parseMarkdown(blockType) {
+    const parse2 = (src, options2) => {
+      const origOpt = { ...options2 };
+      const opt = { ...this.defaults, ...origOpt };
+      const throwError = this.onError(!!opt.silent, !!opt.async);
+      if (this.defaults.async === true && origOpt.async === false) {
+        return throwError(new Error("marked(): The async option was set to true by an extension. Remove async: false from the parse options object to return a Promise."));
+      }
+      if (typeof src === "undefined" || src === null) {
+        return throwError(new Error("marked(): input parameter is undefined or null"));
+      }
+      if (typeof src !== "string") {
+        return throwError(new Error("marked(): input parameter is of type " + Object.prototype.toString.call(src) + ", string expected"));
+      }
+      if (opt.hooks) {
+        opt.hooks.options = opt;
+        opt.hooks.block = blockType;
+      }
+      const lexer2 = opt.hooks ? opt.hooks.provideLexer() : blockType ? _Lexer.lex : _Lexer.lexInline;
+      const parser2 = opt.hooks ? opt.hooks.provideParser() : blockType ? _Parser.parse : _Parser.parseInline;
+      if (opt.async) {
+        return Promise.resolve(opt.hooks ? opt.hooks.preprocess(src) : src).then((src2) => lexer2(src2, opt)).then((tokens) => opt.hooks ? opt.hooks.processAllTokens(tokens) : tokens).then((tokens) => opt.walkTokens ? Promise.all(this.walkTokens(tokens, opt.walkTokens)).then(() => tokens) : tokens).then((tokens) => parser2(tokens, opt)).then((html2) => opt.hooks ? opt.hooks.postprocess(html2) : html2).catch(throwError);
+      }
+      try {
+        if (opt.hooks) {
+          src = opt.hooks.preprocess(src);
+        }
+        let tokens = lexer2(src, opt);
+        if (opt.hooks) {
+          tokens = opt.hooks.processAllTokens(tokens);
+        }
+        if (opt.walkTokens) {
+          this.walkTokens(tokens, opt.walkTokens);
+        }
+        let html2 = parser2(tokens, opt);
+        if (opt.hooks) {
+          html2 = opt.hooks.postprocess(html2);
+        }
+        return html2;
+      } catch (e) {
+        return throwError(e);
+      }
+    };
+    return parse2;
+  }
+  onError(silent, async) {
+    return (e) => {
+      e.message += "\nPlease report this to https://github.com/markedjs/marked.";
+      if (silent) {
+        const msg = "<p>An error occurred:</p><pre>" + escape2(e.message + "", true) + "</pre>";
+        if (async) {
+          return Promise.resolve(msg);
+        }
+        return msg;
+      }
+      if (async) {
+        return Promise.reject(e);
+      }
+      throw e;
+    };
+  }
+};
+
+// src/marked.ts
+var markedInstance = new Marked();
+function marked(src, opt) {
+  return markedInstance.parse(src, opt);
+}
+marked.options = marked.setOptions = function(options2) {
+  markedInstance.setOptions(options2);
+  marked.defaults = markedInstance.defaults;
+  changeDefaults(marked.defaults);
+  return marked;
+};
+marked.getDefaults = _getDefaults;
+marked.defaults = _defaults;
+marked.use = function(...args) {
+  markedInstance.use(...args);
+  marked.defaults = markedInstance.defaults;
+  changeDefaults(marked.defaults);
+  return marked;
+};
+marked.walkTokens = function(tokens, callback) {
+  return markedInstance.walkTokens(tokens, callback);
+};
+marked.parseInline = markedInstance.parseInline;
+marked.Parser = _Parser;
+marked.parser = _Parser.parse;
+marked.Renderer = _Renderer;
+marked.TextRenderer = _TextRenderer;
+marked.Lexer = _Lexer;
+marked.lexer = _Lexer.lex;
+marked.Tokenizer = _Tokenizer;
+marked.Hooks = _Hooks;
+marked.parse = marked;
+marked.options;
+marked.setOptions;
+marked.use;
+marked.walkTokens;
+marked.parseInline;
+_Parser.parse;
+_Lexer.lex;/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+const toKebabCase = (string) => string.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+const mergeClasses = (...classes) => classes.filter((className, index, array) => {
+  return Boolean(className) && className.trim() !== "" && array.indexOf(className) === index;
+}).join(" ").trim();/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+var defaultAttributes = {
+  xmlns: "http://www.w3.org/2000/svg",
+  width: 24,
+  height: 24,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round",
+  strokeLinejoin: "round"
+};/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const Icon = reactExports.forwardRef(
+  ({
+    color = "currentColor",
+    size = 24,
+    strokeWidth = 2,
+    absoluteStrokeWidth,
+    className = "",
+    children,
+    iconNode,
+    ...rest
+  }, ref) => {
+    return reactExports.createElement(
+      "svg",
+      {
+        ref,
+        ...defaultAttributes,
+        width: size,
+        height: size,
+        stroke: color,
+        strokeWidth: absoluteStrokeWidth ? Number(strokeWidth) * 24 / Number(size) : strokeWidth,
+        className: mergeClasses("lucide", className),
+        ...rest
+      },
+      [
+        ...iconNode.map(([tag, attrs]) => reactExports.createElement(tag, attrs)),
+        ...Array.isArray(children) ? children : [children]
+      ]
+    );
+  }
+);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const createLucideIcon = (iconName, iconNode) => {
+  const Component = reactExports.forwardRef(
+    ({ className, ...props }, ref) => reactExports.createElement(Icon, {
+      ref,
+      iconNode,
+      className: mergeClasses(`lucide-${toKebabCase(iconName)}`, className),
+      ...props
+    })
+  );
+  Component.displayName = `${iconName}`;
+  return Component;
+};/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const Archive = createLucideIcon("Archive", [
+  ["rect", { width: "20", height: "5", x: "2", y: "3", rx: "1", key: "1wp1u1" }],
+  ["path", { d: "M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8", key: "1s80jp" }],
+  ["path", { d: "M10 12h4", key: "a56b0p" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const ArrowUp = createLucideIcon("ArrowUp", [
+  ["path", { d: "m5 12 7-7 7 7", key: "hav0vg" }],
+  ["path", { d: "M12 19V5", key: "x0mq9r" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const Brain = createLucideIcon("Brain", [
+  [
+    "path",
+    {
+      d: "M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z",
+      key: "l5xja"
+    }
+  ],
+  [
+    "path",
+    {
+      d: "M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z",
+      key: "ep3f8r"
+    }
+  ],
+  ["path", { d: "M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4", key: "1p4c4q" }],
+  ["path", { d: "M17.599 6.5a3 3 0 0 0 .399-1.375", key: "tmeiqw" }],
+  ["path", { d: "M6.003 5.125A3 3 0 0 0 6.401 6.5", key: "105sqy" }],
+  ["path", { d: "M3.477 10.896a4 4 0 0 1 .585-.396", key: "ql3yin" }],
+  ["path", { d: "M19.938 10.5a4 4 0 0 1 .585.396", key: "1qfode" }],
+  ["path", { d: "M6 18a4 4 0 0 1-1.967-.516", key: "2e4loj" }],
+  ["path", { d: "M19.967 17.484A4 4 0 0 1 18 18", key: "159ez6" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const Check = createLucideIcon("Check", [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const ChevronDown = createLucideIcon("ChevronDown", [
+  ["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const ChevronLeft = createLucideIcon("ChevronLeft", [
+  ["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const ChevronRight = createLucideIcon("ChevronRight", [
+  ["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const Circle = createLucideIcon("Circle", [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const Cpu = createLucideIcon("Cpu", [
+  ["rect", { width: "16", height: "16", x: "4", y: "4", rx: "2", key: "14l7u7" }],
+  ["rect", { width: "6", height: "6", x: "9", y: "9", rx: "1", key: "5aljv4" }],
+  ["path", { d: "M15 2v2", key: "13l42r" }],
+  ["path", { d: "M15 20v2", key: "15mkzm" }],
+  ["path", { d: "M2 15h2", key: "1gxd5l" }],
+  ["path", { d: "M2 9h2", key: "1bbxkp" }],
+  ["path", { d: "M20 15h2", key: "19e6y8" }],
+  ["path", { d: "M20 9h2", key: "19tzq7" }],
+  ["path", { d: "M9 2v2", key: "165o2o" }],
+  ["path", { d: "M9 20v2", key: "i2bqo8" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const Database = createLucideIcon("Database", [
+  ["ellipse", { cx: "12", cy: "5", rx: "9", ry: "3", key: "msslwz" }],
+  ["path", { d: "M3 5V19A9 3 0 0 0 21 19V5", key: "1wlel7" }],
+  ["path", { d: "M3 12A9 3 0 0 0 21 12", key: "mv7ke4" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const FileText = createLucideIcon("FileText", [
+  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
+  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
+  ["path", { d: "M10 9H8", key: "b1mrlr" }],
+  ["path", { d: "M16 13H8", key: "t4e002" }],
+  ["path", { d: "M16 17H8", key: "z1uh3a" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const Folder = createLucideIcon("Folder", [
+  [
+    "path",
+    {
+      d: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
+      key: "1kt360"
+    }
+  ]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const LoaderCircle = createLucideIcon("LoaderCircle", [
+  ["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const MessageSquare = createLucideIcon("MessageSquare", [
+  ["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", key: "1lielz" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const Mic = createLucideIcon("Mic", [
+  ["path", { d: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z", key: "131961" }],
+  ["path", { d: "M19 10v2a7 7 0 0 1-14 0v-2", key: "1vc78b" }],
+  ["line", { x1: "12", x2: "12", y1: "19", y2: "22", key: "x3vr5v" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const Pencil = createLucideIcon("Pencil", [
+  [
+    "path",
+    {
+      d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
+      key: "1a8usu"
+    }
+  ],
+  ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const Plus = createLucideIcon("Plus", [
+  ["path", { d: "M5 12h14", key: "1ays0h" }],
+  ["path", { d: "M12 5v14", key: "s699le" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const RefreshCw = createLucideIcon("RefreshCw", [
+  ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
+  ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
+  ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
+  ["path", { d: "M8 16H3v5", key: "1cv678" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const Settings2 = createLucideIcon("Settings2", [
+  ["path", { d: "M20 7h-9", key: "3s1dr2" }],
+  ["path", { d: "M14 17H5", key: "gfn3mx" }],
+  ["circle", { cx: "17", cy: "17", r: "3", key: "18b49y" }],
+  ["circle", { cx: "7", cy: "7", r: "3", key: "dfmy0x" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const Square = createLucideIcon("Square", [
+  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const Trash2 = createLucideIcon("Trash2", [
+  ["path", { d: "M3 6h18", key: "d0wm0j" }],
+  ["path", { d: "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6", key: "4alrt4" }],
+  ["path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2", key: "v07s0e" }],
+  ["line", { x1: "10", x2: "10", y1: "11", y2: "17", key: "1uufr5" }],
+  ["line", { x1: "14", x2: "14", y1: "11", y2: "17", key: "xtxkd" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const Undo2 = createLucideIcon("Undo2", [
+  ["path", { d: "M9 14 4 9l5-5", key: "102s5s" }],
+  ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11", key: "f3b9sd" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const User = createLucideIcon("User", [
+  ["path", { d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2", key: "975kel" }],
+  ["circle", { cx: "12", cy: "7", r: "4", key: "17ys0d" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const X = createLucideIcon("X", [
+  ["path", { d: "M18 6 6 18", key: "1bl5f8" }],
+  ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
+]);var jsxRuntime = {exports: {}};var reactJsxRuntime_production_min = {};/**
+ * @license React
+ * react-jsx-runtime.production.min.js
+ *
+ * Copyright (c) Facebook, Inc. and its affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+var hasRequiredReactJsxRuntime_production_min;
+
+function requireReactJsxRuntime_production_min () {
+	if (hasRequiredReactJsxRuntime_production_min) return reactJsxRuntime_production_min;
+	hasRequiredReactJsxRuntime_production_min = 1;
+var f=requireReact(),k=Symbol.for("react.element"),l=Symbol.for("react.fragment"),m=Object.prototype.hasOwnProperty,n=f.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentOwner,p={key:true,ref:true,__self:true,__source:true};
+	function q(c,a,g){var b,d={},e=null,h=null;void 0!==g&&(e=""+g);void 0!==a.key&&(e=""+a.key);void 0!==a.ref&&(h=a.ref);for(b in a)m.call(a,b)&&!p.hasOwnProperty(b)&&(d[b]=a[b]);if(c&&c.defaultProps)for(b in a=c.defaultProps,a) void 0===d[b]&&(d[b]=a[b]);return {$$typeof:k,type:c,key:e,ref:h,props:d,_owner:n.current}}reactJsxRuntime_production_min.Fragment=l;reactJsxRuntime_production_min.jsx=q;reactJsxRuntime_production_min.jsxs=q;
+	return reactJsxRuntime_production_min;
+}var hasRequiredJsxRuntime;
+
+function requireJsxRuntime () {
+	if (hasRequiredJsxRuntime) return jsxRuntime.exports;
+	hasRequiredJsxRuntime = 1;
+
+	{
+	  jsxRuntime.exports = requireReactJsxRuntime_production_min();
+	}
+	return jsxRuntime.exports;
+}var jsxRuntimeExports = requireJsxRuntime();// 界面里的小块（2026-12-01 从 App.jsx 拆出来，第一步：思考块、工具块）
+// 拆出来的用处：壳只管布局，卡片自己活着；以后换样式、加挂点都不动主程序。
+const 思考块 = /*#__PURE__*/reactExports.memo(function 思考块({
+  文本,
+  自动开 = false
+}) {
+  const [开, 设开] = reactExports.useState(自动开);
+  const 原文 = String(文本 ?? '');
+  const 长 = 原文.length;
+  // 收起时只露一行（照 DSH 的样子）：取第一句有内容的，截断加省略号
+  const 行们 = 原文.split('\n').map(x => x.trim()).filter(x => x !== '');
+  const 一句 = 行们[0] ?? '';
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+    className: "think2",
+    open: 开,
+    onToggle: e => 设开(e.currentTarget.open),
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
+      children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
+        size: 12
+      }) : /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
+        size: 12
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(Brain, {
+        size: 12
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "t2word",
+        children: "思考"
+      }), 开 ? /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        className: "t2num",
+        children: [长, " 字"]
+      }) : /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "t2peek",
+        children: 一句.length > 60 ? 一句.slice(0, 60) + '…' : 一句
+      })]
+    }), 开 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "think2body",
+      children: 原文
+    }) : null]
+  });
+});
+
+/** 工具：平时一行（圆点 + 名字 + 参数摘要），点开看参数和结果。 */
+const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
+  件,
+  开预览
+}) {
+  const [开, 设开] = reactExports.useState(false);
+  const 跑着 = 件.态 === '跑着';
+  const 出错 = 件.失败 === true;
+  const 参 = String(件.参 ?? '').trim();
+  return /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+      className: 'tool2' + (跑着 ? ' running' : '') + (出错 ? ' failed' : ''),
+      open: 开,
+      onToggle: e => 设开(e.currentTarget.open),
+      children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
+        children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
+          size: 12
+        }) : /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
+          size: 12
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: 't2dot' + (跑着 ? ' pulse' : 出错 ? ' bad' : ' ok')
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "t2name",
+          children: 件.名
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "t2arg",
+          children: 参 === '' ? '（无参数）' : 参.length > 120 ? 参.slice(0, 120) + '…' : 参
+        }), 跑着 && /*#__PURE__*/jsxRuntimeExports.jsx(LoaderCircle, {
+          size: 11,
+          className: "spin"
+        }), 出错 && /*#__PURE__*/jsxRuntimeExports.jsx(X, {
+          size: 11,
+          color: "var(--err)"
+        }), !跑着 && !出错 && /*#__PURE__*/jsxRuntimeExports.jsx(Check, {
+          size: 11,
+          color: "var(--accent)"
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "tool2body",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "t2label",
+          children: "参数"
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
+          className: "t2pre",
+          children: 参 || '（无）'
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "t2label",
+          children: "结果"
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
+          className: 't2pre' + (出错 ? ' bad' : ''),
+          children: 件.出 || (跑着 ? '还在跑……' : '（空）')
+        })]
+      })]
+    }), 件.名 === 'present' && 开预览 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "deliver",
+      children: String(件.出 ?? '').split('\n').filter(l => l.trim().startsWith('- ')).map((l, i) => {
+        const m = l.match(/^-\s*(.+?)（/);
+        const 路径 = m ? m[1].trim() : '';
+        if (路径 === '') return null;
+        return /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          className: "filechip",
+          onClick: () => 开预览(路径),
+          title: 路径,
+          children: String(路径).split('\\').pop()
+        }, i);
+      })
+    })]
+  });
+});
+
+// ---- 第二步搬过来的三张卡（2026-12-01） ----
+function 注入块({
+  清单
+}) {
+  const [开, 设开] = reactExports.useState(false);
+  if (!清单 || 清单.length === 0) return null;
+  const 总字 = 清单.reduce((s, x) => s + (Number(x.字) || 0), 0);
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+    className: "inject",
+    open: 开,
+    onToggle: e => 设开(e.currentTarget.open),
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
+      children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
+        size: 12
+      }) : /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
+        size: 12
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(FileText, {
+        size: 12
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        children: "上下文注入"
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        style: {
+          color: 'var(--dim2)'
+        },
+        children: [清单.length, " 段 · ", 总字, " 字"]
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "inject-body",
+      children: 清单.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+        className: "inject-item",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
+            size: 11
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "tag",
+            children: x.类
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "nm",
+            children: x.名
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "ct",
+            children: [x.字, " 字"]
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "inject-text",
+          children: x.文本
+        })]
+      }, i))
+    })]
+  });
+}
+function 心跳块({
+  件
+}) {
+  const 时 = 件.时 ? new Date(件.时).toLocaleTimeString("zh-CN", {
+    hour12: false
+  }) : "";
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+    className: "heartbeat",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "hbicon",
+        children: "♥"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "hbname",
+        children: "心跳"
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        className: "hbarg",
+        children: ["第 ", 件.第几次, " 次 · ", 时]
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
+        size: 13,
+        className: "chev"
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "hbout",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        children: "这是它自己到点醒的一轮，不是老大叫的。"
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        children: ["今天已花 ", Number(件.今日花 ?? 0).toFixed(2), " 元", 件.余额 === null || 件.余额 === undefined ? "" : ` · 余额 ${Number(件.余额).toFixed(2)} 元`]
+      })]
+    })]
+  });
+}
+function 摘要块卡({
+  件
+}) {
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+    className: "summary",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "sumicon",
+        children: "▤"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "sumname",
+        children: "摘要"
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        className: "sumarg",
+        children: [件.日期, " · ", String(件.text ?? "").length, " 字"]
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
+        size: 13,
+        className: "chev"
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "sumout",
+      children: 件.text
+    })]
+  });
+}// 外观（2026-12-05 从 App 抽出来的钩子）
+// 侧栏宽度、字号、字体三样，都记在浏览器里，改完立刻生效（写 CSS 变量，不动结构）。
+const 字体表 = {
+  system: '-apple-system, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif',
+  黑体: '"Microsoft YaHei", "PingFang SC", sans-serif',
+  宋体: '"SimSun", "Songti SC", serif',
+  楷体: '"KaiTi", "Kaiti SC", serif',
+  等宽: 'ui-monospace, Consolas, "Cascadia Mono", monospace'
+};
+function use外观() {
+  // 侧边栏宽度：可拖，记在浏览器里
+  const [侧宽, 设侧宽] = reactExports.useState(() => Number(localStorage.getItem('侧宽')) || 268);
+  const 拖侧栏 = e => {
+    e.preventDefault();
+    const 起 = e.clientX;
+    const 初 = 侧宽;
+    const 动 = ev => {
+      const 新 = Math.min(460, Math.max(180, 初 + ev.clientX - 起));
+      设侧宽(新);
+      document.documentElement.style.setProperty('--side', 新 + 'px');
+    };
+    const 停 = () => {
+      document.removeEventListener('mousemove', 动);
+      document.removeEventListener('mouseup', 停);
+      localStorage.setItem('侧宽', String(Number(document.documentElement.style.getPropertyValue('--side').replace('px', '')) || 268));
+    };
+    document.addEventListener('mousemove', 动);
+    document.addEventListener('mouseup', 停);
+  };
+
+  // 字号、字体
+  const [字号, 设字号] = reactExports.useState(() => Number(localStorage.getItem('字号')) || 15);
+  const [字体, 设字体] = reactExports.useState(() => localStorage.getItem('字体') || 'system');
+  reactExports.useEffect(() => {
+    document.documentElement.style.setProperty('--fs-chat', 字号 + 'px');
+    localStorage.setItem('字号', String(字号));
+  }, [字号]);
+  reactExports.useEffect(() => {
+    document.documentElement.style.setProperty('--font-chat', 字体表[字体] ?? 字体表.system);
+    localStorage.setItem('字体', 字体);
+  }, [字体]);
+  reactExports.useEffect(() => {
+    document.documentElement.style.setProperty('--side', 侧宽 + 'px');
+  }, [侧宽]);
+  return {
+    侧宽,
+    设侧宽,
+    拖侧栏,
+    字号,
+    设字号,
+    字体,
+    设字体
+  };
+}// 挂点表（2026-12-01）：界面上的具名位置。插件往名字上挂组件，壳只管把挂的东西画出来。
+// 这是「以后加功能不改主程序」的第一步。
+const 表 = new Map(); // 槽位名 → [组件]
+// 服务表（2026-12-03）：插件可以注册「能力」，壳按名字取，不认识具体实现。
+const 服务表 = new Map();
+
+/** 注册一个服务（能力）。返回卸下来的函数。 */
+function 注册服务(名, 东西) {
+  服务表.set(名, 东西);
+  return () => 服务表.delete(名);
+}
+
+/** 卸掉一个服务。 */
+function 卸服务(名) {
+  服务表.delete(名);
+}
+
+/** 取一个服务；没有就返回 null（插件没装/装挂了）。 */
+function 取服务(名) {
+  return 服务表.get(名) ?? null;
+}
+const 听众 = new Set();
+
+/** 往一个槽位挂组件。返回一个「卸下来」的函数。 */
+function 挂(槽位, 组件) {
+  const 列 = 表.get(槽位) ?? [];
+  列.push(组件);
+  表.set(槽位, 列);
+  通知$1();
+  return () => {
+    const 现 = (表.get(槽位) ?? []).filter(x => x !== 组件);
+    表.set(槽位, 现);
+    通知$1();
+  };
+}
+
+/** 列出某个槽位挂了什么（给壳用）。 */
+function 挂了什么(槽位) {
+  return 表.get(槽位) ?? [];
+}
+function 通知$1() {
+  for (const f of 听众) {
+    try {
+      f();
+    } catch {}
+  }
+}
+
+/** 壳里的槽位：把挂在这个名字上的组件都画出来。 */
+function 槽位({
+  名,
+  外class = '',
+  传 = {}
+}) {
+  const [, 设版] = reactExports.useState(0);
+  reactExports.useEffect(() => {
+    const f = () => 设版(n => n + 1);
+    听众.add(f);
+    return () => 听众.delete(f);
+  }, []);
+  const 们 = 挂了什么(名);
+  if (们.length === 0) return null;
+  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: 'slot ' + 外class,
+    "data-slot": 名,
+    children: 们.map((C, i) => /*#__PURE__*/jsxRuntimeExports.jsx(C, {
+      ...传
+    }, i))
+  });
+}// 侧栏（2026-12-01 从 App.jsx 拆出来）：只管画，状态全由壳传进来。
+// 以后要往侧栏加东西，先看这儿有没有位置，没有再回壳里加槽位。
+function 侧栏({
+  忙,
+  版本,
+  开新会话,
+  页,
+  设页,
+  会话们,
+  当前号,
+  切到会话,
+  改名会话,
+  归档会话,
+  拖侧栏,
+  状态,
+  当前模型
+}) {
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("aside", {
+    className: "side",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "grip",
+      onMouseDown: 拖侧栏,
+      title: "拖动调宽"
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "brand",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: 'dot' + (忙 ? '' : ' off')
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        children: "长命"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "ver",
+        children: 版本
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "iconbtn",
+        style: {
+          marginLeft: 'auto'
+        },
+        title: "重新加载页面（F5 在壳里不管用）",
+        onClick: () => {
+          try {
+            location.reload();
+          } catch {}
+        },
+        children: /*#__PURE__*/jsxRuntimeExports.jsx(RefreshCw, {
+          size: 13
+        })
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+      className: "newbtn",
+      onClick: 开新会话,
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx(Plus, {
+        size: 14
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        children: "新会话"
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("nav", {
+      className: "nav",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+        className: 'navitem' + (页 === 'chat' ? ' on' : ''),
+        onClick: () => 设页('chat'),
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx(MessageSquare, {
+          size: 15
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "grow",
+          children: "对话"
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+        className: "nav" + (页 === "plugins" ? " on" : ""),
+        onClick: () => 设页("plugins"),
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx(Cpu, {
+          size: 15
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "grow",
+          children: "插件"
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+        className: 'navitem' + (页 === 'memory' ? ' on' : ''),
+        onClick: () => 设页('memory'),
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx(Database, {
+          size: 15
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "grow",
+          children: "记忆"
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+        className: 'navitem' + (页 === 'settings' ? ' on' : ''),
+        onClick: () => 设页('settings'),
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx(Settings2, {
+          size: 15
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "grow",
+          children: "设置"
+        })]
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "sect",
+      children: "会话"
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "nav",
+      style: {
+        maxHeight: 240,
+        overflowY: 'auto'
+      },
+      children: [会话们.filter(s => !s.归档).map(s => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: 'sess' + (s.号 === 当前号 ? ' on' : ''),
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+          className: "sessbtn",
+          onClick: () => 切到会话(s.号),
+          title: s.标题,
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "grow",
+            children: s.标题
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "badge",
+            children: s.条
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          className: "sessops",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            title: "改名",
+            onClick: () => 改名会话(s),
+            children: /*#__PURE__*/jsxRuntimeExports.jsx(Pencil, {
+              size: 12
+            })
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            title: "归档",
+            onClick: () => 归档会话(s, true),
+            children: /*#__PURE__*/jsxRuntimeExports.jsx(Archive, {
+              size: 12
+            })
+          })]
+        })]
+      }, s.号)), 会话们.filter(s => !s.归档).length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "badge",
+        style: {
+          padding: '4px 10px'
+        },
+        children: "（还没有）"
+      })]
+    }), 会话们.some(s => s.归档) && /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+      className: "arch",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx(Archive, {
+          size: 12
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          children: ["已归档 ", 会话们.filter(s => s.归档).length]
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "nav",
+        style: {
+          maxHeight: 200,
+          overflowY: 'auto'
+        },
+        children: 会话们.filter(s => s.归档).map(s => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "sess",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            className: "sessbtn",
+            onClick: () => 切到会话(s.号),
+            title: s.标题,
+            children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "grow",
+              style: {
+                color: 'var(--dim2)'
+              },
+              children: s.标题
+            })
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "sessops",
+            children: /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+              title: "取回",
+              onClick: () => 归档会话(s, false),
+              children: /*#__PURE__*/jsxRuntimeExports.jsx(Undo2, {
+                size: 12
+              })
+            })
+          })]
+        }, s.号))
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "sect",
+      children: "现在"
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "nav",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+        className: "navitem" + (页 === "persona" ? " on" : ""),
+        onClick: () => 设页("persona"),
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx(User, {
+          size: 14,
+          style: {
+            opacity: .7
+          }
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "grow",
+          children: "人格"
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+        className: "navitem" + (页 === "kernel" ? " on" : ""),
+        onClick: () => 设页("kernel"),
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx(Cpu, {
+          size: 14,
+          style: {
+            opacity: .7
+          }
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "grow",
+          children: "内核"
+        })]
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "navitem",
+      style: {
+        cursor: 'default'
+      },
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx(Circle, {
+        size: 9
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "grow",
+        style: {
+          fontSize: 12.5
+        },
+        children: "状态"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "badge",
+        children: 状态 || '空闲'
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "navitem",
+      style: {
+        cursor: 'default'
+      },
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx(Circle, {
+        size: 9,
+        style: {
+          opacity: 0
+        }
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "grow",
+        style: {
+          fontSize: 12.5
+        },
+        children: "模型"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "badge",
+        children: 当前模型
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx(槽位, {
+      名: "侧栏底部",
+      外class: "sidebar-slot"
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "bottom",
+      children: "本地跑着，家在这台机器上。"
+    })]
+  });
+}// 请求口子（2026-12-01 从 App.jsx 抽出来）：所有请求都走这一个前缀。
+// 将来打包成 app，只要改 index.html 里的 window.__API_BASE__，代码一个字不用动。
+const 接口 = p => (window.__API_BASE__ ?? '') + p;function 界面插件区() {
+  const [清单, 设清单] = reactExports.useState(null);
+  const 拉 = reactExports.useCallback(async () => {
+    try {
+      const r = await fetch(接口('/ui-plugin/%E6%B8%85%E5%8D%95.json'));
+      const d = await r.json();
+      设清单(Array.isArray(d) ? d : []);
+    } catch {
+      设清单([]);
+    }
+  }, []);
+  reactExports.useEffect(() => {
+    拉();
+  }, [拉]);
+  const 切 = async 名 => {
+    try {
+      const r = await fetch(接口('/ui-plugin/toggle'), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          名
+        })
+      });
+      const d = await r.json();
+      if (!d.ok) return;
+      await 拉();
+      try {
+        window.__重装插件?.();
+      } catch {}
+    } catch {}
+  };
+  return /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("h2", {
+      style: {
+        marginTop: 18,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 8
+      },
+      children: ["界面插件", /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+        className: "iconbtn",
+        onClick: 拉,
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx(RefreshCw, {
+          size: 13
+        }), "刷新"]
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "card",
+      children: 清单 === null ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "k",
+        children: "正在读……"
+      }) : 清单.length === 0 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "k",
+        children: "还没有插件。把 .jsx 放进「界面插件源」，跑一次打包插件就有了。"
+      }) : 清单.map(x => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        style: {
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          padding: '6px 0'
+        },
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          style: {
+            flex: 1
+          },
+          children: x.名
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "k",
+          style: {
+            marginRight: 6
+          },
+          children: x.启用 === false ? '已关' : '在开'
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          className: "iconbtn",
+          onClick: () => 切(x.名),
+          children: x.启用 === false ? '打开' : '关掉'
+        })]
+      }, x.名))
+    })]
+  });
+}
+function 模型面板() {
+  const [配置, 设配置] = reactExports.useState(null);
+  const [话, 设话] = reactExports.useState("");
+  const 拉 = reactExports.useCallback(async () => {
+    try {
+      const r = await fetch(接口('/modelcfg'));
+      设配置(await r.json());
+    } catch {
+      设话("拉不到配置");
+    }
+  }, []);
+  reactExports.useEffect(() => {
+    拉();
+  }, [拉]);
+  if (配置 === null) return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "card",
+    children: "在读配置……"
+  });
+  const 接口们 = 配置.接口们 ?? [];
+  const 改一条 = (i, 键, 值) => {
+    const 新 = [...接口们];
+    新[i] = {
+      ...新[i],
+      [键]: 值
+    };
+    设配置({
+      ...配置,
+      接口们: 新
+    });
+  };
+  const 存 = async () => {
+    try {
+      const r = await fetch(接口('/modelcfg/save'), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          接口们,
+          默认: 配置.默认,
+          用途: 配置.用途
+        })
+      });
+      const d = await r.json();
+      设话(d.说明 ?? (d.ok ? "存好了" : "没存上"));
+      await 拉();
+    } catch (e) {
+      设话("存不上：" + e.message);
+    }
+  };
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "card",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        marginBottom: 10
+      },
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "k",
+        children: "模型接口"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        style: {
+          flex: 1
+        }
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "iconbtn",
+        onClick: () => 设配置({
+          ...配置,
+          接口们: [...接口们, {
+            名: "",
+            地址: "",
+            模型: "",
+            钥匙: ""
+          }]
+        }),
+        children: "+ 加一条"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "iconbtn",
+        onClick: 存,
+        children: "保存"
+      })]
+    }), 接口们.length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      style: {
+        color: "var(--dim2)",
+        fontSize: 12.5
+      },
+      children: "还没有接口。点「加一条」，填名字、地址、模型名、钥匙。"
+    }), 接口们.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      style: {
+        border: "1px solid var(--line)",
+        borderRadius: 10,
+        padding: 10,
+        marginBottom: 8
+      },
+      children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        style: {
+          display: "flex",
+          gap: 8,
+          flexWrap: "wrap"
+        },
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("input", {
+          className: "cell",
+          style: {
+            width: 110
+          },
+          placeholder: "名字",
+          value: x.名 ?? "",
+          onChange: e => 改一条(i, "名", e.target.value)
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("input", {
+          className: "cell",
+          style: {
+            flex: 1,
+            minWidth: 200
+          },
+          placeholder: "地址，例如 https://api.deepseek.com/v1",
+          value: x.地址 ?? "",
+          onChange: e => 改一条(i, "地址", e.target.value)
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("input", {
+          className: "cell",
+          style: {
+            width: 170
+          },
+          placeholder: "模型名",
+          value: x.模型 ?? "",
+          onChange: e => 改一条(i, "模型", e.target.value)
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        style: {
+          display: "flex",
+          gap: 8,
+          marginTop: 8,
+          alignItems: "center"
+        },
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("input", {
+          className: "cell",
+          style: {
+            flex: 1,
+            minWidth: 200
+          },
+          type: "password",
+          placeholder: x.有钥匙 ? `钥匙已存（尾号 ${x.钥匙尾巴}），要换就填新的` : "填钥匙",
+          value: x.钥匙 ?? "",
+          onChange: e => 改一条(i, "钥匙", e.target.value)
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          className: "iconbtn",
+          onClick: async () => {
+            设话("在测……");
+            try {
+              const r = await fetch(接口('/modelcfg/test'), {
+                method: 'POST',
+                headers: {
+                  'content-type': 'application/json'
+                },
+                body: JSON.stringify({
+                  名: x.名,
+                  地址: x.地址,
+                  模型: x.模型,
+                  钥匙: x.钥匙 ?? ''
+                })
+              });
+              const d = await r.json();
+              设话((d.ok ? "通了：" : "不通：") + (d.说明 ?? "") + (d.毫秒 ? `（${d.毫秒}ms）` : ""));
+            } catch (e) {
+              设话("测不了：" + e.message);
+            }
+          },
+          children: "测"
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          className: "iconbtn",
+          onClick: () => {
+            const 新 = 接口们.filter((_, j) => j !== i);
+            设配置({
+              ...配置,
+              接口们: 新
+            });
+          },
+          children: "删"
+        })]
+      })]
+    }, i)), 话 !== "" && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      style: {
+        fontSize: 12.5,
+        color: "var(--dim)",
+        marginTop: 6
+      },
+      children: 话
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      style: {
+        fontSize: 11.5,
+        color: "var(--dim2)",
+        marginTop: 8
+      },
+      children: "钥匙只存在本地文件里，不进账本、不进上下文。"
+    })]
+  });
+}
+function 设置({
+  模型们,
+  当前模型,
+  换模型,
+  清屏,
+  字号,
+  设字号,
+  字体,
+  设字体
+}) {
+  const [日志, 设日志] = reactExports.useState(null);
+  const 拉日志 = reactExports.useCallback(async () => {
+    try {
+      const r = await fetch(接口('/logs?n=60'));
+      const d = await r.json();
+      设日志((d.行们 ?? []).map(x => `[${x.级}] ${x.事}${x.细?.错误 ? '｜' + x.细.错误 : ''}`).reverse().join('\n') || '（没有日志）');
+    } catch {
+      设日志('日志读不到');
+    }
+  }, []);
+  reactExports.useEffect(() => {
+    拉日志();
+  }, [拉日志]);
+  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "page",
+    children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "inner",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("h2", {
+        children: "设置"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(模型面板, {}), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "card",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "k",
+          style: {
+            marginBottom: 10
+          },
+          children: "外观"
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "kv",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "k",
+              children: "字体"
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("select", {
+              className: "sel",
+              value: 字体,
+              onChange: e => 设字体(e.target.value),
+              style: {
+                marginTop: 4
+              },
+              children: [/*#__PURE__*/jsxRuntimeExports.jsx("option", {
+                value: "system",
+                children: "系统默认"
+              }), /*#__PURE__*/jsxRuntimeExports.jsx("option", {
+                value: "黑体",
+                children: "黑体"
+              }), /*#__PURE__*/jsxRuntimeExports.jsx("option", {
+                value: "宋体",
+                children: "宋体"
+              }), /*#__PURE__*/jsxRuntimeExports.jsx("option", {
+                value: "楷体",
+                children: "楷体"
+              }), /*#__PURE__*/jsxRuntimeExports.jsx("option", {
+                value: "等宽",
+                children: "等宽"
+              })]
+            })]
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+              className: "k",
+              children: ["字号（", 字号, "px）"]
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("input", {
+              type: "range",
+              min: "13",
+              max: "22",
+              step: "1",
+              value: 字号,
+              onChange: e => 设字号(Number(e.target.value)),
+              style: {
+                width: 180,
+                marginTop: 8
+              }
+            })]
+          })]
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "card",
+        children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "kv",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "k",
+              children: "模型"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("select", {
+              className: "sel",
+              value: 当前模型,
+              onChange: e => 换模型(e.target.value),
+              style: {
+                marginTop: 4
+              },
+              children: (模型们.length ? 模型们 : [当前模型]).filter(Boolean).map(m => /*#__PURE__*/jsxRuntimeExports.jsx("option", {
+                value: m,
+                children: m
+              }, m))
+            })]
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "k",
+              children: "对话"
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+              className: "iconbtn",
+              onClick: 清屏,
+              style: {
+                marginTop: 4
+              },
+              children: [/*#__PURE__*/jsxRuntimeExports.jsx(Trash2, {
+                size: 14
+              }), "清屏（只清页面）"]
+            })]
+          })]
+        })
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(界面插件区, {}), /*#__PURE__*/jsxRuntimeExports.jsxs("h2", {
+        style: {
+          marginTop: 18,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8
+        },
+        children: ["日志", /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+          className: "iconbtn",
+          onClick: 拉日志,
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx(RefreshCw, {
+            size: 13
+          }), "刷新"]
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "card",
+        children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "logbox",
+          children: 日志 === null ? '正在读……' : 日志
+        })
+      })]
+    })
+  });
+}// 渲染 markdown（2026-12-01 抽出来，谁都能用，不用再从壳里拿）
+marked.setOptions({
+  breaks: true,
+  gfm: true
+});
+const 渲染 = 文本 => ({
+  __html: marked.parse(String(文本 ?? ''))
+});// 滚动跟随（2026-12-03 照 DSH 的 ScrollFollow 重写，不做简化）
+//
+// 三条事实驱动，不靠「跟不跟」这种随手改的标记：
+//   1. ackTop：上一次「认定」的滚动位置。程序贴底后也会更新它，
+//      所以程序滚动天然不算「用户动了」。
+//   2. pending：用户动过手、但还没采样定论。这期间不贴、不判。
+//   3. following：只有「采样后确认在离底 25 像素内」才为真。
+//
+// 采样时机：scrollend 立刻采；否则 500 毫秒后采（DSH 就是这两个时机）。
+
+const 底阈值 = 25;
+function 用滚动跟随(锚点) {
+  const ackTop = reactExports.useRef(0);
+  const pending = reactExports.useRef(false);
+  const following = reactExports.useRef(true);
+  const 计时 = reactExports.useRef(null);
+  const 找盒 = reactExports.useCallback(起点 => {
+    let el = 起点;
+    while (el && el !== document.body) {
+      const 可滚 = el.scrollHeight > el.clientHeight + 4;
+      if (可滚) return el;
+      el = el.parentElement;
+    }
+    return document.scrollingElement || document.documentElement;
+  }, []);
+  const 贴底 = reactExports.useCallback(盒 => {
+    if (!盒) return;
+    盒.scrollTop = 盒.scrollHeight;
+    ackTop.current = 盒.scrollTop;
+  }, []);
+  reactExports.useEffect(() => {
+    const 盒 = 锚点.current ? 找盒(锚点.current) : null;
+    if (!盒) return;
+    const 采样 = () => {
+      const 离 = 盒.scrollHeight - 盒.scrollTop - 盒.clientHeight;
+      following.current = 离 <= 底阈值;
+      pending.current = false;
+      ackTop.current = 盒.scrollTop;
+    };
+    const 滚动时 = () => {
+      const 离 = 盒.scrollHeight - 盒.scrollTop - 盒.clientHeight;
+      // 用户动过手的判定：和「上次认定的位置」差超过 0.5 像素
+      const 动过 = Math.abs(盒.scrollTop - Math.min(ackTop.current, 盒.scrollHeight - 盒.clientHeight)) > 0.5;
+      if (!动过) return;
+      // 正好滚到底了：立刻恢复跟随
+      if (离 < 1) {
+        following.current = true;
+        pending.current = false;
+        ackTop.current = 盒.scrollTop;
+        return;
+      }
+      pending.current = true;
+      if (计时.current) clearTimeout(计时.current);
+      计时.current = setTimeout(采样, 500);
+    };
+    const 手势 = () => {
+      // 手势只做两件事：标 pending、取消等待中的采样。绝不在手势里改 following。
+      pending.current = true;
+      if (计时.current) clearTimeout(计时.current);
+    };
+    const 松手 = () => 采样();
+    const 变化 = () => {
+      if (pending.current) return; // 用户还没定论：一个像素都不碰
+      if (following.current) 贴底(盒); // 只有确认在跟，才贴
+    };
+    盒.addEventListener('scroll', 滚动时, {
+      passive: true
+    });
+    盒.addEventListener('scrollend', 松手);
+    盒.addEventListener('wheel', 手势, {
+      passive: true
+    });
+    盒.addEventListener('touchstart', 手势, {
+      passive: true
+    });
+    盒.addEventListener('pointerdown', 手势, {
+      passive: true
+    });
+    盒.addEventListener('keydown', 手势);
+    let 观察 = null;
+    if (typeof ResizeObserver === 'function') {
+      观察 = new ResizeObserver(变化);
+      观察.observe(盒);
+      if (盒.firstElementChild) 观察.observe(盒.firstElementChild);
+    }
+    // 首屏落底
+    贴底(盒);
+    return () => {
+      盒.removeEventListener('scroll', 滚动时);
+      盒.removeEventListener('scrollend', 松手);
+      盒.removeEventListener('wheel', 手势);
+      盒.removeEventListener('touchstart', 手势);
+      盒.removeEventListener('pointerdown', 手势);
+      盒.removeEventListener('keydown', 手势);
+      if (观察) 观察.disconnect();
+      if (计时.current) clearTimeout(计时.current);
+    };
+  }, [锚点, 找盒, 贴底]);
+  return {
+    强制贴底: reactExports.useCallback(盒 => {
+      following.current = true;
+      pending.current = false;
+      贴底(盒);
+    }, [贴底])
+  };
+}// 审批卡（2026-12-02 照 DSH）：不弹窗，直接长在对话里。
+// 一行状态 → 一句说明 → 要碰的路径 → 两个按钮；点完就地变成结果，不再能点。
+function 审批卡({
+  件
+}) {
+  const [态, 设态] = reactExports.useState('等'); // 等 | 允许 | 拒绝
+  const 路径们 = Array.isArray(件.路径们) ? 件.路径们 : Array.isArray(件.路径) ? 件.路径 : [];
+  const 回 = async 允许 => {
+    设态(允许 ? '允许' : '拒绝');
+    try {
+      await fetch(接口('/approve'), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          id: 件.id,
+          允许
+        })
+      });
+    } catch {}
+  };
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: 'appcard ' + (态 === '等' ? '' : 'done'),
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "apphead",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("i", {
+        className: 'appdot ' + 态
+      }), 态 === '等' ? '等待审批' : 态 === '允许' ? '已允许这一次' : '已拒绝']
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "appbody",
+      children: ["工具 ", /*#__PURE__*/jsxRuntimeExports.jsx("b", {
+        children: 件.工具
+      }), " 想动地盘外的东西", 件.原因 ? '：' + 件.原因 : '。']
+    }), 路径们.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
+      className: "appcode",
+      children: 路径们.join('\n')
+    }), 态 === '等' && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "appactions",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "appno",
+        onClick: () => 回(false),
+        children: "拒绝"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "appyes",
+        onClick: () => 回(true),
+        children: "允许一次"
+      })]
+    })]
+  });
+}// 头像（2026-12-02）：独立小件，不塞进主渲染。
+// 长命用固定那张；老大默认是蓝鲸头像，点一下能换（换完存本地路径，不进账本）。
+const 键 = '我的头像路径_v2';
+function 头像({
+  是它
+}) {
+  const [我的, 设我的] = reactExports.useState(() => {
+    try {
+      return localStorage.getItem(键) ?? '';
+    } catch {
+      return '';
+    }
+  });
+  const [忙, 设忙] = reactExports.useState(false);
+  const 源 = 我的 !== '' ? 接口('/file?path=' + encodeURIComponent(我的)) : '/头像-老大.svg';
+  const 选 = async e => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    设忙(true);
+    try {
+      const 名 = '头像-' + Date.now() + '.' + (f.name.split('.').pop() || 'png');
+      const r = await fetch(接口('/upload'), {
+        method: 'POST',
+        headers: {
+          'x-file-name': encodeURIComponent(名)
+        },
+        body: f
+      });
+      const j = await r.json();
+      const 路 = j?.路径 ?? j?.path ?? '';
+      if (路 !== '') {
+        try {
+          localStorage.setItem(键, 路);
+        } catch {}
+        设我的(路);
+      }
+    } catch {} finally {
+      设忙(false);
+    }
+  };
+
+  // 两边都能点：长命那张点开也能看大图；老大那张点开就是换头像
+  if (是它) {
+    return /*#__PURE__*/jsxRuntimeExports.jsx("img", {
+      className: "avatar",
+      src: "/头像-长命.png",
+      alt: "长命"
+    });
+  }
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("label", {
+    className: 'avatar wrap' + (忙 ? ' busy' : ''),
+    title: "点一下换你的头像",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx("input", {
+      type: "file",
+      accept: "image/*",
+      onChange: 选,
+      style: {
+        display: 'none'
+      }
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("img", {
+      className: "avatar",
+      src: 源,
+      alt: "老大",
+      onError: () => {
+        try {
+          localStorage.removeItem(键);
+        } catch {}
+        设我的('');
+      }
+    })]
+  });
+}// 行内渲染（2026-12-03）：给「正在写的那一段」用。
+// 以前尾巴走 dangerouslySetInnerHTML，每批换一次 innerHTML，浏览器整块重排重画，
+// 看着就是闪。改成 React 元素：文字只追加到最后一个文本节点，DOM 不重建。
+
+// 结尾半个标记先不显示（比如刚写了个 ** 还没收尾）
+function 稳一下(文本) {
+  let t = String(文本 ?? '');
+  for (const 记 of ['**', '__', '`']) {
+    const 数 = (t.match(new RegExp(记.replace(/[*_`]/g, '\\$&'), 'g')) ?? []).length;
+    if (数 % 2 === 1 && t.endsWith(记) === false) {
+      // 有落单的开始标记：把最后一个去掉，避免露出来
+      const 位 = t.lastIndexOf(记);
+      if (位 >= 0 && t.length - 位 < 60) t = t.slice(0, 位) + t.slice(位 + 记.length);
+    }
+  }
+  return t;
+}
+function 渲染行内(文本) {
+  const 段们 = String(文本).split(/\n{2,}/);
+  const 出 = [];
+  段们.forEach((段, 段号) => {
+    if (段号 > 0) 出.push(/*#__PURE__*/reactExports.createElement('br', {
+      key: 'br' + 段号
+    }));
+    const 片 = 稳一下(段).split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g).filter(x => x !== '');
+    片.forEach((块, i) => {
+      const 键 = 'p' + 段号 + '-' + i;
+      if (块.startsWith('**') && 块.endsWith('**') && 块.length > 4) {
+        出.push(/*#__PURE__*/reactExports.createElement('strong', {
+          key: 键
+        }, 块.slice(2, -2)));
+      } else if (块.startsWith('`') && 块.endsWith('`') && 块.length > 2) {
+        出.push(/*#__PURE__*/reactExports.createElement('code', {
+          key: 键
+        }, 块.slice(1, -1)));
+      } else if (块.startsWith('*') && 块.endsWith('*') && 块.length > 2) {
+        出.push(/*#__PURE__*/reactExports.createElement('em', {
+          key: 键
+        }, 块.slice(1, -1)));
+      } else {
+        const 行们 = 块.split('\n');
+        行们.forEach((行, j) => {
+          if (j > 0) 出.push(/*#__PURE__*/reactExports.createElement('br', {
+            key: 键 + '-br' + j
+          }));
+          if (行 !== '') 出.push(/*#__PURE__*/reactExports.createElement(reactExports.Fragment, {
+            key: 键 + '-' + j
+          }, 行));
+        });
+      }
+    });
+  });
+  return 出;
+}// 一条消息（2026-12-01 最后从 App.jsx 搬出来的）：按 part 类型分派画法。
+const 折叠条 = /*#__PURE__*/reactExports.memo(function 折叠条({
+  条,
+  删,
+  改,
+  开预览
+}) {
+  const [开, 设开] = reactExports.useState(false);
+  if (开) {
+    return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "iconbtn foldbar",
+        onClick: () => 设开(false),
+        children: "收起这一段"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(一条, {
+        条: 条,
+        删: 删,
+        改: 改,
+        开预览: 开预览
+      })]
+    });
+  }
+  const 文 = (条.parts ?? []).filter(p => p.type === 'text').map(p => p.text).join(' ');
+  const 工具数 = (条.parts ?? []).filter(p => p.type === 'tool').length;
+  const 摘要 = 文.replace(/\s+/g, ' ').trim().slice(0, 70);
+  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "row foldrow",
+    children: /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+      className: "iconbtn foldbar",
+      onClick: () => 设开(true),
+      children: [条.role === 'me' ? '我' : '长命', "：", 摘要 === '' ? '（这一段没有正文）' : 摘要 + (文.length > 70 ? '…' : ''), 工具数 > 0 ? `　· ${工具数} 次工具` : '', /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "foldmore",
+        children: "点开"
+      })]
+    })
+  });
+});
+const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
+  条,
+  删,
+  改,
+  开预览
+}) {
+  const 是它 = 条.role === 'you';
+  条.流式 === true && 是它;
+  // 系统消息（心跳、定时）：不挂谁的名，画一条浅灰提示（2026-12-01）
+  if (条.role === 'sys') {
+    return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "sysmsg",
+      children: (条.parts ?? []).map((p, i) => /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "md",
+        dangerouslySetInnerHTML: 渲染(String(p.text ?? ''))
+      }, i))
+    });
+  }
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: 'row ' + (是它 ? '' : 'me'),
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "who",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx(头像, {
+        是它: 是它
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        children: 是它 ? '长命' : '老大'
+      }), 条.时间 ? /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "msgtime",
+        children: new Date(条.时间).toLocaleTimeString('zh-CN', {
+          hour: '2-digit',
+          minute: '2-digit'
+        })
+      }) : null, 条.改写 && /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "editedmark",
+        title: "这条被老大改过",
+        children: "改过"
+      }), 是它 && /*#__PURE__*/jsxRuntimeExports.jsx(槽位, {
+        名: "消息头",
+        外class: "msg-slot",
+        传: {
+          条
+        }
+      }), 条.seq !== undefined && 条.seq !== null && /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        className: "ops",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          title: "改这条并重发",
+          onClick: () => 改?.(条),
+          children: /*#__PURE__*/jsxRuntimeExports.jsx(Pencil, {
+            size: 11
+          })
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          title: "删这条",
+          onClick: () => 删?.(条),
+          children: /*#__PURE__*/jsxRuntimeExports.jsx(Trash2, {
+            size: 11
+          })
+        })]
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: 'bubble ' + (是它 ? 'you' : 'me') + (条.parts.length === 0 && 条.流式 ? ' bare' : ''),
+      children: [条.parts.length === 0 && 条.流式 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "status",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "spin"
+        }), "在想"]
+      }), 条.注入 && /*#__PURE__*/jsxRuntimeExports.jsx(注入块, {
+        清单: 条.注入
+      }), 条.parts.map((p, i) => {
+        // 思考卡片一律默认收起（2026-12-02 照 DSH 改）：流式时不自动展开，
+        // 不然它会一边写一边把卡片撑开，看着一直在跳。想看自己点。
+        if (p.type === 'think') return /*#__PURE__*/jsxRuntimeExports.jsx(思考块, {
+          文本: p.text
+        }, i);
+        if (p.type === 'tool') return /*#__PURE__*/jsxRuntimeExports.jsx(工具块, {
+          件: p,
+          开预览: 开预览
+        }, i);
+        if (p.type === 'note') return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: 'note ' + (p.级 ?? 'cut'),
+          children: p.text
+        }, i);
+        if (p.type === 'approval') return /*#__PURE__*/jsxRuntimeExports.jsx(审批卡, {
+          件: p
+        }, i);
+        if (p.type === 'summary') return /*#__PURE__*/jsxRuntimeExports.jsx(摘要块卡, {
+          件: p
+        }, i);
+        if (p.type === 'heartbeat') return /*#__PURE__*/jsxRuntimeExports.jsx(心跳块, {
+          件: p
+        }, i);
+        if (p.type === 'image') return /*#__PURE__*/jsxRuntimeExports.jsx("img", {
+          className: "msgimg",
+          src: 接口('/file?path=' + encodeURIComponent(p.path)),
+          alt: "图"
+        }, i);
+        // 流式中的最后一块正文用 React 元素逐字更新（2026-12-03 照 DSH）
+        if (条.流式 && i === 条.parts.length - 1) {
+          return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "md",
+            children: 渲染行内(p.text)
+          }, i);
+        }
+        return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "md",
+          dangerouslySetInnerHTML: 渲染(p.text)
+        }, i);
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx(槽位, {
+      名: "消息尾部",
+      外class: "msg-slot",
+      传: {
+        条
+      }
+    })]
+  });
+});// 上下文占用气泡（2026-12-02 照 DSH 做的）：
+// 点底部那个「上下文 xx k」弹出来——已用多少 / 窗口多少、一条分段进度条，
+// 下面三行：系统提示词、工具定义、对话消息各占多少。
+const 万 = n => n >= 10000 ? (n / 10000).toFixed(0) + '万' : String(Math.round(n));
+function 上下文占用({
+  已用
+}) {
+  const [开, 设开] = reactExports.useState(false);
+  const [数, 设数] = reactExports.useState(null);
+  const 盒 = reactExports.useRef(null);
+  reactExports.useEffect(() => {
+    if (!开) return;
+    let 停 = false;
+    fetch(接口('/usage')).then(r => r.json()).then(j => {
+      if (!停) 设数(j);
+    }).catch(() => {});
+    const 按 = e => {
+      if (盒.current && !盒.current.contains(e.target)) 设开(false);
+    };
+    document.addEventListener('mousedown', 按);
+    return () => {
+      停 = true;
+      document.removeEventListener('mousedown', 按);
+    };
+  }, [开]);
+  const 窗口 = Number(数?.窗口) || 1000000;
+  const 用 = Number(数?.已用) || Number(已用) || 0;
+  const 百分比 = 窗口 > 0 ? Math.round(用 / 窗口 * 100) : 0;
+  const 系统 = Number(数?.系统) || 0;
+  const 工具 = Number(数?.工具) || 0;
+  const 对话 = Number(数?.对话) || 0;
+  const 其他 = Number(数?.其他) || 0;
+  const 总 = 系统 + 工具 + 对话 + 其他 || 1;
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+    className: "ctxwrap",
+    ref: 盒,
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+      className: "ctxbtn",
+      onClick: () => 设开(v => !v),
+      title: "看上下文都花在哪了",
+      children: ["上下文 ", 万(用), "\u3000", 百分比, "%"]
+    }), 开 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "ctxpop",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "ctxhead",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          children: ["上下文已用 ", /*#__PURE__*/jsxRuntimeExports.jsxs("b", {
+            children: [百分比, "%"]
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          className: "dim",
+          children: [万(用), " / ", 万(窗口)]
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "ctxbar",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("i", {
+          className: "s",
+          style: {
+            width: 系统 / 总 * 100 + '%'
+          }
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("i", {
+          className: "t",
+          style: {
+            width: 工具 / 总 * 100 + '%'
+          }
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("i", {
+          className: "d",
+          style: {
+            width: 对话 / 总 * 100 + '%'
+          }
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("i", {
+          className: "o",
+          style: {
+            width: 其他 / 总 * 100 + '%',
+            background: '#c9c2b2'
+          }
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "ctxrow",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("i", {
+          className: "s"
+        }), "系统提示词", /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          children: 万(系统)
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "ctxrow",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("i", {
+          className: "t"
+        }), "工具定义", /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          children: 万(工具)
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "ctxrow",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("i", {
+          className: "d"
+        }), "对话消息", /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          children: 万(对话)
+        })]
+      }), 其他 > 0 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "ctxrow",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("i", {
+          className: "o",
+          style: {
+            background: '#c9c2b2'
+          }
+        }), "其他（估算差额）", /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          children: 万(其他)
+        })]
+      })]
+    })]
+  });
+}// 模型切换（2026-12-02 照 DSH）：输入框里一个小胶囊，点开列接口，选一个就切。
+// 切的是「默认」，存服务端 模型.json，不写浏览器——换机器也一样。
+function 模型切换() {
+  const [开, 设开] = reactExports.useState(false);
+  const [表, 设表] = reactExports.useState({
+    models: [],
+    default: ''
+  });
+  const 盒 = reactExports.useRef(null);
+  reactExports.useEffect(() => {
+    // jsdom 里没有 fetch（验页面用的假浏览器）——没有就跳过，别当场炸（2026-12-02）
+    if (typeof fetch !== 'function') return;
+    fetch(接口('/models')).then(r => r.json()).then(设表).catch(() => {});
+  }, []);
+  reactExports.useEffect(() => {
+    if (!开) return;
+    const 按 = e => {
+      if (盒.current && !盒.current.contains(e.target)) 设开(false);
+    };
+    document.addEventListener('mousedown', 按);
+    return () => document.removeEventListener('mousedown', 按);
+  }, [开]);
+  const 切 = async 名 => {
+    设开(false);
+    try {
+      const r = await fetch(接口('/model/set'), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          名
+        })
+      });
+      const j = await r.json();
+      if (j.ok) 设表(旧 => ({
+        ...旧,
+        default: j.默认
+      }));
+    } catch {}
+  };
+  const 当前 = 表.default || '—';
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+    className: "modelwrap",
+    ref: 盒,
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+      className: "modelchip",
+      onClick: () => 设开(v => !v),
+      title: "切模型",
+      children: [当前, /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "caret",
+        children: "▾"
+      })]
+    }), 开 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "modelpop",
+      children: [表.models.length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "mi dim",
+        children: "还没配接口"
+      }), 表.models.map(x => {
+        // 接口给的是字符串数组；将来要是给对象，这两种都认（2026-12-02）
+        const 名 = typeof x === 'string' ? x : String(x?.名 ?? '');
+        const 实际 = typeof x === 'string' ? '' : String(x?.模型 ?? '');
+        return /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+          className: 'mi' + (名 === 当前 ? ' on' : ''),
+          onClick: () => 切(名),
+          title: 实际,
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "mn",
+            children: 名
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "mm",
+            children: 实际
+          })]
+        }, 名);
+      })]
+    })]
+  });
+}// 输入区（2026-12-01 从 App.jsx 拆出来）：输入框、麦克风、发送、待发附件、底部数字。
+// 只管画和收事件；发消息、录音这些动作都由壳传进来。
+function 沙箱档位() {
+  const [档, 设档] = reactExports.useState(null);
+  const [开菜单, 设开菜单] = reactExports.useState(false);
+  const [待确认, 设待确认] = reactExports.useState(null);
+  const 名字 = {
+    'read-only': '仅可查看',
+    'workspace-write': '工作区内修改',
+    full: '完全权限'
+  };
+  reactExports.useEffect(() => {
+    // 假浏览器里没有 fetch，别为这个崩掉整个输入区
+    if (typeof globalThis.fetch !== 'function') return;
+    const 取一次 = () => {
+      fetch(接口('/sandbox')).then(r => r.ok ? r.json() : null).then(j => {
+        if (j) 设档(j.开 === false ? 'full' : j.模式 === 'read-only' ? 'read-only' : 'workspace-write');
+      }).catch(() => {});
+    };
+    取一次();
+    // 轮询（2026-12-08）：我这边拨开/关回沙箱，界面上那个档位标识要跟着变
+    const 表 = setInterval(取一次, 3000);
+    return () => clearInterval(表);
+  }, []);
+  const 切 = async 要 => {
+    设开菜单(false);
+    // 切档要人点一下（2026-12-08）：换成自己的确认框；工具碰不到端口，拿不到令牌。
+    设待确认(要);
+  };
+  const 真切 = async 要 => {
+    设待确认(null);
+    try {
+      const t = await fetch(接口('/sandbox/token')).then(r => r.ok ? r.json() : null).catch(() => null);
+      if (!t?.令牌) return;
+      const r = await fetch(接口('/sandbox/mode'), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          模式: 要,
+          令牌: t.令牌
+        })
+      });
+      if (r.ok) 设档(要);
+    } catch {}
+  };
+  const 当前 = 档 ?? 'workspace-write';
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+    style: {
+      position: 'relative',
+      display: 'inline-flex'
+    },
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+      className: "micbtn",
+      title: '沙箱档位：' + (名字[当前] ?? 当前) + '（由长命自己管，不用你点）',
+      style: {
+        whiteSpace: 'nowrap',
+        cursor: 'default',
+        ...(当前 === 'full' ? {
+          background: '#fbeee9',
+          color: '#8f4a2c',
+          borderColor: 'transparent'
+        } : {})
+      },
+      children: [当前 === 'full' ? '⚠' : 当前 === 'read-only' ? '◇' : '▸', " ", 名字[当前]]
+    }), 开菜单 && /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      style: {
+        position: 'absolute',
+        bottom: 34,
+        left: 0,
+        background: '#fff',
+        border: '1px solid #eee',
+        borderRadius: 10,
+        padding: 6,
+        boxShadow: '0 6px 20px rgba(0,0,0,.08)',
+        zIndex: 20,
+        whiteSpace: 'nowrap'
+      },
+      children: ['read-only', 'workspace-write', 'full'].map(k => /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+        className: "micbtn",
+        style: {
+          display: 'block',
+          width: '100%',
+          textAlign: 'left',
+          padding: '6px 10px'
+        },
+        onClick: () => 切(k),
+        children: [名字[k], 当前 === k ? ' ✓' : '']
+      }, k))
+    }), 待确认 !== null && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      onClick: () => 设待确认(null),
+      style: {
+        position: 'fixed',
+        inset: 0,
+        background: 'rgba(20,24,22,.32)',
+        zIndex: 999,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backdropFilter: 'blur(2px)'
+      },
+      children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        onClick: e => e.stopPropagation(),
+        style: {
+          background: '#fff',
+          borderRadius: 16,
+          width: 360,
+          maxWidth: 'calc(100vw - 48px)',
+          boxShadow: '0 18px 60px rgba(0,0,0,.22)',
+          overflow: 'hidden'
+        },
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          style: {
+            padding: '20px 22px 14px'
+          },
+          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            style: {
+              fontSize: 15,
+              fontWeight: 600,
+              letterSpacing: '.2px',
+              marginBottom: 6
+            },
+            children: ["切到「", 名字[待确认], "」"]
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            style: {
+              fontSize: 12.5,
+              color: 'var(--dim, #8a8a8a)',
+              lineHeight: 1.8
+            },
+            children: 待确认 === 'full' ? '这一档等于把写保护拆了：工作区外的写、删都会放行。只在非用不可时开，用完切回来。' : '切完刷新一次生效；这一档下越界的写、删仍然会先问你。'
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          style: {
+            display: 'flex',
+            gap: 10,
+            padding: '0 22px 20px',
+            justifyContent: 'flex-end'
+          },
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            onClick: () => 设待确认(null),
+            style: {
+              padding: '8px 18px',
+              borderRadius: 9,
+              border: '1px solid #e3e3e0',
+              background: '#fff',
+              color: '#555',
+              fontSize: 13,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap'
+            },
+            children: "取消"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            onClick: () => 真切(待确认),
+            style: {
+              padding: '8px 20px',
+              borderRadius: 9,
+              border: 'none',
+              background: 待确认 === 'full' ? '#8f4a2c' : '#2f6f5e',
+              color: '#fff',
+              fontSize: 13,
+              fontWeight: 600,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap'
+            },
+            children: 待确认 === 'full' ? '确认切换' : '确定'
+          })]
+        })]
+      })
+    })]
+  });
+}
+function 输入区({
+  文件们,
+  设文件们,
+  图片们,
+  设图片们,
+  输入,
+  设输入,
+  粘贴进来,
+  拖进来,
+  在听,
+  停下听,
+  开始听,
+  忙,
+  叫停,
+  发,
+  用量,
+  自动念,
+  设自动念,
+  专注 = 0,
+  改专注 = () => {}
+}) {
+  // 数字栏默认只露速度和上下文，其余点「详情」才看（2026-12-02）
+  const [详, 设详] = reactExports.useState(false);
+  // 识别输入里的 Windows 绝对路径（2026-12-02）：会提示「已识别」，发送时自动带上
+  const 路径们 = (String(输入 ?? '').match(/[A-Za-z]:\\[^\s"'<>|]+/g) ?? []).slice(0, 6);
+  return /*#__PURE__*/jsxRuntimeExports.jsx(jsxRuntimeExports.Fragment, {
+    children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "foot",
+      children: [文件们.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "pending",
+        children: 文件们.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "pendfile",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            title: x.路径,
+            children: x.名
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "p",
+            children: x.路径
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            onClick: () => 设文件们(旧 => 旧.filter((_, j) => j !== i)),
+            children: "×"
+          })]
+        }, i))
+      }), 图片们.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "pending",
+        children: 图片们.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "pend",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("img", {
+            src: 接口('/file?path=' + encodeURIComponent(x.路径)),
+            alt: x.名
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            onClick: () => 设图片们(旧 => 旧.filter((_, j) => j !== i)),
+            children: "×"
+          })]
+        }, i))
+      }), 路径们.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "pathchips",
+        children: 路径们.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          className: "pathchip",
+          title: x,
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx(FileText, {
+            size: 13
+          }), " ", x.split(/[\\/]/).pop()]
+        }, i))
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "composer",
+        onDragOver: e => {
+          e.preventDefault();
+        },
+        onDrop: e => {
+          e.preventDefault();
+          e.stopPropagation();
+          拖进来(e);
+        },
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("textarea", {
+          value: 输入,
+          onPaste: 粘贴进来,
+          placeholder: "说点什么……",
+          onChange: e => 设输入(e.target.value),
+          onKeyDown: e => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              if (!忙) 发();
+            }
+          }
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "composerbar",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "composerleft",
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx(模型切换, {}), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+              className: 'micbtn' + (在听 ? ' on' : ''),
+              onClick: () => 在听 ? 停下听() : 开始听(),
+              title: 在听 ? '说完点一下' : '点一下开始说',
+              children: /*#__PURE__*/jsxRuntimeExports.jsx(Mic, {
+                size: 16
+              })
+            }), /*#__PURE__*/jsxRuntimeExports.jsx(沙箱档位, {})]
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            className: "sendbtn",
+            onClick: 忙 ? 叫停 : 发,
+            disabled: !忙 && 输入.trim() === '' && 图片们.length === 0 && 文件们.length === 0,
+            title: 忙 ? '按一下让它停' : '回车发送',
+            children: 忙 ? /*#__PURE__*/jsxRuntimeExports.jsx(Square, {
+              size: 13
+            }) : /*#__PURE__*/jsxRuntimeExports.jsx(ArrowUp, {
+              size: 16
+            })
+          })]
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "statbar",
+        children: 用量 === null ? /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          children: "（还没有这一轮的数）"
+        }) : /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            children: [用量.速度, " tok/s"]
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "sep",
+            children: "·"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx(上下文占用, {
+            已用: 用量.上下文
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "sep",
+            children: "·"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            className: "statmore",
+            onClick: () => 设详(!详),
+            title: "更多这一轮的数",
+            children: 详 ? '收起' : '详情'
+          }), 详 && /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "sep",
+              children: "·"
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              children: ["第 ", 用量.轮, " 轮"]
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "sep",
+              children: "·"
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              children: ["提示 ", 用量.提示, " / 输出 ", 用量.完成]
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "sep",
+              children: "·"
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              className: "hi",
+              children: ["缓存命中 ", 用量.提示 > 0 ? ((用量.命中 ?? 0) / 用量.提示 * 100).toFixed(1) : '0.0', "%"]
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "sep",
+              children: "·"
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              children: [(用量.毫秒 / 1000).toFixed(1), "s"]
+            })]
+          })]
+        })
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "hint",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          className: 'focuschip lv' + 专注,
+          onClick: () => 改专注(专注 === 0 ? 1 : 专注 === 1 ? 2 : 0),
+          title: 专注 === 0 ? '收掉右栏，专心说话' : 专注 === 1 ? '连左边也收，全屏' : '恢复（Esc）',
+          children: 专注 === 0 ? '专注' : 专注 === 1 ? '全屏' : '恢复'
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          className: "autospeak" + (自动念 ? " on" : ""),
+          onClick: () => {
+            const 新 = !自动念;
+            设自动念(新);
+            localStorage.setItem("自动念", 新 ? "开" : "关");
+          },
+          title: "说完自动念出来",
+          children: 自动念 ? "自动念：开" : "自动念：关"
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          children: "回车发送，Shift+回车换行；文档（docx/pptx/xlsx）和文本可以直接拖进来"
+        })]
+      })]
+    })
+  });
+}// 右侧预览面板（2026-12-01 从 App.jsx 拆出来）：点文件在右边读，边框能拖。
+function 预览面板({
+  件,
+  宽,
+  设宽,
+  关,
+  开预览,
+  浏览默认 = false
+}) {
+  // 2026-12-02：目录能收起来（好全屏看内容），也能搜文件
+  const [搜, 设搜] = reactExports.useState('');
+  const [收目录, 设收目录] = reactExports.useState(false);
+  const [浏览] = reactExports.useState(true);
+  const [目录, 设目录] = reactExports.useState(null);
+  // 过滤要放在「目录」声明之后，不然是「先用后声明」，页面会直接白（2026-12-02 栽过一次）
+  const 过滤后 = (目录?.项们 ?? []).filter(x => 搜 === '' || String(x.名).toLowerCase().includes(搜.toLowerCase()));
+  const 列 = reactExports.useCallback(async 路径 => {
+    try {
+      const r = await fetch(接口('/list') + (路径 ? '?path=' + encodeURIComponent(路径) : ''));
+      const d = await r.json();
+      if (d.ok) 设目录(d);
+    } catch {}
+  }, []);
+
+  // 一进来就把根目录列出来（2026-12-01）
+  reactExports.useEffect(() => {
+    列('');
+  }, [列]);
+  const 开始拖 = e => {
+    e.preventDefault();
+    const 起X = e.clientX;
+    const 起宽 = 宽;
+    const 动 = ev => {
+      const 新 = Math.max(260, Math.min(window.innerWidth - 200, 起宽 - (ev.clientX - 起X)));
+      设宽(新);
+    };
+    const 停 = () => {
+      window.removeEventListener('pointermove', 动);
+      window.removeEventListener('pointerup', 停);
+    };
+    window.addEventListener('pointermove', 动);
+    window.addEventListener('pointerup', 停);
+  };
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "preview",
+    style: {
+      width: 宽
+    },
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "dragbar",
+      onPointerDown: 开始拖,
+      title: "拖我改宽度"
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "pvhead",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "pvname",
+        title: 件?.路径 ?? "",
+        children: 件?.名 ?? "文件"
+      }), 件 ? /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        className: "pvsize",
+        children: [Math.round(件.字节 / 1024), " KB"]
+      }) : null, /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "iconbtn",
+        onClick: () => 设收目录(v => !v),
+        title: 收目录 ? '展开文件列表' : '收起文件列表，整屏看内容',
+        children: 收目录 ? '目录' : '收起'
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "iconbtn",
+        onClick: 关,
+        children: "关"
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "pvsplit",
+      children: [浏览 && !收目录 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "filelist",
+        children: 目录 === null ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "k",
+          style: {
+            padding: 10
+          },
+          children: "正在读……"
+        }) : /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "flsearch",
+            children: /*#__PURE__*/jsxRuntimeExports.jsx("input", {
+              value: 搜,
+              placeholder: "搜文件……",
+              onChange: e => 设搜(e.target.value)
+            })
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "flbar",
+            children: [目录.上 ? /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+              className: "iconbtn",
+              onClick: () => 列(目录.上),
+              children: [/*#__PURE__*/jsxRuntimeExports.jsx(ChevronLeft, {
+                size: 12
+              }), "上一级"]
+            }) : null, /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "flpath",
+              title: 目录.路径,
+              children: 目录.路径
+            })]
+          }), 过滤后.map(x => /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+            className: "flitem",
+            onClick: () => x.目录 ? 列(目录.路径 + '\\' + x.名) : 开预览?.(目录.路径 + '\\' + x.名),
+            children: [x.目录 ? /*#__PURE__*/jsxRuntimeExports.jsx(Folder, {
+              size: 13
+            }) : /*#__PURE__*/jsxRuntimeExports.jsx(FileText, {
+              size: 13
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "flname",
+              children: x.名
+            })]
+          }, x.名))]
+        })
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "pvbody",
+        children: 件 === null ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "k",
+          children: "左边挑一份文件看；点上面「文件」可以翻目录。"
+        }) : 件.种 === 'markdown' ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "md",
+          dangerouslySetInnerHTML: 渲染(件.文本)
+        }) : /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
+          className: "pvpre",
+          children: 件.文本
+        })
+      })]
+    }), "    "]
+  });
+}// 语音门面（2026-12-03 插件化后）
+//
+// 壳不再直接 import 语音模块，只问「有没有插件注册了『念』这个服务」。
+// 没有（插件没装、装挂了）就什么都不做——对话照常，最多没声音。
+
+const 空 = {
+  切句: 文 => ({
+    整句们: [],
+    剩下: String(文 ?? '')
+  }),
+  排队念: () => {},
+  停播放: () => {},
+  设报语音错: () => {},
+  探针: () => ''
+};
+function 拿() {
+  try {
+    return 取服务('念') ?? null;
+  } catch {
+    return null;
+  }
+}
+function 切句(文) {
+  const 服 = 拿();
+  if (服 === null) return 空.切句(文);
+  try {
+    return 服.切句(文);
+  } catch (e) {
+    报$1('切句', e);
+    return 空.切句(文);
+  }
+}
+function 排队念(句) {
+  const 服 = 拿();
+  if (服 === null) return;
+  try {
+    服.排队念(句);
+  } catch (e) {
+    报$1('念', e);
+  }
+}
+function 停播放() {
+  const 服 = 拿();
+  if (服 === null) return;
+  try {
+    服.停播放();
+  } catch {}
+}
+function 设报语音错(f) {
+  const 服 = 拿();
+  if (服 === null) return;
+  try {
+    服.设报语音错(f);
+  } catch {}
+}
+let 报过 = '';
+function 报$1(名, e) {
+  const 话 = 名 + '：' + (e?.message ?? e);
+  if (报过 === 话) return;
+  报过 = 话;
+  try {
+    console.log('[语音] ' + 话);
+  } catch {}
+}// 流式缓冲（2026-12-02）：正文不直接进 React state。
+// 社区的共识是「网络层驱动渲染 = 一秒排几十次」。这里先把增量攒在外面，
+// 一帧（rAF）只通知一次；只有正在写的那一条订阅它，别的消息一条都不重渲染。
+const 听们 = new Set();
+let 正文 = '';
+let 思考 = '';
+// 已取走的长度（2026-12-03）：以前「取走」会把缓冲清空，
+// 于是正在写的尾巴每冲一次就归零、又从第一个字重新长——看着就是开头闪。
+let 已取文 = 0;
+let 已取思 = 0;
+let 排了 = false;
+const 通知 = () => {
+  排了 = false;
+  for (const f of 听们) {
+    try {
+      f();
+    } catch {}
+  }
+};
+
+// 一帧一次太密：字越多，每帧解析 markdown 越贵，出字就卡（2026-12-03）
+// 改成 120 毫秒一批，肉眼几乎看不出差别，解析次数少一个数量级。
+// 照 DSH（2026-12-03）：连等三个动画帧再发一次，约 50 毫秒一批。
+// 比 120 毫秒定时器跟手，又比每个字发一次省两个数量级。
+const 排一次 = () => {
+  if (排了) return;
+  排了 = true;
+  const 帧 = typeof requestAnimationFrame === 'function' ? fn => requestAnimationFrame(fn) : fn => setTimeout(fn, 16);
+  帧(() => 帧(() => 帧(() => 通知())));
+};
+const 流 = {
+  订阅(f) {
+    听们.add(f);
+    return () => 听们.delete(f);
+  },
+  快照() {
+    return 正文;
+  },
+  思考快照() {
+    return 思考;
+  },
+  写文(增量) {
+    if (增量) {
+      正文 += String(增量);
+      排一次();
+    }
+  },
+  写思(增量) {
+    if (增量) {
+      思考 += String(增量);
+      排一次();
+    }
+  },
+  清空() {
+    正文 = '';
+    思考 = '';
+    已取文 = 0;
+    已取思 = 0;
+  },
+  取走() {
+    // 只返回「还没交给消息体的那一段」，全量留着给尾巴显示
+    const 文块 = 正文.slice(已取文);
+    const 思块 = 思考.slice(已取思);
+    已取文 = 正文.length;
+    已取思 = 思考.length;
+    return {
+      正文: 文块,
+      思考: 思块
+    };
+  }
+};// 流装配器（2026-12-03，照 DSH 的 assembler 思路重做）
+//
+// 只干一件事：把 SSE 的增量，装配成「一条消息的块数组」。
+// 块就是界面要画的东西，顺序由下标保证，不靠到达时间。
+//
+// 块形状：
+//   { kind: 'text',      text: '...' }
+//   { kind: 'reason',    text: '...' }
+//   { kind: 'tool',      callId, name, args, result, failed, state }
+//
+// 这个文件是纯数据，不引 React、不碰 DOM，能单独跑测试。
+
+function 建装配器() {
+  let 块们 = [];
+  let 当前工具 = null;
+  const 取或建尾 = kind => {
+    const 真类 = kind === 'reason' ? 'think' : kind;
+    const 尾 = 块们[块们.length - 1];
+    if (尾 && 尾.kind === 真类) return 尾;
+    const 新块 = kind === 'tool' ? {
+      kind: 'tool',
+      callId: '',
+      name: '',
+      args: '',
+      result: '',
+      failed: false,
+      state: '跑着'
+    } : {
+      kind: kind === 'reason' ? 'think' : kind,
+      text: ''
+    };
+    块们.push(新块);
+    return 新块;
+  };
+  return {
+    /** 正文增量 */
+    正文(增量) {
+      if (!增量) return;
+      取或建尾('text').text += String(增量);
+    },
+    /** 思考增量 */
+    思考(增量) {
+      if (!增量) return;
+      取或建尾('think').text += String(增量);
+    },
+    /** 开始一个工具调用（界面上就是一张卡） */
+    开始工具(名, 参) {
+      当前工具 = 取或建尾('tool');
+      当前工具.name = String(名 ?? '');
+      当前工具.args = String(参 ?? '');
+      当前工具.state = '跑着';
+      当前工具.failed = false;
+    },
+    /** 工具出结果 */
+    工具结果(出, 失败 = false) {
+      if (当前工具 === null) 当前工具 = 取或建尾('tool');
+      当前工具.result = String(出 ?? '');
+      当前工具.failed = 失败 === true;
+      当前工具.state = '完成';
+      当前工具 = null;
+    },
+    /** 一轮结束：把没回来的工具标成中断，别留悬空 */
+    收尾() {
+      for (const 块 of 块们) {
+        if (块.kind === 'tool' && 块.state === '跑着') {
+          块.state = '中断';
+          块.result = 块.result || '（这一轮被中断，工具没有返回结果）';
+        }
+      }
+      当前工具 = null;
+    },
+    快照() {
+      return 块们;
+    },
+    清空() {
+      块们 = [];
+      当前工具 = null;
+    }
+  };
+}// 发送（2026-12-01 从 App.jsx 抽出来）：一轮对话的全部流程。
+// 它只管「把话发出去、把流接回来、把条子改对」；壳给它状态，它给壳结果。
+
+/** 这一轮念到第几个字了（边写边念用）。只在这条流程里用。 */
+let 念到哪个字 = 0;
+function use发送({
+  改末条,
+  滚到底,
+  设用量,
+  设框,
+  条们,
+  设条们,
+  忙,
+  设忙,
+  输入,
+  设输入,
+  图片们,
+  设图片们,
+  文件们,
+  设文件们,
+  通知状态,
+  刷新,
+  自动念,
+  排队念,
+  切句
+}) {
+  const 发 = reactExports.useCallback(async () => {
+    const 文 = 输入.trim();
+    const 有附件 = 图片们.length > 0 || 文件们.length > 0;
+    if (文 === '' && !有附件 || 忙) return;
+    // 先把图留住：气泡要立刻带上它，不然要等这一轮结束、刷新历史才看得到（2026-12-02）
+    const 图们 = [...图片们];
+    设输入('');
+    设图片们([]);
+    设文件们([]);
+    设忙(true);
+    // 状态只在真的变了才往上通知（2026-12-02）：以前每来一个字都调一次，
+    // 上层 state 一变就整页重渲染，流式的时候卡就卡在这儿。
+    let 上次状态 = '';
+    const 报状态 = 新 => {
+      const v = String(新 ?? '');
+      if (v === 上次状态) return;
+      上次状态 = v;
+      通知状态(v);
+    };
+    报状态('在想');
+    const 我条 = {
+      id: 'u' + Date.now(),
+      role: 'me',
+      时间: Date.now(),
+      parts: [...(文 === '' ? [] : [{
+        type: 'text',
+        text: 文
+      }]), ...图们.map(x => ({
+        type: 'image',
+        path: x.路径
+      }))],
+      流式: false
+    };
+    const 它条 = {
+      id: 'a' + Date.now(),
+      role: 'you',
+      parts: [],
+      流式: true,
+      时间: Date.now()
+    };
+    设条们(旧 => [...旧, 我条, 它条]);
+    try {
+      滚到底(true);
+    } catch {}
+
+    // 输入里写到的路径也当附件带上（2026-12-02）：不用再单独拖一次
+    const 输入里的路径 = String(文).match(/[A-Za-z]:\\[^\s"'<>|]+/g) ?? [];
+    let 推过 = 0;
+    // 正文攒在流缓冲里（React 外面），只在「落点」收一次（2026-12-02）：
+    // 每 140 毫秒刷 state 会让整列跟着 diff，社区的做法都是缓冲区 + rAF。
+    流.清空();
+    // 2026-12-03 照 DSH 分工：
+    // 流式期间「正文」只活在缓冲里、由尾巴组件用 React 元素逐字画（不换 innerHTML，不闪）；
+    // 消息体（parts）只在最后落一次，避免同一段字出现两遍。
+    // 收流（2026-12-03）：装配器说现在有哪些块，消息体照着换一份。
+    // 块形状和界面一致；顺序由装配器保证，同一段字只画一次。
+    const 收流 = () => {
+      const 块们 = 装配.快照().map(x => {
+        if (x.kind === 'tool') {
+          return {
+            type: 'tool',
+            名: x.name,
+            参: x.args,
+            出: x.result,
+            态: x.state,
+            失败: x.failed === true
+          };
+        }
+        return {
+          type: x.kind === 'think' ? 'think' : 'text',
+          text: x.text
+        };
+      });
+      改末条(条 => {
+        条.parts = 块们;
+      });
+    };
+    // 冲刷节拍（2026-12-03）：以前只在「出工具」和「这一轮结束」收流，
+    // 于是前面一直憋着、最后一下子倒一大片。改成每 120 毫秒冲一次。
+    let 冲计时 = 0;
+    const 帧 = typeof requestAnimationFrame === 'function' ? fn => requestAnimationFrame(fn) : fn => setTimeout(fn, 16);
+    const 排冲 = () => {
+      if (冲计时) return;
+      冲计时 = 1;
+      帧(() => 帧(() => 帧(() => {
+        冲计时 = 0;
+        收流();
+      })));
+    };
+    const 装配 = 建装配器();
+    let 本轮正文 = "";
+    念到哪个字 = 0;
+    try {
+      const res = await fetch(接口('/chat'), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          messages: [{
+            role: 'user',
+            content: 文 === '' ? '（看附件）' : 文
+          }],
+          图片们: [...图片们.map(x => x.路径), ...文件们.map(x => x.路径), ...输入里的路径]
+        })
+      });
+      if (!res.ok || !res.body) {
+        改末条(条 => {
+          条.流式 = false;
+          条.parts.push({
+            type: 'note',
+            级: 'err',
+            text: '连不上：' + res.status
+          });
+        });
+        return;
+      }
+      const 读 = res.body.getReader();
+      const 解 = new TextDecoder();
+      let 缓 = '';
+      while (true) {
+        const {
+          done,
+          value
+        } = await 读.read();
+        if (done) break;
+        缓 += 解.decode(value, {
+          stream: true
+        });
+        const 段们 = 缓.split('\n\n');
+        缓 = 段们.pop() ?? '';
+        for (const 段 of 段们) {
+          const 行 = 段.trim();
+          if (!行.startsWith('data:')) continue;
+          const 载 = 行.slice(5).trim();
+          if (载 === '[DONE]') continue;
+          let obj;
+          try {
+            obj = JSON.parse(载);
+          } catch {
+            continue;
+          }
+          if (obj.kind === 'error') {
+            改末条(条 => {
+              条.流式 = false;
+              条.parts.push({
+                type: 'note',
+                级: 'err',
+                text: '出错了：' + obj.delta
+              });
+            });
+          } else if (obj.kind === 'reason') {
+            报状态('在想');
+            流.写思(obj.delta);
+            装配.思考(obj.delta);
+            排冲();
+          } else if (obj.kind === 'text') {
+            本轮正文 += String(obj.delta ?? "");
+            报状态('在写');
+            // 边写边念：从「念到哪个字」往后看，凑出整句就先送合成（2026-12-01）
+            if (自动念) {
+              // 攒够再念（2026-12-03 修碎句）：以前每来一小段就合成一句，
+              // 听着是一截一截的。现在至少攒到 60 字，或者凑够一个长句（>=20 字带句末标点）才送。
+              const 没念过的 = 本轮正文.slice(念到哪个字);
+              // 位置按原文算（2026-12-06）：以前 念到哪个字 += 攒.length，
+              // 可切句会去空格、并短句，字数对不上，偏移往回飘，末尾就念两遍。
+              const {
+                整句们,
+                位置们
+              } = 切句(没念过的);
+              const 起点 = 念到哪个字;
+              let 攒 = '';
+              for (let i = 0; i < 整句们.length; i += 1) {
+                const 句 = 整句们[i];
+                攒 += 句;
+                const 收得住 = /[。！？!?…]$/.test(句.trim());
+                if (收得住 || 攒.length >= 160) {
+                  排队念(攒);
+                  念到哪个字 = 起点 + 位置们[i];
+                  攒 = '';
+                }
+              }
+            }
+            推过 += String(obj.delta ?? '').length;
+            流.写文(obj.delta);
+            装配.正文(obj.delta);
+            排冲();
+          } else if (obj.kind === 'tool') {
+            冲计时 = 0;
+            收流(true);
+            流.清空();
+            // 工具一开，说明前面那段话说完了：把剩下没念的念掉（2026-12-01）
+            if (自动念) {
+              const 剩 = 本轮正文.slice(念到哪个字).trim();
+              if (剩 !== '') {
+                排队念(剩);
+                念到哪个字 = 本轮正文.length;
+              }
+            }
+            报状态('在调 ' + obj.名);
+            装配.开始工具(obj.名, obj.参);
+            收流();
+          } else if (obj.kind === 'tool结果') {
+            装配.工具结果(obj.出, obj.失败 === true);
+            收流();
+          } else if (obj.kind === 'ask') {
+            // 工具问老大一句：有选项就让他挑，没有就让他写
+            const 回 = async 答案 => {
+              await fetch(接口('/answer'), {
+                method: 'POST',
+                headers: {
+                  'content-type': 'application/json'
+                },
+                body: JSON.stringify({
+                  id: obj.id,
+                  答案
+                })
+              });
+            };
+            设框({
+              标题: '它要问你一句',
+              说明: obj.问题,
+              选项们: obj.选项们 ?? [],
+              动作: 值 => 回(String(值?.文本 ?? 值?.值 ?? '')),
+              取消动作: () => 回('')
+            });
+          } else if (obj.kind === 'approval') {
+            // 审批不弹窗（2026-12-02 照 DSH）：直接作为一条卡片长在对话里
+            改末条(条 => {
+              条.parts.push({
+                type: 'approval',
+                id: obj.id,
+                工具: obj.工具,
+                路径们: Array.isArray(obj.路径) ? obj.路径 : [],
+                原因: obj.原因 ?? ''
+              });
+            });
+            滚到底();
+          } else if (obj.kind === 'tools') {
+            // 工具有装卸（2026-12-07）：提示一下，让人点刷新；不自动重载，怕冲掉正在打的字。
+            通知状态('工具有变动（' + String(obj.动作 ?? '') + ' ' + String(obj.名 ?? '') + '），点侧栏顶上那个刷新');
+          } else if (obj.kind === 'nudge') {
+            设提醒(obj);
+          } else if (obj.kind === 'compact') {
+            改末条(条 => {
+              条.parts.push({
+                type: 'note',
+                级: 'cut',
+                text: `（压缩了一段：${obj.条} 条 → 归档 ${obj.归档}）`
+              });
+            });
+          } else if (obj.kind === 'heartbeat') {
+            改末条(条 => {
+              条.parts.unshift({
+                type: 'heartbeat',
+                ...obj
+              });
+            });
+          } else if (obj.kind === 'prompt') {
+            改末条(条 => {
+              条.注入 = obj.清单 ?? [];
+            });
+          } else if (obj.kind === 'usage') {
+            设用量(obj);
+          } else if (obj.kind === 'cut') {
+            改末条(条 => {
+              条.parts.push({
+                type: 'note',
+                级: 'cut',
+                text: obj.delta
+              });
+            });
+          }
+          滚到底();
+        }
+      }
+      if (推过 === 0) 改末条(条 => {
+        条.parts.push({
+          type: 'note',
+          级: 'cut',
+          text: '这一轮没有正文出来。'
+        });
+      });
+    } catch (e) {
+      改末条(条 => {
+        条.流式 = false;
+        条.parts.push({
+          type: 'note',
+          级: 'err',
+          text: '断了：' + e.message
+        });
+      });
+    } finally {
+      // 收尾前先把流缓冲里剩下的落进消息（2026-12-02），不然最后那截会丢
+      装配.收尾();
+      收流();
+      流.清空();
+      改末条(条 => {
+        条.流式 = false;
+      });
+      设忙(false);
+      报状态('');
+      滚到底();
+      // 一轮完了不再整页重建（2026-12-03）：重建会把纯文本换成 markdown 渲染，行高变，
+      // 就是你看到的「最后跳一下」。seq 先不补，等下次切会话或刷新页面时再带上。
+      // 自动念：不用再点那个喇叭（2026-11-30 老大要的）
+      // 收尾：最后那截补念，已经念过的不重念
+      if (自动念 && 本轮正文.trim() !== '') {
+        const 剩 = 本轮正文.slice(念到哪个字).trim();
+        if (剩 !== '') {
+          排队念(剩);
+          念到哪个字 = 本轮正文.length;
+        }
+      }
+    }
+  }, [输入, 忙, 图片们, 文件们, 条们, 设条们, 设忙, 通知状态, 刷新, 自动念, 排队念, 切句, 改末条, 滚到底]);
+  return 发;
+}// 专注模式（2026-12-05 从 部件-对话 抽出来的钩子）
+// 0 正常，1 收右栏，2 右栏和侧栏都收。记在 localStorage，重开还是上次那样。
+// Esc 退回 0；级 2 时给 body 挂 zen 类（布局靠 CSS，不靠这里改结构）。
+function use专注() {
+  const [专注, 设专注] = reactExports.useState(() => {
+    try {
+      return Math.min(2, Math.max(0, Number(localStorage.getItem('专注级') ?? 0) || 0));
+    } catch {
+      return 0;
+    }
+  });
+  const 改专注 = reactExports.useCallback(级 => {
+    const v = Math.min(2, Math.max(0, 级));
+    设专注(v);
+    try {
+      localStorage.setItem('专注级', String(v));
+    } catch {}
+    try {
+      document.body.classList.toggle('zen', v >= 2);
+    } catch {}
+  }, []);
+
+  // Esc 退出专注
+  reactExports.useEffect(() => {
+    const 按 = e => {
+      if (e.key === 'Escape') 改专注(0);
+    };
+    document.addEventListener('keydown', 按);
+    return () => document.removeEventListener('keydown', 按);
+  }, [改专注]);
+
+  // 页面刚开时把侧栏也收好
+  reactExports.useEffect(() => {
+    try {
+      document.body.classList.toggle('zen', 专注 >= 2);
+    } catch {}
+  }, [专注]);
+  return {
+    专注,
+    改专注
+  };
+}// 预览面板的状态（2026-12-05 从 部件-对话 抽出来的钩子）
+// 管三件事：打开哪份、面板开没开、面板多宽；宽度写进 CSS 变量 --pw，让整页往左让。
+// 不自动恢复（2026-12-01 的教训：个别浏览器状态下会把整页弄白），只记住上次的路径。
+function use预览(通知状态) {
+  const [预览, 设预览] = reactExports.useState(null);
+  const [开面板, 设开面板] = reactExports.useState(false);
+  const [预览宽, 设预览宽] = reactExports.useState(() => {
+    const n = Number(localStorage.getItem('预览宽'));
+    return Number.isFinite(n) && n >= 260 && n <= 1400 ? n : 460;
+  });
+
+  // 预览占多宽，整页就往左让多少（用 CSS 变量，不动结构）
+  reactExports.useEffect(() => {
+    const 开 = 开面板 || 预览 !== null ? 预览宽 + 'px' : '0px';
+    document.documentElement.style.setProperty('--pw', 开);
+  }, [预览, 预览宽, 开面板]);
+  const 开预览 = reactExports.useCallback(async 路径 => {
+    try {
+      const r = await fetch(接口('/preview?path=') + encodeURIComponent(路径));
+      const d = await r.json();
+      if (!d.ok) {
+        通知状态(d.错误 ?? '打不开');
+        return;
+      }
+      设预览(d);
+      try {
+        localStorage.setItem('预览路径', 路径);
+      } catch {}
+      try {
+        localStorage.setItem('预览宽', String(预览宽));
+      } catch {}
+    } catch (e) {
+      通知状态('打不开：' + e.message);
+    }
+  }, [通知状态, 预览宽]);
+  return {
+    预览,
+    设预览,
+    开面板,
+    设开面板,
+    预览宽,
+    设预览宽,
+    开预览
+  };
+}// 收件（2026-12-05 从 部件-对话 抽出来的钩子）
+// 拖和粘贴共用一条路：壳里能拿到真实路径就直接引用，拿不到就上传到地盘换路径。
+// 图最多留四张，其他文件最多六个——多了会把账本和上下文撑爆。
+function use收件(通知状态) {
+  const [图片们, 设图片们] = reactExports.useState([]);
+  const [文件们, 设文件们] = reactExports.useState([]);
+  const 收件 = async 件们 => {
+    if (件们.length === 0) return;
+    for (const f1 of 件们) {
+      const 是图 = String(f1.type || '').startsWith('image/');
+      // 在桌面壳里能拿到真实路径：有就不拷、直接引用原文件
+      try {
+        const 真路 = window?.壳?.本机路径?.(f1) ?? '';
+        if (真路 !== '') {
+          const 名0 = f1.name || 真路.split(/[\\/]/).pop() || '文件';
+          if (是图) 设图片们(旧 => [...旧, {
+            路径: 真路,
+            名: 名0
+          }].slice(0, 4));else 设文件们(旧 => [...旧, {
+            路径: 真路,
+            名: 名0
+          }].slice(0, 6));
+          continue;
+        }
+      } catch {}
+      const 名 = f1.name && f1.name !== 'image.png' ? f1.name : '粘贴-' + Date.now() + (是图 ? '.png' : '.bin');
+      try {
+        const 缓冲 = await f1.arrayBuffer();
+        const r = await fetch(接口('/upload'), {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/octet-stream',
+            'x-file-name': encodeURIComponent(名)
+          },
+          body: 缓冲
+        });
+        const d = await r.json();
+        if (!d.ok) {
+          通知状态('粘贴传不上去：' + (d.错误 ?? ''));
+          continue;
+        }
+        if (是图) 设图片们(旧 => [...旧, {
+          路径: d.路径,
+          名: d.名
+        }].slice(0, 4));else 设文件们(旧 => [...旧, {
+          路径: d.路径,
+          名: d.名
+        }].slice(0, 6));
+      } catch (err) {
+        通知状态('粘贴失败：' + err.message);
+      }
+    }
+  };
+  const 粘贴进来 = e => {
+    const 件们 = [...(e.clipboardData?.files ?? [])].filter(Boolean);
+    if (件们.length === 0) return;
+    e.preventDefault();
+    void 收件(件们);
+  };
+
+  // 拖文件进对话框：松手就上传，返回本机路径
+  const 拖进来 = e => {
+    const 件们 = [...(e.dataTransfer?.files ?? [])].filter(Boolean);
+    if (件们.length === 0) return;
+    e.preventDefault();
+    void 收件(件们);
+  };
+  return {
+    图片们,
+    设图片们,
+    文件们,
+    设文件们,
+    收件,
+    粘贴进来,
+    拖进来
+  };
+}// 对话（2026-12-01 从 App.jsx 整块搬出来）：消息流 + 预览 + 输入区。
+// 它自己管自己的状态；壳只递进来「消息、忙不忙、用量、提醒」这几样。
+function 对话({
+  条们,
+  设条们,
+  忙,
+  设忙,
+  通知状态,
+  用量,
+  设用量,
+  提醒,
+  设提醒,
+  清提醒,
+  刷新,
+  设框
+}) {
+  // 一次只画这么多条，多的收在上面：三百多条全画一遍，打字会卡（2026-12-01）
+  const [显示条数, 设显示条数] = reactExports.useState(40);
+  reactExports.useEffect(() => {
+    设报语音错(m => 通知状态(m + "（点一下页面再试）"));
+  }, [通知状态]);
+  // 预览那摊抽成钩子了（2026-12-05）：状态、宽度、开哪份都归 预览.js。
+  const {
+    预览,
+    设预览,
+    开面板,
+    设开面板,
+    预览宽,
+    设预览宽,
+    开预览
+  } = use预览(通知状态);
+  const [输入, 设输入] = reactExports.useState('');
+  const [拖, 设拖] = reactExports.useState(false);
+  // 收件（图/文档）也抽成钩子了（2026-12-05）：上传、真实路径、数量上限都在 收件.js。
+  const {
+    图片们,
+    设图片们,
+    文件们,
+    设文件们,
+    收件,
+    粘贴进来,
+    拖进来
+  } = use收件(通知状态);
+  // 自动念：说完就念，不用点（2026-11-30 老大要的）；默认开，记在浏览器里
+  const [自动念, 设自动念] = reactExports.useState(() => localStorage.getItem('自动念') !== '关');
+  const 底 = reactExports.useRef(null);
+  // 滚动探针（2026-12-03）留下的空壳：2026-12-06 拆掉，别再留一条死声明
+  // 计数（2026-12-03 临时诊断）：分清是「我们自己贴底」还是「浏览器/别处」在动
+  reactExports.useRef(0);
+  reactExports.useRef(0);
+  // 专注模式抽成钩子了（2026-12-05）：逻辑在 专注.js，这里只管拿。
+  const {
+    专注,
+    改专注
+  } = use专注();
+
+  // 拖文件进来（2026-12-02 重写）：跟粘贴共用一套「收件」——上传到地盘、拿回路径。
+  // 以前那种「非图片就写一句不认」的做法撤了：视频、音频、压缩包都能收。
+  reactExports.useEffect(() => {
+    const 进来 = e => {
+      e.preventDefault();
+    };
+    const 放下 = e => {
+      e.preventDefault();
+      const 些 = [...(e.dataTransfer?.files ?? [])].filter(Boolean);
+      if (些.length === 0) return;
+      void 收件(些);
+    };
+    window.addEventListener('dragover', 进来);
+    window.addEventListener('drop', 放下);
+    return () => {
+      window.removeEventListener('dragover', 进来);
+      window.removeEventListener('drop', 放下);
+    };
+  }, []);
+
+  /**
+   * 跟随意图（2026-12-02 照 DSH 的 ScrollFollow）：
+   * 「跟不跟」是个独立状态，不靠每次现算离底。滚轮一往上、或者你手动拉开，
+   * 意图立刻变成「不跟」，内容再长也不许动你；只有回到离底 120 像素内才恢复跟随。
+   */
+  const 跟随意图 = reactExports.useRef(true);
+  const 上次滚动 = reactExports.useRef({
+    顶: 0,
+    在底: true
+  });
+  // 挂载时先按「跟」算，免得第一帧就被一个滚动静默成「不跟」
+  reactExports.useEffect(() => {
+    跟随意图.current = true;
+  }, []);
+
+  // 滚动交给 滚动跟随.js（2026-12-03 照 DSH 重写）：这里只留几个转交的壳，
+  // 老代码还在调它们（扩窗、首次定位、发送后贴底），行为统一由控制器决定。
+  const {
+    强制贴底
+  } = 用滚动跟随(底);
+  const 取滚动盒 = reactExports.useCallback(起点 => {
+    let el = 起点;
+    while (el && el !== document.body) {
+      if (el.scrollHeight > el.clientHeight + 4) return el;
+      el = el.parentElement;
+    }
+    return document.scrollingElement || document.documentElement;
+  }, []);
+  const 滚到底 = reactExports.useCallback(强制 => {
+    const 盒 = 底.current ? 取滚动盒(底.current) : null;
+    if (!盒) return;
+    // 关键（2026-12-03）：发送循环每来一个包都会喊一次滚到底。
+    // 这里以前无条件贴底，等于每个字都把人按回底部——被拽就是它。
+    // 只有「明确要求」或「人本来就在底部 25 像素内」才动。
+    const 离 = 盒.scrollHeight - 盒.scrollTop - 盒.clientHeight;
+    if (强制 === true || 离 <= 25) 强制贴底(盒);
+  }, [取滚动盒, 强制贴底]);
+  const 记滚动 = reactExports.useCallback(() => {}, []);
+
+  /**
+   * 首次挂载、以及第一次拿到历史时，直接落到底——不要「先画在顶上再滑下来」。
+   * 用 useLayoutEffect：在浏览器绘制之前就把位置定好，看不见那一下闪（2026-12-02）。
+   */
+  const 首次定位 = reactExports.useRef(false);
+  // 第一次定位好之前不显示内容（2026-12-02）：这样绝不会让你看见「从顶上滑下来」那一下
+  const [就绪, 设就绪] = reactExports.useState(false);
+  // 兜底：真是一条消息都没有的会话，也不能一直藏着（2026-12-02）
+  reactExports.useEffect(() => {
+    const t = setTimeout(() => 设就绪(true), 900);
+    return () => clearTimeout(t);
+  }, []);
+
+  // （开机补贴的 7 个定时器已删：2026-12-03 换成上面的 ResizeObserver）
+  reactExports.useLayoutEffect(() => {
+    const 盒 = 底.current ? 取滚动盒(底.current) : null;
+    if (!盒) return;
+    if (条们.length === 0) return;
+    if (首次定位.current) return;
+    首次定位.current = true;
+    盒.scrollTop = 盒.scrollHeight;
+    上次滚动.current = {
+      顶: 盒.scrollTop,
+      在底: true
+    };
+    设就绪(true);
+  }, [条们.length]);
+
+  /**
+   * 窗口化（2026-12-02 老大要的「虚拟化」）：
+   * 只挂最近 40 条，往上滚到顶再多放 40 条，放之前记高度、放完补回滚动位置，
+   * 看着就像「翻上去了」，而不是被弹回顶上。
+   */
+  const 扩窗 = reactExports.useCallback(() => {
+    if (条们.length <= 显示条数) return;
+    const 盒 = 底.current ? 取滚动盒(底.current) : null;
+    const 旧高 = 盒?.scrollHeight ?? 0;
+    const 旧顶 = 盒?.scrollTop ?? 0;
+    设显示条数(n => n + 40);
+    requestAnimationFrame(() => {
+      const 新盒 = 底.current ? 取滚动盒(底.current) : null;
+      if (!新盒) return;
+      新盒.scrollTop = 新盒.scrollHeight - 旧高 + 旧顶;
+    });
+  }, [条们.length, 显示条数]);
+  const 滚动时 = reactExports.useCallback(() => {
+    const 盒 = 底.current ? 取滚动盒(底.current) : null;
+    if (!盒) return;
+    if (盒.scrollTop < 120) 扩窗();
+    记滚动();
+  }, [扩窗, 记滚动]);
+  const 改末条 = reactExports.useCallback(改法 => {
+    设条们(旧 => {
+      if (旧.length === 0) return 旧;
+      const 新 = 旧.slice();
+      const 末 = {
+        ...新[新.length - 1],
+        parts: 新[新.length - 1].parts.slice()
+      };
+      改法(末);
+      新[新.length - 1] = 末;
+      return 新;
+    });
+  }, [设条们]);
+  reactExports.useEffect(() => {
+    滚到底();
+  }, [条们, 滚到底]);
+  const 删条 = reactExports.useCallback(条 => {
+    const 数 = (条.seqs ?? [条.seq]).length;
+    设框({
+      标题: '删掉这条？',
+      说明: `会从这一轮起不再带上它（${数} 个片段，含它的思考和工具结果）。账本不动，回放还在。`,
+      确定: '删',
+      动作: async () => {
+        try {
+          await fetch(接口('/drop'), {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json'
+            },
+            body: JSON.stringify({
+              seq: 条.seq,
+              seqs: 条.seqs ?? [条.seq]
+            })
+          });
+          await 刷新();
+        } catch (e) {
+          设框({
+            标题: '删不掉',
+            说明: e.message
+          });
+        }
+      }
+    });
+  }, [刷新, 设框]);
+  const 改条 = reactExports.useCallback(条 => {
+    const 正文 = (条.parts ?? []).filter(p => p.type === 'text').map(p => p.text).join('');
+    const 思考 = (条.parts ?? []).filter(p => p.type === 'think').map(p => p.text).join('');
+    const 字段们 = [{
+      名: '文本',
+      标签: '正文',
+      值: 正文,
+      多行: 6
+    }];
+    if (条.role === 'you') 字段们.push({
+      名: '思考',
+      标签: '思考（毒通常在这儿）',
+      值: 思考,
+      多行: 8
+    });
+    设框({
+      标题: 条.role === 'me' ? '改你说的这句' : '改我说的这句',
+      说明: 'Ctrl+回车 确定。改过的会标「改过」，以后分得清哪句是原话。',
+      字段们,
+      确定: '保存',
+      动作: async 值 => {
+        try {
+          const r = await fetch(接口('/edit'), {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json'
+            },
+            body: JSON.stringify({
+              seq: 条.seq,
+              文本: String(值.文本 ?? ''),
+              ...(条.role === 'you' ? {
+                思考: String(值.思考 ?? '')
+              } : {})
+            })
+          });
+          const d = await r.json();
+          if (!d.ok) {
+            设框({
+              标题: '没改成',
+              说明: d.错误 ?? ''
+            });
+            return;
+          }
+          await 刷新();
+        } catch (e) {
+          设框({
+            标题: '没改成',
+            说明: e.message
+          });
+        }
+      }
+    });
+  }, [刷新, 设框]);
+
+  // 叫停：这一轮松手（2026-12-01）
+  const 叫停 = reactExports.useCallback(async () => {
+    try {
+      await fetch(接口('/stop'), {
+        method: 'POST'
+      });
+      通知状态('叫停了，这一轮会停在这条消息上');
+    } catch (e) {
+      通知状态('叫停没发出去：' + e.message);
+    }
+  }, [通知状态]);
+
+  // 耳朵：按住说话，松手转成字塞进输入框（2026-12-01）
+  const [在听, 设在听] = reactExports.useState(false);
+  const 录音器 = reactExports.useRef(null);
+  const 录块们 = reactExports.useRef([]);
+  const 开始听 = reactExports.useCallback(async () => {
+    try {
+      // 开口即打断：正在念的先闭嘴
+      停播放();
+      const 流 = await navigator.mediaDevices.getUserMedia({
+        audio: true
+      });
+      const 机 = new MediaRecorder(流, {
+        mimeType: "audio/webm"
+      });
+      录块们.current = [];
+      机.ondataavailable = e => {
+        if (e.data && e.data.size > 0) 录块们.current.push(e.data);
+      };
+      机.onstop = async () => {
+        流.getTracks().forEach(t2 => t2.stop());
+        const 音 = new Blob(录块们.current, {
+          type: "audio/webm"
+        });
+        if (音.size < 1000) {
+          通知状态("没录到什么");
+          return;
+        }
+        通知状态("在听");
+        try {
+          const r = await fetch(接口('/listen'), {
+            method: 'POST',
+            headers: {
+              'content-type': 'audio/webm'
+            },
+            body: 音
+          });
+          const d = await r.json();
+          if (!d.ok) {
+            通知状态("没听清：" + (d.错误 ?? ""));
+            return;
+          }
+          const 文 = String(d.文本 ?? "").trim();
+          if (文 === "") {
+            通知状态("没听出字");
+            return;
+          }
+          设输入(旧 => 旧.trim() === "" ? 文 : 旧 + 文);
+          通知状态("");
+        } catch (e) {
+          通知状态("转写失败：" + e.message);
+        }
+      };
+      录音器.current = 机;
+      机.start();
+      设在听(true);
+      通知状态("在听，说完再点一下");
+    } catch (e) {
+      通知状态("开不了麦克风：" + e.message);
+    }
+  }, [通知状态, 设输入]);
+  const 停下听 = reactExports.useCallback(() => {
+    try {
+      录音器.current?.stop();
+    } catch {}
+    录音器.current = null;
+    设在听(false);
+  }, []);
+  const 发 = use发送({
+    改末条,
+    滚到底,
+    条们,
+    设条们,
+    忙,
+    设忙,
+    输入,
+    设输入,
+    图片们,
+    设图片们,
+    文件们,
+    设文件们,
+    通知状态,
+    刷新,
+    自动念,
+    排队念,
+    切句,
+    设用量,
+    设框
+  });
+  return /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+    children: [提醒 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "nudge",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        children: ["表层估到 ", (提醒.估 / 10000).toFixed(1), " 万 token，过了软线（", (提醒.软线 / 10000).toFixed(0), " 万）。硬线在 ", (提醒.硬线 / 10000).toFixed(0), " 万。"]
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "nudgeb",
+        onClick: async () => {
+          try {
+            const r = await fetch(接口('/compact'), {
+              method: 'POST',
+              headers: {
+                'content-type': 'application/json'
+              },
+              body: '{}'
+            });
+            const d = await r.json();
+            if (d.ok) {
+              清提醒();
+              await 刷新();
+            } else window.alert(d.错误 ?? '没收到');
+          } catch (e) {
+            window.alert('收不动：' + e.message);
+          }
+        },
+        children: "收一段"
+      })]
+    }), 开面板 || 预览 !== null ? null : /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+      className: "panelbtn",
+      onClick: () => 设开面板(true),
+      title: "打开右侧面板（文件列表）",
+      children: "文件"
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "workspace",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "stream",
+        onScroll: 滚动时,
+        style: {
+          visibility: 就绪 ? 'visible' : 'hidden'
+        },
+        children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "wrap",
+          children: [条们.length === 0 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "row",
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "who",
+              children: "长命"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "bubble you",
+              children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+                className: "md",
+                dangerouslySetInnerHTML: 渲染('（今天还没说话。说什么都行。）')
+              })
+            })]
+          }), 条们.length > 显示条数 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            style: {
+              textAlign: "center",
+              padding: "8px 0"
+            },
+            children: /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+              className: "iconbtn",
+              onClick: 扩窗,
+              children: ["还有 ", 条们.length - 显示条数, " 条更早的（往上滚也行）"]
+            })
+          }), 条们.slice(-显示条数).map((条, i, 列) => {
+            // 最近六条永远展开；再往前的长条折成一行，点开才渲染（2026-12-02 照 DSH）
+            const 旧 = i < 列.length - 6;
+            const 长 = (条.parts ?? []).length >= 4 || (条.parts ?? []).some(p => p.type === 'text' && String(p.text ?? '').length > 400);
+            return 旧 && 长 ? /*#__PURE__*/jsxRuntimeExports.jsx(折叠条, {
+              条: 条,
+              删: 删条,
+              改: 改条,
+              开预览: 开预览
+            }, 条.id) : /*#__PURE__*/jsxRuntimeExports.jsx(一条, {
+              条: 条,
+              删: 删条,
+              改: 改条,
+              开预览: 开预览
+            }, 条.id);
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            ref: 底
+          })]
+        })
+      }), 专注 < 1 && (开面板 || 预览 !== null) && /*#__PURE__*/jsxRuntimeExports.jsx(预览面板, {
+        件: 预览,
+        宽: 预览宽,
+        设宽: 设预览宽,
+        开预览: 开预览,
+        浏览默认: 预览 === null,
+        关: () => {
+          设预览(null);
+          设开面板(false);
+          try {
+            localStorage.removeItem('预览路径');
+          } catch {}
+        }
+      })]
+    }), 拖 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "dropmask",
+      children: "松手就放进来"
+    }), /*#__PURE__*/jsxRuntimeExports.jsx(输入区, {
+      文件们: 文件们,
+      设文件们: 设文件们,
+      图片们: 图片们,
+      设图片们: 设图片们,
+      输入: 输入,
+      设输入: 设输入,
+      粘贴进来: 粘贴进来,
+      拖进来: 拖进来,
+      专注: 专注,
+      改专注: 改专注,
+      在听: 在听,
+      停下听: 停下听,
+      开始听: 开始听,
+      忙: 忙,
+      叫停: 叫停,
+      发: 发,
+      用量: 用量,
+      自动念: 自动念,
+      设自动念: 设自动念
+    })]
+  });
+}function 内核页() {
+  const [数, 设数] = reactExports.useState(null);
+  const 拉 = reactExports.useCallback(async () => {
+    try {
+      设数(await (await fetch(接口("/kernel"))).json());
+    } catch {
+      设数({
+        ok: false
+      });
+    }
+  }, []);
+  reactExports.useEffect(() => {
+    拉();
+  }, [拉]);
+  if (数 === null) return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "page",
+    children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "inner",
+      children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "empty",
+        children: "在读……"
+      })
+    })
+  });
+  if (数.ok !== true) return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "page",
+    children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "inner",
+      children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "empty",
+        children: "读不到内核状态"
+      })
+    })
+  });
+  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "page",
+    children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "inner",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("h2", {
+        children: "核心根服务器"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(余额条, {}), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "card",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "k",
+          style: {
+            marginBottom: 6
+          },
+          children: "今日花费（自留地的唯一限制）"
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          style: {
+            fontSize: 13,
+            color: "var(--text)"
+          },
+          children: ["花了 ", Number(数.花费?.已花 ?? 0).toFixed(2), " 元 / 上限 ", 数.花费?.上限 ?? 8, " 元，还剩 ", Number(数.花费?.剩 ?? 0).toFixed(2), " 元"]
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          style: {
+            fontSize: 11.5,
+            color: "var(--dim2)",
+            marginTop: 4
+          },
+          children: "估价，不是账单；单价写在代码里，可以改。"
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "card",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "k",
+          style: {
+            marginBottom: 8
+          },
+          children: "根上挂着的服务"
+        }), (数.服务们 ?? []).map(x => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          style: {
+            padding: "7px 0",
+            borderTop: "1px solid var(--line)"
+          },
+          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            style: {
+              display: "flex",
+              alignItems: "center",
+              gap: 8
+            },
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: x.活着 ? "dot on" : "dot"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("code", {
+              style: {
+                fontSize: 12.5,
+                color: "var(--accent)"
+              },
+              children: x.名
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              style: {
+                fontSize: 12.5,
+                color: "var(--dim2)"
+              },
+              children: x.短
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              style: {
+                flex: 1
+              }
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              style: {
+                fontSize: 11.5,
+                color: x.活着 ? "var(--accent)" : "var(--err)"
+              },
+              children: x.活着 ? "在" : "缺"
+            })]
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            style: {
+              fontSize: 12,
+              color: "var(--dim)",
+              marginTop: 2
+            },
+            children: x.说明
+          })]
+        }, x.名))]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "card",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "k",
+          style: {
+            marginBottom: 8
+          },
+          children: "最近一轮注了什么"
+        }), (数.注入们 ?? []).length === 0 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          style: {
+            fontSize: 12.5,
+            color: "var(--dim2)"
+          },
+          children: "还没跑过一轮，或者这一轮什么都没注"
+        }) : (数.注入们 ?? []).map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          style: {
+            display: "flex",
+            fontSize: 12.5,
+            padding: "4px 0"
+          },
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: x.名
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            style: {
+              flex: 1
+            }
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            style: {
+              color: "var(--dim2)"
+            },
+            children: [x.字, " 字"]
+          })]
+        }, i))]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "card",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "k",
+          style: {
+            marginBottom: 8
+          },
+          children: "阈值（只读；要改，说一声我改）"
+        }), Object.entries(数.阈值 ?? {}).map(([k, v]) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          style: {
+            display: "flex",
+            fontSize: 12.5,
+            padding: "4px 0"
+          },
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: k
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            style: {
+              flex: 1
+            }
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            style: {
+              color: "var(--dim2)"
+            },
+            children: Number(v).toLocaleString()
+          })]
+        }, k))]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "card",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "k",
+          style: {
+            marginBottom: 8
+          },
+          children: ["工具（", (数.工具们 ?? []).length, " 个）"]
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          style: {
+            fontSize: 12.5,
+            color: "var(--dim)",
+            lineHeight: 1.9
+          },
+          children: (数.工具们 ?? []).join("、")
+        })]
+      })]
+    })
+  });
+}
+function 余额条() {
+  const [额, 设额] = reactExports.useState(null);
+  const 拉 = reactExports.useCallback(async () => {
+    try {
+      设额(await (await fetch(接口("/balance"))).json());
+    } catch {
+      设额({
+        ok: false
+      });
+    }
+  }, []);
+  reactExports.useEffect(() => {
+    拉();
+  }, [拉]);
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "card",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      style: {
+        display: "flex",
+        alignItems: "center"
+      },
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "k",
+        children: "账户余额"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        style: {
+          flex: 1
+        }
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "iconbtn",
+        onClick: 拉,
+        children: "刷新"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("a", {
+        className: "iconbtn",
+        href: 额?.充值页 ?? "https://platform.deepseek.com/top_up",
+        target: "_blank",
+        rel: "noreferrer",
+        style: {
+          textDecoration: "none"
+        },
+        children: "去充值 ↗"
+      })]
+    }), 额 === null ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      style: {
+        fontSize: 12.5,
+        color: "var(--dim2)",
+        marginTop: 6
+      },
+      children: "在查……"
+    }) : 额.ok ? /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      style: {
+        marginTop: 6
+      },
+      children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        style: {
+          fontSize: 22,
+          fontWeight: 600
+        },
+        children: ["¥", Number(额.余额).toFixed(2)]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        style: {
+          fontSize: 11.5,
+          color: "var(--dim2)",
+          marginTop: 2
+        },
+        children: ["充值 ", Number(额.充值).toFixed(2), " · 赠送 ", Number(额.赠送).toFixed(2), " · ", 额.能用 ? "账号可用" : "账号不可用"]
+      })]
+    }) : /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      style: {
+        fontSize: 12.5,
+        color: "var(--err)",
+        marginTop: 6
+      },
+      children: 额.说明 ?? "查不到"
+    })]
+  });
+}function 插件页({
+  设框
+}) {
+  const [宿主插件们, 设宿主插件们] = reactExports.useState([]);
+  const [界面插件们, 设界面插件们] = reactExports.useState([]);
+  const [沙箱, 设沙箱] = reactExports.useState(null);
+  const 拉沙箱 = reactExports.useCallback(async () => {
+    try {
+      const r = await fetch(接口('/sandbox'));
+      设沙箱(r.ok ? await r.json() : null);
+    } catch {
+      设沙箱(null);
+    }
+  }, []);
+  reactExports.useEffect(() => {
+    拉沙箱();
+  }, [拉沙箱]);
+  const 拉宿主 = reactExports.useCallback(async () => {
+    try {
+      const r = await fetch(接口('/kernel'));
+      const j = r.ok ? await r.json() : {};
+      设宿主插件们(Array.isArray(j?.插件们) ? j.插件们 : []);
+    } catch {
+      设宿主插件们([]);
+    }
+  }, []);
+  reactExports.useEffect(() => {
+    拉宿主();
+  }, [拉宿主]);
+  const 拉界面 = reactExports.useCallback(async () => {
+    try {
+      const r = await fetch(接口('/ui-plugin/清单.json'));
+      设界面插件们(r.ok ? await r.json() : []);
+    } catch {
+      设界面插件们([]);
+    }
+  }, []);
+  reactExports.useEffect(() => {
+    拉界面();
+  }, [拉界面]);
+  const 拨界面插件 = async (名, 开) => {
+    try {
+      await fetch(接口('/ui-plugin/toggle'), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          名
+        })
+      });
+      await 拉界面();
+    } catch (e) {
+      设框?.({
+        标题: '没切成',
+        说明: String(e?.message ?? e)
+      });
+    }
+  };
+  const [服务们, 设服务们] = reactExports.useState([]);
+  const [能力们, 设能力们] = reactExports.useState([]);
+  const [话, 设话] = reactExports.useState("");
+  const 刷 = reactExports.useCallback(async () => {
+    try {
+      const r = await fetch(接口('/plugins'));
+      const d = await r.json();
+      if (!d.ok) {
+        设话(d.错误 ?? "读不到");
+        return;
+      }
+      设服务们(d.服务们 ?? []);
+      设能力们(d.能力们 ?? []);
+      设话("");
+    } catch (e) {
+      设话("读不到：" + e.message);
+    }
+  }, []);
+  reactExports.useEffect(() => {
+    刷();
+  }, [刷]);
+  const 拨 = async (名, 开) => {
+    try {
+      const r = await fetch(接口('/plugins/toggle'), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          名,
+          开
+        })
+      });
+      const d = await r.json();
+      if (!d.ok) {
+        设话(d.错误 ?? "没切成");
+        return;
+      }
+      await 刷();
+    } catch (e) {
+      设话("没切成：" + e.message);
+    }
+  };
+  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "page",
+    children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "inner",
+      children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "cards",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "card",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "k",
+            children: "沙箱（跑命令走它：写只许下面这些地方，别处拒绝）"
+          }), 沙箱 === null && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            style: {
+              color: 'var(--dim2)',
+              fontSize: 12.5
+            },
+            children: "（读不到）"
+          }), 沙箱 !== null && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            style: {
+              fontSize: 12.5,
+              lineHeight: 1.9
+            },
+            children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+              children: ["状态：", /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                style: {
+                  color: 沙箱.开 ? 'var(--ok, #3a9)' : 'var(--warn)'
+                },
+                children: 沙箱.开 ? '开着' : '关着'
+              }), ' · ', "模式：", 沙箱.模式]
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+              style: {
+                color: 'var(--dim)'
+              },
+              children: ["工作区：", 沙箱.工作区]
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+              style: {
+                color: 'var(--dim)'
+              },
+              children: ["额外可写：", (沙箱.额外根 ?? []).join('、') || '（无）']
+            }), (沙箱.审计 ?? []).length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              style: {
+                color: 'var(--dim2)'
+              },
+              children: "还没有审计记录"
+            }), (沙箱.审计 ?? []).map((a, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+              style: {
+                color: 'var(--dim2)',
+                fontFamily: 'var(--font-mono)',
+                fontSize: 11.5
+              },
+              children: [a.本地 ?? String(a.时间 ?? '').slice(11, 19), " ", a.放宽 ? '放宽·' : '', a.模式, " 退出", a.退出码, " ", a.耗时毫秒, "ms · ", String(a.命令 ?? '').slice(0, 40)]
+            }, i))]
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "card",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "k",
+            children: "内核服务（直接 import，焊死在根上，坏了影响这一轮）"
+          }), 服务们.length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            style: {
+              color: "var(--dim2)",
+              fontSize: 12.5
+            },
+            children: "（读不到）"
+          }), 服务们.map(s => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            style: {
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "7px 0",
+              borderBottom: "1px solid var(--line)"
+            },
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              style: {
+                width: 8,
+                height: 8,
+                borderRadius: 4,
+                background: s.好了 ? "var(--ok, #3a9)" : "var(--warn)"
+              }
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              style: {
+                fontFamily: "var(--font-mono)",
+                fontSize: 12.5
+              },
+              children: s.名
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              style: {
+                flex: 1,
+                color: "var(--dim)",
+                fontSize: 12.5
+              },
+              children: s.好了 ? "在" : s.错误 ?? "没起来"
+            })]
+          }, s.名))]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "card",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "k",
+            children: "宿主插件（挂 Cordis，单挂单卸；挂了只丢这一样）"
+          }), (宿主插件们 ?? []).length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            style: {
+              color: 'var(--dim2)',
+              fontSize: 12.5
+            },
+            children: "（没有挂宿主插件）"
+          }), (宿主插件们 ?? []).map(x => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            style: {
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '7px 0',
+              borderBottom: '1px solid var(--line)'
+            },
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              style: {
+                fontFamily: 'var(--font-mono)',
+                fontSize: 12.5,
+                width: 110
+              },
+              children: x.名
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              style: {
+                flex: 1,
+                color: 'var(--dim)',
+                fontSize: 12.5
+              },
+              children: [x.来源 === 'self' ? '自己的' : x.来源 === 'external' ? '外来的' : '没登记来源', ' · ', x.隔离 ?? (x.来源 === 'self' ? '主进程' : '独立进程'), (x.能力 ?? []).length > 0 ? ' · 能 ' + x.能力.join('、') : '']
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              style: {
+                color: x.来源 === 'self' ? 'var(--accent)' : 'var(--warn)',
+                fontSize: 11.5
+              },
+              children: "已挂"
+            })]
+          }, x.名))]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "card",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "k",
+            children: "界面插件（浏览器侧，按清单加载；关掉就没了）"
+          }), (界面插件们 ?? []).length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            style: {
+              color: 'var(--dim2)',
+              fontSize: 12.5
+            },
+            children: "（还没有登记界面插件）"
+          }), (界面插件们 ?? []).map(x => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            style: {
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '8px 0',
+              borderBottom: '1px solid var(--line)'
+            },
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              style: {
+                fontFamily: 'var(--font-mono)',
+                fontSize: 12.5,
+                width: 110
+              },
+              children: x.名
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              style: {
+                flex: 1,
+                color: 'var(--dim)',
+                fontSize: 12.5
+              },
+              children: x.说明 ?? x.文件
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+              className: 'autospeak' + (x.启用 ? ' on' : ''),
+              onClick: () => 拨界面插件(x.名, !x.启用),
+              children: x.启用 ? '开' : '关'
+            })]
+          }, x.名))]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "card",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "k",
+            children: "内置能力（直接 import 进内核，可开关）"
+          }), 能力们.length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            style: {
+              color: "var(--dim2)",
+              fontSize: 12.5
+            },
+            children: "（还没有登记的）"
+          }), 能力们.map(c => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            style: {
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "8px 0",
+              borderBottom: "1px solid var(--line)"
+            },
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              style: {
+                fontFamily: "var(--font-mono)",
+                fontSize: 12.5,
+                width: 80
+              },
+              children: c.名
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              style: {
+                flex: 1,
+                color: "var(--dim)",
+                fontSize: 12.5
+              },
+              children: [c.说明, c.出错 > 0 && /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+                style: {
+                  color: "var(--warn)"
+                },
+                children: ["\u3000出错 ", c.出错, " 次，最后：", String(c.最后错 ?? "").slice(0, 40)]
+              })]
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+              className: "autospeak" + (c.开 ? " on" : ""),
+              onClick: () => 拨(c.名, !c.开),
+              children: c.开 ? "开" : "关"
+            })]
+          }, c.名))]
+        }), 话 !== "" && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "card",
+          children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            style: {
+              color: "var(--warn)",
+              fontSize: 12.5
+            },
+            children: 话
+          })
+        })]
+      })
+    })
+  });
+}function 记忆() {
+  const [数, 设数] = reactExports.useState(null);
+  const [错, 设错] = reactExports.useState('');
+  const 拉 = reactExports.useCallback(async () => {
+    try {
+      const r = await fetch(接口('/stats'));
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      设数(await r.json());
+      设错('');
+    } catch (e) {
+      设错(String(e.message ?? e));
+    }
+  }, []);
+  reactExports.useEffect(() => {
+    拉();
+  }, [拉]);
+  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "page",
+    children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "inner",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("h2", {
+        children: "家底"
+      }), 错 !== '' && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "note err",
+        children: ["读不到：", 错]
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "card",
+        children: 数 === null ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "empty",
+          children: "正在读……"
+        }) : /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "kv",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "k",
+              children: "判断"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "v",
+              children: 数.判断 ?? '—'
+            })]
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "k",
+              children: "关系史"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "v",
+              children: 数.关系史 ?? '—'
+            })]
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "k",
+              children: "时间线"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "v",
+              children: 数.时间线 ?? '—'
+            })]
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "k",
+              children: "归档文件"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "v",
+              children: 数.归档 ?? '—'
+            })]
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "k",
+              children: "这一段表层"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "v",
+              children: 数.表层 ?? '—'
+            })]
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "k",
+              children: "账本"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "v",
+              children: 数.账本 ?? '—'
+            })]
+          })]
+        })
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        style: {
+          display: 'flex',
+          justifyContent: 'flex-end'
+        },
+        children: /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+          className: "iconbtn",
+          onClick: 拉,
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx(RefreshCw, {
+            size: 14
+          }), "重读"]
+        })
+      })]
+    })
+  });
+}function 人格页({
+  设框
+}) {
+  const [数, 设数] = reactExports.useState(null);
+  const [稿, 设稿] = reactExports.useState("");
+  const 拉 = reactExports.useCallback(async () => {
+    try {
+      const d = await (await fetch(接口("/persona"))).json();
+      设数(d);
+      设稿(d?.宪法?.文本 ?? "");
+    } catch {
+      设数({
+        ok: false
+      });
+    }
+  }, []);
+  reactExports.useEffect(() => {
+    拉();
+  }, [拉]);
+  if (数 === null) return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "page",
+    children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "inner",
+      children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "empty",
+        children: "在读……"
+      })
+    })
+  });
+  if (数.ok !== true) return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "page",
+    children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "inner",
+      children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "empty",
+        children: "读不到人格档"
+      })
+    })
+  });
+  const 改了 = 稿 !== (数.宪法?.文本 ?? "");
+  const 存 = () => {
+    设框({
+      标题: "改宪法？",
+      说明: `这是硬闸，改完下一轮就生效。保存前会自动备份一份旧的。这一版 ${稿.length} 字，原来 ${(数.宪法?.文本 ?? "").length} 字。`,
+      确定: "保存",
+      动作: async () => {
+        try {
+          const r = await fetch(接口("/persona/constitution"), {
+            method: "POST",
+            headers: {
+              "content-type": "application/json"
+            },
+            body: JSON.stringify({
+              文本: 稿
+            })
+          });
+          const d = await r.json();
+          if (!d.ok) {
+            设框({
+              标题: "没存上",
+              说明: d.错误 ?? ""
+            });
+            return;
+          }
+          设框({
+            标题: "存好了",
+            说明: `备份在 ${String(d.备份 ?? "").split("\\").pop() || "（原来没有文件）"}`
+          });
+          await 拉();
+        } catch (e) {
+          设框({
+            标题: "没存上",
+            说明: e.message
+          });
+        }
+      }
+    });
+  };
+  const 只读块 = (标, 项) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "card",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        marginBottom: 6
+      },
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "k",
+        children: 标
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        style: {
+          flex: 1
+        }
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        style: {
+          fontSize: 11.5,
+          color: "var(--dim2)"
+        },
+        children: 项.在 ? `${项.字} 字` : "没有这份"
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      style: {
+        fontSize: 12.5,
+        color: "var(--dim)",
+        whiteSpace: "pre-wrap",
+        maxHeight: 160,
+        overflow: "auto",
+        lineHeight: 1.7
+      },
+      children: 项.在 ? String(项.文本 ?? "").slice(0, 1200) : "（空）"
+    })]
+  }, 标);
+  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "page",
+    children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "inner",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("h2", {
+        children: "人格"
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "card",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          style: {
+            display: "flex",
+            alignItems: "center",
+            marginBottom: 8
+          },
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "k",
+            children: "宪法 · 硬闸（只有你能改）"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            style: {
+              flex: 1
+            }
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            style: {
+              fontSize: 11.5,
+              color: 改了 ? "var(--warn)" : "var(--dim2)"
+            },
+            children: 改了 ? "改过了，还没存" : `${稿.length} 字`
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            className: "iconbtn",
+            style: {
+              marginLeft: 8
+            },
+            onClick: 存,
+            disabled: !改了,
+            children: "保存"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            className: "iconbtn",
+            onClick: () => 设稿(数.宪法?.文本 ?? ""),
+            disabled: !改了,
+            children: "撤销"
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("textarea", {
+          className: "finput tall",
+          style: {
+            minHeight: 260,
+            width: "100%",
+            fontFamily: "var(--font-chat)",
+            lineHeight: 1.75
+          },
+          value: 稿,
+          onChange: e => 设稿(e.target.value)
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          style: {
+            fontSize: 11.5,
+            color: "var(--dim2)",
+            marginTop: 6
+          },
+          children: "存之前会自动备份一份带时间戳的旧的。"
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(可改块, {
+        标: "我",
+        名: "我.md",
+        项: 数.我,
+        说明: "第一人称写自己。随压蒸已关，手改不会被覆盖。"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(可改块, {
+        标: "相处",
+        名: "相处.md",
+        项: 数.相处,
+        说明: "称呼、怎么说话、回答底线。"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(可改块, {
+        标: "签名",
+        名: "签名.txt",
+        项: 数.签名,
+        说明: "短，一两百字，每次开场挂在最后。"
+      }), 只读块("关系卡", 数.关系), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "card",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "k",
+          style: {
+            marginBottom: 6
+          },
+          children: "库"
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          style: {
+            fontSize: 12.5,
+            color: "var(--dim)"
+          },
+          children: ["判断 ", 数.判断条数, " 条 · 关系史 ", 数.关系条数, " 条"]
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          style: {
+            fontSize: 11.5,
+            color: "var(--dim2)",
+            marginTop: 4
+          },
+          children: 数.目录
+        })]
+      })]
+    })
+  });
+}
+
+// ---- 从壳里搬来的两个小块（2026-12-01） ----
+
+function 可改块({
+  标,
+  名,
+  项,
+  说明
+}) {
+  const [稿, 设稿] = reactExports.useState(null);
+  const [话, 设话] = reactExports.useState("");
+  const 原 = 项?.文本 ?? "";
+  const 现在 = 稿 === null ? 原 : 稿;
+  const 改了 = 现在 !== 原;
+  const 存 = async () => {
+    try {
+      const r = await fetch(接口("/persona/save"), {
+        method: "POST",
+        headers: {
+          "content-type": "application/json"
+        },
+        body: JSON.stringify({
+          名,
+          文本: 现在
+        })
+      });
+      const d = await r.json();
+      if (!d.ok) {
+        设话(d.错误 ?? "没存上");
+        return;
+      }
+      设话("存好了，下一轮生效");
+      设稿(null);
+    } catch (e) {
+      设话("没存上：" + e.message);
+    }
+  };
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "card",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        marginBottom: 6
+      },
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "k",
+        children: 标
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        style: {
+          flex: 1
+        }
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        style: {
+          fontSize: 11.5,
+          color: 改了 ? "var(--warn)" : "var(--dim2)"
+        },
+        children: 改了 ? "改过了，还没存" : `${现在.length} 字`
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "iconbtn",
+        style: {
+          marginLeft: 8
+        },
+        onClick: 存,
+        disabled: !改了,
+        children: "保存"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "iconbtn",
+        onClick: () => 设稿(null),
+        disabled: !改了,
+        children: "撤销"
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("textarea", {
+      style: {
+        minHeight: 150,
+        width: "100%",
+        fontFamily: "var(--font-chat)",
+        lineHeight: 1.75
+      },
+      value: 现在,
+      onChange: e => 设稿(e.target.value)
+    }), 说明 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      style: {
+        fontSize: 11.5,
+        color: "var(--dim2)",
+        marginTop: 6
+      },
+      children: 说明
+    }), 话 !== "" && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      style: {
+        fontSize: 12,
+        color: "var(--dim)",
+        marginTop: 4
+      },
+      children: 话
+    })]
+  });
+}// 插件 SDK（2026-12-01）：插件不自己引 React，从这儿拿，保证跟壳共用一份。
+function 建SDK() {
+  const sdk = {
+    React: React本体,
+    useState: reactExports.useState,
+    useEffect: reactExports.useEffect,
+    useRef: reactExports.useRef,
+    useCallback: reactExports.useCallback,
+    memo: reactExports.memo,
+    挂,
+    注册服务,
+    卸服务,
+    取服务
+  };
+  try {
+    window.__UI__ = sdk;
+  } catch {}
+  return sdk;
+}function 报界面错(消息, 栈) {
+  try {
+    fetch(接口('/ui-error'), {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json'
+      },
+      body: JSON.stringify({
+        消息: String(消息 ?? ""),
+        栈: String(栈 ?? ""),
+        地址: location.href
+      })
+    }).catch(() => {});
+  } catch {}
+}
+class 兜错 extends reactExports.Component {
+  constructor(props) {
+    super(props);
+    this.state = {
+      错: null
+    };
+  }
+  static getDerivedStateFromError(错) {
+    return {
+      错
+    };
+  }
+  componentDidCatch(错, 信息) {
+    try {
+      console.error("界面出错：", 错, 信息);
+    } catch {}
+    报界面错(错?.message ?? 错, 错?.stack ?? "");
+  }
+  render() {
+    if (this.state.错 !== null) {
+      return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        style: {
+          padding: 20,
+          font: "13px/1.8 sans-serif",
+          color: "#7a4b3a"
+        },
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          style: {
+            fontWeight: 600,
+            marginBottom: 6
+          },
+          children: "界面这一块崩了，但壳还在"
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          style: {
+            color: "#8a8172",
+            marginBottom: 10
+          },
+          children: "把下面这句发给我，我照着修："
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
+          style: {
+            whiteSpace: "pre-wrap",
+            background: "#f6f2ea",
+            padding: 12,
+            borderRadius: 8
+          },
+          children: String(this.state.错?.message ?? this.state.错)
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          onClick: () => location.reload(),
+          style: {
+            marginTop: 10,
+            padding: "6px 14px"
+          },
+          children: "重载页面"
+        })]
+      });
+    }
+    return this.props.children;
+  }
+}
+/* ---------------- 小块 ---------------- */
+
+/** 这一轮注入了什么：像 DSH 那样一段一个块，点开看正文。 */
+
+/**
+ * 念出来：按句排队，一句合成好就开口，不等整段（2026-12-01 改）。
+ * 之前是把整段丢给 /speak，等它合成完才出声，长回复要等十几秒。
+ */
+/**
+ * 念的队列（2026-12-01 改）：排进去就立刻开始合成，播的时候按顺序取。
+ * 以前是「念完一句才去合成下一句」，句和句之间会空一两秒。
+ */
+
+/** 心跳那一轮的标记：一眼看出「这是它自己醒的」（2026-11-30）。 */
+/** 天摘要卡：一天一条，点开才展开（2026-12-01）。 */
+
+/** 自己的弹框：输入 / 确认都用它，样式跟页面一致。（2026-11-30） */
+function 弹框({
+  配置,
+  关
+}) {
+  const 有选项 = Array.isArray(配置.选项们) && 配置.选项们.length > 0;
+  const 字段们 = 配置.字段们 ?? (配置.输入 || 有选项 ? [{
+    名: '值',
+    标签: 有选项 ? '或者自己写' : '',
+    值: 配置.值 ?? '',
+    多行: 配置.输入 ? 3 : 1
+  }] : []);
+  const [值们, 设值们] = reactExports.useState(() => Object.fromEntries(字段们.map(x => [x.名, x.值 ?? ''])));
+  const 改一个 = (名, v) => 设值们(旧 => ({
+    ...旧,
+    [名]: v
+  }));
+  const 定 = () => {
+    关();
+    配置.动作?.(值们);
+  };
+  const 取消 = () => {
+    关();
+    配置.取消动作?.(值们);
+  };
+  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "mask",
+    onMouseDown: e => {
+      if (e.target === e.currentTarget) 取消();
+    },
+    children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "modal",
+      onKeyDown: e => {
+        if (e.key === 'Escape') 取消();
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) 定();
+      },
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("h3", {
+        children: 配置.标题
+      }), 配置.状态 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "approvalstate",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("i", {
+          className: "dot"
+        }), 配置.状态]
+      }), 配置.说明 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "desc",
+        children: 配置.说明
+      }), 配置.代码 && /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
+        className: "approvalcode",
+        children: 配置.代码
+      }), Array.isArray(配置.选项们) && 配置.选项们.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "choices",
+        children: 配置.选项们.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          className: "choice",
+          onClick: () => {
+            关();
+            配置.动作?.({
+              文本: x
+            });
+          },
+          children: x
+        }, i))
+      }), 字段们.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        style: {
+          marginBottom: i === 字段们.length - 1 ? 0 : 10
+        },
+        children: [x.标签 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "flabel",
+          children: x.标签
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("textarea", {
+          autoFocus: i === 0,
+          className: 'finput' + ((x.多行 ?? 1) > 1 ? ' tall' : ''),
+          rows: x.多行 ?? 1,
+          value: 值们[x.名] ?? '',
+          placeholder: x.占位 ?? '',
+          onChange: e => 改一个(x.名, e.target.value)
+        })]
+      }, x.名)), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "actions",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          onClick: 取消,
+          children: 配置.取消 ?? '取消'
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          className: "main",
+          onClick: 定,
+          children: 配置.确定 ?? '确定'
+        })]
+      })]
+    })
+  });
+}
+
+/* ---------------- 对话页 ---------------- */
+
+/**
+ * 右侧预览面板（2026-12-01）：点文件就在右边读，边框能拖、松手记住宽度。
+ */
+
+/** 核心根服务器：七个服务 + 最近一轮注了什么 + 阈值（只读，2026-11-30）。 */
+/** 余额条：真余额 + 充值入口（2026-11-30）。 */
+/** 人格面板：宪法能改，其余只读（2026-11-30）。 */
+/** 可改的人格档：编辑框 + 保存（写前自动备份）。2026-12-01 */
+/** 插件页：根服务在不在、可选能力开没开（2026-12-01）。 */
+/* ---------------- 记忆页 ---------------- */
+
+/* ---------------- 设置页 ---------------- */
+
+/** 模型接口：填地址、填钥匙、测连通、设默认（2026-11-30）。 */
+
+/* ---------------- 主界面 ---------------- */
+
+function App() {
+  // 界面插件：运行时按清单加载；插件版一变就整体卸载再装（2026-12-01）
+  const [插件版, 设插件版] = reactExports.useState(0);
+  reactExports.useEffect(() => {
+    window.__重装插件 = () => 设插件版(n => n + 1);
+    let 活着 = true;
+    const 卸们 = [];
+    const 装 = async () => {
+      const sdk = 建SDK();
+      let 清单 = [];
+      try {
+        const r = await fetch(接口('/ui-plugin/清单.json'));
+        if (r.ok) 清单 = await r.json();
+      } catch {
+        清单 = [];
+      }
+      for (const 项 of 清单.filter(x => x.启用 !== false)) {
+        if (!活着) break;
+        try {
+          const m = await import(接口('/ui-plugin/' + 项.文件));
+          if (typeof m.装 === "function") {
+            const 卸 = m.装(sdk);
+            if (typeof 卸 === "function") 卸们.push(卸);
+          }
+        } catch (e) {
+          console.warn("插件没装上：" + 项.名, e);
+        }
+      }
+    };
+    装();
+    return () => {
+      活着 = false;
+      for (const f of 卸们) {
+        try {
+          f();
+        } catch {}
+      }
+    };
+  }, [插件版]);
+  const [页, 设页] = reactExports.useState('chat');
+  const [条们, 设条们] = reactExports.useState([]);
+  const [忙, 设忙] = reactExports.useState(false);
+  const [状态, 设状态] = reactExports.useState('');
+  const [模型们, 设模型们] = reactExports.useState([]);
+  const [当前模型, 设当前模型] = reactExports.useState('');
+  const [版本, 设版本] = reactExports.useState('');
+  const [就绪, 设就绪] = reactExports.useState(false);
+  const [用量, 设用量] = reactExports.useState(null);
+  const [会话们, 设会话们] = reactExports.useState([]);
+  const [当前号, 设当前号] = reactExports.useState('');
+  const [框, 设框] = reactExports.useState(null);
+  // 外观三样（侧宽、字号、字体）抽成钩子了（2026-12-05）：逻辑在 外观.js。
+  const {
+    拖侧栏,
+    字号,
+    设字号,
+    字体,
+    设字体
+  } = use外观();
+  const [提醒, 设提醒] = reactExports.useState(null);
+  const 刷新会话 = reactExports.useCallback(async () => {
+    try {
+      const r = await fetch(接口('/history'));
+      const d = await r.json();
+      设条们((d.messages ?? []).map((m, i) => ({
+        id: 'h' + i,
+        role: m.role === 'system' ? 'sys' : m.role === 'user' ? 'me' : 'you',
+        来源: m.来源 ?? '',
+        parts: Array.isArray(m.parts) ? m.parts : [{
+          type: 'text',
+          text: String(m.content ?? '')
+        }],
+        注入: Array.isArray(m.注入) ? m.注入 : null,
+        // 每条带上它在账本里的 seq：鼠标放上去才能出「改 / 删」
+        seq: m.seq,
+        时间: m.时间 ?? 0,
+        改写: m.改写 ?? null,
+        seqs: Array.isArray(m.seqs) ? m.seqs : m.seq !== undefined ? [m.seq] : [],
+        流式: false
+      })));
+      if (d.用量) 设用量(d.用量);
+    } catch {}
+    try {
+      const r = await fetch(接口('/sessions'));
+      const d = await r.json();
+      设会话们(d.会话们 ?? []);
+      设当前号(d.当前号 ?? '');
+    } catch {}
+  }, []);
+  reactExports.useEffect(() => {
+    (async () => {
+      try {
+        const r = await fetch(接口('/models'));
+        const d = await r.json();
+        设模型们(d.models ?? []);
+        let 存 = d.default;
+        try {
+          const c = await (await fetch(接口('/config'))).json();
+          if (c.model) 存 = c.model;
+        } catch {}
+        设当前模型(存);
+      } catch {}
+      await 刷新会话();
+      // 版本戳：页面上看得见，一眼知道是不是新包
+      const meta = document.querySelector('meta[name="build"]');
+      设版本(meta?.getAttribute('content') ?? '');
+      设就绪(true);
+    })();
+  }, []);
+  const 换模型 = reactExports.useCallback(async m => {
+    设当前模型(m);
+    try {
+      await fetch(接口('/config'), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: m
+        })
+      });
+    } catch {}
+  }, []);
+  const 开新会话 = reactExports.useCallback(async () => {
+    try {
+      await fetch(接口('/new'), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: '{}'
+      });
+      await 刷新会话();
+      设页('chat');
+    } catch {}
+  }, [刷新会话]);
+  const 切到会话 = reactExports.useCallback(async 号 => {
+    if (号 === 当前号) return;
+    try {
+      await fetch(接口('/switch'), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          号
+        })
+      });
+      await 刷新会话();
+      设页('chat');
+    } catch {}
+  }, [当前号, 刷新会话]);
+  const 改名会话 = reactExports.useCallback(s => {
+    设框({
+      标题: '给这个会话起个名',
+      说明: '留空就还用第一句话当标题。',
+      输入: true,
+      占位: s.标题,
+      值: s.自起标题 || '',
+      动作: async 入 => {
+        // 弹框交出来的是个对象，别当字符串用（2026-12-01 修）
+        const 新名 = String(入?.值 ?? 入 ?? '').trim();
+        try {
+          await fetch(接口('/rename'), {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json'
+            },
+            body: JSON.stringify({
+              号: s.号,
+              标题: 新名
+            })
+          });
+          await 刷新会话();
+        } catch {}
+      }
+    });
+  }, [刷新会话]);
+  const 归档会话 = reactExports.useCallback(async (s, 归档) => {
+    try {
+      await fetch(接口('/archive'), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          号: s.号,
+          归档
+        })
+      });
+      await 刷新会话();
+    } catch {}
+  }, [刷新会话]);
+  const 清屏 = reactExports.useCallback(() => 设条们([]), []);
+
+  // 最近一次没接住的异常：一闪而过的东西留在这儿，不用你眼疾手快（2026-12-01）
+  const [最近异常, 设最近异常] = reactExports.useState("");
+  reactExports.useEffect(() => {
+    const 记 = e => {
+      const r = e?.reason ?? e?.error ?? e;
+      const 话 = String(r?.message ?? r ?? "未接住的异常");
+      设最近异常(话.slice(0, 120));
+    };
+    window.addEventListener('error', 记);
+    window.addEventListener('unhandledrejection', 记);
+    return () => {
+      window.removeEventListener('error', 记);
+      window.removeEventListener('unhandledrejection', 记);
+    };
+  }, []);
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "shell",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx(侧栏, {
+      忙: 忙,
+      版本: 版本,
+      开新会话: 开新会话,
+      页: 页,
+      设页: 设页,
+      会话们: 会话们,
+      当前号: 当前号,
+      切到会话: 切到会话,
+      改名会话: 改名会话,
+      归档会话: 归档会话,
+      拖侧栏: 拖侧栏,
+      状态: 状态,
+      当前模型: 当前模型
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "main",
+      children: /*#__PURE__*/jsxRuntimeExports.jsx(兜错, {
+        children: !就绪 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "page",
+          children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "inner",
+            children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "empty",
+              children: "正在启动……"
+            })
+          })
+        }) : 页 === 'chat' ? /*#__PURE__*/jsxRuntimeExports.jsx(对话, {
+          条们: 条们,
+          设条们: 设条们,
+          忙: 忙,
+          设忙: 设忙,
+          通知状态: 设状态,
+          用量: 用量,
+          设用量: 设用量,
+          提醒: 提醒,
+          设提醒: 设提醒,
+          清提醒: () => 设提醒(null),
+          刷新: 刷新会话,
+          设框: 设框
+        }) : 页 === 'persona' ? /*#__PURE__*/jsxRuntimeExports.jsx(人格页, {
+          设框: 设框
+        }) : 页 === 'plugins' ? /*#__PURE__*/jsxRuntimeExports.jsx(插件页, {
+          设框: 设框
+        }) : 页 === 'kernel' ? /*#__PURE__*/jsxRuntimeExports.jsx(内核页, {}) : 页 === 'memory' ? /*#__PURE__*/jsxRuntimeExports.jsx(记忆, {}) : /*#__PURE__*/jsxRuntimeExports.jsx(设置, {
+          模型们: 模型们,
+          当前模型: 当前模型,
+          换模型: 换模型,
+          清屏: 清屏,
+          字号: 字号,
+          设字号: 设字号,
+          字体: 字体,
+          设字体: 设字体
+        })
+      })
+    }), 最近异常 !== "" && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "lasterr",
+      onClick: () => 设最近异常(""),
+      title: "点一下关掉",
+      children: ["最近一条异常：", 最近异常]
+    }), 框 && /*#__PURE__*/jsxRuntimeExports.jsx(弹框, {
+      配置: 框,
+      关: () => 设框(null)
+    })]
+  });
+}// 关掉浏览器的滚动恢复（2026-12-02）：强刷时它会跟「先到底」打架
+try {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+} catch (e) {}
+function 报(标题, 错) {
+  const d = document.createElement('pre');
+  d.style.cssText = 'color:#d97b7b;background:#1e1618;border:1px solid #4a2b2b;padding:16px;margin:16px;border-radius:8px;white-space:pre-wrap;font:13px/1.6 monospace';
+  d.textContent = 标题 + '：' + (错?.stack ?? 错?.message ?? String(错));
+  document.body.appendChild(d);
+}
+window.addEventListener('error', e => 报('脚本出错', e.error ?? e.message));
+window.addEventListener('unhandledrejection', e => 报('异常', e.reason));
+
+// 装插件（2026-12-03）：装挂了只丢那一项能力，界面照起
+// 装语音插件（2026-12-03）：开关关着就不装；装挂了只丢声音
+// 语音插件由清单加载
+
+try {
+  const 根 = document.getElementById('root');
+  if (!根) throw new Error('找不到 #root');
+  根.innerHTML = '';
+  clientExports.createRoot(根).render(/*#__PURE__*/React.createElement(App));
+} catch (e) {
+  报('界面没起来', e);
+}})();

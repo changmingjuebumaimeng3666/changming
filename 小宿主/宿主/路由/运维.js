@@ -1,0 +1,294 @@
+// 宿主 · 路由 · 运维（2026-12-04）
+// 这一域只管“屋子本身还好吗”：健康检查、用量、日志。不碰对话，不碰记忆。
+import { appendFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { randomUUID } from 'node:crypto'
+
+/** 切档的一次性令牌（2026-12-08）：60 秒有效，用一次就作废。 */
+let 切档令牌 = null
+
+export function 注册运维(表, 依赖) {
+  const { 取会话, dayStr, 取根, 取上次清单, 取上次提示, 判模型, readBody, UI错误日志, 服务说明, 取选项, 位置, 取最近注入, 取假家根, 看预算, 看体检, archiveRoot, 读日志最近 } = 依赖
+
+  表.登记('/health', async (req, res) => {
+    const 会话 = 取会话()
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+    res.end(JSON.stringify({
+      ok: true,
+      step: 6,
+      day: dayStr(),
+      表层: 会话?.surface?.nodes?.length ?? 0,
+      账本: 会话?.allEvents?.().length ?? 0,
+      路由: 表.路径们().length,
+    }))
+  })
+  表.登记('/ui-error', async (req, res) => {
+    try {
+      const body = await readBody(req).catch(() => ({}))
+      const 行 = JSON.stringify({
+        时: new Date().toISOString(),
+        消息: String(body?.消息 ?? '').slice(0, 400),
+        栈: String(body?.栈 ?? '').slice(0, 2000),
+        地址: String(body?.地址 ?? '').slice(0, 300),
+      })
+      appendFileSync(UI错误日志, 行 + '\n', 'utf8')
+      console.log('[界面报错] ' + String(body?.消息 ?? '').slice(0, 200))
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: true }))
+    } catch (e) {
+      res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, 错误: String(e?.message ?? e) }))
+    }
+  })
+
+  表.登记('/probe-judge', async (req, res) => {
+    try {
+      const 文 = await 判模型('你把下面这句话缩成一句不超过二十字的中文，只输出那一句。', '今天我们修压缩的挑段逻辑，先量水位再选段，最后写摘要替换表层。', 6000)
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ 长度: String(文 ?? '').length, 开头: String(文 ?? '').slice(0, 80) }))
+    } catch (e) {
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ 错误: String(e?.message ?? e).slice(0, 200) }))
+    }
+  })
+
+  表.登记('/usage', async (req, res) => {
+    try {
+      const 估 = (s) => {
+        const 文 = String(s ?? '')
+        const 中 = (文.match(/[\u4e00-\u9fff]/g) ?? []).length
+        return Math.ceil(中 / 1.6 + (文.length - 中) / 4)
+      }
+      const 上次清单 = 取上次清单()
+      let 上次提示 = Number(取上次提示()) || 0
+      // 切回会话后用量归零（2026-12-06）：进程里的上次提示是 0，就从账本最后一条用量记录里捞回来。
+      if (上次提示 === 0) {
+        try {
+          const 事件们 = 取会话()?.allEvents?.() ?? []
+          for (let i = 事件们.length - 1; i >= 0; i -= 1) {
+            const 值 = Number(事件们[i]?.data?.记下提示 ?? 0)
+            if (值 > 0) { 上次提示 = 值; break }
+          }
+        } catch {}
+      }
+      const 段 = 上次清单.filter((x) => x?.类 === '段落')
+      const 注 = 上次清单.filter((x) => x?.类 === '注入')
+      const 史 = 上次清单.filter((x) => x?.类 === '历史')
+      // 中文按 1.6 字一个词估（2026-12-06）：以前按 4 字算，中文字数被压掉两三倍，水位拼不拢。
+      const 估字 = (n) => Math.ceil((Number(n) || 0) / 1.6)
+      const 系统 = 段.reduce((a, x) => a + 估字(x?.字), 0)
+      const 注入 = 注.reduce((a, x) => a + 估字(x?.字), 0)
+      const 对话 = 史.length > 0
+        ? 史.reduce((a, x) => a + 估字(x?.字), 0)
+        : Math.max(0, 上次提示 - 系统 - 注入)
+      let 工具 = 0
+      try {
+        const 声明 = 取根()?.tools?.声明?.() ?? []
+        工具 = 估(JSON.stringify(声明))
+      } catch {}
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      const 合计 = 系统 + 工具 + 注入 + Math.max(0, 对话)
+      // 差额说明（2026-12-06）：接口报的才是真数，分段是估的；差的那些单独列出来，别让它凭空消失。
+      const 其他 = Math.max(0, 上次提示 - 合计)
+      res.end(JSON.stringify({ ok: true, 窗口: 1000000, 已用: 上次提示, 系统, 工具, 注入, 对话: Math.max(0, 对话), 其他 }))
+    } catch (e) {
+      res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, 错误: String(e?.message ?? e) }))
+    }
+  })
+
+  表.登记('/balance', async (req, res) => {
+    try {
+      const 配 = 取根()?.models?.读 ? 取根().models.读() : { 接口们: [] }
+      const 名 = 配?.默认 ?? ''
+      const 条 = (配?.接口们 ?? []).find((x) => x.名 === 名) ?? (配?.接口们 ?? [])[0]
+      const 钥匙 = String(条?.钥匙 ?? process.env.DEEPSEEK_API_KEY ?? '')
+      if (钥匙 === '') {
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({ ok: false, 说明: '没有钥匙，查不了余额' }))
+        return
+      }
+      const 基 = String(条?.地址 ?? 'https://api.deepseek.com/v1').replace(/\/v1\/?$/, '')
+      const r = await fetch(基 + '/user/balance', { headers: { authorization: 'Bearer ' + 钥匙 }, signal: AbortSignal.timeout(15000) })
+      const 文 = await r.text()
+      if (!r.ok) {
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({ ok: false, 说明: '查不到：回了 ' + r.status + ' ' + 文.slice(0, 120) }))
+        return
+      }
+      const j = JSON.parse(文)
+      const 币 = (j?.balance_infos ?? [])[0] ?? {}
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({
+        ok: true,
+        能用: j?.is_available === true,
+        余额: Number(币?.total_balance ?? 0),
+        币种: String(币?.currency ?? 'CNY'),
+        充值: Number(币?.topped_up_balance ?? 0),
+        赠送: Number(币?.granted_balance ?? 0),
+        充值页: 'https://platform.deepseek.com/top_up',
+      }))
+    } catch (e) {
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, 说明: String(e?.message ?? e) }))
+    }
+  })
+  表.登记('/kernel', async (req, res) => {
+    try {
+      const 根 = 取根()
+      const 选项 = 取选项()
+      const 表们 = [
+        ['session', '会话'],
+        ['memory', '记忆'],
+        ['compaction', '压缩'],
+        ['hydrate', '水合'],
+        ['tools', '工具'],
+        ['approval', '审批'],
+        ['models', '模型接口'],
+        ['heartbeat', '心跳'],
+      ].map(([名, 短]) => ({ 名, 短, 说明: 服务说明[名] ?? '', 活着: 根?.[名] !== undefined }))
+      const 阈值 = {
+        软线: Number(选项.softTokens ?? 600000),
+        硬线: Number(选项.thresholdTokens ?? 650000),
+        压完留: Number(选项.retainTokens ?? 560000),
+        单次最多: Number(选项.maxSingleCutTokens ?? 120000),
+        保底: Number(选项.minKeepTokens ?? 80000),
+        挤出线: Number(选项.overflowThresholdTokens ?? 850000),
+        折叠预算: Number(选项.summaryBudgetTokens ?? 120000),
+        生成上限: Number(位置.生成上限 ?? 256000),
+      }
+      const 注入们 = (取最近注入() ?? []).map((x) => ({ 名: x.名, 字: Number(x.字) || 0 }))
+      const 插件们 = Array.isArray(根?.插件登记)
+        ? 根.插件登记
+        : (Array.isArray(根?.插件名单) ? 根.插件名单.map((名) => ({ 名, 来源: 'unknown', 能力: [] })) : [])
+      const 工具名们 = 根?.tools?.名字表 ? 根.tools.名字表() : []
+      const 工具版本号 = 根?.tools?.版本 ? 根.tools.版本() : 0
+      const 花费 = 看预算(取假家根(), Number(选项.每日上限 ?? 8))
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({
+        ok: true, 服务们: 表们, 插件们,
+        工具用法: 根?.tools?.用法表 ? 根.tools.用法表() : {},
+        阈值, 注入们, 工具们: 工具名们, 工具版本: 工具版本号, 花费, 体检: 看体检(),
+        心跳: 根?.heartbeat?.看 ? 根.heartbeat.看() : null,
+      }))
+    } catch (e) {
+      res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, 错误: String(e?.message ?? e) }))
+    }
+  })
+   // 沙箱现状（2026-12-06）：模式、白名单、最近审计。面板用。
+   // 切沙箱档位（2026-12-06）：仅可查看 / 工作区内修改 / 完全权限，立刻生效并写进配置。
+   // 补标签（2026-12-06）：让内核以正常身份把某个根下已有文件标成低完整性。
+  表.登记('/sandbox/relabel', async (req, res) => {
+    let 体 = {}
+    try { 体 = await readBody(req) } catch {}
+    try {
+      const { 干活 } = await import('../../../程序/核心/工作台.js')
+      const 果 = await 干活({ 做: '重标', 路径: String(体?.路径 ?? ''), 额外根: (Array.isArray(体?.额外根) ? 体.额外根 : []) })
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: !果?.错误, ...果 }))
+    } catch (e) {
+      res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, 错误: String(e?.message ?? e) }))
+    }
+  })
+ 表.登记('/sandbox/token', async (req, res) => {
+    // 一次性令牌（2026-12-08）：给界面切档用。工具碰不到管理端口，也就拿不到它。
+    const 令牌 = randomUUID()
+    切档令牌 = { 值: 令牌, 到: Date.now() + 60000 }
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+    res.end(JSON.stringify({ ok: true, 令牌, 有效秒: 60 }))
+  })
+ 表.登记('/sandbox/mode', async (req, res) => {
+    let 体 = {}
+    try { 体 = await readBody(req) } catch {}
+    const 要 = String(体?.模式 ?? '')
+    // 切档要人点一下（2026-12-08 改）：以前走审批卡，可这张卡只在对话轮里才有人挂，
+    // 界面自己发的请求等不到人点，就永远是“无人应答”。改成界面先弹确认框，
+    // 再拿一个一次性令牌来换——工具碰不到管理端口，拿不到令牌，照样绕不过去。
+    const 令 = String(体?.令牌 ?? '')
+    const 验 = 切档令牌 !== null && 切档令牌.值 === 令 && Date.now() < 切档令牌.到
+    切档令牌 = null
+    if (!验) {
+      res.writeHead(403, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, 错误: '切沙箱要人点一下：令牌不对或过期' }))
+      return
+    }
+    if (!['read-only', 'workspace-write', 'full'].includes(要)) {
+      res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, 错误: '模式只能是 read-only / workspace-write / full' }))
+      return
+    }
+    try {
+      const { 设沙箱 } = await import('../../../程序/核心/工作台.js')
+      const { 设默认模式 } = await import('../../../程序/核心/沙箱策略.js')
+      const 开 = 要 !== 'full'
+      const 模式 = 要 === 'read-only' ? 'read-only' : 'workspace-write'
+      设沙箱({ 开, 模式 })
+      设默认模式(模式)
+      try {
+        const { ROOT } = await import('../../宿主/位置.js')
+        const 路 = join(ROOT, '配置.json')
+        const 配置 = JSON.parse(readFileSync(路, 'utf8'))
+        配置.沙箱开 = 开
+        配置.沙箱模式 = 模式
+        writeFileSync(路, JSON.stringify(配置, null, 2), 'utf8')
+      } catch {}
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: true, 开, 模式 }))
+    } catch (e) {
+      res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, 错误: String(e?.message ?? e) }))
+    }
+  })
+
+ 表.登记('/sandbox', async (req, res) => {
+    // 现读配置（2026-12-08）：以前回的是开机时读的那份 位置，运行时改了它不知道，
+    // 界面上就会出现“配置是开的、显示是完全权限”。
+    let 开 = 位置.沙箱开 === true
+    let 模式 = 位置.沙箱模式 ?? 'workspace-write'
+    let 额外根 = Array.isArray(位置.沙箱额外根) ? 位置.沙箱额外根 : []
+    try {
+      const { 读位置 } = await import('../../宿主/位置.js')
+      const 新 = 读位置()
+      开 = 新.沙箱开 === true
+      模式 = 新.沙箱模式 ?? 'workspace-write'
+      额外根 = Array.isArray(新.沙箱额外根) ? 新.沙箱额外根 : 额外根
+    } catch {}
+    let 审计 = []
+    try {
+      const 路 = join(位置.记忆根, '..', '..', 'logs', '沙箱审计.jsonl')
+      const 行 = readFileSync(路, 'utf8').trim().split('\n').filter(Boolean)
+      审计 = 行.slice(-8).map((x) => { try { return JSON.parse(x) } catch { return null } }).filter(Boolean)
+    } catch {}
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+    res.end(JSON.stringify({ ok: true, 开, 模式, 工作区: 位置.地盘, 额外根, 审计 }))
+  })
+ 表.登记('/stats', async (req, res) => {
+    const 数行 = (p) => { try { return readFileSync(p, 'utf8').split('\n').filter((l) => l.trim() !== '').length } catch { return 0 } }
+    const 会话 = 取会话()
+    const 记忆 = join(archiveRoot, '..')
+    let 归档 = 0
+    try {
+      for (const d of readdirSync(archiveRoot)) {
+        try { 归档 += readdirSync(join(archiveRoot, d)).filter((x) => x.endsWith('.jsonl')).length } catch {}
+      }
+    } catch {}
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+    res.end(JSON.stringify({
+      判断: 数行(join(记忆, '人格', '判断.jsonl')),
+      关系史: 数行(join(记忆, '人格', '关系史.jsonl')),
+      时间线: 数行(join(记忆, '时间线.jsonl')),
+      归档,
+      表层: 会话.surface.nodes.length,
+      账本: 会话.allEvents().length,
+    }))
+  })
+
+  表.登记('/logs', async (req, res, url) => {
+    const 条 = Math.max(1, Math.min(200, Number(url?.searchParams?.get('n')) || 30))
+    const 行们 = 读日志最近(条)
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+    res.end(JSON.stringify({ 条数: 行们.length, 行们 }, null, 2))
+  })
+}

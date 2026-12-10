@@ -1,0 +1,209 @@
+// 工具（2026-11-30 改成注册制）
+// 定义和用法分开：定义进 tools 字段，用法进尾巴（拼成一段「用哪个、别用什么」）。
+// 谁注册谁出现——以后插件挂进来，调一次 注册工具 就自动进这两处，不用改框架。
+
+import {
+  readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync,
+} from 'node:fs'
+import { resolve, sep, join, basename } from 'node:path'
+import { 干活, 看地盘, 设额外根, 设地盘 as 设工作台地盘 } from './工作台.js'
+import { search, renderHits } from '../dsh-metabolism/recall.js'
+import { info, warn } from './日志.js'
+import { ToolService } from './工具服务.js'
+import { 已放行 } from './守门.js'
+import { 列技能, 读技能 } from './技能.js'
+import { 登记, 用 as 用能力 } from './插件表.js'
+
+// 后台任务搬成插件了（2026-12-04）：内核不 import 它，只拿一个「取用函数」。
+export let 取后台服务 = () => null
+export function 设后台服务(取) {
+  if (typeof 取 === 'function') 取后台服务 = 取
+}
+
+// 四个可选能力：坏了只坏这一块，不往外抛（2026-12-01）
+import { 问老大 } from './问答.js'
+
+/** 本地工具允许动的根。宿主建根时用 设允许根 指过来；没指就用工作区。 */
+export let 允许根 = resolve(process.env.长命允许根 || 'D:\\deepseek工作区')
+
+export function 设允许根(路径) {
+  if (typeof 路径 === 'string' && 路径 !== '') 允许根 = resolve(路径)
+}
+/** 自留地：我的地方，随便写、随便跑，不用问（2026-11-30 老大给的）。 */
+let 自留地根 = ''
+/** 人格目录：心跳可以自己改 我/相处/签名（宪法另有硬拦）。 */
+let 人格根 = ''
+
+/**
+ * 地盘：工具真正干活的地方。
+ * 以前这里没接，工作台默认指着 D 盘，搬家之后它还往 D 跑（2026-12-01 修）。
+ */
+export function 设地盘(路径) {
+  if (typeof 路径 !== 'string' || 路径 === '') return
+  设工作台地盘(路径)
+  取后台服务()?.设地盘?.(路径)
+}
+
+export function 设自留地(路径) {
+  if (typeof 路径 === 'string' && 路径 !== '') {
+    自留地根 = resolve(路径)
+    同步额外根()
+  }
+}
+
+export function 设人格目录(路径) {
+  if (typeof 路径 === 'string' && 路径 !== '') {
+    人格根 = resolve(路径)
+    同步额外根()
+  }
+}
+
+/** 基础额外根：配置里的沙箱额外根（家、程序、logs、临时）。
+ *  2026-12-08 加：以前这里只报「自留地 + 人格」，把配置那几份整份顶掉了，
+ *  于是写 程序 永远判越界，改配置也没用。 */
+let 基础根们 = []
+export function 设基础额外根(们) {
+  if (!Array.isArray(们)) return
+  基础根们 = 们.filter((x) => typeof x === 'string' && x !== '').map((x) => resolve(x))
+  同步额外根()
+}
+
+/** 把「基础根 + 自留地 + 人格」都报给工作台，让它们不被判越界。 */
+function 同步额外根() {
+  const 们 = [...基础根们]
+  if (自留地根 !== '') 们.push(自留地根)
+  if (人格根 !== '') 们.push(人格根)
+  设额外根([...new Set(们)])
+}
+
+export function 看自留地() {
+  return 自留地根
+}
+
+export function 看允许根() {
+  return 允许根
+}
+/** 单次读回来的字数上限：按行截断挡不住单行大文件，得再封一道。 */
+export const 最大字数 = 50000
+/** 找文件、搜内容时跳过的目录。 */
+const 跳过目录 = new Set(['node_modules', '.git', '日志', '回收', '.临时', '备份'])
+
+/** 家在哪：默认假家，立根时会指过来。 */
+export let 家 = 'D:\\deepseek工作区\\程序\\假家\\记忆\\代谢\\茅房'
+
+export function 设家(路径) {
+  if (typeof 路径 === 'string' && 路径 !== '') 家 = 路径
+}
+export function 看家() {
+  return 家
+}
+
+// ---------- 工具表：交给 工具服务 ----------
+// 2026-11-30 改：以前是模块级 Map，插件注不进来。现在真正干活的是 ToolService，
+// 这里只保留一个默认实例，供不经过根的调用方（影子测试、脚本）照旧用。
+
+/**
+ * 默认服务（2026-12-05 说明）：**只给不建根的脚本用**——影子测试、一次性验证。
+ * 正式跑的时候，工具全在根上的 ctx.tools 里（五个工具插件点名注册），
+ * 这个实例是空的，没有任何工具，不要拿它当「正式的工具表」。
+ */
+const 默认服务 = new ToolService()
+
+/** 注册一个工具（走默认服务）。插件请用 ctx.tools.注册。 */
+export function 注册工具(定义, 执行, 选项 = {}) {
+  return 默认服务.注册(定义, 执行, 选项)
+}
+
+export function 注销工具(名) {
+  return 默认服务.注销(名)
+}
+
+export function 有工具(名) {
+  return 默认服务.有(名)
+}
+
+/** 给模型看的工具声明（按名字排序）。 */
+export function 工具声明() {
+  return 默认服务.声明()
+}
+
+/** 工具用法（按名字排序）。 */
+export function 工具用法() {
+  return 默认服务.用法()
+}
+
+/** 工具变更：装/卸时回调 (动作, 名字, 版本)。返回撤销函数。 */
+export function 监听工具(fn) {
+  return 默认服务.监听(fn)
+}
+
+/** 工具注册版本：装/卸一次 +1。 */
+export function 工具版本() {
+  return 默认服务.版本()
+}
+
+/** 执行一次工具调用。 */
+export async function 执行工具(名字, 参数) {
+  return 默认服务.执行(名字, 参数)
+}
+
+export { 默认服务 as 默认工具服务 }
+
+
+// ---------- 小工具 ----------
+
+/** 宪法不许由工具写：那是硬闸，只有老大能改（2026-12-01）。 */
+export function 挡宪法(路径) {
+  const 名 = String(路径 ?? '').split(/[\\/]/).pop() ?? ''
+  if (名 === '宪法.md') throw new Error('宪法不许由工具写：那份是硬闸，要改得老大点头。')
+}
+
+export function 安全检查(路径) {
+  const 全 = resolve(路径)
+  const 要 = 允许根 + sep
+  if (全 !== 允许根 && 全.startsWith(要) !== true) {
+    // 刚被老大批过的，放行一次（守门批准时会记一笔）
+    if (已放行(全)) return 全
+    // 自留地是自由的：在那儿写东西、跑命令都不必问
+    if (自留地根 !== '') {
+      const 地 = 自留地根.endsWith(sep) ? 自留地根 : 自留地根 + sep
+      if (全 === 自留地根 || 全.startsWith(地)) return 全
+    }
+    throw new Error('这个路径不在工作区里')
+  }
+  return 全
+}
+
+export function 模式转正则(模式) {
+  let s = ''
+  for (let i = 0; i < 模式.length; i += 1) {
+    const c = 模式[i]
+    if (c === '*' && 模式[i + 1] === '*') {
+      if (模式[i + 2] === '/') { s += '(?:.*/)?'; i += 2 } else { s += '.*'; i += 1 }
+    } else if (c === '*') s += '[^/\\\\]*'
+    else if (c === '?') s += '[^/\\\\]'
+    else if ('\\/^$.|+()[]{}'.includes(c)) s += '\\' + c
+    else s += c
+  }
+  return new RegExp('^' + s + '$')
+}
+
+export function 走目录(根, 上限 = 2000) {
+  const 结果 = []
+  const 栈 = [根]
+  while (栈.length > 0 && 结果.length < 上限) {
+    const 当前 = 栈.pop()
+    let 条目 = []
+    try { 条目 = readdirSync(当前, { withFileTypes: true }) } catch { continue }
+    for (const e of 条目) {
+      const 全 = join(当前, e.name)
+      if (e.isDirectory()) { if (!跳过目录.has(e.name)) 栈.push(全) }
+      else 结果.push(全)
+    }
+  }
+  return 结果
+}
+
+// ---------- 内置工具 ----------
+// 工具定义已搬到 核心/工具定义/ 与 插件/工具-*（2026-12-04）。
+// 这个文件现在只剩「地盘/允许根/自留地」这些零件，以及给脚本用的默认服务。

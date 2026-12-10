@@ -1,0 +1,84 @@
+// 宿主 · 推送（2026-12-04 从 server.js 抽出来）
+//
+// 所有「往页面推东西」只从这儿走：普通消息、审批卡、提问卡。
+// 不在这儿判断业务，只管一件事——页面上有没有人在看。
+let 当前推送 = null
+
+/** 接上/断开这一轮往页面推东西的函数。断的时候传 null。 */
+export function 设推送(fn) {
+  当前推送 = typeof fn === 'function' ? fn : null
+}
+
+/** 往页面发一条（没人在线就丢掉，别报错）。 */
+export function 发出去(obj) {
+  try { 当前推送?.(obj) } catch {}
+}
+
+const 待批表 = new Map()
+let 待批号 = 0
+
+/** 把一条待批送到页面，等老大点。没人可推就回「无人应答」。 */
+export function 问页面(请求) {
+  if (当前推送 === null) return Promise.resolve('无人应答')
+  待批号 += 1
+  const id = 'a' + 待批号
+  return new Promise((决) => {
+    待批表.set(id, { 决 })
+    当前推送({
+      kind: 'approval',
+      id,
+      工具: 请求.工具,
+      路径: 请求.路径们 ?? [],
+      原因: 请求.原因 ?? '',
+    })
+    setTimeout(() => {
+      if (待批表.has(id)) {
+        待批表.delete(id)
+        决('取消')
+      }
+    }, Number(请求.超时毫秒) || 120000)
+  })
+}
+
+/** 页面上点了允许/拒绝。返回 false 表示这张卡已经过期。 */
+export function 答审批(id, 允许) {
+  const 项 = 待批表.get(String(id))
+  if (项 === undefined) return false
+  待批表.delete(String(id))
+  项.决(允许 === true)
+  return true
+}
+
+const 问答表 = new Map()
+let 问答号 = 0
+
+/** 把一个问题送到页面，等老大答。没人可推就回 null。 */
+export function 问页面一句(请求) {
+  if (当前推送 === null) return Promise.resolve(null)
+  问答号 += 1
+  const id = 'q' + 问答号
+  return new Promise((决) => {
+    问答表.set(id, { 决 })
+    当前推送({
+      kind: 'ask',
+      id,
+      问题: 请求.问题,
+      选项们: 请求.选项们 ?? [],
+    })
+    setTimeout(() => {
+      if (问答表.has(id)) {
+        问答表.delete(id)
+        决(null)
+      }
+    }, 120000)
+  })
+}
+
+/** 页面上答了那个问题。返回 false 表示这题已经答过或过期。 */
+export function 答问题(id, 答案) {
+  const 项 = 问答表.get(String(id))
+  if (项 === undefined) return false
+  问答表.delete(String(id))
+  项.决(String(答案 ?? ''))
+  return true
+}

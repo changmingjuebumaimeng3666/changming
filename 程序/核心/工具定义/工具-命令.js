@@ -1,0 +1,121 @@
+// 工具定义（2026-12-04 从 核心/工具.js 搬出来）
+// 这里只放定义和执行体；注册权在 插件/工具-* 手里。
+import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync } from 'node:fs'
+import { resolve, sep, join, basename } from 'node:path'
+import { 干活, 看地盘, 设额外根, 设地盘 as 设工作台地盘 } from '../../核心/工作台.js'
+import { search, renderHits } from '../../dsh-metabolism/recall.js'
+import { info, warn } from '../../核心/日志.js'
+import { 已放行 } from '../../核心/守门.js'
+import { 列技能, 读技能 } from '../../核心/技能.js'
+import { 用 as 用能力 } from '../../核心/插件表.js'
+import { 问老大 } from '../../核心/问答.js'
+import { 允许根, 家, 安全检查, 最大字数, 看自留地, 走目录, 模式转正则, 挡宪法, 取后台服务 } from '../../核心/工具.js'
+import { 看问审批 } from '../工作台.js'
+import { 看沙箱 } from '../工作台.js'
+
+export function 注册(服务) {
+  if (服务 === undefined || typeof 服务.注册 !== 'function') throw new Error('工具-命令：得给一个工具服务')
+  const 注册工具 = (定义, 执行, 选项) => 服务.注册(定义, 执行, 选项)
+
+注册工具(
+  {
+    name: 'run_command',
+    description: '在地盘里跑一条 PowerShell 命令，等结果；超三十秒自动转后台。',
+    parameters: {
+      type: 'object',
+      properties: {
+        command: { type: 'string', description: '要跑的命令' },
+        timeout_ms: { type: 'number', description: '最多等多少毫秒，默认两分钟（最多十分钟）' },
+        说明: { type: 'string', description: '这条命令要干什么（越界审批时原样显示给老大看）' },
+      },
+      required: ['command'],
+    },
+  },
+  async ({ command: 命令, timeout_ms: 超时 }) => {
+    if (String(命令 ?? '').trim() === '') return '命令是空的'
+    // 照 DSH 的口径（2026-12-02）：超时是参数，不是硬闸；到期不杀，转后台把编号和已有输出交回去。
+    // 默认两分钟，最多十分钟——以前写死三十秒，压缩这种跑几分钟的活会被杀，结果交白卷。
+    const 等 = Math.min(Math.max(Number(超时) || 120000, 1000), 600000)
+    const 后台 = 取后台服务()
+    if (后台 === null) return '后台任务插件没挂上'
+
+    // 越界审批（2026-12-06）：命令里出现工作区外的绝对路径时，先问一句；批了只放宽这一趟。
+    let 本次额外 = []
+    // 先把常见环境变量展开再扫（2026-12-06）：命令里写 $env:USERPROFILE 时，光扫盘符会漏。
+    const 展开 = String(命令)
+      .replace(/\$env:USERPROFILE/gi, process.env.USERPROFILE ?? '')
+      .replace(/%USERPROFILE%/gi, process.env.USERPROFILE ?? '')
+      .replace(/\$env:APPDATA/gi, process.env.APPDATA ?? '')
+      .replace(/%APPDATA%/gi, process.env.APPDATA ?? '')
+      .replace(/\$env:LOCALAPPDATA/gi, process.env.LOCALAPPDATA ?? '')
+      .replace(/%LOCALAPPDATA%/gi, process.env.LOCALAPPDATA ?? '')
+      .replace(/\$env:TEMP/gi, process.env.TEMP ?? '')
+      .replace(/%TEMP%/gi, process.env.TEMP ?? '')
+    // 管理端口不许工具碰（2026-12-07）：模型能自己发 HTTP，就能把沙箱开关拨了。
+    // 这条是文字闸，挡的是它自己直连本机管理口；真要更狠，得在执行器层断网。
+    if (/(127\.0\.0\.1|localhost|0\.0\.0\.0)[:：\s]*(8123)/i.test(展开) || /:8123\b/.test(展开)) {
+      return '被拦住了：本机管理端口（8123）不许工具自己访问，要改设置请在界面上点。'
+    }
+    const 盘符路径 = 展开.match(/[A-Za-z]:\\[^\s"']*/g) ?? []
+    const 根们 = [看地盘(), ...((看沙箱().额外根) ?? [])].map((x) => String(x).replace(/[\\/]+$/, '').toLowerCase())
+    const 外面 = 盘符路径.filter((p) => {
+      const 小 = String(p).toLowerCase()
+      // 可执行不算写入（2026-12-06）：跑 node、跑 exe 只是启动程序，不是往那儿写。
+      // 写权限仍然一点不放——沙箱那边没给白名单，命令照样写不进去。
+      if (/\.(exe|cmd|bat|com)$/i.test(小)) return false
+      return !根们.some((r) => 小 === r || 小.startsWith(r + '\\'))
+    })
+    if (外面.length > 0) {
+      const 目录们 = [...new Set(外面.map((p) => String(p).replace(/[\\/][^\\/]*$/, '')))].filter((d) => /^[A-Za-z]:\\/.test(d))
+      const 问 = 看问审批()
+      if (typeof 问 !== 'function') return '越界，且没有审批通道：' + 外面.join('、')
+      let 答 = null
+      try {
+        答 = await 问({ 问题: '命令要动工作区外面的地方：' + 外面.join('、') + '。只准这一次？', 选项们: ['允许一次', '拒绝'] })
+      } catch { 答 = null }
+      if (答 !== '允许一次') return '拒绝了：' + 外面.join('、')
+      本次额外 = 目录们
+    }
+
+    const 起 = 后台.起(命令, { 地盘: 看地盘(), 额外根: 本次额外 })
+    if (起?.错误) return '起不来：' + 起.错误
+    const 编号 = 起.编号
+    const 截止 = Date.now() + 等
+    while (Date.now() < 截止) {
+      const 状 = 后台.读(编号)
+      if (状?.错误) return 状.错误
+      if (状.状态 !== '跑着') {
+        const 出 = String(状.输出 ?? '')
+        // 退出码要看得见（2026-12-06）：非零时把状态附在末尾，不然失败了也像成功。
+        const 状态 = String(状.状态 ?? '')
+        const 尾巴 = 状态 === '完了' ? '' : '（' + 状态 + '）'
+        return 出 === '' && 尾巴 === '' ? '（没有输出）' : 出 + (尾巴 === '' ? '' : '\n' + 尾巴)
+      }
+      await new Promise((r) => setTimeout(r, 250))
+    }
+    const 已有 = String(后台.读(编号)?.输出 ?? '').trim()
+    const 尾巴 = 已有 === '' ? '' : '\n\n已有输出（可能不全）：\n' + 已有.slice(-2000)
+    return `这条跑满 ${Math.round(等 / 1000)} 秒还没完，已留在后台，编号 ${编号}。用 read_job 取结果，stop_job 停掉。${尾巴}`
+  },
+  { 用法: '跑命令用 run_command；可以给 timeout_ms（默认两分钟，最多十分钟）。到点不杀，转后台给编号，用 read_job 取。', 超时: 620000 },
+)
+
+注册工具(
+  {
+    name: 'run_background',
+    description: '在后台跑一条命令，立刻返回编号。',
+    parameters: {
+      type: 'object',
+      properties: { command: { type: 'string', description: '要跑的命令' } },
+      required: ['command'],
+    },
+  },
+  ({ command: 命令 }) => {
+    const 后台 = 取后台服务()
+    if (后台 === null) return '后台任务插件没挂上'
+    const r = 后台.起(命令, { 地盘: 看地盘() })
+    return r.错误 ? '起不来：' + r.错误 : '起来了，编号 ' + r.编号 + '。用 read_job 取输出。'
+  },
+  { 用法: '跑得久的活直接 run_background，别干等；拿编号再用 read_job 取。' },
+)
+}

@@ -1,0 +1,349 @@
+import { useState, useCallback, useEffect, useRef, memo, Component } from 'react'
+import { marked } from 'marked'
+import {
+  Send, ScrollText, Trash2, ChevronRight, ChevronDown,
+  Wrench, Brain, Check, X, Loader2, MessageSquare, Database, Settings2, RefreshCw, Plus, Circle, FileText, Pencil, Archive, Undo2, Cpu, User,
+  Square,
+  Mic,
+} from 'lucide-react'
+import { 思考块, 工具块, 注入块, 心跳块, 摘要块卡 } from './部件.jsx'
+import { use外观 } from './外观.js'
+import { 槽位 } from './挂点.jsx'
+import { 侧栏 } from './部件-侧栏.jsx'
+import { 设置 } from './部件-设置.jsx'
+import { 对话 } from './部件-对话.jsx'
+import { 预览面板 } from './部件-预览.jsx'
+import { 排队念, 切句, 设报语音错 } from './语音门面.js'
+import { use发送 } from './发送.js'
+import { 内核页, 插件页, 记忆, 人格页 } from './部件-页面.jsx'
+import { 建SDK } from './插件SDK.js'
+
+// 所有请求走这一个口子。将来打包成 app，只要改 index.html 里的 window.__API_BASE__，
+// 不用到代码里翻。（2026-11-30）
+import { 接口 } from './接口.js'
+
+import { 渲染 } from './渲染.js'
+
+
+/**
+ * 兜错边界（2026-12-01）：DSH 那边每个插件单独挂、单独兜；我们这壳以前没有兜，
+ * 渲染里出一点错就整页白，连报错都看不见。这里接住，把话显示出来。
+ */
+/** 界面出错自动上报：写进服务端日志，不靠老大截图（2026-12-01）。 */
+function 报界面错(消息, 栈) {
+  try {
+    fetch(接口('/ui-error'), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ 消息: String(消息 ?? ""), 栈: String(栈 ?? ""), 地址: location.href }),
+    }).catch(() => {})
+  } catch {}
+}
+class 兜错 extends Component {
+  constructor(props) {
+    super(props)
+    this.state = { 错: null }
+  }
+  static getDerivedStateFromError(错) {
+    return { 错 }
+  }
+  componentDidCatch(错, 信息) {
+    try { console.error("界面出错：", 错, 信息) } catch {}
+    报界面错(错?.message ?? 错, 错?.stack ?? "")
+  }
+  render() {
+    if (this.state.错 !== null) {
+      return (
+        <div style={{ padding: 20, font: "13px/1.8 sans-serif", color: "#7a4b3a" }}>
+          <div style={{ fontWeight: 600, marginBottom: 6 }}>界面这一块崩了，但壳还在</div>
+          <div style={{ color: "#8a8172", marginBottom: 10 }}>把下面这句发给我，我照着修：</div>
+          <pre style={{ whiteSpace: "pre-wrap", background: "#f6f2ea", padding: 12, borderRadius: 8 }}>
+            {String(this.state.错?.message ?? this.state.错)}
+          </pre>
+          <button onClick={() => location.reload()} style={{ marginTop: 10, padding: "6px 14px" }}>重载页面</button>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
+/* ---------------- 小块 ---------------- */
+
+
+
+/** 这一轮注入了什么：像 DSH 那样一段一个块，点开看正文。 */
+
+/**
+ * 念出来：按句排队，一句合成好就开口，不等整段（2026-12-01 改）。
+ * 之前是把整段丢给 /speak，等它合成完才出声，长回复要等十几秒。
+ */
+/**
+ * 念的队列（2026-12-01 改）：排进去就立刻开始合成，播的时候按顺序取。
+ * 以前是「念完一句才去合成下一句」，句和句之间会空一两秒。
+ */
+
+
+/** 心跳那一轮的标记：一眼看出「这是它自己醒的」（2026-11-30）。 */
+/** 天摘要卡：一天一条，点开才展开（2026-12-01）。 */
+
+/** 自己的弹框：输入 / 确认都用它，样式跟页面一致。（2026-11-30） */
+function 弹框({ 配置, 关 }) {
+  const 有选项 = Array.isArray(配置.选项们) && 配置.选项们.length > 0
+  const 字段们 = 配置.字段们 ?? (配置.输入 || 有选项 ? [{ 名: '值', 标签: 有选项 ? '或者自己写' : '', 值: 配置.值 ?? '', 多行: 配置.输入 ? 3 : 1 }] : [])
+  const [值们, 设值们] = useState(() => Object.fromEntries(字段们.map((x) => [x.名, x.值 ?? ''])))
+  const 改一个 = (名, v) => 设值们((旧) => ({ ...旧, [名]: v }))
+  const 定 = () => { 关(); 配置.动作?.(值们) }
+  const 取消 = () => { 关(); 配置.取消动作?.(值们) }
+  return (
+    <div className="mask" onMouseDown={(e) => { if (e.target === e.currentTarget) 取消() }}>
+      <div className="modal" onKeyDown={(e) => {
+        if (e.key === 'Escape') 取消()
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) 定()
+      }}>
+        <h3>{配置.标题}</h3>
+        {配置.状态 && <div className="approvalstate"><i className="dot" />{配置.状态}</div>}
+        {配置.说明 && <div className="desc">{配置.说明}</div>}
+        {配置.代码 && <pre className="approvalcode">{配置.代码}</pre>}
+        {Array.isArray(配置.选项们) && 配置.选项们.length > 0 && (
+          <div className="choices">
+            {配置.选项们.map((x, i) => (
+              <button key={i} className="choice" onClick={() => { 关(); 配置.动作?.({ 文本: x }) }}>{x}</button>
+            ))}
+          </div>
+        )}
+        {字段们.map((x, i) => (
+          <div key={x.名} style={{ marginBottom: i === 字段们.length - 1 ? 0 : 10 }}>
+            {x.标签 && <div className="flabel">{x.标签}</div>}
+            <textarea
+              autoFocus={i === 0}
+              className={'finput' + ((x.多行 ?? 1) > 1 ? ' tall' : '')}
+              rows={x.多行 ?? 1}
+              value={值们[x.名] ?? ''}
+              placeholder={x.占位 ?? ''}
+              onChange={(e) => 改一个(x.名, e.target.value)}
+            />
+          </div>
+        ))}
+        <div className="actions">
+          <button onClick={取消}>{配置.取消 ?? '取消'}</button>
+          <button className="main" onClick={定}>{配置.确定 ?? '确定'}</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ---------------- 对话页 ---------------- */
+
+/**
+ * 右侧预览面板（2026-12-01）：点文件就在右边读，边框能拖、松手记住宽度。
+ */
+
+/** 核心根服务器：七个服务 + 最近一轮注了什么 + 阈值（只读，2026-11-30）。 */
+/** 余额条：真余额 + 充值入口（2026-11-30）。 */
+/** 人格面板：宪法能改，其余只读（2026-11-30）。 */
+/** 可改的人格档：编辑框 + 保存（写前自动备份）。2026-12-01 */
+/** 插件页：根服务在不在、可选能力开没开（2026-12-01）。 */
+/* ---------------- 记忆页 ---------------- */
+
+
+/* ---------------- 设置页 ---------------- */
+
+/** 模型接口：填地址、填钥匙、测连通、设默认（2026-11-30）。 */
+
+/* ---------------- 主界面 ---------------- */
+
+export default function App() {
+  // 界面插件：运行时按清单加载；插件版一变就整体卸载再装（2026-12-01）
+  const [插件版, 设插件版] = useState(0)
+  useEffect(() => {
+    window.__重装插件 = () => 设插件版((n) => n + 1)
+    let 活着 = true
+    const 卸们 = []
+    const 装 = async () => {
+      const sdk = 建SDK()
+      let 清单 = []
+      try {
+        const r = await fetch(接口('/ui-plugin/清单.json'))
+        if (r.ok) 清单 = await r.json()
+      } catch { 清单 = [] }
+      for (const 项 of 清单.filter((x) => x.启用 !== false)) {
+        if (!活着) break
+        try {
+          const m = await import(接口('/ui-plugin/' + 项.文件))
+          if (typeof m.装 === "function") {
+            const 卸 = m.装(sdk)
+            if (typeof 卸 === "function") 卸们.push(卸)
+          }
+        } catch (e) { console.warn("插件没装上：" + 项.名, e) }
+      }
+    }
+    装()
+    return () => { 活着 = false; for (const f of 卸们) { try { f() } catch {} } }
+  }, [插件版])
+
+  const [页, 设页] = useState('chat')
+  const [条们, 设条们] = useState([])
+  const [忙, 设忙] = useState(false)
+  const [状态, 设状态] = useState('')
+  const [模型们, 设模型们] = useState([])
+  const [当前模型, 设当前模型] = useState('')
+  const [版本, 设版本] = useState('')
+  const [就绪, 设就绪] = useState(false)
+  const [用量, 设用量] = useState(null)
+  const [会话们, 设会话们] = useState([])
+  const [当前号, 设当前号] = useState('')
+  const [框, 设框] = useState(null)
+  // 外观三样（侧宽、字号、字体）抽成钩子了（2026-12-05）：逻辑在 外观.js。
+  const { 侧宽, 设侧宽, 拖侧栏, 字号, 设字号, 字体, 设字体 } = use外观()
+  const [提醒, 设提醒] = useState(null)
+
+  const 刷新会话 = useCallback(async () => {
+    try {
+      const r = await fetch(接口('/history'))
+      const d = await r.json()
+      设条们((d.messages ?? []).map((m, i) => ({
+        id: 'h' + i,
+        role: m.role === 'system' ? 'sys' : (m.role === 'user' ? 'me' : 'you'),
+        来源: m.来源 ?? '',
+        parts: Array.isArray(m.parts) ? m.parts : [{ type: 'text', text: String(m.content ?? '') }],
+        注入: Array.isArray(m.注入) ? m.注入 : null,
+        // 每条带上它在账本里的 seq：鼠标放上去才能出「改 / 删」
+        seq: m.seq,
+        时间: m.时间 ?? 0,
+        改写: m.改写 ?? null,
+        seqs: Array.isArray(m.seqs) ? m.seqs : (m.seq !== undefined ? [m.seq] : []),
+        流式: false,
+      })))
+      if (d.用量) 设用量(d.用量)
+    } catch {}
+    try {
+      const r = await fetch(接口('/sessions'))
+      const d = await r.json()
+      设会话们(d.会话们 ?? [])
+      设当前号(d.当前号 ?? '')
+    } catch {}
+  }, [])
+
+  useEffect(() => {
+    ;(async () => {
+      try {
+        const r = await fetch(接口('/models'))
+        const d = await r.json()
+        设模型们(d.models ?? [])
+        let 存 = d.default
+        try { const c = await (await fetch(接口('/config'))).json(); if (c.model) 存 = c.model } catch {}
+        设当前模型(存)
+      } catch {}
+      await 刷新会话()
+      // 版本戳：页面上看得见，一眼知道是不是新包
+      const meta = document.querySelector('meta[name="build"]')
+      设版本(meta?.getAttribute('content') ?? '')
+      设就绪(true)
+    })()
+  }, [])
+
+  const 换模型 = useCallback(async (m) => {
+    设当前模型(m)
+    try { await fetch(接口('/config'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: m }) }) } catch {}
+  }, [])
+
+  const 开新会话 = useCallback(async () => {
+    try {
+      await fetch(接口('/new'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+      await 刷新会话()
+      设页('chat')
+    } catch {}
+  }, [刷新会话])
+
+  const 切到会话 = useCallback(async (号) => {
+    if (号 === 当前号) return
+    try {
+      await fetch(接口('/switch'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ 号 }) })
+      await 刷新会话()
+      设页('chat')
+    } catch {}
+  }, [当前号, 刷新会话])
+
+  const 改名会话 = useCallback((s) => {
+    设框({
+      标题: '给这个会话起个名',
+      说明: '留空就还用第一句话当标题。',
+      输入: true,
+      占位: s.标题,
+      值: s.自起标题 || '',
+      动作: async (入) => {
+        // 弹框交出来的是个对象，别当字符串用（2026-12-01 修）
+        const 新名 = String(入?.值 ?? 入 ?? '').trim()
+        try {
+          await fetch(接口('/rename'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ 号: s.号, 标题: 新名 }) })
+          await 刷新会话()
+        } catch {}
+      },
+    })
+  }, [刷新会话])
+
+  const 归档会话 = useCallback(async (s, 归档) => {
+    try {
+      await fetch(接口('/archive'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ 号: s.号, 归档 }) })
+      await 刷新会话()
+    } catch {}
+  }, [刷新会话])
+
+  const 清屏 = useCallback(() => 设条们([]), [])
+
+  // 最近一次没接住的异常：一闪而过的东西留在这儿，不用你眼疾手快（2026-12-01）
+  const [最近异常, 设最近异常] = useState("")
+  useEffect(() => {
+    const 记 = (e) => {
+      const r = e?.reason ?? e?.error ?? e
+      const 话 = String(r?.message ?? r ?? "未接住的异常")
+      设最近异常(话.slice(0, 120))
+    }
+    window.addEventListener('error', 记)
+    window.addEventListener('unhandledrejection', 记)
+    return () => {
+      window.removeEventListener('error', 记)
+      window.removeEventListener('unhandledrejection', 记)
+    }
+  }, [])
+
+  return (
+    <div className="shell">
+      <侧栏
+        忙={忙} 版本={版本} 开新会话={开新会话}
+        页={页} 设页={设页}
+        会话们={会话们} 当前号={当前号} 切到会话={切到会话} 改名会话={改名会话} 归档会话={归档会话}
+        拖侧栏={拖侧栏} 状态={状态} 当前模型={当前模型}
+      />
+      <div className="main">
+        <兜错>
+        {!就绪 ? (
+          <div className="page"><div className="inner"><div className="empty">正在启动……</div></div></div>
+        ) : 页 === 'chat' ? (
+          <对话 条们={条们} 设条们={设条们} 忙={忙} 设忙={设忙} 通知状态={设状态} 用量={用量} 设用量={设用量} 提醒={提醒} 设提醒={设提醒} 清提醒={() => 设提醒(null)} 刷新={刷新会话} 设框={设框} />
+        ) : 页 === 'persona' ? (
+          <人格页 设框={设框} />
+        ) : 页 === 'plugins' ? (
+          <插件页 设框={设框} />
+        ) : 页 === 'kernel' ? (
+          <内核页 />
+        ) : 页 === 'memory' ? (
+          <记忆 />
+        ) : (
+          <设置 模型们={模型们} 当前模型={当前模型} 换模型={换模型} 清屏={清屏} 字号={字号} 设字号={设字号} 字体={字体} 设字体={设字体} />
+        )}
+        </兜错>
+      </div>
+      {最近异常 !== "" && (
+        <div className="lasterr" onClick={() => 设最近异常("")} title="点一下关掉">
+          最近一条异常：{最近异常}
+        </div>
+      )}
+      {框 && <弹框 配置={框} 关={() => 设框(null)} />}
+    </div>
+  )
+}
+
+
+

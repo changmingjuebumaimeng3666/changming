@@ -1,0 +1,13 @@
+{
+  "name": "changming-host",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "长命的小宿主 · 阶段零",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@deepseek-ai/cordis": "^4.1.0"
+  }
+}

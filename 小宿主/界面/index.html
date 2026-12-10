@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>长命</title>
+  <script>
+    // 关掉浏览器的滚动位置恢复（2026-12-02）：强刷时它会自己把页面恢复成上次的位置，
+    // 跟「先到底」打架，看着就是先回顶上再下来。这里一律手动管。
+    try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual' } catch (e) {}
+    try { window.scrollTo(0, 0) } catch (e) {}
+  </script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+</html>

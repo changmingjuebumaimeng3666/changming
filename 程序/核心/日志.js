@@ -1,0 +1,105 @@
+// 日志（2026-11-29）
+// 目标不是「记一笔」，是「我爬起来能自己看见自己怎么死的」。
+// 所以：每次启动记一条、每种失败记一条、崩溃前最后一动也留痕。
+// 日志本身绝不能抛错——它挂了，别的还得跑。
+
+import { appendFileSync, mkdirSync, readFileSync, existsSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+/** 日志放哪：跟内核同级的 日志 目录。 */
+const 日志目录 = process.env.DSH_LOG_DIR || join(process.cwd(), '日志')
+
+function 今天() {
+  const d = new Date()
+  const p = (v) => String(v).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+function 补零(v) { return String(v).padStart(2, '0') }
+function 时刻(d = new Date()) {
+  return `${补零(d.getHours())}:${补零(d.getMinutes())}:${补零(d.getSeconds())}`
+}
+
+let 已就绪 = false
+function 备好() {
+  if (已就绪) return
+  try {
+    mkdirSync(日志目录, { recursive: true })
+    已就绪 = true
+  } catch {
+    // 建不了目录就放弃写盘，别抛
+  }
+}
+
+/**
+ * 记一条。
+ * @param {string} 级 info|warn|error|crash
+ * @param {string} 事 发生了什么
+ * @param {object} [细] 附带的细节（工具名、耗时、错误栈前几行等）
+ */
+export function 记(级, 事, 细) {
+  const 行 = {
+    时: new Date().toISOString(),
+    级: 级 || 'info',
+    事: String(事 ?? ''),
+    ...(细 && typeof 细 === 'object' ? { 细 } : {}),
+  }
+  try {
+    // 控制台也出一份，方便当场看（2026-12-07 加时间：闪红时能对上时刻）
+    const 短 = 细 && 细.错误 ? `｜${String(细.错误).slice(0, 120)}` : ''
+    console.log(`[${时刻()}] [${行.级}] ${行.事}${短}`)
+  } catch {}
+  try {
+    备好()
+    appendFileSync(join(日志目录, `${今天()}.jsonl`), JSON.stringify(行) + '\n', 'utf8')
+  } catch {}
+  return 行
+}
+
+export const info = (事, 细) => 记('info', 事, 细)
+export const warn = (事, 细) => 记('warn', 事, 细)
+export const error = (事, 细) => 记('error', 事, 细)
+export const crash = (事, 细) => 记('crash', 事, 细)
+
+/** 开机记一条：版本、根目录、家在哪。崩溃后第一眼就看这条。 */
+export function 启动记(信息 = {}) {
+  return 记('info', '开机', {
+    进程: process.pid,
+    node: process.version,
+    目录: process.cwd(),
+    ...信息,
+  })
+}
+
+/** 把没接住的异常也记下来，记完再让它死。 */
+export function 兜住崩溃(名字 = '未捕获') {
+  process.on('uncaughtException', (e) => {
+    crash(`${名字}：${e?.message ?? e}`, { 栈: String(e?.stack ?? '').split('\n').slice(0, 6).join('\n') })
+    // 给它一点时间落盘，然后照常退出（看门进程会拉起来）
+    setTimeout(() => process.exit(1), 100)
+  })
+  process.on('unhandledRejection', (e) => {
+    crash(`${名字}（Promise）：${e?.message ?? e}`, { 栈: String(e?.stack ?? '').split('\n').slice(0, 6).join('\n') })
+  })
+}
+
+/** 读最近几条，自诊断用。 */
+export function 最近(条数 = 20) {
+  try {
+    if (!existsSync(日志目录)) return []
+    const 文件 = readdirSync(日志目录).filter((f) => f.endsWith('.jsonl')).sort()
+    const 最后 = 文件.slice(-2)
+    const 行们 = []
+    for (const f of 最后) {
+      const 文 = readFileSync(join(日志目录, f), 'utf8')
+      for (const l of 文.split('\n')) { const s = l.trim(); if (s !== '') 行们.push(s) }
+    }
+    return 行们.slice(-条数).map((s) => {
+      try { return JSON.parse(s) } catch { return { 级: '?', 事: s } }
+    })
+  } catch {
+    return []
+  }
+}
+
+export { 日志目录 }

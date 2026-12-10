@@ -1,0 +1,13 @@
+# dsh-study（书房）
+#
+# 只挂一个条目：
+#   study  人格插件：从茅房原文蒸判断、重算权重、重蒸相处卡、人格水合、开头注入
+#
+# 数据在 记忆\人格\（宪法.md、我.md、签名.txt、相处.md、判断.jsonl、关系史.jsonl）
+
+- insert:
+    - id: study
+      name: dsh-study
+      config:
+        enabled: true
+        archiveRoot: "D:\\deepseek工作区\\记忆\\茅房"

@@ -1,0 +1,151 @@
+// 工作台（2026-11-29）
+// 内核这边的手：给一条活，起一个执行进程，等它回话，把结果拿回来。
+// 不用管道（沙箱挡），全走文件；超时就杀。
+
+import { spawn } from 'node:child_process'
+import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { 解析策略 } from './沙箱策略.js'
+
+const 本目录 = dirname(fileURLToPath(import.meta.url))
+const 执行进程 = join(本目录, '工作台-进程.mjs')
+
+/** 地盘：干活的地方。不在外面动。 */
+let 地盘根 = process.env.搬家地盘 || 'E:/长命/工作篮'
+/** 额外允许的根：自留地这种。地盘之外，但可以自由动。 */
+let 额外根们 = []
+/** 跑命令用哪个壳（2026-12-06）：默认 pwsh 7；出问题改回 powershell 即可。 */
+let 命令行程序 = 'pwsh'
+export function 设命令行程序(路径) {
+  if (typeof 路径 === 'string' && 路径 !== '') 命令行程序 = 路径
+}
+export function 看命令行程序() {
+  return 命令行程序
+}
+
+/** 沙箱（2026-12-06）：跑命令走 启动器-沙箱.exe；关掉就退回直接跑。 */
+let 沙箱 = { 开: false, 执行器: '', 模式: 'workspace-write' }
+export function 设沙箱(选项) {
+  if (选项 && typeof 选项 === 'object') {
+    沙箱 = {
+      开: 选项.开 === true,
+      执行器: typeof 选项.执行器 === 'string' ? 选项.执行器 : 沙箱.执行器,
+      模式: 选项.模式 === 'read-only' ? 'read-only' : 'workspace-write',
+      额外根: Array.isArray(选项.额外根) ? 选项.额外根.filter((x) => typeof x === 'string' && x !== '') : (沙箱.额外根 ?? []),
+    }
+  }
+}
+export function 看沙箱() {
+  return { ...沙箱 }
+}
+export function 设额外根(们) {
+  if (Array.isArray(们)) 额外根们 = 们.filter((x) => typeof x === 'string' && x !== '')
+}
+
+export function 设地盘(路径) {
+  if (typeof 路径 === 'string' && 路径 !== '') 地盘根 = 路径
+}
+
+export function 看地盘() {
+  return 地盘根
+}
+
+let 序号 = 0
+
+/**
+ * 交给工作台一件活。
+ * @param {object} 请求 {做:'run'|'read'|'write'|'list'|'remove', ...}
+ * @param {object} [选项] {超时}
+ * @returns {Promise<{结果?:string, 错误?:string, 耗时?:number}>}
+ */
+function 干活一次(请求, 选项 = {}) {
+  return new Promise((受理) => {
+    try {
+      mkdirSync(地盘根, { recursive: true })
+      const 临时 = join(地盘根, '.临时')
+      mkdirSync(临时, { recursive: true })
+      序号 += 1
+      const 名 = `${Date.now()}-${序号}`
+      const 请求文件 = join(临时, `请-${名}.json`)
+      const 结果文件 = join(临时, `果-${名}.json`)
+      // 额外根：自留地这类「我的地方」也算合法范围（2026-11-30）
+      // 每次调用解析一份策略（2026-12-06）：执行器只认它，不读全局配置。
+      // 合并默认额外根与这次调用带的额外根（审批放宽就靠后者）
+      const 这次额外 = [...(Array.isArray(请求.额外根) ? 请求.额外根 : []), ...(额外根们 ?? [])]
+      const 策略 = 解析策略({ 根: 地盘根, 额外根: 这次额外, 会话: 选项.会话 ?? 'kernel' })
+      writeFileSync(请求文件, JSON.stringify({ ...请求, 地盘: 地盘根, 额外根: 这次额外, 命令行程序, 沙箱, 策略 }), 'utf8')
+
+      const 超时 = Math.min(Math.max(Number(选项.超时) || 60000, 1000), 300000)
+      const 子 = spawn(process.execPath, [执行进程, 请求文件, 结果文件], {
+        stdio: 'ignore',
+        windowsHide: true,
+      })
+
+      let 收过 = false
+      const 收 = (值) => {
+        if (收过) return
+        收过 = true
+        受理(值)
+      }
+
+      const 闹钟 = setTimeout(() => {
+        try { 子.kill() } catch {}
+        收({ 错误: `工作台超过 ${Math.round(超时 / 1000)} 秒没回话，杀了` })
+      }, 超时)
+
+      子.on('error', (e) => {
+        clearTimeout(闹钟)
+        收({ 错误: '工作台起不来：' + e.message })
+      })
+      子.on('exit', () => {
+        clearTimeout(闹钟)
+        try {
+          if (!existsSync(结果文件)) return 收({ 错误: '工作台没留下结果' })
+          收(JSON.parse(readFileSync(结果文件, 'utf8')))
+        } catch (e) {
+          收({ 错误: '结果读不了：' + (e?.message ?? e) })
+        }
+      })
+    } catch (e) {
+      受理({ 错误: '派活失败：' + (e?.message ?? e) })
+    }
+  })
+}
+/** 审批回调（2026-12-06）：越界时问老大；批了就带一份更宽的策略重跑，只这一趟。 */
+let 问审批 = null
+export function 设问审批(函数) {
+  if (typeof 函数 === 'function') 问审批 = 函数
+}
+
+export async function 干活(请求, 选项 = {}) {
+  const 一次 = await 干活一次(请求, 选项)
+  const 错 = String(一次?.错误 ?? '')
+  if (!错.startsWith('越界：')) return 一次
+  if (typeof 问审批 !== 'function') return 一次
+
+  const 越界路径 = 错.slice('越界：'.length).trim()
+  // 放宽到它所在的目录，不动更高层。
+  const 目录 = 越界路径.replace(/[\\/][^\\/]*$/, '')
+  if (目录 === '' || 目录 === 越界路径) return 一次
+
+  let 答 = null
+  try {
+    答 = await 问审批({
+      问题: '要动「' + 越界路径 + '」——这在工作区外面。只准这一次？',
+      选项们: ['允许一次', '拒绝'],
+    })
+  } catch { 答 = null }
+  if (答 !== '允许一次') return 一次
+
+  const 更宽 = {
+    ...请求,
+    放宽: true, // 这一趟是审批放行的：不许动标签、不许递归改子项
+    额外根: [...(Array.isArray(请求.额外根) ? 请求.额外根 : (额外根们 ?? [])), 目录],
+  }
+  return await 干活一次(更宽, 选项)
+}
+/** 给别的模块用：拿当前的审批回调（没有就 null）。 */
+export function 看问审批() {
+  return 问审批
+}

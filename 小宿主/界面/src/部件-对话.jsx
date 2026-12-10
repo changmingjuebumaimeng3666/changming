@@ -1,0 +1,335 @@
+﻿// 对话（2026-12-01 从 App.jsx 整块搬出来）：消息流 + 预览 + 输入区。
+// 它自己管自己的状态；壳只递进来「消息、忙不忙、用量、提醒」这几样。
+import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
+import { Mic, Send, Square, ChevronRight, FileText, Wrench, Brain, Check, X, Loader2, Pencil, Archive, Undo2, RefreshCw, Trash2, Cpu, Database, Settings2, User, Circle, Plus, MessageSquare, ScrollText } from 'lucide-react'
+import { 接口 } from './接口.js'
+import { 渲染 } from './渲染.js'
+import { 槽位 } from './挂点.jsx'
+import { 用滚动跟随 } from './滚动跟随.js'
+import { 思考块, 工具块, 注入块, 心跳块, 摘要块卡 } from './部件.jsx'
+import { 一条, 折叠条 } from './部件-消息.jsx'
+import { 输入区 } from './部件-输入.jsx'
+import { 预览面板 } from './部件-预览.jsx'
+import { 排队念, 切句, 设报语音错, 停播放 } from './语音门面.js'
+import { use发送 } from './发送.js'
+import { use专注 } from './专注.js'
+import { use预览 } from './预览.js'
+import { use收件 } from './收件.js'
+
+export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, 设用量, 提醒, 设提醒, 清提醒, 刷新, 设框 }) {
+  // 一次只画这么多条，多的收在上面：三百多条全画一遍，打字会卡（2026-12-01）
+  const [显示条数, 设显示条数] = useState(40)
+  useEffect(() => { 设报语音错((m) => 通知状态(m + "（点一下页面再试）")) }, [通知状态])
+  // 预览那摊抽成钩子了（2026-12-05）：状态、宽度、开哪份都归 预览.js。
+  const { 预览, 设预览, 开面板, 设开面板, 预览宽, 设预览宽, 开预览 } = use预览(通知状态)
+
+  const [输入, 设输入] = useState('')
+  const [拖, 设拖] = useState(false)
+  // 收件（图/文档）也抽成钩子了（2026-12-05）：上传、真实路径、数量上限都在 收件.js。
+  const { 图片们, 设图片们, 文件们, 设文件们, 收件, 粘贴进来, 拖进来 } = use收件(通知状态)
+  // 自动念：说完就念，不用点（2026-11-30 老大要的）；默认开，记在浏览器里
+  const [自动念, 设自动念] = useState(() => localStorage.getItem('自动念') !== '关')
+  const 底 = useRef(null)
+  // 滚动探针（2026-12-03）留下的空壳：2026-12-06 拆掉，别再留一条死声明
+  // 计数（2026-12-03 临时诊断）：分清是「我们自己贴底」还是「浏览器/别处」在动
+  const 贴次数 = useRef(0)
+  const 手次数 = useRef(0)
+  // 专注模式抽成钩子了（2026-12-05）：逻辑在 专注.js，这里只管拿。
+  const { 专注, 改专注 } = use专注()
+
+  // 拖文件进来（2026-12-02 重写）：跟粘贴共用一套「收件」——上传到地盘、拿回路径。
+  // 以前那种「非图片就写一句不认」的做法撤了：视频、音频、压缩包都能收。
+  useEffect(() => {
+    const 进来 = (e) => { e.preventDefault() }
+    const 放下 = (e) => {
+      e.preventDefault()
+      const 些 = [...(e.dataTransfer?.files ?? [])].filter(Boolean)
+      if (些.length === 0) return
+      void 收件(些)
+    }
+    window.addEventListener('dragover', 进来)
+    window.addEventListener('drop', 放下)
+    return () => {
+      window.removeEventListener('dragover', 进来)
+      window.removeEventListener('drop', 放下)
+    }
+  }, [])
+
+  /**
+   * 跟随意图（2026-12-02 照 DSH 的 ScrollFollow）：
+   * 「跟不跟」是个独立状态，不靠每次现算离底。滚轮一往上、或者你手动拉开，
+   * 意图立刻变成「不跟」，内容再长也不许动你；只有回到离底 120 像素内才恢复跟随。
+   */
+  const 跟随意图 = useRef(true)
+  const 上次滚动 = useRef({ 顶: 0, 在底: true })
+  // 挂载时先按「跟」算，免得第一帧就被一个滚动静默成「不跟」
+  useEffect(() => { 跟随意图.current = true }, [])
+  const 阈值 = 120
+  const 算是否在底 = (盒) => 盒.scrollHeight - 盒.scrollTop - 盒.clientHeight <= 阈值
+
+  // 滚动交给 滚动跟随.js（2026-12-03 照 DSH 重写）：这里只留几个转交的壳，
+  // 老代码还在调它们（扩窗、首次定位、发送后贴底），行为统一由控制器决定。
+  const { 强制贴底 } = 用滚动跟随(底)
+  const 取滚动盒 = useCallback((起点) => {
+    let el = 起点
+    while (el && el !== document.body) {
+      if (el.scrollHeight > el.clientHeight + 4) return el
+      el = el.parentElement
+    }
+    return document.scrollingElement || document.documentElement
+  }, [])
+  const 滚到底 = useCallback((强制) => {
+    const 盒 = 底.current ? 取滚动盒(底.current) : null
+    if (!盒) return
+    // 关键（2026-12-03）：发送循环每来一个包都会喊一次滚到底。
+    // 这里以前无条件贴底，等于每个字都把人按回底部——被拽就是它。
+    // 只有「明确要求」或「人本来就在底部 25 像素内」才动。
+    const 离 = 盒.scrollHeight - 盒.scrollTop - 盒.clientHeight
+    if (强制 === true || 离 <= 25) 强制贴底(盒)
+  }, [取滚动盒, 强制贴底])
+  const 记滚动 = useCallback(() => {}, [])
+
+  /**
+   * 首次挂载、以及第一次拿到历史时，直接落到底——不要「先画在顶上再滑下来」。
+   * 用 useLayoutEffect：在浏览器绘制之前就把位置定好，看不见那一下闪（2026-12-02）。
+   */
+  const 首次定位 = useRef(false)
+  // 第一次定位好之前不显示内容（2026-12-02）：这样绝不会让你看见「从顶上滑下来」那一下
+  const [就绪, 设就绪] = useState(false)
+  // 兜底：真是一条消息都没有的会话，也不能一直藏着（2026-12-02）
+  useEffect(() => {
+    const t = setTimeout(() => 设就绪(true), 900)
+    return () => clearTimeout(t)
+  }, [])
+
+  // （开机补贴的 7 个定时器已删：2026-12-03 换成上面的 ResizeObserver）
+  useLayoutEffect(() => {
+    const 盒 = (底.current ? 取滚动盒(底.current) : null)
+    if (!盒) return
+    if (条们.length === 0) return
+    if (首次定位.current) return
+    首次定位.current = true
+    盒.scrollTop = 盒.scrollHeight
+    上次滚动.current = { 顶: 盒.scrollTop, 在底: true }
+    设就绪(true)
+  }, [条们.length])
+
+  /**
+   * 窗口化（2026-12-02 老大要的「虚拟化」）：
+   * 只挂最近 40 条，往上滚到顶再多放 40 条，放之前记高度、放完补回滚动位置，
+   * 看着就像「翻上去了」，而不是被弹回顶上。
+   */
+  const 扩窗 = useCallback(() => {
+    if (条们.length <= 显示条数) return
+    const 盒 = (底.current ? 取滚动盒(底.current) : null)
+    const 旧高 = 盒?.scrollHeight ?? 0
+    const 旧顶 = 盒?.scrollTop ?? 0
+    设显示条数((n) => n + 40)
+    requestAnimationFrame(() => {
+      const 新盒 = (底.current ? 取滚动盒(底.current) : null)
+      if (!新盒) return
+      新盒.scrollTop = 新盒.scrollHeight - 旧高 + 旧顶
+    })
+  }, [条们.length, 显示条数])
+
+  const 滚动时 = useCallback(() => {
+    const 盒 = (底.current ? 取滚动盒(底.current) : null)
+    if (!盒) return
+    if (盒.scrollTop < 120) 扩窗()
+    记滚动()
+  }, [扩窗, 记滚动])
+
+  const 改末条 = useCallback((改法) => {
+    设条们((旧) => {
+      if (旧.length === 0) return 旧
+      const 新 = 旧.slice()
+      const 末 = { ...新[新.length - 1], parts: 新[新.length - 1].parts.slice() }
+      改法(末)
+      新[新.length - 1] = 末
+      return 新
+    })
+  }, [设条们])
+
+  useEffect(() => { 滚到底() }, [条们, 滚到底])
+
+  const 删条 = useCallback((条) => {
+    const 数 = (条.seqs ?? [条.seq]).length
+    设框({
+      标题: '删掉这条？',
+      说明: `会从这一轮起不再带上它（${数} 个片段，含它的思考和工具结果）。账本不动，回放还在。`,
+      确定: '删',
+      动作: async () => {
+        try {
+          await fetch(接口('/drop'), {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ seq: 条.seq, seqs: 条.seqs ?? [条.seq] }),
+          })
+          await 刷新()
+        } catch (e) { 设框({ 标题: '删不掉', 说明: e.message }) }
+      },
+    })
+  }, [刷新, 设框])
+
+  const 改条 = useCallback((条) => {
+    const 正文 = (条.parts ?? []).filter((p) => p.type === 'text').map((p) => p.text).join('')
+    const 思考 = (条.parts ?? []).filter((p) => p.type === 'think').map((p) => p.text).join('')
+    const 字段们 = [{ 名: '文本', 标签: '正文', 值: 正文, 多行: 6 }]
+    if (条.role === 'you') 字段们.push({ 名: '思考', 标签: '思考（毒通常在这儿）', 值: 思考, 多行: 8 })
+    设框({
+      标题: 条.role === 'me' ? '改你说的这句' : '改我说的这句',
+      说明: 'Ctrl+回车 确定。改过的会标「改过」，以后分得清哪句是原话。',
+      字段们,
+      确定: '保存',
+      动作: async (值) => {
+        try {
+          const r = await fetch(接口('/edit'), {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ seq: 条.seq, 文本: String(值.文本 ?? ''), ...(条.role === 'you' ? { 思考: String(值.思考 ?? '') } : {}) }),
+          })
+          const d = await r.json()
+          if (!d.ok) { 设框({ 标题: '没改成', 说明: d.错误 ?? '' }); return }
+          await 刷新()
+        } catch (e) { 设框({ 标题: '没改成', 说明: e.message }) }
+      },
+    })
+  }, [刷新, 设框])
+
+  // 叫停：这一轮松手（2026-12-01）
+  const 叫停 = useCallback(async () => {
+    try {
+      await fetch(接口('/stop'), { method: 'POST' })
+      通知状态('叫停了，这一轮会停在这条消息上')
+    } catch (e) {
+      通知状态('叫停没发出去：' + e.message)
+    }
+  }, [通知状态])
+
+  // 耳朵：按住说话，松手转成字塞进输入框（2026-12-01）
+  const [在听, 设在听] = useState(false)
+  const 录音器 = useRef(null)
+  const 录块们 = useRef([])
+
+  const 开始听 = useCallback(async () => {
+    try {
+      // 开口即打断：正在念的先闭嘴
+      停播放()
+      const 流 = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const 机 = new MediaRecorder(流, { mimeType: "audio/webm" })
+      录块们.current = []
+      机.ondataavailable = (e) => { if (e.data && e.data.size > 0) 录块们.current.push(e.data) }
+      机.onstop = async () => {
+        流.getTracks().forEach((t2) => t2.stop())
+        const 音 = new Blob(录块们.current, { type: "audio/webm" })
+        if (音.size < 1000) { 通知状态("没录到什么"); return }
+        通知状态("在听")
+        try {
+          const r = await fetch(接口('/listen'), { method: 'POST', headers: { 'content-type': 'audio/webm' }, body: 音 })
+          const d = await r.json()
+          if (!d.ok) { 通知状态("没听清：" + (d.错误 ?? "")); return }
+          const 文 = String(d.文本 ?? "").trim()
+          if (文 === "") { 通知状态("没听出字"); return }
+          设输入((旧) => (旧.trim() === "" ? 文 : 旧 + 文))
+          通知状态("")
+        } catch (e) { 通知状态("转写失败：" + e.message) }
+      }
+      录音器.current = 机
+      机.start()
+      设在听(true)
+      通知状态("在听，说完再点一下")
+    } catch (e) {
+      通知状态("开不了麦克风：" + e.message)
+    }
+  }, [通知状态, 设输入])
+
+  const 停下听 = useCallback(() => {
+    try { 录音器.current?.stop() } catch {}
+    录音器.current = null
+    设在听(false)
+  }, [])
+
+  const 发 = use发送({
+    改末条, 滚到底,
+    条们, 设条们, 忙, 设忙, 输入, 设输入, 图片们, 设图片们, 文件们, 设文件们,
+    通知状态, 刷新, 自动念, 排队念, 切句, 设用量, 设框,
+  })
+
+  return (
+    <>
+      {提醒 && (
+        <div className="nudge">
+          <span>表层估到 {(提醒.估 / 10000).toFixed(1)} 万 token，过了软线（{(提醒.软线 / 10000).toFixed(0)} 万）。硬线在 {(提醒.硬线 / 10000).toFixed(0)} 万。</span>
+          <button
+            className="nudgeb"
+            onClick={async () => {
+              try {
+                const r = await fetch(接口('/compact'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+                const d = await r.json()
+                if (d.ok) { 清提醒(); await 刷新() }
+                else window.alert(d.错误 ?? '没收到')
+              } catch (e) { window.alert('收不动：' + e.message) }
+            }}
+          >
+            收一段
+          </button>
+        </div>
+      )}
+      {(开面板 || 预览 !== null) ? null : (
+        <button className="panelbtn" onClick={() => 设开面板(true)} title="打开右侧面板（文件列表）">
+          文件
+        </button>
+      )}
+      <div className="workspace">
+      <div className="stream" onScroll={滚动时} style={{ visibility: 就绪 ? 'visible' : 'hidden' }}>
+        <div className="wrap">
+          {条们.length === 0 && (
+            <div className="row">
+              <div className="who">长命</div>
+              <div className="bubble you"><div className="md" dangerouslySetInnerHTML={渲染('（今天还没说话。说什么都行。）')} /></div>
+            </div>
+          )}
+          {条们.length > 显示条数 && (
+            <div style={{ textAlign: "center", padding: "8px 0" }}>
+              <button className="iconbtn" onClick={扩窗}>
+                还有 {条们.length - 显示条数} 条更早的（往上滚也行）
+              </button>
+            </div>
+          )}
+          {条们.slice(-显示条数).map((条, i, 列) => {
+            // 最近六条永远展开；再往前的长条折成一行，点开才渲染（2026-12-02 照 DSH）
+            const 旧 = i < 列.length - 6
+            const 长 = (条.parts ?? []).length >= 4 || (条.parts ?? []).some((p) => p.type === 'text' && String(p.text ?? '').length > 400)
+            return 旧 && 长
+              ? <折叠条 key={条.id} 条={条} 删={删条} 改={改条} 开预览={开预览} />
+              : <一条 key={条.id} 条={条} 删={删条} 改={改条} 开预览={开预览} />
+          })}
+          <div ref={底} />
+        </div>
+      </div>
+      {专注 < 1 && (开面板 || 预览 !== null) && (
+        <预览面板 件={预览} 宽={预览宽} 设宽={设预览宽} 开预览={开预览} 浏览默认={预览 === null} 关={() => { 设预览(null); 设开面板(false); try { localStorage.removeItem('预览路径') } catch {} }} />
+      )}
+      </div>
+      {拖 && <div className="dropmask">松手就放进来</div>}
+      <输入区
+        文件们={文件们} 设文件们={设文件们} 图片们={图片们} 设图片们={设图片们}
+        输入={输入} 设输入={设输入} 粘贴进来={粘贴进来} 拖进来={拖进来} 专注={专注} 改专注={改专注}
+        在听={在听} 停下听={停下听} 开始听={开始听}
+        忙={忙} 叫停={叫停} 发={发} 用量={用量}
+        自动念={自动念} 设自动念={设自动念}
+      />
+    </>
+  )
+}
+
+
+
+
+
+
+
+
+
+
+

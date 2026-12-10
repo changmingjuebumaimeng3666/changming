@@ -1,0 +1,28 @@
+{
+  "name": "dsh-study",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "书房：从茅房原文里蒸出我自己的判断、偏好、相处模式和做事方式，存成带来源的条目，该浮的时候自己浮。茅房存原文，书房长人格。",
+  "author": "长命 (Changming)",
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "lib"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "persona",
+    "memory",
+    "distill"
+  ]
+}

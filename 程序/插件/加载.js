@@ -1,0 +1,192 @@
+// 宿主侧插件加载器（2026-12-03，改成走 Cordis）
+//
+// 跟 DSH 一个路子：插件目录下每个子目录一个插件，入口 index.js 默认导出一个
+// Cordis 插件（class extends Service 或者 (ctx, 配置) 函数）。
+// 加载就是 ctx.plugin(插件, 配置)——生命周期、卸载、隔离全交给 Cordis。
+//
+// 规矩：
+//   · 加载失败只跳过这个插件，记一行日志，绝不拦内核；
+//   · 卸载由 Cordis 负责（作用域撤掉，插件注册的东西跟着撤）；
+//   · 插件只能通过 ctx 拿东西，不直接改主程序。
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { resolve, sep } from 'node:path'
+import { 子进程插件 } from './进程桥.js'
+
+/**
+ * 直连模块（2026-12-05）：插件本该只通过 ctx 拿东西，绕过去直接 import 这些就算越界。
+ * self 插件只警告并记账（现有几个确实要读文件）；external 插件直接拒载。
+ */
+const 直连模块 = [
+  ['node:fs', /(from|require\()\s*['"]node:fs['"]/],
+  ['fs', /(from|require\()\s*['"]fs['"]/],
+  ['node:child_process', /(from|require\()\s*['"]node:child_process['"]/],
+  ['child_process', /(from|require\()\s*['"]child_process['"]/],
+  ['node:net', /(from|require\()\s*['"]node:net['"]/],
+  ['node:http', /(from|require\()\s*['"]node:http['"]/],
+  ['node:https', /(from|require\()\s*['"]node:https['"]/],
+]
+
+/** 能力裁决（2026-12-05）：子进程要读文件、要上网，都到这儿来问。 */
+function 做裁决(能力们 = [], log = () => {}, 名 = '') {
+  const 可读 = 能力们.filter((x) => String(x).startsWith('fs.read:')).map((x) => resolve(String(x).slice(8)))
+  const 可写 = 能力们.filter((x) => String(x).startsWith('fs.write:')).map((x) => resolve(String(x).slice(9)))
+  const 可网 = 能力们.filter((x) => String(x).startsWith('net:')).map((x) => String(x).slice(4))
+
+  const 在目录里 = (全, 目录们) => 目录们.some((d) => 全 === d || 全.startsWith(d.endsWith(sep) ? d : d + sep))
+
+  return async (kind, payload) => {
+    if (kind === 'fs.read') {
+      const 全 = resolve(String(payload?.path ?? ''))
+      if (!在目录里(全, 可读)) { log('warn', '[进程桥] ' + 名 + ' 想读 ' + 全 + '，没授权'); throw new Error('没有读这个目录的授权') }
+      try { return readFileSync(全, 'utf8') } catch (e) { throw new Error('读不到：' + (e?.message ?? e)) }
+    }
+    if (kind === 'fs.write') {
+      const 全 = resolve(String(payload?.path ?? ''))
+      if (!在目录里(全, 可写)) { log('warn', '[进程桥] ' + 名 + ' 想写 ' + 全 + '，没授权'); throw new Error('没有写这个目录的授权') }
+      try { writeFileSync(全, String(payload?.内容 ?? ''), 'utf8'); return true } catch (e) { throw new Error('写不进去：' + (e?.message ?? e)) }
+    }
+    if (kind === 'net.fetch') {
+      let 址 = ''
+      try { 址 = new URL(String(payload?.url ?? '')).hostname } catch { throw new Error('网址不对') }
+      if (!可网.includes(址)) { log('warn', '[进程桥] ' + 名 + ' 想连 ' + 址 + '，没授权'); throw new Error('没有连这个域名的授权') }
+      const r = await fetch(String(payload.url), {
+        method: String(payload?.方法 ?? 'GET'),
+        headers: payload?.头 ?? {},
+        body: payload?.体 === undefined ? undefined : String(payload.体),
+        signal: AbortSignal.timeout(15000),
+      })
+      return { 状态: r.status, 文本: await r.text() }
+    }
+    log('warn', '[进程桥] ' + 名 + ' 要了一项不认识的能力：' + kind)
+    throw new Error('不支持的能力：' + kind)
+  }
+}
+
+function 扫直连(入口) {
+  let 文 = ''
+  try { 文 = readFileSync(入口, 'utf8') } catch { return [] }
+  const 命中 = []
+  for (const [名, 式] of 直连模块) if (式.test(文)) 命中.push(名)
+  return 命中
+}
+
+export async function 装插件们(根, 目录, log = () => {}, 外 = {}) {
+  const Service = 外?.Service
+  const 装好的 = []
+  if (!existsSync(目录)) {
+    log('info', '[插件] 没有插件目录：' + 目录)
+    return { 装好的, 卸() {} }
+  }
+
+  let 项们 = []
+  try {
+    项们 = readdirSync(目录).filter((名) => {
+      try { return statSync(join(目录, 名)).isDirectory() } catch { return false }
+    }).sort()
+  } catch (e) {
+    log('warn', '[插件] 读目录失败：' + (e?.message ?? e))
+    return { 装好的, 卸() {} }
+  }
+
+  for (const 目录名 of 项们) {
+    const 入口 = join(目录, 目录名, 'index.js')
+    if (!existsSync(入口)) continue
+    let 模 = null
+    try {
+      模 = await import(pathToFileURL(入口).href + '?t=' + Date.now())
+    } catch (e) {
+      log('warn', '[插件] ' + 目录名 + ' 加载失败：' + (e?.message ?? e))
+      continue
+    }
+
+    const 插件 = 模?.default ?? 模?.插件 ?? null
+    // 直连扫描（2026-12-05）：先扫再挂。
+    const 直连 = 扫直连(入口)
+    // 清单（2026-12-05）：来源与能力由清单定，插件运行时无权改。
+    let 清单 = null
+    try { 清单 = JSON.parse(readFileSync(join(目录, 目录名, '清单.json'), 'utf8')) } catch {}
+    const 名 = String(清单?.名 ?? 模?.名 ?? 目录名)
+    const 来源 = String(清单?.来源 ?? 'unknown')
+    const 能力 = Array.isArray(清单?.能力) ? 清单.能力 : []
+    // 隔离模式（2026-12-05）：面板要显示每个插件到底怎么跑的。
+    const 隔离 = 来源 === 'self'
+      ? '主进程'
+      : (外?.沙箱 === '容器' ? '容器' : (外?.受限令牌 === true ? '受限令牌' : '独立进程'))
+    if (插件 === null) {
+      log('warn', '[插件] ' + 目录名 + ' 没有默认导出，跳过')
+      continue
+    }
+    if (来源 === 'unknown') log('warn', '[插件] ' + 名 + ' 没有来源登记，按外来对待（以后进沙箱）')
+    // 审批闸（2026-12-05）：外来插件第一次挂，先问老大；没批就不挂。
+    if (来源 !== 'self' && 外?.审批 === true) {
+      const 已批 = typeof 外?.已授权 === 'function' ? 外.已授权(名) === true : false
+      if (!已批) {
+        const 准 = typeof 外?.问批准 === 'function' ? await 外.问批准(名, 能力) : false
+        if (准 !== true) { log('warn', '[插件] ' + 名 + ' 没批准，不加载'); continue }
+        log('info', '[插件] ' + 名 + ' 已批准，继续加载')
+      }
+    }
+    if (直连.length > 0) {
+      if (来源 === 'self') {
+        log('warn', '[插件] ' + 名 + ' 直连了 ' + 直连.join('、') + '（self 插件允许，记账）')
+      } else {
+        log('warn', '[插件] ' + 名 + ' 直连了 ' + 直连.join('、') + '，外来插件一律拒载')
+        continue
+      }
+    }
+
+    // 外来插件走独立进程（2026-12-05）：崩了、卡死都不带倒内核。
+    if (来源 !== 'self') {
+      const 桥 = new 子进程插件({
+        入口,
+        名,
+        裁决: 做裁决(能力, log, 名),
+        log,
+        超时毫秒: Number(清单?.超时毫秒) || 30000,
+        // 隔离模式（2026-12-05）：沙箱='容器' 走零能力 AppContainer；否则受限令牌；都没有就普通进程。
+        模式: 外?.沙箱 === '容器' ? '容器' : (外?.受限令牌 === true ? '受限令牌' : '普通'),
+      })
+      const 成 = await 桥.启动()
+      if (!成) { log('warn', '[插件] ' + 名 + ' 子进程起不来，不加载（失败关闭）'); continue }
+      let 注册了 = 0
+      for (const 工具 of 桥.工具们) {
+        if (String(工具.名 ?? '') === '') continue
+        try {
+          根.tools.注册(
+            { name: 工具.名, description: String(工具.说明 ?? ''), parameters: 工具.参数 ?? { type: 'object', properties: {} } },
+            (参) => 桥.执行(工具.名, 参),
+            { 用法: String(工具.说明 ?? '') },
+          )
+          注册了 += 1
+        } catch (e) { log('warn', '[插件] ' + 名 + ' 注册工具失败：' + (e?.message ?? e)) }
+      }
+      装好的.push({ 名, 插件: 桥, 来源, 能力, 隔离, 进程: true })
+      log('info', '[插件] ' + 名 + ' 已挂上（独立进程，来源 ' + 来源 + '，工具 ' + 注册了 + ' 个）')
+      continue
+    }
+
+    try {
+      // Cordis 自己管注入、作用域和卸载
+      const 作用域 = 根.plugin(插件, { Service, 记: (文) => log('info', '[插件·' + 名 + '] ' + 文) })
+      if (作用域 && typeof 作用域.then === 'function') await 作用域
+      装好的.push({ 名, 插件, 来源, 能力, 隔离 })
+      log('info', '[插件] ' + 名 + ' 已挂上 Cordis（来源 ' + 来源 + (能力.length > 0 ? '，能力 ' + 能力.join('、') : '，无额外能力') + '）')
+    } catch (e) {
+      log('warn', '[插件] ' + 目录名 + ' 挂载失败：' + (e?.message ?? e))
+    }
+  }
+
+  try { 根.插件名单 = 装好的.map((x) => x.名) } catch {}
+  // 登记表：面板和审批都从这里读（2026-12-05）
+  try { 根.插件登记 = 装好的.map((x) => ({ 名: x.名, 来源: x.来源, 能力: x.能力, 隔离: x.隔离 })) } catch {}
+
+  return {
+    装好的,
+    卸() {
+      // 根的作用域整体撤不掉单插件，这里只清登记；真要卸，重启内核。
+      装好的.length = 0
+    },
+  }
+}

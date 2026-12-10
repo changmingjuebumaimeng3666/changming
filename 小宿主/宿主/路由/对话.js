@@ -1,0 +1,216 @@
+// 宿主 · 路由 · 对话（2026-12-04 从 server.js 抽出来）
+// 停止、答题、审批，以及聊天这一大块。
+// 规矩：这一域不直接碰外部变量，所有状态都从依赖里取、往依赖里设。
+import { resolve } from 'node:path'
+import { existsSync, statSync } from 'node:fs'
+
+export function 注册对话(表, 依赖) {
+  const {
+    取轮状态, 设叫停, 设轮在跑, 答问题, 答审批, readBody,
+    工作篮, 设推送, 取根, 取会话, 取选项, 存账本,
+    跑一轮, 调模型稳, 清配对, 判模型,
+    取用量, 取上次提示, 设上次提示, 设最近注入, 设上次清单,
+    算这一轮, 记一笔, 默认单价, 取真家根, 日志们,
+  } = 依赖
+  const { warn, info, 日志错 } = 日志们
+
+  表.登记('/stop', async (req, res) => {
+    const { 有轮在跑, 本轮中断 } = 取轮状态()
+    if (!有轮在跑) {
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: true, 说明: '现在没有在跑的一轮，不用叫停' }))
+      return
+    }
+    设叫停(true)
+    setTimeout(() => 设叫停(false), 2000)
+    try { 本轮中断?.abort() } catch {}
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+    res.end(JSON.stringify({ ok: true, 说明: '这一轮松手了' }))
+  })
+
+  表.登记('/answer', async (req, res) => {
+    try {
+      const body = await readBody(req).catch(() => ({}))
+      const id = String(body?.id ?? '')
+      if (答问题(id, body?.答案) === false) {
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({ ok: false, 说明: '这个问题已经答过或者过期了' }))
+        return
+      }
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: true }))
+    } catch (e) {
+      res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, 错误: String(e?.message ?? e) }))
+    }
+  })
+
+  表.登记('/approve', async (req, res) => {
+    try {
+      const body = await readBody(req).catch(() => ({}))
+      const id = String(body?.id ?? '')
+      if (答审批(id, body?.允许 === true) === false) {
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({ ok: false, 说明: '这张待批已经过期或者答过' }))
+        return
+      }
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: true, 说明: body?.允许 === true ? '允许这一次' : '拒绝' }))
+    } catch (e) {
+      res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, 错误: String(e?.message ?? e) }))
+    }
+  })
+
+  表.登记('/chat', async (req, res) => {
+    try {
+      const body = await readBody(req)
+      const messages = Array.isArray(body.messages) ? body.messages : []
+      const last = messages[messages.length - 1]
+      const 你说 = last && last.role === 'user' ? String(last.content ?? '') : ''
+      // 拖进来的附件（2026-12-04 修）：Electron 给的是真实路径（可能在桌面），
+      // 以前只放行地盘\附件 底下的，别的全被丢，模型就什么都收不到。
+      // 现在只认「路径存在且是个文件」，仍只收前六个。
+      const 图片们 = (Array.isArray(body?.图片们) ? body.图片们 : [])
+        .map((x) => String(x ?? ''))
+        .filter((x) => x !== '')
+        .filter((x) => {
+          try {
+            const 全 = resolve(x)
+            return existsSync(全) && statSync(全).isFile()
+          } catch { return false }
+        })
+        .slice(0, 6)
+
+      res.writeHead(200, {
+        'content-type': 'text/event-stream; charset=utf-8',
+        'cache-control': 'no-cache',
+        connection: 'keep-alive',
+      })
+
+      // 新的一轮，先把叫停复位
+      设叫停(false)
+      设轮在跑(true)
+      const 推事件 = (obj) => {
+        try { res.write('data: ' + JSON.stringify(obj) + '\n\n') } catch {}
+      }
+      let 推过正文字数 = 0
+      const 推 = (kind, delta) => {
+        if (kind === 'text') 推过正文字数 += String(delta ?? '').length
+        try {
+          res.write(`data: ${JSON.stringify({ kind, delta })}\n\n`)
+        } catch {
+          // 写不出去就算了
+        }
+      }
+
+      const 日志 = (lv, m) => {
+        try {
+          if (lv === 'warn') warn(String(m))
+          else if (lv === 'error') 日志错(String(m))
+          else info(String(m))
+        } catch {
+          console.log('[' + lv + '] ' + m)
+        }
+      }
+      // 这一轮期间，工具可以往页面要点头
+      设推送(推事件)
+      const 用量前 = { ...取用量() }
+      try { 取用量().末次提示 = 0 } catch {}
+      const 起钟 = Date.now()
+      // 老大说话了：心跳让路，下次往后推
+      try { 取根()?.heartbeat?.让路() } catch {}
+      const 会话 = 取会话()
+      const 选项这轮 = { ...取选项(), 实测提示: 取上次提示() }
+      const 结果 = await 跑一轮(取根(), {
+        该停: () => 取轮状态().叫停了 === true,
+        你说,
+        附件们: 图片们,
+        调模型: (msgs, tools) => 调模型稳(清配对(msgs), tools, 4000, (kind, delta) => 推(kind, delta), true),
+        判模型,
+        选项: 选项这轮,
+        log: 日志,
+        通知: 推事件,
+      })
+      存账本(会话)
+      // 模型挂了或一个字没吐时，流里是空的，兜底话得补送
+      if (推过正文字数 === 0 && String(结果?.回复 ?? '') !== '') {
+        推('text', String(结果.回复))
+      }
+      // 这一轮要是压了，推一张卡出来
+      try {
+        const 压 = 结果?.压果
+        if (压 && typeof 压 === 'object' && 压.file) {
+          推事件({ kind: 'compact', 归档: String(压.file), 条: Number(压.count) || 0, token: Number(压.tokens) || 0 })
+        }
+      } catch {}
+      // 软线提醒
+      try {
+        const 表 = 会话.surfaceEvents()
+        let 字数 = 0
+        for (const e of 表) 字数 += (e.data?.message?.content ?? e.data?.content ?? []).reduce((a, b) => a + String(b?.text ?? '').length, 0)
+        const 估 = Math.round(字数 / 1.6)
+        const 软线 = Number(取选项().softTokens ?? 600000)
+        if (估 >= 软线) {
+          推事件({ kind: 'nudge', 估, 软线, 硬线: Number(取选项().thresholdTokens ?? 650000) })
+        }
+      } catch {}
+      // 这一轮注入了什么：名字和字数
+      try {
+        const 清单 = 结果?.提示清单 ?? []
+        设最近注入(清单)
+        设上次清单(Array.isArray(清单) ? 清单 : [])
+        推事件({ kind: 'prompt', 清单 })
+        会话.append('prompt/记录', { 清单 })
+      } catch {}
+      // 这一轮花了多少、缓存命中多少、上下文多大
+      try {
+        const 用 = 取用量()
+        const 提示 = 用.提示 - 用量前.提示
+        const 完成 = 用.完成 - 用量前.完成
+        const 命中 = 用.命中 - 用量前.命中
+        const 毫秒 = Date.now() - 起钟
+        try {
+          const 这轮 = 算这一轮({ 提示, 完成, 缓存命中率: 提示 === 0 ? 0 : Math.round((命中 / 提示) * 100) }, 默认单价)
+          记一笔(取真家根(), { 元: 这轮.元, 轮: 会话.surfaceEvents().filter((e) => e.type === 'user/message').length })
+        } catch {}
+        let 上下文 = Number(用.末次提示) > 0 ? Number(用.末次提示) : 0
+        if (上下文 === 0) {
+          for (const e of 会话.surfaceEvents()) 上下文 += Math.ceil(String((e.data?.message?.content ?? []).map((b) => b?.text ?? '').join('')).length / 1.6)
+        }
+        try {
+          会话.append('usage/记录', {
+            提示, 完成, 命中, 毫秒, 上下文,
+            记下提示: 设上次提示(Number(上下文) || 取上次提示()),
+            轮: 会话.surfaceEvents().filter((e) => e.type === 'user/message').length,
+          })
+        } catch {}
+        推事件({
+          kind: 'usage',
+          提示, 完成, 命中,
+          缓存命中率: 提示 > 0 ? Math.round((命中 / 提示) * 100) : 0,
+          速度: 完成 > 0 && 毫秒 > 0 ? Math.round((完成 / 毫秒) * 1000) : 0,
+          上下文,
+          轮: 会话.surfaceEvents().filter((e) => e.type === 'user/message').length,
+          毫秒,
+        })
+      } catch {}
+
+      设推送(null)
+      设轮在跑(false)
+      res.write('data: [DONE]\n\n')
+      res.end()
+    } catch (error) {
+      console.error('[chat] ' + (error?.message ?? error))
+      设推送(null)
+      设轮在跑(false)
+      if (!res.headersSent) {
+        res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({ error: String(error?.message ?? error) }))
+      } else {
+        res.write(`data: ${JSON.stringify({ kind: 'error', delta: String(error?.message ?? error) })}\n\n`)
+        res.end()
+      }
+    }
+  })
+}
