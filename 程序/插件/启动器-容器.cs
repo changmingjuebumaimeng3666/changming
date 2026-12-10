@@ -68,6 +68,7 @@ public static class 启动器 {
   [DllImport("kernel32.dll", SetLastError = true)] static extern uint WaitForSingleObject(IntPtr h, uint ms);
   [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetExitCodeProcess(IntPtr h, out uint code);
   [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+  [DllImport("kernel32.dll")] static extern IntPtr GetStdHandle(int n);
 
   public static int Main(string[] args) {
     bool 只取SID = args.Length > 0 && args[0] == "--sid";
@@ -140,16 +141,23 @@ public static class 启动器 {
     var si = new STARTUPINFOEX();
     si.StartupInfo.cb = Marshal.SizeOf(typeof(STARTUPINFOEX));
     si.lpAttributeList = 表;
+    // 2026-12-10 补回（复审 P0）：标准输入输出当通道，子进程的报错才看得见。
+    // 之前排障时这一组被删了，结果容器一坏就只剩"退出码"可猜。
+    si.StartupInfo.dwFlags |= 0x00000100; // STARTF_USESTDHANDLES
+    si.StartupInfo.hStdInput = GetStdHandle(-10);
+    si.StartupInfo.hStdOutput = GetStdHandle(-11);
+    si.StartupInfo.hStdError = GetStdHandle(-12);
 
     string cmd = "";
     foreach (string c in 命令) {
       if (cmd.Length > 0) cmd += " ";
-      // 2026-12-10 修：带空格就加引号，并转义内部的引号——探针原版不转义，长引导代码传不对。
-      cmd += (c.IndexOf(' ') >= 0) ? "\"" + c.Replace("\"", "\\\"") + "\"" : c;
+      // 2026-12-10 修：带空格**或带双引号**都要加引号并转义。只判空格的话，`console.error("x")` 这种
+      // 没有空格但含引号的参数会被命令行解析吃掉引号（实测：node 收到 console.error(x) 直接 ReferenceError）。
+      cmd += (c.IndexOf(' ') >= 0 || c.IndexOf('"') >= 0) ? "\"" + c.Replace("\"", "\\\"") + "\"" : c;
     }
 
     PROCESS_INFORMATION pi;
-    if (!CreateProcessAsUserW(IntPtr.Zero, null, new System.Text.StringBuilder(cmd), IntPtr.Zero, IntPtr.Zero, false, 0x00080000, IntPtr.Zero, cwd, ref si, out pi)) {
+    if (!CreateProcessAsUserW(IntPtr.Zero, null, new System.Text.StringBuilder(cmd), IntPtr.Zero, IntPtr.Zero, true, 0x00080000, IntPtr.Zero, cwd, ref si, out pi)) {
       Console.Error.WriteLine("创建进程失败 " + Marshal.GetLastWin32Error());
       return 6;
     }
