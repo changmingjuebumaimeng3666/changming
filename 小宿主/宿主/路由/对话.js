@@ -174,7 +174,7 @@ export function 注册对话(表, 依赖) {
         const 毫秒 = Date.now() - 起钟
         try {
           const 这轮 = 算这一轮({ 提示, 完成, 缓存命中率: 提示 === 0 ? 0 : Math.round((命中 / 提示) * 100) }, 默认单价)
-          记一笔(取真家根(), { 元: 这轮.元, 轮: 会话.surfaceEvents().filter((e) => e.type === 'user/message').length })
+          记一笔(取真家根(), { 元: 这轮.元, 轮: 会话.allEvents().filter((e) => e.type === 'user/message').length })
         } catch (e) {
           warn('花费记账失败：' + (e?.message ?? e))
         }
@@ -186,7 +186,7 @@ export function 注册对话(表, 依赖) {
           会话.append('usage/记录', {
             提示, 完成, 命中, 毫秒, 上下文,
             记下提示: 设上次提示(Number(上下文) || 取上次提示()),
-            轮: 会话.surfaceEvents().filter((e) => e.type === 'user/message').length,
+            轮: 会话.allEvents().filter((e) => e.type === 'user/message').length,
           })
         } catch (e) {
           warn('用量记录失败：' + (e?.message ?? e))
@@ -197,7 +197,7 @@ export function 注册对话(表, 依赖) {
           缓存命中率: 提示 > 0 ? Math.round((命中 / 提示) * 100) : 0,
           速度: 完成 > 0 && 毫秒 > 0 ? Math.round((完成 / 毫秒) * 1000) : 0,
           上下文,
-          轮: 会话.surfaceEvents().filter((e) => e.type === 'user/message').length,
+          轮: 会话.allEvents().filter((e) => e.type === 'user/message').length,
           毫秒,
         })
       } catch {}
