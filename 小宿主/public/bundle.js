@@ -3217,8 +3217,8 @@ function 心跳块({
       className: "hbout",
       children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
         children: "这是它自己到点醒的一轮，不是老大叫的。"
-      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        children: ["今天已花 ", Number(件.今日花 ?? 0).toFixed(2), " 元", 件.余额 === null || 件.余额 === undefined ? "" : ` · 余额 ${Number(件.余额).toFixed(2)} 元`]
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        children: 件.余额 === null || 件.余额 === undefined ? '' : `余额 ${Number(件.余额).toFixed(2)} 元`
       })]
     })]
   });
@@ -4334,7 +4334,149 @@ function 渲染行内(文本) {
     });
   });
   return 出;
-}// 一条消息（2026-12-01 最后从 App.jsx 搬出来的）：按 part 类型分派画法。
+}// 流式缓冲（2026-12-02）：正文不直接进 React state。
+// 社区的共识是「网络层驱动渲染 = 一秒排几十次」。这里先把增量攒在外面，
+// 一帧（rAF）只通知一次；只有正在写的那一条订阅它，别的消息一条都不重渲染。
+const 听们 = new Set();
+let 正文 = '';
+let 思考 = '';
+// 已取走的长度（2026-12-03）：以前「取走」会把缓冲清空，
+// 于是正在写的尾巴每冲一次就归零、又从第一个字重新长——看着就是开头闪。
+let 已取文 = 0;
+let 已取思 = 0;
+let 排了 = false;
+const 通知 = () => {
+  排了 = false;
+  for (const f of 听们) {
+    try {
+      f();
+    } catch {}
+  }
+};
+
+// 一帧一次太密：字越多，每帧解析 markdown 越贵，出字就卡（2026-12-03）
+// 改成 120 毫秒一批，肉眼几乎看不出差别，解析次数少一个数量级。
+// 照 DSH（2026-12-03）：连等三个动画帧再发一次，约 50 毫秒一批。
+// 比 120 毫秒定时器跟手，又比每个字发一次省两个数量级。
+const 排一次 = () => {
+  if (排了) return;
+  排了 = true;
+  const 帧 = typeof requestAnimationFrame === 'function' ? fn => requestAnimationFrame(fn) : fn => setTimeout(fn, 16);
+  帧(() => 帧(() => 帧(() => 通知())));
+};
+const 流 = {
+  订阅(f) {
+    听们.add(f);
+    return () => 听们.delete(f);
+  },
+  快照() {
+    return 正文;
+  },
+  思考快照() {
+    return 思考;
+  },
+  写文(增量) {
+    if (增量) {
+      正文 += String(增量);
+      排一次();
+    }
+  },
+  写思(增量) {
+    if (增量) {
+      思考 += String(增量);
+      排一次();
+    }
+  },
+  清空() {
+    正文 = '';
+    思考 = '';
+    已取文 = 0;
+    已取思 = 0;
+    // 通知订阅者（2026-12-10 阶段 3C）：以前清空不通知，
+    // 已经落进消息体的字会继续留在尾巴里再显示一遍，看着就是重复。
+    通知();
+  },
+  取走() {
+    // 只返回「还没交给消息体的那一段」，全量留着给尾巴显示
+    const 文块 = 正文.slice(已取文);
+    const 思块 = 思考.slice(已取思);
+    已取文 = 正文.length;
+    已取思 = 思考.length;
+    return {
+      正文: 文块,
+      思考: 思块
+    };
+  }
+};// 流式正文（2026-12-03 块级渲染，照 DSH 的路子）
+// 思路：把正文按空行切段。已经写完的段落只解析一次、结果缓存在外面；
+// 正在写的那一段按纯文本走，120 毫秒才重画一次。这样字越多，开销也不会越来越涨。
+const 缓存 = new Map();
+const 上限 = 400;
+function 拿解析(段) {
+  const 有 = 缓存.get(段);
+  if (有 !== undefined) return 有;
+  const 果 = 渲染(段);
+  if (缓存.size > 上限) 缓存.clear();
+  缓存.set(段, 果);
+  return 果;
+}
+
+// 已写完的段落：只有段数变了才重画（每 120 毫秒重画十几个 div 也是开销）
+const 稳定段 = /*#__PURE__*/reactExports.memo(function 稳定段({
+  段们
+}) {
+  return /*#__PURE__*/jsxRuntimeExports.jsx(jsxRuntimeExports.Fragment, {
+    children: 段们.map((段, i) => /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      dangerouslySetInnerHTML: 拿解析(段)
+    }, i))
+  });
+}, (前, 后) => 前.段们.length === 后.段们.length && 前.段们.every((x, i) => x === 后.段们[i]));
+const 流式正文 = /*#__PURE__*/reactExports.memo(function 流式正文({
+  文本
+}) {
+  if (!文本) return null;
+  const 段们 = String(文本).split(/\n{2,}/);
+  const 尾 = 段们.length > 0 ? 段们[段们.length - 1] : '';
+  const 稳定 = 段们.slice(0, Math.max(0, 段们.length - 1));
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "streambox md",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx(稳定段, {
+      段们: 稳定
+    }), 尾 !== '' &&
+    /*#__PURE__*/
+    // 尾巴用 React 元素逐字更新（2026-12-03 照 DSH）：
+    // 以前 dangerouslySetInnerHTML 每批整块换掉，浏览器整块重排，看着就是闪。
+    jsxRuntimeExports.jsx("div", {
+      className: "md尾",
+      children: 渲染行内(尾)
+    })]
+  });
+});
+
+// 只有「正在写的那一条」会挂这个组件，也就只有它会订阅流缓冲。
+// 以前每条消息都订阅，每 120 毫秒整列重渲染一次——整页卡就是这么来的。
+const 流尾巴 = /*#__PURE__*/reactExports.memo(function 流尾巴({
+  显示
+}) {
+  const 文 = reactExports.useSyncExternalStore(流.订阅, 流.快照);
+  const 思 = reactExports.useSyncExternalStore(流.订阅, 流.思考快照);
+  if (!显示) return null;
+  return /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+    children: [思 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "streambox",
+      children: /*#__PURE__*/jsxRuntimeExports.jsx(思考块, {
+        文本: 思
+      })
+    }), 文 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx(流式正文, {
+      文本: 文
+    }), 文 === '' && 思 === '' && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "status",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "spin"
+      }), "在想"]
+    })]
+  });
+});// 一条消息（2026-12-01 最后从 App.jsx 搬出来的）：按 part 类型分派画法。
 const 折叠条 = /*#__PURE__*/reactExports.memo(function 折叠条({
   条,
   删,
@@ -4378,7 +4520,7 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
   开预览
 }) {
   const 是它 = 条.role === 'you';
-  条.流式 === true && 是它;
+  const 走流 = 条.流式 === true && 是它;
   // 系统消息（心跳、定时）：不挂谁的名，画一条浅灰提示（2026-12-01）
   if (条.role === 'sys') {
     return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
@@ -4431,12 +4573,7 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
       })]
     }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       className: 'bubble ' + (是它 ? 'you' : 'me') + (条.parts.length === 0 && 条.流式 ? ' bare' : ''),
-      children: [条.parts.length === 0 && 条.流式 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "status",
-        children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-          className: "spin"
-        }), "在想"]
-      }), 条.注入 && /*#__PURE__*/jsxRuntimeExports.jsx(注入块, {
+      children: [条.注入 && /*#__PURE__*/jsxRuntimeExports.jsx(注入块, {
         清单: 条.注入
       }), 条.parts.map((p, i) => {
         // 思考卡片一律默认收起（2026-12-02 照 DSH 改）：流式时不自动展开，
@@ -4466,17 +4603,12 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
           src: 接口('/file?path=' + encodeURIComponent(p.path)),
           alt: "图"
         }, i);
-        // 流式中的最后一块正文用 React 元素逐字更新（2026-12-03 照 DSH）
-        if (条.流式 && i === 条.parts.length - 1) {
-          return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            className: "md",
-            children: 渲染行内(p.text)
-          }, i);
-        }
         return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
           className: "md",
           dangerouslySetInnerHTML: 渲染(p.text)
         }, i);
+      }), 走流 && /*#__PURE__*/jsxRuntimeExports.jsx(流尾巴, {
+        显示: true
       })]
     }), /*#__PURE__*/jsxRuntimeExports.jsx(槽位, {
       名: "消息尾部",
@@ -5215,77 +5347,7 @@ function 报$1(名, e) {
   try {
     console.log('[语音] ' + 话);
   } catch {}
-}// 流式缓冲（2026-12-02）：正文不直接进 React state。
-// 社区的共识是「网络层驱动渲染 = 一秒排几十次」。这里先把增量攒在外面，
-// 一帧（rAF）只通知一次；只有正在写的那一条订阅它，别的消息一条都不重渲染。
-const 听们 = new Set();
-let 正文 = '';
-let 思考 = '';
-// 已取走的长度（2026-12-03）：以前「取走」会把缓冲清空，
-// 于是正在写的尾巴每冲一次就归零、又从第一个字重新长——看着就是开头闪。
-let 已取文 = 0;
-let 已取思 = 0;
-let 排了 = false;
-const 通知 = () => {
-  排了 = false;
-  for (const f of 听们) {
-    try {
-      f();
-    } catch {}
-  }
-};
-
-// 一帧一次太密：字越多，每帧解析 markdown 越贵，出字就卡（2026-12-03）
-// 改成 120 毫秒一批，肉眼几乎看不出差别，解析次数少一个数量级。
-// 照 DSH（2026-12-03）：连等三个动画帧再发一次，约 50 毫秒一批。
-// 比 120 毫秒定时器跟手，又比每个字发一次省两个数量级。
-const 排一次 = () => {
-  if (排了) return;
-  排了 = true;
-  const 帧 = typeof requestAnimationFrame === 'function' ? fn => requestAnimationFrame(fn) : fn => setTimeout(fn, 16);
-  帧(() => 帧(() => 帧(() => 通知())));
-};
-const 流 = {
-  订阅(f) {
-    听们.add(f);
-    return () => 听们.delete(f);
-  },
-  快照() {
-    return 正文;
-  },
-  思考快照() {
-    return 思考;
-  },
-  写文(增量) {
-    if (增量) {
-      正文 += String(增量);
-      排一次();
-    }
-  },
-  写思(增量) {
-    if (增量) {
-      思考 += String(增量);
-      排一次();
-    }
-  },
-  清空() {
-    正文 = '';
-    思考 = '';
-    已取文 = 0;
-    已取思 = 0;
-  },
-  取走() {
-    // 只返回「还没交给消息体的那一段」，全量留着给尾巴显示
-    const 文块 = 正文.slice(已取文);
-    const 思块 = 思考.slice(已取思);
-    已取文 = 正文.length;
-    已取思 = 思考.length;
-    return {
-      正文: 文块,
-      思考: 思块
-    };
-  }
-};// 流装配器（2026-12-03，照 DSH 的 assembler 思路重做）
+}// 流装配器（2026-12-03，照 DSH 的 assembler 思路重做）
 //
 // 只干一件事：把 SSE 的增量，装配成「一条消息的块数组」。
 // 块就是界面要画的东西，顺序由下标保证，不靠到达时间。
@@ -5467,18 +5529,10 @@ function use发送({
         条.parts = 块们;
       });
     };
-    // 冲刷节拍（2026-12-03）：以前只在「出工具」和「这一轮结束」收流，
-    // 于是前面一直憋着、最后一下子倒一大片。改成每 120 毫秒冲一次。
-    let 冲计时 = 0;
-    const 帧 = typeof requestAnimationFrame === 'function' ? fn => requestAnimationFrame(fn) : fn => setTimeout(fn, 16);
-    const 排冲 = () => {
-      if (冲计时) return;
-      冲计时 = 1;
-      帧(() => 帧(() => 帧(() => {
-        冲计时 = 0;
-        收流();
-      })));
-    };
+    // 冲刷节拍已停（2026-12-10 阶段 3C）：以前每三帧收流一次，每次都换掉整页 state，
+    // 实测每秒 19.4 次整页重渲染、150 次 marked.parse、150 次工具卡重画。
+    // 现在正文只活在流缓冲里，由流尾巴自己订阅着画；
+    // 消息体（parts）只在出工具、工具出结果、这一轮结束时落一次。
     const 装配 = 建装配器();
     let 本轮正文 = "";
     念到哪个字 = 0;
@@ -5545,7 +5599,6 @@ function use发送({
             报状态('在想');
             流.写思(obj.delta);
             装配.思考(obj.delta);
-            排冲();
           } else if (obj.kind === 'text') {
             本轮正文 += String(obj.delta ?? "");
             报状态('在写');
@@ -5576,10 +5629,9 @@ function use发送({
             推过 += String(obj.delta ?? '').length;
             流.写文(obj.delta);
             装配.正文(obj.delta);
-            排冲();
           } else if (obj.kind === 'tool') {
-            冲计时 = 0;
-            收流(true);
+            // 前面那段话落进消息体，尾巴清空（清空会通知订阅者，尾巴立刻收掉，两边不重复）
+            收流();
             流.清空();
             // 工具一开，说明前面那段话说完了：把剩下没念的念掉（2026-12-01）
             if (自动念) {

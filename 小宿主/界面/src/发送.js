@@ -67,17 +67,10 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框,
       })
       改末条((条) => { 条.parts = 块们 })
     }
-    // 冲刷节拍（2026-12-03）：以前只在「出工具」和「这一轮结束」收流，
-    // 于是前面一直憋着、最后一下子倒一大片。改成每 120 毫秒冲一次。
-    let 冲计时 = 0
-    const 帧 = typeof requestAnimationFrame === 'function'
-      ? (fn) => requestAnimationFrame(fn)
-      : (fn) => setTimeout(fn, 16)
-    const 排冲 = () => {
-      if (冲计时) return
-      冲计时 = 1
-      帧(() => 帧(() => 帧(() => { 冲计时 = 0; 收流() })))
-    }
+    // 冲刷节拍已停（2026-12-10 阶段 3C）：以前每三帧收流一次，每次都换掉整页 state，
+    // 实测每秒 19.4 次整页重渲染、150 次 marked.parse、150 次工具卡重画。
+    // 现在正文只活在流缓冲里，由流尾巴自己订阅着画；
+    // 消息体（parts）只在出工具、工具出结果、这一轮结束时落一次。
     const 装配 = 建装配器()
     let 本轮正文 = ""
     念到哪个字 = 0
@@ -113,7 +106,6 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框,
             报状态('在想')
             流.写思(obj.delta)
             装配.思考(obj.delta)
-            排冲()
           } else if (obj.kind === 'text') {
             本轮正文 += String(obj.delta ?? "")
             报状态('在写')
@@ -141,11 +133,10 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框,
             推过 += String(obj.delta ?? '').length
             流.写文(obj.delta)
             装配.正文(obj.delta)
-            排冲()
           } else if (obj.kind === 'tool') {
-            冲计时 = 0
-      收流(true)
-      流.清空()
+            // 前面那段话落进消息体，尾巴清空（清空会通知订阅者，尾巴立刻收掉，两边不重复）
+            收流()
+            流.清空()
             // 工具一开，说明前面那段话说完了：把剩下没念的念掉（2026-12-01）
             if (自动念) {
               const 剩 = 本轮正文.slice(念到哪个字).trim()

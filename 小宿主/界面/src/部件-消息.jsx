@@ -7,7 +7,7 @@ import { 槽位 } from './挂点.jsx'
 import { 思考块, 工具块, 注入块, 心跳块, 摘要块卡 } from './部件.jsx'
 import { 审批卡 } from './部件-审批.jsx'
 import { 头像 } from './部件-头像.jsx'
-import { 渲染行内 } from './渲染行内.jsx'
+import { 流尾巴 } from './部件-流式.jsx'
 
 /**
  * 旧轮次折起来（2026-12-02 照 DSH 的 deferCompletedTurns）：
@@ -67,7 +67,8 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览 }) {
         )}
       </div>
       <div className={'bubble ' + (是它 ? 'you' : 'me') + (条.parts.length === 0 && 条.流式 ? ' bare' : '')}>
-        {条.parts.length === 0 && 条.流式 && <div className="status"><span className="spin" />在想</div>}
+        {/* 「在想」挪进流尾巴（2026-12-10 阶段 3C）：缓冲空了才显示，
+            不然会跟正在写的字同时出现，看着像多了一行。 */}
         {条.注入 && <注入块 清单={条.注入} />}
         {条.parts.map((p, i) => {
           // 思考卡片一律默认收起（2026-12-02 照 DSH 改）：流式时不自动展开，
@@ -79,12 +80,11 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览 }) {
           if (p.type === 'summary') return <摘要块卡 key={i} 件={p} />
           if (p.type === 'heartbeat') return <心跳块 key={i} 件={p} />
           if (p.type === 'image') return <img key={i} className="msgimg" src={接口('/file?path=' + encodeURIComponent(p.path))} alt="图" />
-          // 流式中的最后一块正文用 React 元素逐字更新（2026-12-03 照 DSH）
-          if (条.流式 && i === 条.parts.length - 1) {
-            return <div key={i} className="md">{渲染行内(p.text)}</div>
-          }
           return <div key={i} className="md" dangerouslySetInnerHTML={渲染(p.text)} />
         })}
+        {/* 正在写的那一段（2026-12-10 阶段 3C）：只由尾巴订阅流缓冲自己画，
+            不再每三帧换整页 state。已落定的块在上面照常画，两边不重叠。 */}
+        {走流 && <流尾巴 显示={true} />}
       </div>
       <槽位 名="消息尾部" 外class="msg-slot" 传={{ 条 }} />
     </div>

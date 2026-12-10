@@ -61,6 +61,8 @@ export const 流尾巴 = memo(function 流尾巴({ 显示 }) {
     <>
       {思 !== '' && <div className="streambox"><思考块 文本={思} /></div>}
       {文 !== '' && <流式正文 文本={文} />}
+      {/* 缓冲还空着就是在想（2026-12-10 阶段 3C） */}
+      {文 === '' && 思 === '' && <div className="status"><span className="spin" />在想</div>}
     </>
   )
 })
