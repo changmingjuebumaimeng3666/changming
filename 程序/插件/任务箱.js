@@ -48,17 +48,22 @@ export class 任务箱 {
 
   async 启动(限时毫秒 = 20000) {
     const node副本 = this.备料()
-    let 引导 = ''
+    let 参们 = null
     try {
       const 源码 = readFileSync(join(这里, '子入口.mjs'), 'utf8')
-      引导 = 'globalThis.CM_TASKKIT=' + JSON.stringify(this.根) +
-        "; await import('data:text/javascript;base64," + Buffer.from(源码, 'utf8').toString('base64') + "')"
+      const b64 = Buffer.from(源码, 'utf8').toString('base64')
+      // 2026-12-10 定案：容器里 node 跑不了脚本文件——解析路径要 lstat C:\，AppContainer 直接 EPERM（实测抓到）。
+      // 所以代码不落盘：整段引导 base64 后走 -e 执行。base64 全是字母数字，不碰路径解析，也不碰引号转义。
+      const 引导 = 'globalThis.CM_TASKKIT=' + JSON.stringify(this.根) +
+        ';import("data:text/javascript;base64,' + b64 + '").catch(function(e){console.error(e)})'
+      const 引导b64 = Buffer.from(引导, 'utf8').toString('base64')
+      参们 = ['--cwd', this.根, '--', node副本, '-e', "eval(Buffer.from('" + 引导b64 + "','base64').toString('utf8'))"]
     } catch (e) { this.log('[任务箱] 读子入口失败：' + (e?.message ?? e)); return false }
 
-    // 2026-12-09：Electron 的作业对象会拦住创建进程，这里要求脱离作业\n    let 起错 = null
+    let 起错 = null
     try {
-      this.log('[任务箱] 根=' + this.根 + ' node=' + node副本 + ' 引导长=' + 引导.length)
-    this.子 = spawn(join(这里, '启动器-容器.exe'), ['--cwd', this.根, '--', node副本, '--input-type=module', '-e', 引导], { stdio: ['ignore', 'inherit', 'inherit'], detached: true, windowsHide: true })
+      this.log('[任务箱] 根=' + this.根 + ' node=' + node副本)
+      this.子 = spawn(join(这里, '启动器-容器.exe'), 参们, { stdio: ['ignore', 'inherit', 'inherit'], detached: true, windowsHide: true })
     } catch (e) { 起错 = e; this.子 = null }
     if (this.子 === null) { this.log('[任务箱] 起不来：' + (起错 === null ? 'spawn 返回空' : (起错.code ?? '') + ' ' + (起错.message ?? 起错))); return false }
     this.子.on('exit', (码) => this.log('[任务箱] 容器退出（码 ' + 码 + '）'))
@@ -83,12 +88,14 @@ export class 任务箱 {
       const 结果文件 = join(this.根, 'tb-res-' + 编号 + '.json')
       if (existsSync(结果文件)) {
         let 结果 = null
-        try { 结果 = JSON.parse(readFileSync(结果文件, 'utf8')) } catch {}
-        try { unlinkSync(结果文件) } catch {}
-        try { unlinkSync(任务文件) } catch {}
-        if (结果 === null) throw new Error('结果文件读不出来')
-        if (结果.好 === true) return 结果.产物
-        throw new Error('任务失败：' + (结果.错误 ?? '未知'))
+        try { 结果 = JSON.parse(readFileSync(结果文件, 'utf8')) } catch { 结果 = null }
+        // 2026-12-10 修：文件可能刚建好还没写完，解析失败就等下一轮，别一读到就判死（容器里不能改名，去掉了 tmp+rename 的原子写）。
+        if (结果 !== null) {
+          try { unlinkSync(结果文件) } catch {}
+          try { unlinkSync(任务文件) } catch {}
+          if (结果.好 === true) return 结果.产物
+          throw new Error('任务失败：' + (结果.错误 ?? '未知'))
+        }
       }
       await new Promise((r) => setTimeout(r, 50))
     }

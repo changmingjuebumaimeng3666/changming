@@ -5,7 +5,7 @@
 //   · --管道 名字：容器模式（命名管道；容器里连不了环回）
 import { pathToFileURL } from 'node:url'
 import { connect } from 'node:net'
-import { readdirSync, readFileSync, writeFileSync, renameSync, unlinkSync, mkdirSync, watch } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync, unlinkSync, mkdirSync, watch } from 'node:fs'
 import { join as 拼 } from 'node:path'
 
 let 插件 = null
@@ -105,8 +105,8 @@ function 开任务箱(根) {
   const 任务前缀 = 'tb-task-'
   const 结果前缀 = 'tb-res-'
   try {
-    writeFileSync(拼(根, 'tb-ready.flag.tmp'), 'ok', 'utf8')
-    renameSync(拼(根, 'tb-ready.flag.tmp'), 拼(根, 'tb-ready.flag'))
+    // 2026-12-10 改：直接写正式文件名。容器里改名（rename）会被拒（EPERM），改一步到位。
+    writeFileSync(拼(根, 'tb-ready.flag'), 'ok', 'utf8')
   } catch (e) { console.error('就绪写失败：' + (e?.code ?? '') + ' ' + (e?.message ?? e)) }
 
   const 处理一个 = async (文件) => {
@@ -131,9 +131,8 @@ function 开任务箱(根) {
       结果 = { 编号, 好: false, 错误: String(e?.message ?? e) }
     }
     try {
-      const 临时 = 拼(根, 结果前缀 + 编号 + '.json.tmp')
-      writeFileSync(临时, JSON.stringify(结果), 'utf8')
-      renameSync(临时, 拼(根, 结果前缀 + 编号 + '.json'))
+      // 2026-12-10 改：直接写正式文件名（容器里改名会被拒）。
+      writeFileSync(拼(根, 结果前缀 + 编号 + '.json'), JSON.stringify(结果), 'utf8')
     } catch (e) { console.error('结果写失败：' + (e?.code ?? '') + ' ' + (e?.message ?? e)) }
   }
 
