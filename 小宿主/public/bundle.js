@@ -4053,9 +4053,22 @@ marked.setOptions({
   breaks: true,
   gfm: true
 });
-const 渲染 = 文本 => ({
-  __html: marked.parse(String(文本 ?? ''))
-});// 滚动跟随（2026-12-03 照 DSH 的 ScrollFollow 重写，不做简化）
+
+// 段落级缓存（2026-12-10 阶段 3A）：同一个字符串只解析一次。
+// 改造前实测 marked.parse 每秒 150 次，全是同一批已落定的块被反复重解析。
+const 缓存$1 = new Map();
+const 上限$1 = 400;
+const 渲染 = 文本 => {
+  const 键 = String(文本 ?? '');
+  const 有 = 缓存$1.get(键);
+  if (有 !== undefined) return 有;
+  const 果 = {
+    __html: marked.parse(键)
+  };
+  if (缓存$1.size > 上限$1) 缓存$1.clear();
+  缓存$1.set(键, 果);
+  return 果;
+};// 滚动跟随（2026-12-03 照 DSH 的 ScrollFollow 重写，不做简化）
 //
 // 三条事实驱动，不靠「跟不跟」这种随手改的标记：
 //   1. ackTop：上一次「认定」的滚动位置。程序贴底后也会更新它，
