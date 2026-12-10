@@ -7,6 +7,7 @@
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { 当前轮 } from './请求.js'
 
 /** 默认单价：元 / 百万 token。估的，可以改。 */
 export const 默认单价 = Object.freeze({
@@ -57,7 +58,8 @@ export function 记一笔(家根, 明细) {
     const 目 = join(家根, '自留地', '日志')
     mkdirSync(目, { recursive: true })
     const f = join(目, `花费-${今天()}.jsonl`)
-    appendFileSync(f, JSON.stringify({ 时: Date.now(), ...明细 }) + '\n', 'utf8')
+    const 轮 = 当前轮()
+    appendFileSync(f, JSON.stringify({ 时: Date.now(), ...(轮 !== null ? { 轮 } : {}), ...明细 }) + '\n', 'utf8')
     return true
   } catch {
     return false

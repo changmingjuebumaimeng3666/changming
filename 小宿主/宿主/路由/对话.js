@@ -3,6 +3,7 @@
 // 规矩：这一域不直接碰外部变量，所有状态都从依赖里取、往依赖里设。
 import { resolve } from 'node:path'
 import { existsSync, statSync } from 'node:fs'
+import { 开一轮, 关一轮 } from '../../../程序/核心/请求.js'
 
 export function 注册对话(表, 依赖) {
   const {
@@ -91,6 +92,7 @@ export function 注册对话(表, 依赖) {
       // 新的一轮，先把叫停复位
       设叫停(false)
       设轮在跑(true)
+      开一轮()
       const 推事件 = (obj) => {
         try { res.write('data: ' + JSON.stringify(obj) + '\n\n') } catch {}
       }
@@ -204,12 +206,14 @@ export function 注册对话(表, 依赖) {
 
       设推送(null)
       设轮在跑(false)
+      关一轮()
       res.write('data: [DONE]\n\n')
       res.end()
     } catch (error) {
       console.error('[chat] ' + (error?.message ?? error))
       设推送(null)
       设轮在跑(false)
+      关一轮()
       if (!res.headersSent) {
         res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
         res.end(JSON.stringify({ error: String(error?.message ?? error) }))

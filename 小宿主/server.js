@@ -33,6 +33,7 @@ import { 算这一轮, 记一笔, 看预算, 默认单价, 今天花了 } from '
 import { 做守门 } from '../程序/核心/守门.js'
 import { 看全部 as 看能力们, 拨 as 拨能力 } from '../程序/核心/插件表.js'
 import { 设问答 } from '../程序/核心/问答.js'
+import { 开一轮, 关一轮 } from '../程序/核心/请求.js'
 
 
 /** 叫停：老大按停，这一轮就松手（2026-12-01）。一次一轮，进来就复位。 */
@@ -491,6 +492,7 @@ async function 心跳醒来(info) {
     ].join("\n")
 
     // 心跳这一轮也要记账：之前没记，余额掉了、已花不动
+    开一轮()
     const 用量前 = { ...总用量 }
     const 结果 = await 跑一轮(根, {
       你说: 提示,
@@ -513,8 +515,10 @@ async function 心跳醒来(info) {
         记一笔(真家根, { 元: 这轮.元, 来源: "心跳", 命中率: 率 })
       }
     } catch {}
+    关一轮()
     return String(结果?.回复 ?? "").slice(0, 160)
   } catch (e) {
+    关一轮()
     console.log("[心跳] 醒来这轮炸了：" + (e?.message ?? e))
     try {
       const 目 = join(假家根, "自留地", "日志")

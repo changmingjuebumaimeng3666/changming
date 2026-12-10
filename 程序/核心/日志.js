@@ -5,6 +5,7 @@
 
 import { appendFileSync, mkdirSync, readFileSync, existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { 当前轮 } from './请求.js'
 
 /** 日志放哪：跟内核同级的 日志 目录。 */
 const 日志目录 = process.env.DSH_LOG_DIR || join(process.cwd(), '日志')
@@ -38,10 +39,12 @@ function 备好() {
  * @param {object} [细] 附带的细节（工具名、耗时、错误栈前几行等）
  */
 export function 记(级, 事, 细) {
+  const 轮 = 当前轮()
   const 行 = {
     时: new Date().toISOString(),
     级: 级 || 'info',
     事: String(事 ?? ''),
+    ...(轮 !== null ? { 轮 } : {}),
     ...(细 && typeof 细 === 'object' ? { 细 } : {}),
   }
   try {

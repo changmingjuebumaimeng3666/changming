@@ -4,6 +4,7 @@
 
 import { readFileSync , writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
+import { 当前轮 } from './请求.js'
 import { hydratePersona } from '../dsh-study/lib/人格.js'
 import { search, searchArchive, renderHits } from '../dsh-metabolism/recall.js'
 import { cleanHits, pickWorth, renderPicked } from '../dsh-metabolism/水合.js'
@@ -408,7 +409,7 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
     const 像图 = /\.(png|jpe?g|webp|gif)$/i.test(p)
     用户块.push(像图 ? { type: 'image', path: p } : { type: 'file', path: p })
   }
-  会话.append('user/message', { message: { content: 用户块 }, ...(来源 !== '' ? { 来源 } : {}) })
+  会话.append('user/message', { message: { content: 用户块 }, ...(来源 !== '' ? { 来源 } : {}), ...(当前轮() !== null ? { 轮: 当前轮() } : {}) })
 
   // 二、两个水合（并行跑：一个查判断，一个查原文，互不依赖）
   // 2026-11-30 改：原来串着跑，一个四秒一个四秒，开头十秒页面什么都没有。
