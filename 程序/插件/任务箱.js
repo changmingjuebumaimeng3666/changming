@@ -43,6 +43,8 @@ export class 任务箱 {
     this.清残留()
     const node副本 = join(this.根, 'node.exe')
     if (!existsSync(node副本)) copyFileSync(process.execPath, node副本)
+    // 2026-12-10 收口：目录必须降到 Low。容器是低完整性，写不了中完整性目录——哪怕 ACL 授了权也不行。
+    try { execFileSync('icacls', [this.根, '/setintegritylevel', 'Low', '/T'], { stdio: 'ignore' }) } catch {}
     return node副本
   }
 

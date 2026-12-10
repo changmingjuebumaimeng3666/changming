@@ -8,6 +8,7 @@
 
 import { Context, Service } from '@deepseek-ai/cordis'
 import { 原生会话 } from '../程序/核心/会话.js'
+import { 查低完整性 } from '../程序/核心/完整性.js'
 import { 压一轮 } from '../程序/核心/压缩.js'
 import { 折叠一轮 } from '../程序/核心/折叠.js'
 import { readJudgments, appendJudgments } from '../程序/dsh-study/lib/判断库.js'
@@ -336,6 +337,15 @@ export async function 建根(选项 = {}) {
   // 审批：谁能问 → 由宿主送出去（server.js 里接的 问页面）
   if (typeof 选项.设应答方 === 'function' && ctx.approval !== undefined) {
     ctx.approval.设应答方(选项.设应答方)
+  }
+
+  // 完整性自检（2026-12-10）：启动器被贴 Low 标签，建容器进程会一律报 5，这条坑查了大半天。
+  try {
+    const 低 = 查低完整性()
+    if (低.length > 0) 体检表.push({ 名: '完整性', 好了: false, 错误: '这些启动器被贴了低完整性标签，容器/沙箱会起不来：' + 低.join('、') + '（用 icacls <文件> /setintegritylevel Medium 修）' })
+    else 体检表.push({ 名: '完整性', 好了: true })
+  } catch (e) {
+    体检表.push({ 名: '完整性', 好了: false, 错误: String(e?.message ?? e) })
   }
 
   最近体检 = 体检表
