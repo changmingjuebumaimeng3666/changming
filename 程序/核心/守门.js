@@ -6,7 +6,8 @@
 // 这层只做两件事：挑出「像地盘外的路径」，和把「批准一次」记成一张会过期的放行条。
 // 问谁、怎么问，交给 审批.js——那儿才是服务。这样聊天之外（定时、自主）也能问同一套。
 
-import { resolve, sep } from 'node:path'
+import { resolve } from 'node:path'
+import { 在根内 } from './路径范围.js'
 import { 审批服务, 结果 } from './审批.js'
 
 /** 临时放行簿：路径 → 到期时间。批一次只管一会儿，不记住。 */
@@ -63,19 +64,13 @@ export function 挑外部路径(参数, { 地盘, 允许根 }) {
   // 冒号后面也不能是 "//"（那是协议，不是路径）。2026-12-02 修。
   for (const m of 串.matchAll(/(?<![A-Za-z0-9])([A-Za-z]:[\\/](?!\/)[^\s"'`;,|)>]*)/g)) {
     const p = resolve(m[1])
-    if (!在范围内(p, 地盘) && !在范围内(p, 允许根)) 出.push(p)
+    if (!在根内(p, 地盘) && !在根内(p, 允许根)) 出.push(p)
   }
   for (const m of 串.matchAll(/(\.\.[\\/][^\s"'`;,|)>]*)/g)) {
     const p = resolve(地盘, m[1])
-    if (!在范围内(p, 允许根)) 出.push(p)
+    if (!在根内(p, 允许根)) 出.push(p)
   }
   return [...new Set(出)]
-}
-
-function 在范围内(p, 根) {
-  if (typeof 根 !== 'string' || 根 === '') return false
-  const r = resolve(根)
-  return p === r || p.startsWith(r.endsWith(sep) ? r : r + sep)
 }
 
 /**

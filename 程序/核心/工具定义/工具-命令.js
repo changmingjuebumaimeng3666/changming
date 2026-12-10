@@ -1,7 +1,6 @@
 // 工具定义（2026-12-04 从 核心/工具.js 搬出来）
 // 这里只放定义和执行体；注册权在 插件/工具-* 手里。
 import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync } from 'node:fs'
-import { resolve, sep, join, basename } from 'node:path'
 import { 干活, 看地盘, 设额外根, 设地盘 as 设工作台地盘 } from '../../核心/工作台.js'
 import { search, renderHits } from '../../dsh-metabolism/recall.js'
 import { info, warn } from '../../核心/日志.js'
@@ -12,6 +11,7 @@ import { 问老大 } from '../../核心/问答.js'
 import { 允许根, 家, 安全检查, 最大字数, 看自留地, 走目录, 模式转正则, 挡宪法, 取后台服务 } from '../../核心/工具.js'
 import { 看问审批 } from '../工作台.js'
 import { 看沙箱 } from '../工作台.js'
+import { 在任一根内 } from '../路径范围.js'
 
 export function 注册(服务) {
   if (服务 === undefined || typeof 服务.注册 !== 'function') throw new Error('工具-命令：得给一个工具服务')
@@ -57,13 +57,12 @@ export function 注册(服务) {
       return '被拦住了：本机管理端口（8123）不许工具自己访问，要改设置请在界面上点。'
     }
     const 盘符路径 = 展开.match(/[A-Za-z]:\\[^\s"']*/g) ?? []
-    const 根们 = [看地盘(), ...((看沙箱().额外根) ?? [])].map((x) => String(x).replace(/[\\/]+$/, '').toLowerCase())
+    const 根们 = [看地盘(), ...((看沙箱().额外根) ?? [])]
     const 外面 = 盘符路径.filter((p) => {
-      const 小 = String(p).toLowerCase()
       // 可执行不算写入（2026-12-06）：跑 node、跑 exe 只是启动程序，不是往那儿写。
       // 写权限仍然一点不放——沙箱那边没给白名单，命令照样写不进去。
-      if (/\.(exe|cmd|bat|com)$/i.test(小)) return false
-      return !根们.some((r) => 小 === r || 小.startsWith(r + '\\'))
+      if (/\.(exe|cmd|bat|com)$/i.test(p)) return false
+      return !在任一根内(p, 根们)
     })
     if (外面.length > 0) {
       const 目录们 = [...new Set(外面.map((p) => String(p).replace(/[\\/][^\\/]*$/, '')))].filter((d) => /^[A-Za-z]:\\/.test(d))

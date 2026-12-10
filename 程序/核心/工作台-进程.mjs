@@ -9,7 +9,8 @@
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, renameSync, rmSync, realpathSync, appendFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-import { join, resolve, sep, basename, dirname } from 'node:path'
+import { join, resolve, basename, dirname } from 'node:path'
+import { 在任一根内 } from './路径范围.js'
 import { spawn } from 'node:child_process'
 import { openSync, closeSync } from 'node:fs'
 
@@ -53,15 +54,12 @@ function 守住(路径) {
   } catch {
     try { 真 = join(realpathSync(dirname(全)), basename(全)) } catch { 真 = 全 }
   }
-  const 小 = 真.toLowerCase()
-  for (const 根 of 允许们) {
-    let 真根 = 根
-    try { 真根 = realpathSync(根) } catch {}
-    const 小根 = 真根.toLowerCase()
-    const 带 = 小根.endsWith('\\') ? 小根 : 小根 + '\\'
-    if (小 === 小根 || 小.startsWith(带)) return 真
-  }
-  throw new Error('越界：' + 路径)
+  // 允许们的真实路径（跟随符号链接），再用统一判断
+  const 真根们 = 允许们.map((根) => {
+    try { return realpathSync(根) } catch { return 根 }
+  })
+  if (!在任一根内(真, 真根们)) throw new Error('越界：' + 路径)
+  return 真
 }
 
 /** 命令里不许出现地盘外的绝对路径。 */
@@ -71,13 +69,7 @@ function 查命令(命令) {
   // 抓所有盘符绝对路径，看是不是都在地盘里
   const 盘符路径 = String(命令).match(/[A-Za-z]:\\[^\s"']*/g) ?? []
   for (const p of 盘符路径) {
-    const 全 = resolve(p)
-    let 合法 = false
-    for (const 根 of 允许们) {
-      const 带 = 根.endsWith(sep) ? 根 : 根 + sep
-      if (全 === 根 || 全.startsWith(带)) { 合法 = true; break }
-    }
-    if (!合法) throw new Error('命令里出现了地盘外的路径：' + p)
+    if (!在任一根内(p, 允许们)) throw new Error('命令里出现了地盘外的路径：' + p)
   }
 }
 

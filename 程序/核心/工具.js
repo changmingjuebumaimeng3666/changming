@@ -5,7 +5,8 @@
 import {
   readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync,
 } from 'node:fs'
-import { resolve, sep, join, basename } from 'node:path'
+import { resolve, join } from 'node:path'
+import { 在根内 } from './路径范围.js'
 import { 干活, 看地盘, 设额外根, 设地盘 as 设工作台地盘 } from './工作台.js'
 import { search, renderHits } from '../dsh-metabolism/recall.js'
 import { info, warn } from './日志.js'
@@ -161,15 +162,11 @@ export function 挡宪法(路径) {
 export function 安全检查(路径) {
   if (允许根 === null || 允许根 === '') throw new Error('允许根没设，工具不能动任何地方')
   const 全 = resolve(路径)
-  const 要 = 允许根 + sep
-  if (全 !== 允许根 && 全.startsWith(要) !== true) {
+  if (!在根内(全, 允许根)) {
     // 刚被老大批过的，放行一次（守门批准时会记一笔）
     if (已放行(全)) return 全
     // 自留地是自由的：在那儿写东西、跑命令都不必问
-    if (自留地根 !== '') {
-      const 地 = 自留地根.endsWith(sep) ? 自留地根 : 自留地根 + sep
-      if (全 === 自留地根 || 全.startsWith(地)) return 全
-    }
+    if (自留地根 !== '' && 在根内(全, 自留地根)) return 全
     throw new Error('这个路径不在工作区里')
   }
   return 全

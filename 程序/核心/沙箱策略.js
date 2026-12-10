@@ -2,8 +2,9 @@
 // 一次调用一份策略：模式、工作区根、额外可写根、会话号、临时区。
 // 执行器只认这份，不读全局配置——两次调用不会互相污染；提权也只放宽这一趟。
 
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { mkdirSync, existsSync } from 'node:fs'
+import { 规范化, 在根内 } from './路径范围.js'
 
 /** 默认模式：read-only | workspace-write */
 let 默认模式 = 'workspace-write'
@@ -16,17 +17,7 @@ export function 看默认模式() {
   return 默认模式
 }
 
-/** 规范化路径：解析 ..、统一分隔符、去掉末尾斜杠。 */
-export function 规范化(路径) {
-  return resolve(String(路径 ?? '')).replace(/[\\/]+$/, '')
-}
-
-/** 子路径判定：必须是同一棵树下（不做字符串前缀骗术）。 */
-export function 在根内(路径, 根) {
-  const p = 规范化(路径)
-  const r = 规范化(根)
-  return p === r || p.toLowerCase().startsWith(r.toLowerCase() + '\\')
-}
+export { 规范化, 在根内 }
 
 /**
  * 解析一份执行策略。
