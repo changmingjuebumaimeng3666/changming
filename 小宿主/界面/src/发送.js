@@ -44,6 +44,7 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框,
       流式: false,
     }
     const 它条 = { id: 'a' + Date.now(), role: 'you', parts: [], 流式: true, 时间: Date.now() }
+    const 它id = 它条.id
     设条们((旧) => [...旧, 我条, 它条])
     try { 滚到底(true) } catch {}
 
@@ -65,7 +66,7 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框,
         }
         return { type: x.kind === 'think' ? 'think' : 'text', text: x.text }
       })
-      改末条((条) => { 条.parts = 块们 })
+      改末条(它id, (条) => { 条.parts = 块们 })
     }
     // 冲刷节拍已停（2026-12-10 阶段 3C）：以前每三帧收流一次，每次都换掉整页 state，
     // 实测每秒 19.4 次整页重渲染、150 次 marked.parse、150 次工具卡重画。
@@ -81,7 +82,7 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框,
         body: JSON.stringify({ messages: [{ role: 'user', content: 文 === '' ? '（看附件）' : 文 }], 图片们: [...图片们.map((x) => x.路径), ...文件们.map((x) => x.路径), ...输入里的路径] }),
       })
       if (!res.ok || !res.body) {
-        改末条((条) => { 条.流式 = false; 条.parts.push({ type: 'note', 级: 'err', text: '连不上：' + res.status }) })
+        改末条(它id, (条) => { 条.流式 = false; 条.parts.push({ type: 'note', 级: 'err', text: '连不上：' + res.status }) })
         return
       }
       const 读 = res.body.getReader()
@@ -101,7 +102,7 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框,
           let obj
           try { obj = JSON.parse(载) } catch { continue }
           if (obj.kind === 'error') {
-            改末条((条) => { 条.流式 = false; 条.parts.push({ type: 'note', 级: 'err', text: '出错了：' + obj.delta }) })
+            改末条(它id, (条) => { 条.流式 = false; 条.parts.push({ type: 'note', 级: 'err', text: '出错了：' + obj.delta }) })
           } else if (obj.kind === 'reason') {
             报状态('在想')
             流.写思(obj.delta)
@@ -162,7 +163,7 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框,
             })
           } else if (obj.kind === 'approval') {
             // 审批不弹窗（2026-12-02 照 DSH）：直接作为一条卡片长在对话里
-            改末条((条) => {
+            改末条(它id, (条) => {
               条.parts.push({
                 type: 'approval',
                 id: obj.id,
@@ -178,28 +179,28 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框,
           } else if (obj.kind === 'nudge') {
             设提醒(obj)
           } else if (obj.kind === 'compact') {
-            改末条((条) => { 条.parts.push({ type: 'note', 级: 'cut', text: `（压缩了一段：${obj.条} 条 → 归档 ${obj.归档}）` }) })
+            改末条(它id, (条) => { 条.parts.push({ type: 'note', 级: 'cut', text: `（压缩了一段：${obj.条} 条 → 归档 ${obj.归档}）` }) })
           } else if (obj.kind === 'heartbeat') {
-            改末条((条) => { 条.parts.unshift({ type: 'heartbeat', ...obj }) })
+            改末条(它id, (条) => { 条.parts.unshift({ type: 'heartbeat', ...obj }) })
           } else if (obj.kind === 'prompt') {
-            改末条((条) => { 条.注入 = obj.清单 ?? [] })
+            改末条(它id, (条) => { 条.注入 = obj.清单 ?? [] })
           } else if (obj.kind === 'usage') {
             设用量(obj)
           } else if (obj.kind === 'cut') {
-            改末条((条) => { 条.parts.push({ type: 'note', 级: 'cut', text: obj.delta }) })
+            改末条(它id, (条) => { 条.parts.push({ type: 'note', 级: 'cut', text: obj.delta }) })
           }
           滚到底()
         }
       }
-      if (推过 === 0) 改末条((条) => { 条.parts.push({ type: 'note', 级: 'cut', text: '这一轮没有正文出来。' }) })
+      if (推过 === 0) 改末条(它id, (条) => { 条.parts.push({ type: 'note', 级: 'cut', text: '这一轮没有正文出来。' }) })
     } catch (e) {
-      改末条((条) => { 条.流式 = false; 条.parts.push({ type: 'note', 级: 'err', text: '断了：' + e.message }) })
+      改末条(它id, (条) => { 条.流式 = false; 条.parts.push({ type: 'note', 级: 'err', text: '断了：' + e.message }) })
     } finally {
       // 收尾前先把流缓冲里剩下的落进消息（2026-12-02），不然最后那截会丢
       装配.收尾()
       收流()
       流.清空()
-      改末条((条) => { 条.流式 = false })
+      改末条(它id, (条) => { 条.流式 = false })
       设忙(false)
       报状态('')
       滚到底()

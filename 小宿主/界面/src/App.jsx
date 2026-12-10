@@ -198,25 +198,33 @@ export default function App() {
   const { 侧宽, 设侧宽, 拖侧栏, 字号, 设字号, 字体, 设字体 } = use外观()
   const [提醒, 设提醒] = useState(null)
 
+  // 有轮在跑时不刷历史（2026-12-10 不发飘）：账本要整轮跑完才写，
+  // 这时候刷历史会把正在跑的那一轮整份顶掉——发出去的话会从界面上消失，模型却还在跑。
+  // 会话列表照常刷。
+  const 忙Ref = useRef(false)
+  useEffect(() => { 忙Ref.current = 忙 }, [忙])
+
   const 刷新会话 = useCallback(async () => {
-    try {
-      const r = await fetch(接口('/history'))
-      const d = await r.json()
-      设条们((d.messages ?? []).map((m, i) => ({
-        id: 'h' + i,
-        role: m.role === 'system' ? 'sys' : (m.role === 'user' ? 'me' : 'you'),
-        来源: m.来源 ?? '',
-        parts: Array.isArray(m.parts) ? m.parts : [{ type: 'text', text: String(m.content ?? '') }],
-        注入: Array.isArray(m.注入) ? m.注入 : null,
-        // 每条带上它在账本里的 seq：鼠标放上去才能出「改 / 删」
-        seq: m.seq,
-        时间: m.时间 ?? 0,
-        改写: m.改写 ?? null,
-        seqs: Array.isArray(m.seqs) ? m.seqs : (m.seq !== undefined ? [m.seq] : []),
-        流式: false,
-      })))
-      if (d.用量) 设用量(d.用量)
-    } catch {}
+    if (!忙Ref.current) {
+      try {
+        const r = await fetch(接口('/history'))
+        const d = await r.json()
+        设条们((d.messages ?? []).map((m, i) => ({
+          id: 'h' + i,
+          role: m.role === 'system' ? 'sys' : (m.role === 'user' ? 'me' : 'you'),
+          来源: m.来源 ?? '',
+          parts: Array.isArray(m.parts) ? m.parts : [{ type: 'text', text: String(m.content ?? '') }],
+          注入: Array.isArray(m.注入) ? m.注入 : null,
+          // 每条带上它在账本里的 seq：鼠标放上去才能出「改 / 删」
+          seq: m.seq,
+          时间: m.时间 ?? 0,
+          改写: m.改写 ?? null,
+          seqs: Array.isArray(m.seqs) ? m.seqs : (m.seq !== undefined ? [m.seq] : []),
+          流式: false,
+        })))
+        if (d.用量) 设用量(d.用量)
+      } catch {}
+    }
     try {
       const r = await fetch(接口('/sessions'))
       const d = await r.json()
@@ -320,9 +328,14 @@ export default function App() {
         <兜错>
         {!就绪 ? (
           <div className="page"><div className="inner"><div className="empty">正在启动……</div></div></div>
-        ) : 页 === 'chat' ? (
-          <对话 条们={条们} 设条们={设条们} 忙={忙} 设忙={设忙} 通知状态={设状态} 用量={用量} 设用量={设用量} 提醒={提醒} 设提醒={设提醒} 清提醒={() => 设提醒(null)} 刷新={刷新会话} 设框={设框} />
-        ) : 页 === 'persona' ? (
+        ) : (
+          <>
+            {/* 对话常驻（2026-12-10 不发飘）：切页签只藏不卸载。
+                草稿、显示条数、滚动位置、折叠状态都不丢，正在跑的那一轮也不会断。 */}
+            <div style={{ display: 页 === 'chat' ? 'contents' : 'none' }}>
+              <对话 条们={条们} 设条们={设条们} 忙={忙} 设忙={设忙} 通知状态={设状态} 用量={用量} 设用量={设用量} 提醒={提醒} 设提醒={设提醒} 清提醒={() => 设提醒(null)} 刷新={刷新会话} 设框={设框} 可见={页 === 'chat'} />
+            </div>
+            {页 !== 'chat' && (页 === 'persona' ? (
           <人格页 设框={设框} />
         ) : 页 === 'plugins' ? (
           <插件页 设框={设框} />
@@ -332,6 +345,8 @@ export default function App() {
           <记忆 />
         ) : (
           <设置 模型们={模型们} 当前模型={当前模型} 换模型={换模型} 清屏={清屏} 字号={字号} 设字号={设字号} 字体={字体} 设字体={设字体} />
+            ))}
+          </>
         )}
         </兜错>
       </div>

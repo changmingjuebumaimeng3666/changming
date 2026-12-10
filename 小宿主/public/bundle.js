@@ -5505,6 +5505,7 @@ function use发送({
       流式: true,
       时间: Date.now()
     };
+    const 它id = 它条.id;
     设条们(旧 => [...旧, 我条, 它条]);
     try {
       滚到底(true);
@@ -5538,7 +5539,7 @@ function use发送({
           text: x.text
         };
       });
-      改末条(条 => {
+      改末条(它id, 条 => {
         条.parts = 块们;
       });
     };
@@ -5564,7 +5565,7 @@ function use发送({
         })
       });
       if (!res.ok || !res.body) {
-        改末条(条 => {
+        改末条(它id, 条 => {
           条.流式 = false;
           条.parts.push({
             type: 'note',
@@ -5600,7 +5601,7 @@ function use发送({
             continue;
           }
           if (obj.kind === 'error') {
-            改末条(条 => {
+            改末条(它id, 条 => {
               条.流式 = false;
               条.parts.push({
                 type: 'note',
@@ -5683,7 +5684,7 @@ function use发送({
             });
           } else if (obj.kind === 'approval') {
             // 审批不弹窗（2026-12-02 照 DSH）：直接作为一条卡片长在对话里
-            改末条(条 => {
+            改末条(它id, 条 => {
               条.parts.push({
                 type: 'approval',
                 id: obj.id,
@@ -5699,7 +5700,7 @@ function use发送({
           } else if (obj.kind === 'nudge') {
             设提醒(obj);
           } else if (obj.kind === 'compact') {
-            改末条(条 => {
+            改末条(它id, 条 => {
               条.parts.push({
                 type: 'note',
                 级: 'cut',
@@ -5707,20 +5708,20 @@ function use发送({
               });
             });
           } else if (obj.kind === 'heartbeat') {
-            改末条(条 => {
+            改末条(它id, 条 => {
               条.parts.unshift({
                 type: 'heartbeat',
                 ...obj
               });
             });
           } else if (obj.kind === 'prompt') {
-            改末条(条 => {
+            改末条(它id, 条 => {
               条.注入 = obj.清单 ?? [];
             });
           } else if (obj.kind === 'usage') {
             设用量(obj);
           } else if (obj.kind === 'cut') {
-            改末条(条 => {
+            改末条(它id, 条 => {
               条.parts.push({
                 type: 'note',
                 级: 'cut',
@@ -5731,7 +5732,7 @@ function use发送({
           滚到底();
         }
       }
-      if (推过 === 0) 改末条(条 => {
+      if (推过 === 0) 改末条(它id, 条 => {
         条.parts.push({
           type: 'note',
           级: 'cut',
@@ -5739,7 +5740,7 @@ function use发送({
         });
       });
     } catch (e) {
-      改末条(条 => {
+      改末条(它id, 条 => {
         条.流式 = false;
         条.parts.push({
           type: 'note',
@@ -5752,7 +5753,7 @@ function use发送({
       装配.收尾();
       收流();
       流.清空();
-      改末条(条 => {
+      改末条(它id, 条 => {
         条.流式 = false;
       });
       设忙(false);
@@ -5947,7 +5948,8 @@ function 对话({
   设提醒,
   清提醒,
   刷新,
-  设框
+  设框,
+  可见 = true
 }) {
   // 一次只画这么多条，多的收在上面：三百多条全画一遍，打字会卡（2026-12-01）
   const [显示条数, 设显示条数] = reactExports.useState(40);
@@ -6099,19 +6101,34 @@ function 对话({
     if (盒.scrollTop < 120) 扩窗();
     记滚动();
   }, [扩窗, 记滚动]);
-  const 改末条 = reactExports.useCallback(改法 => {
+
+  // 按 id 定位（2026-12-10 不发飘）：以前认「数组最后一条」，
+  // 一轮进行中消息列表被换过的话，最后一条可能已经是别的消息，话就写错地方。
+  // 找不到就什么都不改——宁可不动，也不写错地方。
+  const 改末条 = reactExports.useCallback((id, 改法) => {
     设条们(旧 => {
       if (旧.length === 0) return 旧;
+      const 位 = 旧.findIndex(x => x.id === id);
+      if (位 < 0) return 旧;
       const 新 = 旧.slice();
       const 末 = {
-        ...新[新.length - 1],
-        parts: 新[新.length - 1].parts.slice()
+        ...新[位],
+        parts: 新[位].parts.slice()
       };
       改法(末);
-      新[新.length - 1] = 末;
+      新[位] = 末;
       return 新;
     });
   }, [设条们]);
+  // 藏起来再回来（2026-12-10 不发飘）：display:none 时滚动位置算不出来，
+  // 回到对话页要重新贴底，不然会停在一半。
+  reactExports.useEffect(() => {
+    if (可见) {
+      try {
+        滚到底(true);
+      } catch {}
+    }
+  }, [可见, 滚到底]);
   reactExports.useEffect(() => {
     滚到底();
   }, [条们, 滚到底]);
@@ -7707,28 +7724,38 @@ function App() {
     设字体
   } = use外观();
   const [提醒, 设提醒] = reactExports.useState(null);
+
+  // 有轮在跑时不刷历史（2026-12-10 不发飘）：账本要整轮跑完才写，
+  // 这时候刷历史会把正在跑的那一轮整份顶掉——发出去的话会从界面上消失，模型却还在跑。
+  // 会话列表照常刷。
+  const 忙Ref = reactExports.useRef(false);
+  reactExports.useEffect(() => {
+    忙Ref.current = 忙;
+  }, [忙]);
   const 刷新会话 = reactExports.useCallback(async () => {
-    try {
-      const r = await fetch(接口('/history'));
-      const d = await r.json();
-      设条们((d.messages ?? []).map((m, i) => ({
-        id: 'h' + i,
-        role: m.role === 'system' ? 'sys' : m.role === 'user' ? 'me' : 'you',
-        来源: m.来源 ?? '',
-        parts: Array.isArray(m.parts) ? m.parts : [{
-          type: 'text',
-          text: String(m.content ?? '')
-        }],
-        注入: Array.isArray(m.注入) ? m.注入 : null,
-        // 每条带上它在账本里的 seq：鼠标放上去才能出「改 / 删」
-        seq: m.seq,
-        时间: m.时间 ?? 0,
-        改写: m.改写 ?? null,
-        seqs: Array.isArray(m.seqs) ? m.seqs : m.seq !== undefined ? [m.seq] : [],
-        流式: false
-      })));
-      if (d.用量) 设用量(d.用量);
-    } catch {}
+    if (!忙Ref.current) {
+      try {
+        const r = await fetch(接口('/history'));
+        const d = await r.json();
+        设条们((d.messages ?? []).map((m, i) => ({
+          id: 'h' + i,
+          role: m.role === 'system' ? 'sys' : m.role === 'user' ? 'me' : 'you',
+          来源: m.来源 ?? '',
+          parts: Array.isArray(m.parts) ? m.parts : [{
+            type: 'text',
+            text: String(m.content ?? '')
+          }],
+          注入: Array.isArray(m.注入) ? m.注入 : null,
+          // 每条带上它在账本里的 seq：鼠标放上去才能出「改 / 删」
+          seq: m.seq,
+          时间: m.时间 ?? 0,
+          改写: m.改写 ?? null,
+          seqs: Array.isArray(m.seqs) ? m.seqs : m.seq !== undefined ? [m.seq] : [],
+          流式: false
+        })));
+        if (d.用量) 设用量(d.用量);
+      } catch {}
+    }
     try {
       const r = await fetch(接口('/sessions'));
       const d = await r.json();
@@ -7885,32 +7912,40 @@ function App() {
               children: "正在启动……"
             })
           })
-        }) : 页 === 'chat' ? /*#__PURE__*/jsxRuntimeExports.jsx(对话, {
-          条们: 条们,
-          设条们: 设条们,
-          忙: 忙,
-          设忙: 设忙,
-          通知状态: 设状态,
-          用量: 用量,
-          设用量: 设用量,
-          提醒: 提醒,
-          设提醒: 设提醒,
-          清提醒: () => 设提醒(null),
-          刷新: 刷新会话,
-          设框: 设框
-        }) : 页 === 'persona' ? /*#__PURE__*/jsxRuntimeExports.jsx(人格页, {
-          设框: 设框
-        }) : 页 === 'plugins' ? /*#__PURE__*/jsxRuntimeExports.jsx(插件页, {
-          设框: 设框
-        }) : 页 === 'kernel' ? /*#__PURE__*/jsxRuntimeExports.jsx(内核页, {}) : 页 === 'memory' ? /*#__PURE__*/jsxRuntimeExports.jsx(记忆, {}) : /*#__PURE__*/jsxRuntimeExports.jsx(设置, {
-          模型们: 模型们,
-          当前模型: 当前模型,
-          换模型: 换模型,
-          清屏: 清屏,
-          字号: 字号,
-          设字号: 设字号,
-          字体: 字体,
-          设字体: 设字体
+        }) : /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            style: {
+              display: 页 === 'chat' ? 'contents' : 'none'
+            },
+            children: /*#__PURE__*/jsxRuntimeExports.jsx(对话, {
+              条们: 条们,
+              设条们: 设条们,
+              忙: 忙,
+              设忙: 设忙,
+              通知状态: 设状态,
+              用量: 用量,
+              设用量: 设用量,
+              提醒: 提醒,
+              设提醒: 设提醒,
+              清提醒: () => 设提醒(null),
+              刷新: 刷新会话,
+              设框: 设框,
+              可见: 页 === 'chat'
+            })
+          }), 页 !== 'chat' && (页 === 'persona' ? /*#__PURE__*/jsxRuntimeExports.jsx(人格页, {
+            设框: 设框
+          }) : 页 === 'plugins' ? /*#__PURE__*/jsxRuntimeExports.jsx(插件页, {
+            设框: 设框
+          }) : 页 === 'kernel' ? /*#__PURE__*/jsxRuntimeExports.jsx(内核页, {}) : 页 === 'memory' ? /*#__PURE__*/jsxRuntimeExports.jsx(记忆, {}) : /*#__PURE__*/jsxRuntimeExports.jsx(设置, {
+            模型们: 模型们,
+            当前模型: 当前模型,
+            换模型: 换模型,
+            清屏: 清屏,
+            字号: 字号,
+            设字号: 设字号,
+            字体: 字体,
+            设字体: 设字体
+          }))]
         })
       })
     }), 最近异常 !== "" && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {

@@ -16,7 +16,7 @@ import { use专注 } from './专注.js'
 import { use预览 } from './预览.js'
 import { use收件 } from './收件.js'
 
-export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, 设用量, 提醒, 设提醒, 清提醒, 刷新, 设框 }) {
+export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, 设用量, 提醒, 设提醒, 清提醒, 刷新, 设框, 可见 = true }) {
   // 一次只画这么多条，多的收在上面：三百多条全画一遍，打字会卡（2026-12-01）
   const [显示条数, 设显示条数] = useState(40)
   useEffect(() => { 设报语音错((m) => 通知状态(m + "（点一下页面再试）")) }, [通知状态])
@@ -139,16 +139,24 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
     记滚动()
   }, [扩窗, 记滚动])
 
-  const 改末条 = useCallback((改法) => {
+  // 按 id 定位（2026-12-10 不发飘）：以前认「数组最后一条」，
+  // 一轮进行中消息列表被换过的话，最后一条可能已经是别的消息，话就写错地方。
+  // 找不到就什么都不改——宁可不动，也不写错地方。
+  const 改末条 = useCallback((id, 改法) => {
     设条们((旧) => {
       if (旧.length === 0) return 旧
+      const 位 = 旧.findIndex((x) => x.id === id)
+      if (位 < 0) return 旧
       const 新 = 旧.slice()
-      const 末 = { ...新[新.length - 1], parts: 新[新.length - 1].parts.slice() }
+      const 末 = { ...新[位], parts: 新[位].parts.slice() }
       改法(末)
-      新[新.length - 1] = 末
+      新[位] = 末
       return 新
     })
   }, [设条们])
+  // 藏起来再回来（2026-12-10 不发飘）：display:none 时滚动位置算不出来，
+  // 回到对话页要重新贴底，不然会停在一半。
+  useEffect(() => { if (可见) { try { 滚到底(true) } catch {} } }, [可见, 滚到底])
 
   useEffect(() => { 滚到底() }, [条们, 滚到底])
 
