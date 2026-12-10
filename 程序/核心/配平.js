@@ -7,6 +7,11 @@ import { readFileSync } from 'node:fs'
 /** 这一轮要不要修剪工具结果：到线了、或者手动收，才修（照 DSH，2026-12-02）*/
 let 该修剪工具结果 = false
 
+/** 设这一轮要不要修剪工具结果（跑一轮按「手动收或到线」决定，2026-12-10 修拆分遗漏）。 */
+export function 设修剪(开) {
+  该修剪工具结果 = 开 === true
+}
+
 /**
  * 把账本里还悬着的工具调用补上「中断」结果（照 DSH 的 ToolCallRecovery，2026-12-02）。
  * 从尾部往前找：凡是 assistant 带着 tool_calls、后面没有对应的 tool/result，就补一条。

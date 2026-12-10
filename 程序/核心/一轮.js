@@ -12,7 +12,7 @@ import { 工具声明, 执行工具, 工具用法 } from './工具.js'
 import { 清空 as 清空提示词, 加段落, 加注入, 装配 } from './提示词.js'
 import { 判该捞, 判该补 } from './触发.js'
 import { 读画像两份, 位置段, 地盘与许可 } from './画像.js'
-import { 造请求, 补这一圈的悬空 } from './配平.js'
+import { 造请求, 补这一圈的悬空, 设修剪 } from './配平.js'
 
 const 说 = (text) => ({ message: { content: [{ type: 'text', text }] } })
 
@@ -57,8 +57,8 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
   if (会话 === undefined) throw new Error('根上没有 session，跑不了一轮')
   const archiveRoot = 选项.archiveRoot
   // 修剪工具结果的开关（照 DSH：只在到线时、或手动收时修，2026-12-02）
-  该修剪工具结果 = 选项.手动 === true
-    || (Number(选项.实测提示) > 0 && Number(选项.实测提示) >= (Number(选项.thresholdTokens) || 650000))
+  设修剪(选项.手动 === true
+    || (Number(选项.实测提示) > 0 && Number(选项.实测提示) >= (Number(选项.thresholdTokens) || 650000)))
 
   // 一、收话
   // 带图的就把图块一起存进账本（存路径，不存图，不然账本会爆）
