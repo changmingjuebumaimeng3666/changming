@@ -155,9 +155,14 @@ function dayStr(date = new Date()) {
 
 const 账 = new 账本库(SESSIONS)
 
-/** 把新事件落盘（账本）。 */
+/** 把新事件落盘（账本）。写失败要报错、要推给页面——原文永存，不能闷声丢。 */
 function 存账本(会话) {
-  try { 账.存(会话) } catch {}
+  try {
+    账.存(会话)
+  } catch (e) {
+    日志错('账本写入失败：' + (e?.message ?? e))
+    try { 发出去({ kind: 'error', delta: '账本写不进去：' + (e?.message ?? e) }) } catch {}
+  }
 }
 
 /** 从文件回放；载入后先把悬空调用补平。 */
@@ -595,7 +600,16 @@ const server = createServer(async (req, res) => {
   try {
     const 吐处理 = 路由.找(网关url.pathname)
     if (吐处理 !== null) { await 吐处理(req, res, 网关url); return }
-  } catch {}
+  } catch (e) {
+    日志错('路由处理出错：' + (e?.message ?? e))
+    if (!res.headersSent) {
+      res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ error: '内部错误：' + (e?.message ?? e) }))
+    } else {
+      res.end()
+    }
+    return
+  }
   const url = new URL(req.url ?? '/', 'http://127.0.0.1')
 
 

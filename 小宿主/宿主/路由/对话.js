@@ -162,7 +162,9 @@ export function 注册对话(表, 依赖) {
         设上次清单(Array.isArray(清单) ? 清单 : [])
         推事件({ kind: 'prompt', 清单 })
         会话.append('prompt/记录', { 清单 })
-      } catch {}
+      } catch (e) {
+        warn('提示清单记录失败：' + (e?.message ?? e))
+      }
       // 这一轮花了多少、缓存命中多少、上下文多大
       try {
         const 用 = 取用量()
@@ -173,7 +175,9 @@ export function 注册对话(表, 依赖) {
         try {
           const 这轮 = 算这一轮({ 提示, 完成, 缓存命中率: 提示 === 0 ? 0 : Math.round((命中 / 提示) * 100) }, 默认单价)
           记一笔(取真家根(), { 元: 这轮.元, 轮: 会话.surfaceEvents().filter((e) => e.type === 'user/message').length })
-        } catch {}
+        } catch (e) {
+          warn('花费记账失败：' + (e?.message ?? e))
+        }
         let 上下文 = Number(用.末次提示) > 0 ? Number(用.末次提示) : 0
         if (上下文 === 0) {
           for (const e of 会话.surfaceEvents()) 上下文 += Math.ceil(String((e.data?.message?.content ?? []).map((b) => b?.text ?? '').join('')).length / 1.6)
@@ -184,7 +188,9 @@ export function 注册对话(表, 依赖) {
             记下提示: 设上次提示(Number(上下文) || 取上次提示()),
             轮: 会话.surfaceEvents().filter((e) => e.type === 'user/message').length,
           })
-        } catch {}
+        } catch (e) {
+          warn('用量记录失败：' + (e?.message ?? e))
+        }
         推事件({
           kind: 'usage',
           提示, 完成, 命中,
