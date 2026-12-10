@@ -24,7 +24,7 @@ export function 侧栏({
         </div>
         <button className="newbtn" onClick={开新会话}><Plus size={14} /><span>新会话</span></button>
         <nav className="nav">
-          <button className={"nav" + (页 === "plugins" ? " on" : "")} onClick={() => 设页("plugins")}>
+          <button className={"navitem" + (页 === "plugins" ? " on" : "")} onClick={() => 设页("plugins")}>
             <Cpu size={15} /><span className="grow">插件</span>
           </button>
           <button className={'navitem' + (页 === 'memory' ? ' on' : '')} onClick={() => 设页('memory')}>

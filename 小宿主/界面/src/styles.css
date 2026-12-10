@@ -162,6 +162,8 @@ button.send:disabled { opacity: .45; cursor: default; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 11px; padding: 14px 16px; margin-bottom: 12px; }
 .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 16px; }
 .kv .k { font-size: 11.5px; color: var(--dim2); }
+/* 全局小标签（2026-12-10 阶段5）：.k 原来只有 .kv .k 有样式，其余 26 处小标题渲染成正文黑字 */
+.k { font-size: 12px; color: var(--dim2); }
 .kv .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .logbox { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #4b5563; white-space: pre-wrap; max-height: 420px; overflow: auto; }
 .empty { color: var(--dim2); font-size: 13px; }
@@ -183,6 +185,9 @@ button.send:disabled { opacity: .45; cursor: default; }
 .side .brand { display: flex; align-items: center; gap: 8px; padding: 4px 8px 12px; font-weight: 600; font-size: 14px; }
 .side .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .side .brand .dot.off { background: #c8ced6; }
+/* 全局小圆点（2026-12-10 阶段5）：内核页的服务状态点原来没有全局样式，是个 0×0 看不见的 span */
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--line2); display: inline-block; flex: none; }
+.dot.on { background: var(--accent); }
 .side .brand .ver { margin-left: auto; font-size: 10px; color: var(--dim2); font-family: ui-monospace, Consolas, monospace; }
 .side .newbtn {
   display: flex; align-items: center; justify-content: center; gap: 6px;
@@ -683,8 +688,15 @@ button.send {
 :root {
   --font-ui: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-code: ui-monospace, Consolas, "Cascadia Mono", monospace;
+  /* 插件页一直在用、但 CSS 里原来没定义（2026-12-10 阶段5）：
+     --ok 与内联兜底 #3a9 同值（观感不变）；--font-mono 与 --font-code 同值。 */
+  --ok: #3a9;
+  --font-mono: ui-monospace, Consolas, "Cascadia Mono", monospace;
 }
-body, button, input, textarea, select { font-family: var(--font-ui); }
+/* 字体下拉框原来对正文无效（2026-12-10 阶段5）：下面这条把 body/textarea 的 --font-chat 覆盖掉了。
+   正文与输入框改回跟 --font-chat（外观里选的字体），按钮/输入格/下拉框仍用界面字体。 */
+body, textarea { font-family: var(--font-chat); }
+button, input, select { font-family: var(--font-ui); }
 
 /* 侧栏字放大一档（原来偏小，读起来费劲） */
 .side { font-size: 14.5px; }

@@ -3417,7 +3417,7 @@ function 侧栏({
     }), /*#__PURE__*/jsxRuntimeExports.jsxs("nav", {
       className: "nav",
       children: [/*#__PURE__*/jsxRuntimeExports.jsxs("button", {
-        className: "nav" + (页 === "plugins" ? " on" : ""),
+        className: "navitem" + (页 === "plugins" ? " on" : ""),
         onClick: () => 设页("plugins"),
         children: [/*#__PURE__*/jsxRuntimeExports.jsx(Cpu, {
           size: 15

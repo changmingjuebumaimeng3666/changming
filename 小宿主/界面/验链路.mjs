@@ -47,6 +47,7 @@ function 造流() {
   if (地址.includes('/config')) return { ok: true, json: async () => ({ model: 'deepseek-flash' }) }
   if (地址.includes('/history')) return { ok: true, json: async () => ({ messages: [] }) }
   if (地址.includes('/chat')) return 造流()
+  if (地址.includes('/ui-plugin')) return { ok: true, json: async () => [] }
   return { ok: true, json: async () => ({}) }
 }
 
@@ -60,7 +61,7 @@ await new Promise((r) => setTimeout(r, 500))
 
 const 文档 = 窗.document
 const 框 = 文档.querySelector('textarea')
-const 按钮 = 文档.querySelector('button.send')
+const 按钮 = 文档.querySelector('.sendbtn')
 if (!框 || !按钮) { console.log('✗ 找不到输入框或按钮'); process.exit(1) }
 
 // 用原生 setter 触发 React 的 onChange
@@ -71,8 +72,8 @@ await new Promise((r) => setTimeout(r, 100))
 按钮.dispatchEvent(new 窗.MouseEvent('click', { bubbles: true }))
 await new Promise((r) => setTimeout(r, 900))
 
-const 思考块 = 文档.querySelector('details.think')
-const 工具块 = 文档.querySelector('details.tool')
+const 思考块 = 文档.querySelector('.think2')
+const 工具块 = 文档.querySelector('.tool2')
 const 正文 = 文档.querySelector('.md')
 const 全文 = 文档.body.textContent
 
@@ -81,3 +82,5 @@ console.log('思考块：' + (思考块 ? '有 → ' + 思考块.textContent.sli
 console.log('工具卡：' + (工具块 ? '有 → ' + 工具块.textContent.slice(0, 50) : '没有'))
 console.log('正文：' + (正文 ? '有 → ' + 正文.textContent.slice(0, 40) : '没有'))
 console.log('页面里有没有「还在想」：' + 全文.includes('在想'))
+// 页面里有 3 秒轮询的定时器，不主动退出的话进程会被吊住（2026-12-10 阶段5）
+process.exit(0)
