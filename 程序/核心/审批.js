@@ -82,14 +82,17 @@ export class 审批服务 {
     }
 
     let 答
+    let 超时器
     try {
       答 = await Promise.race([
         Promise.resolve(this.#应答方({ 工具, 路径们, 原因, 超时毫秒: this.#超时毫秒 })),
-        new Promise((决) => setTimeout(() => 决('超时'), this.#超时毫秒)),
+        new Promise((决) => { 超时器 = setTimeout(() => 决('超时'), this.#超时毫秒) }),
       ])
     } catch (e) {
       this.#记('warn', '审批：应答方出错', { 工具, 错误: String(e?.message ?? e) })
       return 结果.无人应答
+    } finally {
+      if (超时器 !== undefined) clearTimeout(超时器)
     }
 
     if (答 === '超时') {
