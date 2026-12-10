@@ -36,15 +36,16 @@ import { 看全部 as 看能力们, 拨 as 拨能力 } from '../程序/核心/�
 import { 设问答 } from '../程序/核心/问答.js'
 import { 开一轮, 关一轮 } from '../程序/核心/请求.js'
 import { 造模型调用 } from '../程序/核心/模型调用.js'
+import { 造配置 } from '../程序/核心/配置.js'
 
 
 /** 叫停：老大按停，这一轮就松手（2026-12-01）。一次一轮，进来就复位。 */
 // 装宿主侧插件（2026-12-03）：每个插件一个目录，加载失败只跳过，不拦启动
 let 插件们 = null
 // 插件授权（2026-12-05）：外来插件第一次要挂，先问老大；批准结果写进配置，之后不再问。
-const 配置路 = join(ROOT, '配置.json')
-function 读配置() { try { return JSON.parse(readFileSync(配置路, 'utf8')) } catch { return {} } }
-function 写配置(新) { try { writeFileSync(配置路, JSON.stringify(新, null, 2), 'utf8') } catch (e) { console.log('[审批] 配置写不进去：' + e.message) } }
+const { 读配置, 写配置, readConfig, writeConfig, readEnv, 挂配置审计 } = 造配置(ROOT)
+readEnv()
+挂配置审计()
 
 async function 装插件(目标根 = 根) {
   try {
@@ -87,29 +88,6 @@ const 位置 = 读位置()
 const 工作篮 = 位置.地盘
 const PORT = Number(process.env.PORT || 位置.端口)
 const SESSIONS = join(ROOT, 'sessions')
-const CONFIG_FILE = join(ROOT, 'config.json')
-
-// 配置审计（2026-12-08）：谁改的查不出来，就至少记下“什么时候改了什么”。
-let 上次配置快照 = null
-try { 上次配置快照 = JSON.parse(readFileSync(CONFIG_FILE, 'utf8')) } catch {}
-try {
-  watch(CONFIG_FILE, { persistent: false }, () => {
-    setTimeout(() => {
-      try {
-        const 现 = JSON.parse(readFileSync(CONFIG_FILE, 'utf8'))
-        const 键们 = new Set([...Object.keys(上次配置快照 ?? {}), ...Object.keys(现)])
-        const 变 = []
-        for (const k of 键们) {
-          if (JSON.stringify(上次配置快照?.[k]) !== JSON.stringify(现[k])) {
-            变.push(k + ' ' + JSON.stringify(上次配置快照?.[k]) + ' → ' + JSON.stringify(现[k]))
-          }
-        }
-        if (变.length > 0) console.log('[配置] 变了（' + new Date().toLocaleTimeString('zh-CN', { hour12: false }) + '）：' + 变.join('；'))
-        上次配置快照 = 现
-      } catch {}
-    }, 150)
-  })
-} catch (e) { console.log('[配置] 审计挂不上：' + String(e?.message ?? e)) }
 
 // 家：配置里写了就用它，没写退回测试家
 // 家：记忆根下面就是 茅房/人格/技能/代谢日志
@@ -117,39 +95,6 @@ const 假家根 = 位置.记忆根
 const archiveRoot = (typeof 位置.茅房 === 'string' && 位置.茅房 !== '') ? resolve(位置.茅房) : join(假家根, '茅房')
 // 真家根：记忆的上一层。自留地、花费账本都在这下面（2026-11-30）
 const 真家根 = resolve(假家根, '..')
-
-function readEnv() {
-  try {
-    const raw = readFileSync(join(ROOT, '.env'), 'utf8')
-    for (const line of raw.split('\n')) {
-      const m = line.match(/^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*)\s*$/)
-      if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2]
-    }
-  } catch {
-    // 没有 .env 也能起
-  }
-}
-readEnv()
-
-const MODELS = ['deepseek-flash', 'deepseek-v4-pro']
-let DEFAULT_MODEL = process.env.DEEPSEEK_MODEL || 'deepseek-flash'
-
-function readConfig() {
-  try {
-    const raw = JSON.parse(readFileSync(CONFIG_FILE, 'utf8'))
-    return { model: MODELS.includes(raw.model) ? raw.model : DEFAULT_MODEL, 思考: raw.思考 !== false }
-  } catch {
-    return { model: DEFAULT_MODEL, 思考: true }
-  }
-}
-
-function writeConfig(next) {
-  const cur = readConfig()
-  const merged = { ...cur, ...next }
-  if (!MODELS.includes(merged.model)) merged.model = DEFAULT_MODEL
-  writeFileSync(CONFIG_FILE, JSON.stringify(merged, null, 2) + '\n', 'utf8')
-  return merged
-}
 
 function dayStr(date = new Date()) {
   const p = (v) => String(v).padStart(2, '0')
