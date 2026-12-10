@@ -8,15 +8,12 @@ import { join } from 'node:path'
 export const 名 = '闹钟'
 export const 说明 = '自己定下次什么时候醒（set_next_wake）'
 
-const 家 = 'E:\\长命\\家\\记忆\\代谢日志'
-const 状态路 = join(家, '心跳状态.json')
-
-function 读() {
+function 读(状态路) {
   try { return JSON.parse(readFileSync(状态路, 'utf8')) } catch { return {} }
 }
-function 写(j) {
+function 写(j, 状态目录, 状态路) {
   try {
-    mkdirSync(家, { recursive: true })
+    mkdirSync(状态目录, { recursive: true })
     writeFileSync(状态路, JSON.stringify(j, null, 2), 'utf8')
     return true
   } catch { return false }
@@ -40,14 +37,18 @@ export default {
         },
       },
       async ({ minutes, reason }) => {
+        const 状态目录 = ctx.heartbeat?.状态目录?.() ?? ''
+        const 状态路 = ctx.heartbeat?.状态路?.() ?? ''
+        if (状态目录 === '' || 状态路 === '') return '心跳没起来，拿不到状态文件的位置，没定成。'
         let 要 = Number(minutes)
         if (!Number.isFinite(要)) 要 = 30
         let 夹 = ''
         if (要 < 5) { 要 = 5; 夹 = '（夹到 5 分钟）' }
         if (要 > 240) { 要 = 240; 夹 = '（夹到 4 小时）' }
         const 到 = Date.now() + 要 * 60000
-        const j = { ...读(), 下次醒: 到, 上次醒: 读().上次醒 ?? null, 连空: 0, 来源: '自定', 原因: String(reason ?? '') }
-        if (!写(j)) return '写不进状态文件，没定成。'
+        const 旧 = 读(状态路)
+        const j = { ...旧, 下次醒: 到, 上次醒: 旧.上次醒 ?? null, 连空: 0, 来源: '自定', 原因: String(reason ?? '') }
+        if (!写(j, 状态目录, 状态路)) return '写不进状态文件，没定成。'
         // v2（2026-12-08）：写完立刻叫心跳重排，不等旧的节拍
         try { ctx.heartbeat?.重排?.() } catch {}
         const 时 = new Date(到)

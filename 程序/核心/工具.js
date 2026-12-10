@@ -23,8 +23,8 @@ export function 设后台服务(取) {
 // 四个可选能力：坏了只坏这一块，不往外抛（2026-12-01）
 import { 问老大 } from './问答.js'
 
-/** 本地工具允许动的根。宿主建根时用 设允许根 指过来；没指就用工作区。 */
-export let 允许根 = resolve(process.env.长命允许根 || 'D:\\deepseek工作区')
+/** 本地工具允许动的根。宿主建根时用 设允许根 指过来；没指就一律拒绝越界操作。 */
+export let 允许根 = null
 
 export function 设允许根(路径) {
   if (typeof 路径 === 'string' && 路径 !== '') 允许根 = resolve(路径)
@@ -159,6 +159,7 @@ export function 挡宪法(路径) {
 }
 
 export function 安全检查(路径) {
+  if (允许根 === null || 允许根 === '') throw new Error('允许根没设，工具不能动任何地方')
   const 全 = resolve(路径)
   const 要 = 允许根 + sep
   if (全 !== 允许根 && 全.startsWith(要) !== true) {

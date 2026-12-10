@@ -253,6 +253,12 @@ export class HeartbeatService extends Service {
     if (this.器 === null) return { 在跑: false, 开关: this.开关 }
     return { ...this.器.看(), 开关: this.开关 }
   }
+  状态路() {
+    try { return this.器?.看状态路?.() ?? null } catch { return null }
+  }
+  状态目录() {
+    try { return this.器?.看状态目录?.() ?? null } catch { return null }
+  }
 }
 
 /** 内核必须要有的服务：软启动，缺了只记一笔，不拦路。 */

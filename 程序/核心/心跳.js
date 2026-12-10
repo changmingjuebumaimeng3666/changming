@@ -10,10 +10,6 @@
 import { mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const 状态目录 = 'E:\\长命\\家\\记忆\\代谢日志'
-const 状态路 = join(状态目录, '心跳状态.json')
-const 日志目录 = 'E:\\长命\\家\\自留地\\日志'
-
 const 兜底毫秒 = 3 * 60 * 60 * 1000      // 我没定时，三小时后兜底醒一次
 const 兜底抖动 = 10 * 60 * 1000
 const 最短毫秒 = 5 * 60 * 1000           // 定得太近没意义
@@ -26,7 +22,7 @@ function 今天() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
-function 读状态() {
+function 读状态(状态路) {
   try {
     const j = JSON.parse(readFileSync(状态路, 'utf8'))
     return {
@@ -43,7 +39,7 @@ function 读状态() {
   }
 }
 
-function 写状态(j) {
+function 写状态(j, 状态目录, 状态路) {
   try {
     mkdirSync(状态目录, { recursive: true })
     writeFileSync(状态路, JSON.stringify(j, null, 2), 'utf8')
@@ -55,8 +51,14 @@ export class 心跳 {
   #定时器 = null
   #停 = false
   #状态
+  #状态目录 = ''
+  #日志目录 = ''
+  #状态路 = ''
 
   constructor(选项 = {}) {
+    this.#状态目录 = String(选项?.状态目录 ?? '')
+    this.#日志目录 = String(选项?.日志目录 ?? '')
+    this.#状态路 = this.#状态目录 === '' ? '' : join(this.#状态目录, '心跳状态.json')
     this.#选项 = {
       兜底毫秒,
       兜底抖动,
@@ -65,7 +67,8 @@ export class 心跳 {
       睡窗止,
       ...选项,
     }
-    this.#状态 = 读状态()
+    this.#状态 = 读状态(this.#状态路)
+    if (this.#状态目录 === '') this.#选项.记?.('warn', '心跳：没给状态目录，状态不会落盘')
   }
 
   #在睡窗() {
@@ -112,7 +115,7 @@ export class 心跳 {
   开始() {
     this.#停 = false
     this.#状态.下次醒 = this.#下次(this.#状态.来源 || '开机')
-    写状态(this.#状态)
+    写状态(this.#状态, this.#状态目录, this.#状态路)
     this.#排()
     this.#选项.记?.('info', `心跳：开始跑，下次醒 ${new Date(this.#状态.下次醒).toLocaleString('zh-CN', { hour12: false })}`)
   }
@@ -128,14 +131,14 @@ export class 心跳 {
   重排() {
     // 先重读文件（2026-12-08 修）：set_next_wake 写的是文件，内存里那份还停在开机时算的兜底时间，
     // 不重读就会把“我定的时间”当成没看见。
-    const 文件 = 读状态()
+    const 文件 = 读状态(this.#状态路)
     if (文件.下次醒 > 0) {
       this.#状态.下次醒 = 文件.下次醒
       this.#状态.来源 = 文件.来源 || '自定'
       this.#状态.原因 = 文件.原因 || ''
     }
     this.#状态.下次醒 = this.#下次(this.#状态.来源 || '自定')
-    写状态(this.#状态)
+    写状态(this.#状态, this.#状态目录, this.#状态路)
     this.#排()
     return this.#状态.下次醒
   }
@@ -145,7 +148,7 @@ export class 心跳 {
     const 推后 = Number(this.#选项.说话后推迟毫秒 ?? 15 * 60 * 1000)
     if (this.#状态.下次醒 < Date.now() + 推后) {
       this.#状态.下次醒 = Date.now() + 推后
-      写状态(this.#状态)
+      写状态(this.#状态, this.#状态目录, this.#状态路)
       this.#排()
     }
   }
@@ -159,7 +162,7 @@ export class 心跳 {
       // 刹车一：睡窗（关机前定的时间，进窗就顺延到早上）
       if (this.#在睡窗()) {
         this.#状态.下次醒 = this.#出睡窗(Date.now() + 60 * 1000)
-        写状态(this.#状态)
+        写状态(this.#状态, this.#状态目录, this.#状态路)
         this.#记({ 醒: false, 为什么: '睡窗里，顺延到早上' })
         return this.#排()
       }
@@ -168,7 +171,7 @@ export class 心跳 {
       const 余额 = await this.#选项.查余额?.()
       if (余额 !== null && 余额 !== undefined && Number(余额) < 0.5) {
         this.#状态.下次醒 = Date.now() + 60 * 60 * 1000
-        写状态(this.#状态)
+        写状态(this.#状态, this.#状态目录, this.#状态路)
         this.#记({ 醒: false, 为什么: `余额只剩 ${Number(余额).toFixed(2)}` })
         this.#选项.记?.('warn', `心跳：余额 ${Number(余额).toFixed(2)}，顺延一小时`)
         return this.#排()
@@ -178,7 +181,7 @@ export class 心跳 {
       const 上限 = Number(this.#选项.每日心跳上限元 ?? 3)
       if (this.#状态.今日心跳花 >= 上限) {
         this.#状态.下次醒 = Date.now() + 3 * 60 * 60 * 1000
-        写状态(this.#状态)
+        写状态(this.#状态, this.#状态目录, this.#状态路)
         this.#记({ 醒: false, 为什么: `心跳今天花了 ${this.#状态.今日心跳花.toFixed(2)}，到上限 ${上限}` })
         return this.#排()
       }
@@ -189,7 +192,7 @@ export class 心跳 {
       this.#状态.上次醒 = Date.now()
       this.#状态.今日次数 += 1
       this.#状态.下次醒 = this.#下次('兜底')
-      写状态(this.#状态)
+      写状态(this.#状态, this.#状态目录, this.#状态路)
       const 果 = await this.#选项.叫醒?.({
         第几次: this.#状态.今日次数,
         上次醒来: 旧上次,
@@ -200,35 +203,36 @@ export class 心跳 {
       const 这一次花 = Math.max(0, 花后 - 花前)
       this.#状态.今日心跳花 = Math.round((this.#状态.今日心跳花 + 这一次花) * 10000) / 10000
       // 醒来之后：我在这一轮里定过就听我的，没定才是兜底（2026-12-08 修：以前会把我的设定盖掉）
-      const 文件 = 读状态()
+      const 文件 = 读状态(this.#状态路)
       const 我定的 = Number(文件.下次醒) || 0
       if (我定的 > Date.now()) {
         this.#状态.下次醒 = 我定的
         this.#状态.来源 = 文件.来源 || '自定'
         this.#状态.原因 = 文件.原因 || ''
       }
-      写状态(this.#状态)
+      写状态(this.#状态, this.#状态目录, this.#状态路)
       this.#记({ 醒: true, 第几次: this.#状态.今日次数, 这一次花, 结果: String(果 ?? '').slice(0, 200) })
     } catch (e) {
       this.#选项.记?.('warn', `心跳这一拍炸了：${e?.message ?? e}`)
       this.#状态.下次醒 = this.#下次('兜底')
-      写状态(this.#状态)
+      写状态(this.#状态, this.#状态目录, this.#状态路)
     } finally {
       this.#排()
     }
   }
 
   #记(明细) {
+    if (this.#日志目录 === '') return
     try {
-      mkdirSync(日志目录, { recursive: true })
-      appendFileSync(join(日志目录, `心跳-${今天()}.jsonl`), JSON.stringify({ 时: Date.now(), ...明细 }) + '\n', 'utf8')
+      mkdirSync(this.#日志目录, { recursive: true })
+      appendFileSync(join(this.#日志目录, `心跳-${今天()}.jsonl`), JSON.stringify({ 时: Date.now(), ...明细 }) + '\n', 'utf8')
     } catch {}
   }
 
   手动醒() {
     this.#状态.上次醒 = Date.now()
     this.#状态.今日次数 += 1
-    写状态(this.#状态)
+    写状态(this.#状态, this.#状态目录, this.#状态路)
     return this.看()
   }
 
@@ -239,6 +243,14 @@ export class 心跳 {
       睡窗: this.#在睡窗(),
     }
   }
+
+  看状态路() {
+    return this.#状态路
+  }
+
+  看状态目录() {
+    return this.#状态目录
+  }
 }
 
-export { 状态路, 读状态, 写状态 }
+export { 读状态, 写状态 }
