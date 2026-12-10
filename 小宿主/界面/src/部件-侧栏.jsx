@@ -1,6 +1,6 @@
 // 侧栏（2026-12-01 从 App.jsx 拆出来）：只管画，状态全由壳传进来。
 // 以后要往侧栏加东西，先看这儿有没有位置，没有再回壳里加槽位。
-import { Plus, MessageSquare, Cpu, Database, Settings2, Pencil, Archive, Undo2, User, Circle, RefreshCw } from 'lucide-react'
+import { Plus, Cpu, Database, Settings2, Pencil, Archive, Undo2, User, Circle, RefreshCw } from 'lucide-react'
 import { 槽位 } from './挂点.jsx'
 
 export function 侧栏({
@@ -24,9 +24,6 @@ export function 侧栏({
         </div>
         <button className="newbtn" onClick={开新会话}><Plus size={14} /><span>新会话</span></button>
         <nav className="nav">
-          <button className={'navitem' + (页 === 'chat' ? ' on' : '')} onClick={() => 设页('chat')}>
-            <MessageSquare size={15} /><span className="grow">对话</span>
-          </button>
           <button className={"nav" + (页 === "plugins" ? " on" : "")} onClick={() => 设页("plugins")}>
             <Cpu size={15} /><span className="grow">插件</span>
           </button>

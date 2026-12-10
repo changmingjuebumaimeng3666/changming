@@ -265,7 +265,8 @@ export default function App() {
   }, [刷新会话])
 
   const 切到会话 = useCallback(async (号) => {
-    if (号 === 当前号) return
+    // 点到的就是当前会话：不发切换请求（不碰正在跑的那一轮），但照样回到对话页（2026-12-10 侧栏入口合并）
+    if (号 === 当前号) { 设页('chat'); return }
     try {
       await fetch(接口('/switch'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ 号 }) })
       await 刷新会话()

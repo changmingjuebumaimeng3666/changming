@@ -2877,16 +2877,6 @@ const LoaderCircle = createLucideIcon("LoaderCircle", [
  */
 
 
-const MessageSquare = createLucideIcon("MessageSquare", [
-  ["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", key: "1lielz" }]
-]);/**
- * @license lucide-react v0.469.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
 const Mic = createLucideIcon("Mic", [
   ["path", { d: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z", key: "131961" }],
   ["path", { d: "M19 10v2a7 7 0 0 1-14 0v-2", key: "1vc78b" }],
@@ -3427,15 +3417,6 @@ function 侧栏({
     }), /*#__PURE__*/jsxRuntimeExports.jsxs("nav", {
       className: "nav",
       children: [/*#__PURE__*/jsxRuntimeExports.jsxs("button", {
-        className: 'navitem' + (页 === 'chat' ? ' on' : ''),
-        onClick: () => 设页('chat'),
-        children: [/*#__PURE__*/jsxRuntimeExports.jsx(MessageSquare, {
-          size: 15
-        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-          className: "grow",
-          children: "对话"
-        })]
-      }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
         className: "nav" + (页 === "plugins" ? " on" : ""),
         onClick: () => 设页("plugins"),
         children: [/*#__PURE__*/jsxRuntimeExports.jsx(Cpu, {
@@ -7811,7 +7792,11 @@ function App() {
     } catch {}
   }, [刷新会话]);
   const 切到会话 = reactExports.useCallback(async 号 => {
-    if (号 === 当前号) return;
+    // 点到的就是当前会话：不发切换请求（不碰正在跑的那一轮），但照样回到对话页（2026-12-10 侧栏入口合并）
+    if (号 === 当前号) {
+      设页('chat');
+      return;
+    }
     try {
       await fetch(接口('/switch'), {
         method: 'POST',
