@@ -1,4 +1,4 @@
-﻿// 对话（2026-12-01 从 App.jsx 整块搬出来）：消息流 + 预览 + 输入区。
+// 对话（2026-12-01 从 App.jsx 整块搬出来）：消息流 + 预览 + 输入区。
 // 它自己管自己的状态；壳只递进来「消息、忙不忙、用量、提醒」这几样。
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
 import { Mic, Send, Square, ChevronRight, FileText, Wrench, Brain, Check, X, Loader2, Pencil, Archive, Undo2, RefreshCw, Trash2, Cpu, Database, Settings2, User, Circle, Plus, MessageSquare, ScrollText } from 'lucide-react'
@@ -260,7 +260,7 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
   const 发 = use发送({
     改末条, 滚到底,
     条们, 设条们, 忙, 设忙, 输入, 设输入, 图片们, 设图片们, 文件们, 设文件们,
-    通知状态, 刷新, 自动念, 排队念, 切句, 设用量, 设框,
+    通知状态, 刷新, 自动念, 排队念, 切句, 设用量, 设框, 设提醒,
   })
 
   return (

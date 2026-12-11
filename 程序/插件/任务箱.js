@@ -4,7 +4,7 @@
 //   tb-res-<编号>.json   容器写，宿主读完删
 //   tb-ready.flag        容器启动时写，表示活了
 // 发起权全在宿主。
-import { spawn } from 'node:child_process'
+import { spawn, execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, unlinkSync, writeFileSync, copyFileSync, mkdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { randomUUID } from 'node:crypto'

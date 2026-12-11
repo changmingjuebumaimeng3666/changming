@@ -5430,6 +5430,7 @@ function use发送({
   滚到底,
   设用量,
   设框,
+  设提醒,
   条们,
   设条们,
   忙,
@@ -6293,7 +6294,8 @@ function 对话({
     排队念,
     切句,
     设用量,
-    设框
+    设框,
+    设提醒
   });
   return /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
     children: [提醒 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {

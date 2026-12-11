@@ -8,7 +8,7 @@
 //   · 加载失败只跳过这个插件，记一行日志，绝不拦内核；
 //   · 卸载由 Cordis 负责（作用域撤掉，插件注册的东西跟着撤）；
 //   · 插件只能通过 ctx 拿东西，不直接改主程序。
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { resolve, sep } from 'node:path'
