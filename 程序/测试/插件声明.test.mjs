@@ -134,6 +134,20 @@ test('界面插件（浏览器里跑的）不许引入服务端模块', () => {
   assert.deepEqual(犯规, [], '界面插件里出现了服务端导入：' + 犯规.join('；'))
 })
 
+test('容器用的子入口只能引 node 内置模块（它是 data: URL 里跑的）', () => {
+  // 2026-12-11 踩过：批量补静默时给 子入口.mjs 加了 `../核心/日志.js`，
+  // 它是被 base64 塞进容器里跑的（data: URL），相对路径解析不了，容器一启动就失败。
+  const 路 = join(插件根, '子入口.mjs')
+  if (!existsSync(路)) return
+  const 文 = readFileSync(路, 'utf8')
+  const 犯规 = []
+  for (const 匹配 of 文.matchAll(/from\s*['"]([^'"]+)['"]/g)) {
+    const 源 = 匹配[1]
+    if (!源.startsWith('node:')) 犯规.push(源)
+  }
+  assert.deepEqual(犯规, [], '子入口里出现了非内置导入：' + 犯规.join('、'))
+})
+
 test('判直连：登记过就放行，没登记就拒，外来一律拒', () => {
   const 直连们 = ['node:fs']
   assert.equal(判直连({ 名: '甲', 来源: 'self', 直连们, 能力们: ['文件系统'] }).挂, true)

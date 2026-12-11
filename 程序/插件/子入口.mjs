@@ -7,7 +7,14 @@ import { pathToFileURL } from 'node:url'
 import { connect } from 'node:net'
 import { readdirSync, readFileSync, writeFileSync, unlinkSync, mkdirSync, watch } from 'node:fs'
 import { join as 拼 } from 'node:path'
-import { 静默 } from '../核心/日志.js'
+
+// 2026-12-11 修：这个文件是以 data: URL 塞进容器里执行的，容器里连 E 盘都读不了。
+// 之前批量清空 catch 时给它加了一行从 核心/日志.js 引入 静默 的导入，
+// 相对路径在 data: URL 下根本解析不了，容器一启动就失败——零能力容器起不来。
+// 所以这里自己带一个不带依赖的小出口，只往 stderr 留一句。
+function 静默(e, 位置) {
+  try { console.error('[子入口] ' + String(位置 ?? '') + '：' + String(e?.message ?? e)) } catch { /* 记日志本身不能再抛 */ }
+}
 
 let 插件 = null
 let 能力 = null
