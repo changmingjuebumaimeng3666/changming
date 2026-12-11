@@ -52,6 +52,18 @@ export function 看地盘() {
   return 地盘根
 }
 
+/**
+ * 审计写哪儿（2026-12-11）：以前子进程里写死 D 盘一个不存在的目录，
+ * 结果越界发生的时候恰好没有记录。现在由宿主从家根推出来传进来。
+ */
+let 审计路 = ''
+export function 设审计路(路径) {
+  if (typeof 路径 === 'string' && 路径 !== '') 审计路 = 路径
+}
+export function 看审计路() {
+  return 审计路
+}
+
 let 序号 = 0
 
 /**
@@ -75,7 +87,7 @@ function 干活一次(请求, 选项 = {}) {
       // 合并默认额外根与这次调用带的额外根（审批放宽就靠后者）
       const 这次额外 = [...(Array.isArray(请求.额外根) ? 请求.额外根 : []), ...(额外根们 ?? [])]
       const 策略 = 解析策略({ 根: 地盘根, 额外根: 这次额外, 会话: 选项.会话 ?? 'kernel' })
-      writeFileSync(请求文件, JSON.stringify({ ...请求, 地盘: 地盘根, 额外根: 这次额外, 命令行程序, 沙箱, 策略 }), 'utf8')
+      writeFileSync(请求文件, JSON.stringify({ ...请求, 地盘: 地盘根, 额外根: 这次额外, 命令行程序, 沙箱, 策略, 审计路 }), 'utf8')
 
       const 超时 = Math.min(Math.max(Number(选项.超时) || 60000, 1000), 300000)
       const 子 = spawn(process.execPath, [执行进程, 请求文件, 结果文件], {

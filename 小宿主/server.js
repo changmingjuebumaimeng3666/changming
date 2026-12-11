@@ -39,7 +39,7 @@ readEnv()
 
 async function 装插件(目标根 = 根) {
   try {
-    插件们 = await 装插件们(目标根, 'E:/长命/程序/插件', (级, 文) => console.log('[' + 级 + '] ' + 文), {
+    插件们 = await 装插件们(目标根, join(位置.搬家根, '插件'), (级, 文) => console.log('[' + 级 + '] ' + 文), {
       Service,
       受限令牌: true,
       审批: true,

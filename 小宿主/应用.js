@@ -16,7 +16,8 @@ import { readJudgments, appendJudgments } from '../程序/dsh-study/lib/判断�
 import { hydratePersona } from '../程序/dsh-study/lib/人格.js'
 import { 读画像两份 } from '../程序/核心/画像.js'
 import { 设家, 设允许根, 设地盘, 设自留地, 设人格目录, 设后台服务, 设基础额外根 } from '../程序/核心/工具.js'
-import { 设命令行程序, 设沙箱, 设问审批 } from '../程序/核心/工作台.js'
+import { 设命令行程序, 设沙箱, 设问审批, 设审计路 } from '../程序/核心/工作台.js'
+import { 求审计路 } from '../程序/核心/审计.js'
 import { ToolService } from '../程序/核心/工具服务.js'
 import { 审批服务 } from '../程序/核心/审批.js'
 import { 做守门 } from '../程序/核心/守门.js'
@@ -283,6 +284,8 @@ export async function 建根(选项 = {}) {
   console.log('[允许根] 收到=' + 选项.允许根)
   // 地盘：不传就还指着 D 盘，搬家后会往旧地方写（2026-12-01）
   if (typeof 选项.地盘 === 'string' && 选项.地盘 !== '') 设地盘(选项.地盘)
+  // 审计写哪儿（2026-12-11）：以前子进程写死 D 盘一个不存在的目录，越界时恰好没记录。
+  if (typeof 选项.家根 === 'string' && 选项.家根 !== '') 设审计路(求审计路(选项.家根, '沙箱审计.jsonl'))
   if (typeof 选项.命令行程序 === 'string' && 选项.命令行程序 !== '') 设命令行程序(选项.命令行程序)
   if (选项.沙箱 && typeof 选项.沙箱 === 'object') 设沙箱(选项.沙箱)
   if (typeof 选项.设问答 === 'function') 设问审批(选项.设问答)

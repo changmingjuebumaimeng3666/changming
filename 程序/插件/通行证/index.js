@@ -2,15 +2,29 @@
 // 干什么：给长命一张“限时通行证”——临时拨开沙箱，办完自动关回，全程留痕。
 // 为什么做成工具：工具只能在对话里由我发起，落点固定、可审计；HTTP 口会被命令顺手调用，等于没管。
 // 崩了会怎样：开机自检发现“开了没关”，自动把沙箱开回来并记一条。
-import { readFileSync, writeFileSync, mkdirSync, appendFileSync, existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join, dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { 记审计 as 写审计, 求审计路 } from '../../核心/审计.js'
 
 export const 名 = '通行证'
 export const 说明 = '限时拨开沙箱（sandbox_pass），自动关回，写审计'
 
-const 配置路 = 'E:\\长命\\小宿主\\配置.json'
-const 审计目录 = 'E:\\长命\\家\\记忆\\审计'
-const 审计路 = join(审计目录, '沙箱通行.jsonl')
+// 位置从自己的字节推（2026-12-11）：以前写死 E:\长命，换台机器就断，审计也跟着丢。
+const 这里 = dirname(fileURLToPath(import.meta.url))
+const 长命根 = resolve(这里, '..', '..', '..')
+const 配置路 = join(长命根, '小宿主', '配置.json')
+const 工作台模块 = new URL('../../核心/工作台.js', import.meta.url).href
+
+/** 审计文件：跟着配置里的记忆根走；配置读不出就退回默认位置，不留在代码里。 */
+function 算审计路() {
+  const 配 = 读配置()
+  const 根 = (配 && typeof 配['记忆根'] === 'string' && 配['记忆根'] !== '') ? 配['记忆根'] : join(长命根, '家', '记忆')
+  return 求审计路(根, '沙箱通行.jsonl')
+}
+
+/** 留痕失败的最后一声：模块级拿不到 apply 里的记，挂上之后补进来。 */
+let 喊 = () => {}
 
 function 读配置() {
   try { return JSON.parse(readFileSync(配置路, 'utf8').replace(/^\uFEFF/, '')) } catch { return null }
@@ -26,14 +40,17 @@ function 写配置(开) {
   } catch { return false }
 }
 function 记审计(行) {
-  try {
-    mkdirSync(审计目录, { recursive: true })
-    appendFileSync(审计路, JSON.stringify({ 时: new Date().toISOString(), ...行 }) + '\n', 'utf8')
-  } catch {}
+  const 路 = 算审计路()
+  if (写审计(路, 行)) return true
+  // 配置指向的那条路写不下，退回默认位置再试一次；还不行就喊，别静默丢掉一次越界记录。
+  const 默认 = 求审计路(join(长命根, '家', '记忆'), '沙箱通行.jsonl')
+  if (默认 !== 路 && 写审计(默认, 行)) return true
+  喊('通行证：审计写不下去，这次没留痕（' + 路 + '）')
+  return false
 }
 function 读审计() {
   try {
-    return readFileSync(审计路, 'utf8').split('\n').filter((x) => x.trim() !== '').map((x) => { try { return JSON.parse(x) } catch { return null } }).filter(Boolean)
+    return readFileSync(算审计路(), 'utf8').split('\n').filter((x) => x.trim() !== '').map((x) => { try { return JSON.parse(x) } catch { return null } }).filter(Boolean)
   } catch { return [] }
 }
 /** 最后一条是“开”且没配对的“关”，说明通行证还挂着。 */
@@ -54,12 +71,13 @@ export default {
   inject: ['tools'],
   apply(ctx, config = {}) {
     const 记 = typeof config?.记 === 'function' ? config.记 : () => {}
+    喊 = 记
     let 定时器 = null
     let 当前 = null // { 分钟, 原因, 到 }
 
     const 关回 = async (谁) => {
       try {
-        const { 设沙箱 } = await import('file:///E:/长命/程序/核心/工作台.js')
+        const { 设沙箱 } = await import(工作台模块)
         设沙箱({ 开: true, 模式: 'workspace-write' })
       } catch {}
       写配置(true)
@@ -75,7 +93,7 @@ export default {
       try {
         const 悬 = 还挂着()
         const 配 = 读配置()
-        const { 设沙箱 } = await import('file:///E:/长命/程序/核心/工作台.js')
+        const { 设沙箱 } = await import(工作台模块)
         if (悬) {
           设沙箱({ 开: true, 模式: 'workspace-write' })
           写配置(true)
@@ -116,7 +134,7 @@ export default {
         if (要 > 30) { 要 = 30; 夹 = '（被夹到 30 分钟）' }
 
         try {
-          const { 设沙箱 } = await import('file:///E:/长命/程序/核心/工作台.js')
+          const { 设沙箱 } = await import(工作台模块)
           设沙箱({ 开: false, 模式: 'workspace-write' })
         } catch (e) {
           return '拨不动运行时沙箱：' + String(e?.message ?? e)

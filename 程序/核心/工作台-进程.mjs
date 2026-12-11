@@ -7,13 +7,14 @@
 //   2. 命令里出现地盘外的绝对路径，一律拒。
 //   3. 删除不直接删，移进地盘里的「回收」。
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, renameSync, rmSync, realpathSync, appendFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, renameSync, rmSync, realpathSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join, resolve, basename, dirname } from 'node:path'
 import { 在任一根内 } from './路径范围.js'
 import { spawn } from 'node:child_process'
 import { openSync, closeSync } from 'node:fs'
 import { 静默 } from './日志.js'
+import { 记审计 } from './审计.js'
 
 const 请求文件 = process.argv[2]
 const 结果文件 = process.argv[3]
@@ -35,6 +36,8 @@ try {
 }
 
 const 地盘 = resolve(String(请求.地盘 ?? ''))
+// 审计写哪儿由宿主推导后传来（2026-12-11）：这里以前写死 D 盘，本机没那个目录。
+const 审计路 = String(请求.审计路 ?? '')
 // 额外允许的根（自留地）：这儿也随便动
 // 策略守门（2026-12-06）：边界以这次调用的策略为准，不各说各话。
 const 额外 = [
@@ -107,7 +110,9 @@ function 干活() {
       writeFileSync(全, String(请求.内容 ?? ''), 'utf8')
       // 写完立刻贴低标签（2026-12-06）：不贴的话，沙箱里连自己写的文件都删不掉。
       try { execFileSync('icacls', [全, '/setintegritylevel', 'L'], { stdio: 'ignore' }) } catch (e) {
-        try { appendFileSync('D:\\deepseek工作区\\logs\\沙箱审计.jsonl', JSON.stringify({ 时间: new Date().toISOString(), 事: '贴标签失败', 路径: 全, 说明: String(e?.message ?? e) }) + '\n', 'utf8') } catch (e) { 静默(e, '工作台-进程') }
+        // 贴标签失败要留痕（2026-12-11）：以前写死 D 盘一个不存在的目录，越界时恰好没记录。
+        const 记下了 = 记审计(审计路, { 事: '贴标签失败', 路径: 全, 说明: String(e?.message ?? e) })
+        if (!记下了) 静默(e, '工作台-进程（审计也没写下来）')
       }
       return 写回({ 结果: '写好了：' + 请求.路径 + '（' + String(请求.内容 ?? '').length + ' 字）' })
     }
