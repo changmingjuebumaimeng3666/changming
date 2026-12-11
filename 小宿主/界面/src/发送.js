@@ -8,6 +8,20 @@ import { 建装配器 } from './流装配.js'
 /** 这一轮念到第几个字了（边写边念用）。只在这条流程里用。 */
 let 念到哪个字 = 0
 
+/**
+ * 这一轮请求的中断器（2026-12-11）。
+ * 以前界面根本没有 abort，点停止只发一个 /stop，前端要等流自己收尾，
+ * 页面一直转圈。现在按住这个能当场把连接断掉。
+ */
+let 本轮控 = null
+
+/** 叫停：当场断掉这一轮的网络请求（服务端那边由 /stop 负责松手）。 */
+export function 中断本轮() {
+  try { 本轮控?.abort() } catch {
+    // 已经断了就算了
+  }
+}
+
 export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
   条们, 设条们, 忙, 设忙, 输入, 设输入, 图片们, 设图片们, 文件们, 设文件们, 通知状态, 刷新, 自动念, 排队念, 切句,
 }) {
@@ -88,10 +102,13 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
     const 装配 = 建装配器()
     let 本轮正文 = ""
     念到哪个字 = 0
+    // 这一轮的网络请求挂上中断器（2026-12-11）：点停止能当场断，界面不用等服务端收尾
+    本轮控 = typeof AbortController === 'function' ? new AbortController() : null
     try {
       const res = await fetch(接口('/chat'), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
+        signal: 本轮控?.signal,
         body: JSON.stringify({ messages: [{ role: 'user', content: 文 === '' ? '（看附件）' : 文 }], 图片们: [...图片们.map((x) => x.路径), ...文件们.map((x) => x.路径), ...输入里的路径] }),
       })
       if (!res.ok || !res.body) {
@@ -207,8 +224,14 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
       }
       if (推过 === 0) 改末条(它id, (条) => { 条.parts.push({ type: 'note', 级: 'cut', text: '这一轮没有正文出来。' }) })
     } catch (e) {
-      改末条(它id, (条) => { 条.流式 = false; 条.parts.push({ type: 'note', 级: 'err', text: '断了：' + e.message }) })
+      // 自己点停的那一下不算出错（2026-12-11）：abort 会以 AbortError 冒出来
+      if (e?.name === 'AbortError') {
+        改末条(它id, (条) => { 条.流式 = false; 条.parts.push({ type: 'note', 级: 'cut', text: '（你叫停了，这一轮停在这儿）' }) })
+      } else {
+        改末条(它id, (条) => { 条.流式 = false; 条.parts.push({ type: 'note', 级: 'err', text: '断了：' + (e?.message ?? e) }) })
+      }
     } finally {
+      本轮控 = null
       // 收尾前先把流缓冲里剩下的落进消息（2026-12-02），不然最后那截会丢
       装配.收尾()
       收流()

@@ -8035,6 +8035,22 @@ function 建装配器() {
 
 /** 这一轮念到第几个字了（边写边念用）。只在这条流程里用。 */
 let 念到哪个字 = 0;
+
+/**
+ * 这一轮请求的中断器（2026-12-11）。
+ * 以前界面根本没有 abort，点停止只发一个 /stop，前端要等流自己收尾，
+ * 页面一直转圈。现在按住这个能当场把连接断掉。
+ */
+let 本轮控 = null;
+
+/** 叫停：当场断掉这一轮的网络请求（服务端那边由 /stop 负责松手）。 */
+function 中断本轮() {
+  try {
+    本轮控?.abort();
+  } catch {
+    // 已经断了就算了
+  }
+}
 function use发送({
   改末条,
   滚到底,
@@ -8149,12 +8165,15 @@ function use发送({
     const 装配 = 建装配器();
     let 本轮正文 = "";
     念到哪个字 = 0;
+    // 这一轮的网络请求挂上中断器（2026-12-11）：点停止能当场断，界面不用等服务端收尾
+    本轮控 = typeof AbortController === 'function' ? new AbortController() : null;
     try {
       const res = await fetch(接口('/chat'), {
         method: 'POST',
         headers: {
           'content-type': 'application/json'
         },
+        signal: 本轮控?.signal,
         body: JSON.stringify({
           messages: [{
             role: 'user',
@@ -8339,15 +8358,28 @@ function use发送({
         });
       });
     } catch (e) {
-      改末条(它id, 条 => {
-        条.流式 = false;
-        条.parts.push({
-          type: 'note',
-          级: 'err',
-          text: '断了：' + e.message
+      // 自己点停的那一下不算出错（2026-12-11）：abort 会以 AbortError 冒出来
+      if (e?.name === 'AbortError') {
+        改末条(它id, 条 => {
+          条.流式 = false;
+          条.parts.push({
+            type: 'note',
+            级: 'cut',
+            text: '（你叫停了，这一轮停在这儿）'
+          });
         });
-      });
+      } else {
+        改末条(它id, 条 => {
+          条.流式 = false;
+          条.parts.push({
+            type: 'note',
+            级: 'err',
+            text: '断了：' + (e?.message ?? e)
+          });
+        });
+      }
     } finally {
+      本轮控 = null;
       // 收尾前先把流缓冲里剩下的落进消息（2026-12-02），不然最后那截会丢
       装配.收尾();
       收流();
@@ -8814,14 +8846,16 @@ function 对话({
   }, [刷新, 设框]);
 
   // 叫停：这一轮松手（2026-12-01）
+  // 2026-12-11 改：先当场断掉前端这条连接（页面立刻不转圈），再让服务端松手。
   const 叫停 = reactExports.useCallback(async () => {
+    中断本轮();
+    通知状态('叫停了，这一轮停在这儿');
     try {
       await fetch(接口('/stop'), {
         method: 'POST'
       });
-      通知状态('叫停了，这一轮会停在这条消息上');
     } catch (e) {
-      通知状态('叫停没发出去：' + e.message);
+      通知状态('叫停没发出去：' + (e?.message ?? e));
     }
   }, [通知状态]);
 

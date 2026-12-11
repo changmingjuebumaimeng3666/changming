@@ -48,7 +48,8 @@ export function 注册对话(表, 依赖) {
       return
     }
     设叫停(true)
-    setTimeout(() => 设叫停(false), 2000)
+    // 2026-12-11 改：以前这里两秒后自己复位，跑工具的时候等于没叫停（工具一跑就是几十秒）。
+    // 旗子留着，跑到这一轮结束才落；下一轮开头本来就会复位（/chat 里 设叫停(false)）。
     try { 本轮中断?.abort() } catch {}
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
     res.end(JSON.stringify({ ok: true, 说明: '这一轮松手了' }))

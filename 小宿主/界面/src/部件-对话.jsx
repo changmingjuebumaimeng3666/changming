@@ -11,7 +11,7 @@ import { 一条, 折叠条 } from './部件-消息.jsx'
 import { 输入区 } from './部件-输入.jsx'
 import { 预览面板 } from './部件-预览.jsx'
 import { 排队念, 切句, 设报语音错, 停播放 } from './语音门面.js'
-import { use发送 } from './发送.js'
+import { use发送, 中断本轮 } from './发送.js'
 import { use专注 } from './专注.js'
 import { use预览 } from './预览.js'
 import { use收件 } from './收件.js'
@@ -205,12 +205,14 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
   }, [刷新, 设框])
 
   // 叫停：这一轮松手（2026-12-01）
+  // 2026-12-11 改：先当场断掉前端这条连接（页面立刻不转圈），再让服务端松手。
   const 叫停 = useCallback(async () => {
+    中断本轮()
+    通知状态('叫停了，这一轮停在这儿')
     try {
       await fetch(接口('/stop'), { method: 'POST' })
-      通知状态('叫停了，这一轮会停在这条消息上')
     } catch (e) {
-      通知状态('叫停没发出去：' + e.message)
+      通知状态('叫停没发出去：' + (e?.message ?? e))
     }
   }, [通知状态])
 
