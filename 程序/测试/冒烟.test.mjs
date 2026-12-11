@@ -29,16 +29,20 @@ function 桩响应() {
   return r
 }
 
-/** 桩状态：按 必需名 自动补空函数，再覆盖几个需要有形状的。 */
+/** 桩状态：按 必需名 自动补空函数，再覆盖几个需要有形状的。根目录一律用临时目录（可移植）。 */
 function 桩状态(盖 = {}) {
   const 空 = () => ({})
   const s = {}
   for (const k of 必需名) s[k] = 空
+  const 根 = mkdtempSync(join(tmpdir(), '冒烟-桩-'))
   s.dayStr = '2026-12-11'
-  s.位置 = { 允许根: 'E:\\长命', 记忆根: 'E:\\长命\\记忆' }
-  s.ROOT = 'E:\\长命\\小宿主'
-  s.工作篮 = 'E:\\长命\\工作篮'
-  s.archiveRoot = 'E:\\长命\\家'
+  s.位置 = { 允许根: 根, 记忆根: join(根, '记忆') }
+  s.ROOT = 根
+  s.工作篮 = join(根, '工作篮')
+  s.archiveRoot = join(根, '家')
+  s.取假家根 = () => join(根, '家')
+  s.插件目录 = join(根, '插件界面')
+  s.UI错误日志 = join(根, 'ui-error.log')
   s.SESSIONS = []
   s.取会话 = () => ({ surfaceEvents: () => [], append: () => {}, allEvents: () => [] })
   s.取根 = () => ({})
