@@ -65,6 +65,33 @@ export const error = (事, 细) => 记('error', 事, 细)
 export const crash = (事, 细) => 记('crash', 事, 细)
 
 /**
+ * 把一条错误的「底层原因」挖出来（2026-12-11）。
+ *
+ * 为什么要有：fetch failed 这种话没有信息量。真正的原因——连接被拒、证书不对、DNS 查不到、
+ * 文件不存在——都藏在 error.cause 里，Node 会一层层套下去。以前这些层全被扔了，
+ * 于是「模型挂了」这四个字之后什么都没有，只能靠猜。
+ *
+ * @param {unknown} e 错误
+ * @returns {string} 形如「ECONNREFUSED connect ← …」；挖不到就返回空串（不编）
+ */
+export function 取原因(e) {
+  const 段 = []
+  let 当前 = e?.cause ?? null
+  let 层 = 0
+  const 见过 = new Set()
+  while (当前 && 层 < 3 && !见过.has(当前)) {
+    见过.add(当前)
+    const 码 = String(当前?.code ?? 当前?.errno ?? '').trim()
+    const 话 = String(当前?.message ?? 当前 ?? '').trim()
+    const 一 = [码, 话].filter((x) => x !== '').join(' ')
+    if (一 !== '') 段.push(一)
+    当前 = 当前?.cause ?? null
+    层 += 1
+  }
+  return 段.join(' ← ')
+}
+
+/**
  * 静默日志（2026-12-11）：给「失败但不该惊动页面」的 catch 用。
  * 起因：第三方审计发现 150 多处空 catch，三处未定义标识符全被它盖住，查了半天才现形。
  * 平时只写 日志\静默.log（单文件，超过 1MB 就滚成 .old），不刷控制台、不进每日日志。
@@ -79,7 +106,8 @@ export function 静默(e, 位置) {
       if (existsSync(文件) && statSync(文件).size > 静默上限) renameSync(文件, 文件 + '.old')
     } catch {}
     const 文 = e && (e.stack || e.message) ? String(e.stack ?? e.message).split('\n').slice(0, 3).join(' | ') : String(e)
-    appendFileSync(文件, `[${new Date().toISOString()}] ${位置 ?? ''} ${文}\n`, 'utf8')
+    const 因 = 取原因(e)
+    appendFileSync(文件, `[${new Date().toISOString()}] ${位置 ?? ''} ${文}${因 !== '' ? ' ← ' + 因 : ''}\n`, 'utf8')
   } catch {}
 }
 
@@ -95,7 +123,8 @@ export function 报一次(e, 位置) {
   if (已报过.has(标)) return
   已报过.add(标)
   try {
-    console.log('[要留意] ' + 标 + '：' + String(e?.message ?? e))
+    const 因 = 取原因(e)
+    console.log('[要留意] ' + 标 + '：' + String(e?.message ?? e) + (因 !== '' ? ' ← ' + 因 : ''))
   } catch {}
 }
 

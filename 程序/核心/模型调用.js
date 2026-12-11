@@ -3,7 +3,7 @@
 // 依赖由宿主用工厂函数注入（读配置、取根、用量），不直接碰宿主变量。
 
 import { 复读闸, 思考退化闸 } from './防退化.js'
-import { 静默 } from './日志.js'
+import { 静默, 取原因 } from './日志.js'
 
 /**
  * @param {object} 依赖
@@ -24,11 +24,18 @@ export function 造模型调用({ 读配置, 取根, 用量 }) {
     if (适配 === null) throw new Error('适配器插件没挂上：根上没有 适配器.取')
     const body = 适配.拼请求({ 模型: 配置.model, 历史: messages, 工具: tools, 字数: maxTokens, 想思考: 配置.思考 === true })
 
-    const res = await fetch(端点 + '/chat/completions', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.DEEPSEEK_API_KEY}` },
-      body: JSON.stringify(body),
-    })
+    let res
+    try {
+      res = await fetch(端点 + '/chat/completions', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.DEEPSEEK_API_KEY}` },
+        body: JSON.stringify(body),
+      })
+    } catch (e) {
+      // 连不上要带底层原因（2026-12-11）：以前只剩一句 fetch failed，是 DNS、证书还是断网全靠猜。
+      const 因 = 取原因(e)
+      throw new Error('连不上模型接口' + (因 !== '' ? '：' + 因 : '：' + String(e?.message ?? e)))
+    }
     if (!res.ok) throw new Error(`接口 ${res.status}：${(await res.text()).slice(0, 200)}`)
 
     const reader = res.body.getReader()
