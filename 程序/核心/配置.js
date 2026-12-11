@@ -3,7 +3,7 @@
 
 import { readFileSync, writeFileSync, watch } from 'node:fs'
 import { join } from 'node:path'
-import { 静默 } from './日志.js'
+import { 静默, 报一次 } from './日志.js'
 
 const MODELS = ['deepseek-flash', 'deepseek-v4-pro']
 let 默认模型 = process.env.DEEPSEEK_MODEL || 'deepseek-flash'
@@ -20,7 +20,7 @@ export function 造配置(ROOT) {
   const CONFIG_FILE = join(ROOT, 'config.json')
 
   /** 读配置.json（位置/授权）。 */
-  function 读配置() { try { return JSON.parse(readFileSync(配置路, 'utf8')) } catch { return {} } }
+  function 读配置() { try { return JSON.parse(readFileSync(配置路, 'utf8')) } catch (e) { if (e?.code !== 'ENOENT') 报一次(e, '配置-读配置.json'); return {} } }
   function 写配置(新) { try { writeFileSync(配置路, JSON.stringify(新, null, 2), 'utf8') } catch (e) { console.log('[审批] 配置写不进去：' + e.message) } }
 
   /** 读 config.json（模型 + 思考开关）。 */
@@ -28,7 +28,9 @@ export function 造配置(ROOT) {
     try {
       const raw = JSON.parse(readFileSync(CONFIG_FILE, 'utf8'))
       return { model: MODELS.includes(raw.model) ? raw.model : 默认模型, 思考: raw.思考 !== false }
-    } catch {
+    } catch (e) {
+      // 2026-12-11（复审）：读不出来就按默认跑，最像撒谎的一处——非「文件不存在」必须喊一声。
+      if (e?.code !== 'ENOENT') 报一次(e, '配置-读config.json')
       return { model: 默认模型, 思考: true }
     }
   }

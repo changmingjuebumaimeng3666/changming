@@ -9,7 +9,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { 静默 } from './日志.js'
+import { 静默, 报一次 } from './日志.js'
 
 const 兜底毫秒 = 3 * 60 * 60 * 1000      // 我没定时，三小时后兜底醒一次
 const 兜底抖动 = 10 * 60 * 1000
@@ -44,7 +44,10 @@ function 写状态(j, 状态目录, 状态路) {
   try {
     mkdirSync(状态目录, { recursive: true })
     writeFileSync(状态路, JSON.stringify(j, null, 2), 'utf8')
-  } catch (e) { 静默(e, '心跳') }
+  } catch (e) {
+    // 2026-12-11（复审）：写状态失败会悄悄退回三小时兜底，必须留信号。
+    报一次(e, '心跳-写状态')
+  }
 }
 
 export class 心跳 {

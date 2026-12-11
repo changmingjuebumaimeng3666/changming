@@ -10,6 +10,7 @@
 //   · 插件只能通过 ctx 拿东西，不直接改主程序。
 import { existsSync, readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { 报一次 } from '../核心/日志.js'
 import { pathToFileURL } from 'node:url'
 import { resolve, sep } from 'node:path'
 import { 子进程插件 } from './进程桥.js'
@@ -64,9 +65,14 @@ function 做裁决(能力们 = [], log = () => {}, 名 = '') {
   }
 }
 
-function 扫直连(入口) {
+function 扫直连(入口, log = () => {}) {
   let 文 = ''
-  try { 文 = readFileSync(入口, 'utf8') } catch { return [] }
+  try { 文 = readFileSync(入口, 'utf8') } catch (e) {
+    // 2026-12-11（复审）：读不到源码不能当「干净」。反过来按「有外来依赖」处理，宁可多算能力。
+    log('warn', '[插件] 读不到源码，直连检查按「全都有」处理：' + 入口)
+    报一次(e, '插件-读源码')
+    return 直连模块.map(([名]) => 名)
+  }
   const 命中 = []
   for (const [名, 式] of 直连模块) if (式.test(文)) 命中.push(名)
   return 命中
@@ -103,7 +109,7 @@ export async function 装插件们(根, 目录, log = () => {}, 外 = {}) {
 
     const 插件 = 模?.default ?? 模?.插件 ?? null
     // 直连扫描（2026-12-05）：先扫再挂。
-    const 直连 = 扫直连(入口)
+    const 直连 = 扫直连(入口, log)
     // 清单（2026-12-05）：来源与能力由清单定，插件运行时无权改。
     let 清单 = null
     // 清单可以没有：没有就按默认来源走，这是预期情况，故意不记

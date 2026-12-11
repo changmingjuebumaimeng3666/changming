@@ -83,6 +83,37 @@ export function 静默(e, 位置) {
   } catch {}
 }
 
+const 已报过 = new Set()
+/**
+ * 该有信号的失败（2026-12-11 复审）：写进静默.log，且**同一个位置只往控制台喊一次**。
+ * 判断法：失败之后系统还像成功一样往前走 → 用 静默；不是 → 用 报一次。
+ * 适用：配置读不出来、心跳写状态、容器备料、插件源码读不到。
+ */
+export function 报一次(e, 位置) {
+  静默(e, 位置)
+  const 标 = String(位置 ?? '')
+  if (已报过.has(标)) return
+  已报过.add(标)
+  try {
+    console.log('[要留意] ' + 标 + '：' + String(e?.message ?? e))
+  } catch {}
+}
+
+/** 今天静默了几条、最后一条在哪（体检面板要露一条，不然等于写给人不看）。 */
+export function 静默统计() {
+  try {
+    const 文件 = join(日志目录, '静默.log')
+    if (!existsSync(文件)) return { 条数: 0, 位置: '' }
+    const 前 = 今天() + 'T'
+    const 行们 = readFileSync(文件, 'utf8').split('\n').filter((l) => l.trim() !== '' && l.startsWith('[' + 前))
+    const 最后 = 行们.length > 0 ? 行们[行们.length - 1] : ''
+    const 位 = 最后.replace(/^\[[^\]]*\]\s*/, '').split(' ')[0]
+    return { 条数: 行们.length, 位置: 位 ?? '' }
+  } catch {
+    return { 条数: 0, 位置: '' }
+  }
+}
+
 /** 开机记一条：版本、根目录、家在哪。崩溃后第一眼就看这条。 */
 export function 启动记(信息 = {}) {
   return 记('info', '开机', {

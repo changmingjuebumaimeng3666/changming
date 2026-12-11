@@ -9,6 +9,7 @@
 import { Context, Service } from '@deepseek-ai/cordis'
 import { 原生会话 } from '../程序/核心/会话.js'
 import { 查低完整性 } from '../程序/核心/完整性.js'
+import { 静默统计 } from '../程序/核心/日志.js'
 import { 压一轮 } from '../程序/核心/压缩.js'
 import { 折叠一轮 } from '../程序/核心/折叠.js'
 import { readJudgments, appendJudgments } from '../程序/dsh-study/lib/判断库.js'
@@ -346,6 +347,19 @@ export async function 建根(选项 = {}) {
     else 体检表.push({ 名: '完整性', 好了: true })
   } catch (e) {
     体检表.push({ 名: '完整性', 好了: false, 错误: String(e?.message ?? e) })
+  }
+
+  // 2026-12-11（复审）：静默日志写进没人看的文件等于没信号。今天静默了几条，摆到体检上、启动也报一行。
+  try {
+    const 静 = 静默统计()
+    if (静.条数 > 0) {
+      体检表.push({ 名: '静默', 好了: true, 错误: '今日静默 ' + 静.条数 + ' 条（最近：' + 静.位置 + '）' })
+      console.log('[静默] 今日 ' + 静.条数 + ' 条，最近：' + 静.位置)
+    } else {
+      体检表.push({ 名: '静默', 好了: true })
+    }
+  } catch (e) {
+    体检表.push({ 名: '静默', 好了: false, 错误: String(e?.message ?? e) })
   }
 
   最近体检 = 体检表

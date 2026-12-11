@@ -7,7 +7,7 @@
 import { spawn, execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, unlinkSync, writeFileSync, copyFileSync, mkdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
-import { 静默 } from '../核心/日志.js'
+import { 报一次 } from '../核心/日志.js'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
@@ -38,14 +38,14 @@ export class 任务箱 {
   备料() {
     // 先让容器档案建出来，再建 LocalState（建在包目录下会继承低标签），最后授给容器身份。
     let sid = ''
-    try { sid = execFileSync(join(这里, '启动器-容器.exe'), ['--sid'], { encoding: 'utf8' }).trim().replace(/^SID=/i, '') } catch (e) { 静默(e, '任务箱-取SID') }
-    try { mkdirSync(this.根, { recursive: true }) } catch (e) { 静默(e, '任务箱-建目录') }
-    if (sid !== '') { try { execFileSync('icacls', [this.根, '/grant', '*' + sid + ':(OI)(CI)F', '/T'], { stdio: 'ignore' }) } catch (e) { 静默(e, '任务箱-授权') } }
+    try { sid = execFileSync(join(这里, '启动器-容器.exe'), ['--sid'], { encoding: 'utf8' }).trim().replace(/^SID=/i, '') } catch (e) { 报一次(e, '任务箱-取SID') }
+    try { mkdirSync(this.根, { recursive: true }) } catch (e) { 报一次(e, '任务箱-建目录') }
+    if (sid !== '') { try { execFileSync('icacls', [this.根, '/grant', '*' + sid + ':(OI)(CI)F', '/T'], { stdio: 'ignore' }) } catch (e) { 报一次(e, '任务箱-授权') } }
     this.清残留()
     const node副本 = join(this.根, 'node.exe')
     if (!existsSync(node副本)) copyFileSync(process.execPath, node副本)
     // 2026-12-10 收口：目录必须降到 Low。容器是低完整性，写不了中完整性目录——哪怕 ACL 授了权也不行。
-    try { execFileSync('icacls', [this.根, '/setintegritylevel', 'Low', '/T'], { stdio: 'ignore' }) } catch (e) { 静默(e, '任务箱-降Low') }
+    try { execFileSync('icacls', [this.根, '/setintegritylevel', 'Low', '/T'], { stdio: 'ignore' }) } catch (e) { 报一次(e, '任务箱-降Low') }
     return node副本
   }
 
