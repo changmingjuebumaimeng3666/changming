@@ -9,6 +9,7 @@
 
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { 静默 } from './日志.js'
 
 /** 参数不对：跟执行出错分开，一眼看得出是「我写错了」还是「它跑砸了」。 */
 class 参数错 extends Error {
@@ -151,7 +152,7 @@ export class ToolService {
   #通知(动作, 名) {
     this.#版 += 1
     for (const f of this.#听) {
-      try { f(动作, 名, this.#版) } catch {}
+      try { f(动作, 名, this.#版) } catch (e) { 静默(e, '工具服务') }
     }
   }
 

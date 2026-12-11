@@ -3,6 +3,7 @@
 
 import { readFileSync, writeFileSync, watch } from 'node:fs'
 import { join } from 'node:path'
+import { 静默 } from './日志.js'
 
 const MODELS = ['deepseek-flash', 'deepseek-v4-pro']
 let 默认模型 = process.env.DEEPSEEK_MODEL || 'deepseek-flash'
@@ -48,13 +49,13 @@ export function 造配置(ROOT) {
         const m = line.match(/^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*)\s*$/)
         if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2]
       }
-    } catch {}
+    } catch (e) { 静默(e, '配置') }
   }
 
   /** 挂 config.json 的审计 watcher：谁改的查不出来，至少记下什么时候改了什么。 */
   function 挂配置审计() {
     let 上次配置快照 = null
-    try { 上次配置快照 = JSON.parse(readFileSync(CONFIG_FILE, 'utf8')) } catch {}
+    try { 上次配置快照 = JSON.parse(readFileSync(CONFIG_FILE, 'utf8')) } catch (e) { 静默(e, '配置') }
     try {
       watch(CONFIG_FILE, { persistent: false }, () => {
         setTimeout(() => {
@@ -69,7 +70,7 @@ export function 造配置(ROOT) {
             }
             if (变.length > 0) console.log('[配置] 变了（' + new Date().toLocaleTimeString('zh-CN', { hour12: false }) + '）：' + 变.join('；'))
             上次配置快照 = 现
-          } catch {}
+          } catch (e) { 静默(e, '配置') }
         }, 150)
       })
     } catch (e) { console.log('[配置] 审计挂不上：' + String(e?.message ?? e)) }

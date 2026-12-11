@@ -13,6 +13,7 @@ import { join, resolve, basename, dirname } from 'node:path'
 import { 在任一根内 } from './路径范围.js'
 import { spawn } from 'node:child_process'
 import { openSync, closeSync } from 'node:fs'
+import { 静默 } from './日志.js'
 
 const 请求文件 = process.argv[2]
 const 结果文件 = process.argv[3]
@@ -101,12 +102,12 @@ function 干活() {
         const 回收 = join(地盘, '回收')
         mkdirSync(回收, { recursive: true })
         const 名 = basename(全) + '.' + Date.now() + '.bak'
-        try { renameSync(全, join(回收, 名)) } catch {}
+        try { renameSync(全, join(回收, 名)) } catch (e) { 静默(e, '工作台-进程') }
       }
       writeFileSync(全, String(请求.内容 ?? ''), 'utf8')
       // 写完立刻贴低标签（2026-12-06）：不贴的话，沙箱里连自己写的文件都删不掉。
       try { execFileSync('icacls', [全, '/setintegritylevel', 'L'], { stdio: 'ignore' }) } catch (e) {
-        try { appendFileSync('D:\\deepseek工作区\\logs\\沙箱审计.jsonl', JSON.stringify({ 时间: new Date().toISOString(), 事: '贴标签失败', 路径: 全, 说明: String(e?.message ?? e) }) + '\n', 'utf8') } catch {}
+        try { appendFileSync('D:\\deepseek工作区\\logs\\沙箱审计.jsonl', JSON.stringify({ 时间: new Date().toISOString(), 事: '贴标签失败', 路径: 全, 说明: String(e?.message ?? e) }) + '\n', 'utf8') } catch (e) { 静默(e, '工作台-进程') }
       }
       return 写回({ 结果: '写好了：' + 请求.路径 + '（' + String(请求.内容 ?? '').length + ' 字）' })
     }
@@ -128,8 +129,8 @@ function 干活() {
         const p2 = join(dir, 名)
         let st
         try { st = statSync(p2) } catch { continue }
-        if (st.isDirectory()) { try { execFileSync('icacls', [p2, '/setintegritylevel', '(OI)(CI)L'], { stdio: 'ignore' }) } catch {} ; 走(p2); continue }
-        try { execFileSync('icacls', [p2, '/setintegritylevel', 'L'], { stdio: 'ignore' }); 改了 += 1 } catch {}
+        if (st.isDirectory()) { try { execFileSync('icacls', [p2, '/setintegritylevel', '(OI)(CI)L'], { stdio: 'ignore' }) } catch (e) { 静默(e, '工作台-进程') } ; 走(p2); continue }
+        try { execFileSync('icacls', [p2, '/setintegritylevel', 'L'], { stdio: 'ignore' }); 改了 += 1 } catch (e) { 静默(e, '工作台-进程') }
       }
     }
     try { 走(根) } catch (e) { 写回({ 错误: '重标失败：' + (e?.message ?? e) }) }
@@ -162,7 +163,7 @@ function 跑命令(命令, 请求) {
     const fd错 = openSync(错文件, 'w')
     const 起 = Date.now()
     let 完 = false
-    const 收 = (值) => { if (完) return; 完 = true; try { closeSync(fd出) } catch {}; try { closeSync(fd错) } catch {}; 受理(值) }
+    const 收 = (值) => { if (完) return; 完 = true; try { closeSync(fd出) } catch (e) { 静默(e, '工作台-进程') }; try { closeSync(fd错) } catch (e) { 静默(e, '工作台-进程') }; 受理(值) }
 
     let 子
     try {
@@ -209,7 +210,7 @@ function 跑命令(命令, 请求) {
     }
 
     const 闹钟 = setTimeout(() => {
-      try { 子.kill() } catch {}
+      try { 子.kill() } catch (e) { 静默(e, '工作台-进程') }
       const 半 = 读文件(出文件)
       收({ 结果: (半 + '\n[超时被杀]').trim(), 耗时: Date.now() - 起 })
     }, 超时)
@@ -229,8 +230,8 @@ function 读文件(p) {
   try {
     const 字 = readFileSync(p)
     // 编码自适应（2026-12-06）：pwsh 7 重定向可能写 GBK，先严格 UTF-8，不干净再按 GBK。
-    try { return new TextDecoder('utf-8', { fatal: true }).decode(字).trim() } catch {}
-    try { return new TextDecoder('gbk').decode(字).trim() } catch {}
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(字).trim() } catch (e) { 静默(e, '工作台-进程') }
+    try { return new TextDecoder('gbk').decode(字).trim() } catch (e) { 静默(e, '工作台-进程') }
     return 字.toString('utf8').trim()
   } catch { return '' }
 }

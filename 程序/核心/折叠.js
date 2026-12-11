@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { estimateTokens } from '../dsh-metabolism/摘要块.js'
 import { 日志目录 } from './路径.js'
+import { 静默 } from './日志.js'
 
 /** 四层的份额：原摘要 50%、归纳 25%、极简 15%、指针 10%。 */
 const 份额 = { 1: 0.5, 2: 0.25, 3: 0.15, 4: 0.1 }
@@ -28,7 +29,7 @@ function 读登记册(文件) {
 function 写登记册(文件, rows) {
   try {
     writeFileSync(文件, JSON.stringify(rows, null, 2) + '\n', 'utf8')
-  } catch {}
+  } catch (e) { 静默(e, '折叠') }
 }
 
 /** 扫表层，把还在表层里的摘要块找出来，带上层和 token。 */

@@ -8,6 +8,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { 标签文件, 索引目录 } from './路径.js'
+import { 静默 } from './日志.js'
 
 /** 内容哈希（FNV-1a 32 位），跟水合.js 那边同一套，标签才对得上。 */
 function 哈希(文) {
@@ -35,7 +36,7 @@ export function 写标签(archiveRoot, 表) {
   try {
     mkdirSync(索引目录(archiveRoot), { recursive: true })
     writeFileSync(标签文件(archiveRoot), JSON.stringify(表), 'utf8')
-  } catch {}
+  } catch (e) { 静默(e, '打标') }
 }
 
 /** 从归档文件的一行事件里抠出正文。 */

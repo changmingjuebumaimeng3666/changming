@@ -11,6 +11,7 @@ import { appendToIndex } from '../dsh-metabolism/recall.js'
 import { tailBalanced, surfaceBalance } from '../dsh-metabolism/表层.js'
 import { pickRange, applyManualLock, buildSample, resolveWindow, SUMMARY_SYSTEM, matchBlock, splitLines, splitWords } from '../dsh-metabolism/挑段.js'
 import { 打标归档 } from './打标.js'
+import { 静默 } from './日志.js'
 
 /**
  * 补悬空（2026-12-02）：末尾有「说要调工具、结果没回来」的调用时，
@@ -48,11 +49,11 @@ function 补悬空(session, log) {
       补了 += 1
       已有结果.add(String(c?.id ?? ''))
     } catch (e) {
-      try { log?.('warn', '补悬空失败：' + (e?.message ?? e)) } catch {}
+      try { log?.('warn', '补悬空失败：' + (e?.message ?? e)) } catch (e) { 静默(e, '压缩') }
       break
     }
   }
-  if (补了 > 0) { try { log?.('info', '补了 ' + 补了 + ' 条悬空调用') } catch {} }
+  if (补了 > 0) { try { log?.('info', '补了 ' + 补了 + ' 条悬空调用') } catch (e) { 静默(e, '压缩') } }
   return 补了
 }
 
@@ -316,7 +317,7 @@ function 读系数() {
   try { const j = JSON.parse(readFileSync(系数文件, 'utf8')); const n = Number(j?.系数); return n > 0 ? n : 0 } catch { return 0 }
 }
 function 存系数(n) {
-  try { writeFileSync(系数文件, JSON.stringify({ 系数: n, 时间: new Date().toISOString() }), 'utf8') } catch {}
+  try { writeFileSync(系数文件, JSON.stringify({ 系数: n, 时间: new Date().toISOString() }), 'utf8') } catch (e) { 静默(e, '压缩') }
 }
 
 export function 计量(session, options = {}) {
@@ -493,7 +494,7 @@ export async function 压一轮(session, options, log = () => {}, callModel = nu
       log('info', `压一轮：两头压着调用，区间挪到 seq ${节点们[s]}–${节点们[e]}，约 ${tokens} token`)
       range = { start: 节点们[s], end: 节点们[e], startIdx: s, endIdx: e, tokens }
     }
-  } catch {}
+  } catch (e) { 静默(e, '压缩') }
   const digest = await 写摘要(session, range, options, log, callModel)
   const result = writeCompaction(session, range, options, digest, log)
   const 归档 = 写归档(session, range, result.shadowedSeqs ?? [], options, log)

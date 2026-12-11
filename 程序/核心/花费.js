@@ -8,6 +8,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { 当前轮 } from './请求.js'
+import { 静默 } from './日志.js'
 
 /** 默认单价：元 / 百万 token。估的，可以改。 */
 export const 默认单价 = Object.freeze({
@@ -46,9 +47,9 @@ export function 今天花了(家根) {
     for (const 行 of readFileSync(f, 'utf8').split('\n')) {
       const s = 行.trim()
       if (s === '') continue
-      try { 和 += Number(JSON.parse(s)?.元) || 0 } catch {}
+      try { 和 += Number(JSON.parse(s)?.元) || 0 } catch (e) { 静默(e, '花费') }
     }
-  } catch {}
+  } catch (e) { 静默(e, '花费') }
   return 和
 }
 

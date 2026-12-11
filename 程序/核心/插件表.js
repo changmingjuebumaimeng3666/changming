@@ -74,7 +74,7 @@ export async function 用(名, 干活, 记日志) {
     条.出错 += 1
     条.最后错 = String(e?.message ?? e).slice(0, 200)
     条.最后错时 = Date.now()
-    try { 记日志?.('warn', '[' + 名 + '] 出错：' + 条.最后错) } catch {}
+    try { 记日志?.('warn', '[' + 名 + '] 出错：' + 条.最后错) } catch { /* 日志本身挂了只能咽下：再往里写会递归 */ }
     return 条.兜底
   }
 }

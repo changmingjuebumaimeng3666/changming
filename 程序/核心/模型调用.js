@@ -3,6 +3,7 @@
 // 依赖由宿主用工厂函数注入（读配置、取根、用量），不直接碰宿主变量。
 
 import { 复读闸, 思考退化闸 } from './防退化.js'
+import { 静默 } from './日志.js'
 
 /**
  * @param {object} 依赖
@@ -104,7 +105,7 @@ export function 造模型调用({ 读配置, 取根, 用量 }) {
     if (掐了 !== '') {
       const 前 = 正文.length
       正文 = 正文闸.截断(正文)
-      try { reader.cancel() } catch {}
+      try { reader.cancel() } catch (e) { 静默(e, '模型调用') }
       console.log(`[防退化] ${掐了}：正文 ${前} 字截到 ${正文.length} 字`)
       onDelta('cut', `（${掐了}，掐断了）`)
     }

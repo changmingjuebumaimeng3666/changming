@@ -9,6 +9,7 @@
 import { resolve } from 'node:path'
 import { 在根内 } from './路径范围.js'
 import { 审批服务, 结果 } from './审批.js'
+import { 静默 } from './日志.js'
 
 /** 临时放行簿：路径 → 到期时间。批一次只管一会儿，不记住。 */
 const 放行簿 = new Map()
@@ -102,7 +103,7 @@ export function 做守门({ 地盘, 允许根, 审批 }) {
       else if (目标 !== '' && 内容 !== '') 意图 = '要写 ' + 目标 + '，开头是：' + 内容.replace(/\s+/g, ' ').slice(0, 80)
       else if (目标 !== '') 意图 = '要动 ' + 目标
       else 意图 = '要碰地盘外的这几处：' + 可疑.join('、')
-    } catch {}
+    } catch (e) { 静默(e, '守门') }
 
     const 判 = await 审批器.问({ 工具: 工具名, 路径们: 可疑, 原因: 意图 })
 

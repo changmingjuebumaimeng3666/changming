@@ -3,7 +3,7 @@
 // 所以：每次启动记一条、每种失败记一条、崩溃前最后一动也留痕。
 // 日志本身绝不能抛错——它挂了，别的还得跑。
 
-import { appendFileSync, mkdirSync, readFileSync, existsSync, readdirSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync, existsSync, readdirSync, statSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { 当前轮 } from './请求.js'
 
@@ -63,6 +63,25 @@ export const info = (事, 细) => 记('info', 事, 细)
 export const warn = (事, 细) => 记('warn', 事, 细)
 export const error = (事, 细) => 记('error', 事, 细)
 export const crash = (事, 细) => 记('crash', 事, 细)
+
+/**
+ * 静默日志（2026-12-11）：给「失败但不该惊动页面」的 catch 用。
+ * 起因：第三方审计发现 150 多处空 catch，三处未定义标识符全被它盖住，查了半天才现形。
+ * 平时只写 日志\静默.log（单文件，超过 1MB 就滚成 .old），不刷控制台、不进每日日志。
+ * 用法：catch (e) { 静默(e, '一轮') }
+ */
+const 静默上限 = 1024 * 1024
+export function 静默(e, 位置) {
+  try {
+    备好()
+    const 文件 = join(日志目录, '静默.log')
+    try {
+      if (existsSync(文件) && statSync(文件).size > 静默上限) renameSync(文件, 文件 + '.old')
+    } catch {}
+    const 文 = e && (e.stack || e.message) ? String(e.stack ?? e.message).split('\n').slice(0, 3).join(' | ') : String(e)
+    appendFileSync(文件, `[${new Date().toISOString()}] ${位置 ?? ''} ${文}\n`, 'utf8')
+  } catch {}
+}
 
 /** 开机记一条：版本、根目录、家在哪。崩溃后第一眼就看这条。 */
 export function 启动记(信息 = {}) {

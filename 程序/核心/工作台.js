@@ -7,6 +7,7 @@ import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { 解析策略 } from './沙箱策略.js'
+import { 静默 } from './日志.js'
 
 const 本目录 = dirname(fileURLToPath(import.meta.url))
 const 执行进程 = join(本目录, '工作台-进程.mjs')
@@ -90,7 +91,7 @@ function 干活一次(请求, 选项 = {}) {
       }
 
       const 闹钟 = setTimeout(() => {
-        try { 子.kill() } catch {}
+        try { 子.kill() } catch (e) { 静默(e, '工作台') }
         收({ 错误: `工作台超过 ${Math.round(超时 / 1000)} 秒没回话，杀了` })
       }, 超时)
 

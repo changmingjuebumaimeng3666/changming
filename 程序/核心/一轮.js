@@ -13,6 +13,7 @@ import { 清空 as 清空提示词, 加段落, 加注入, 装配 } from './提�
 import { 判该捞, 判该补 } from './触发.js'
 import { 读画像两份, 位置段, 地盘与许可 } from './画像.js'
 import { 造请求, 补这一圈的悬空, 设修剪 } from './配平.js'
+import { 静默 } from './日志.js'
 
 const 说 = (text) => ({ message: { content: [{ type: 'text', text }] } })
 
@@ -168,20 +169,20 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
   let 回合起 = 0
   try {
     for (const e of 会话.surfaceEvents()) if (e.type === 'user/message') 回合起 = e.seq
-  } catch {}
+  } catch (e) { 静默(e, '一轮') }
 
   if (画像其余 !== '' && 该注画像) {
     加注入({ 名: '画像', 序: 5, 文本: 画像其余 })
-    try { 会话.append('注入/记录', { 名: '画像', 文本: 画像其余, 回合: 回合起 }) } catch {}
-    try { 会话.append('画像/注', { 第几轮, 因为压缩: 最后压缩序 > 最后注序 }) } catch {}
+    try { 会话.append('注入/记录', { 名: '画像', 文本: 画像其余, 回合: 回合起 }) } catch (e) { 静默(e, '一轮') }
+    try { 会话.append('画像/注', { 第几轮, 因为压缩: 最后压缩序 > 最后注序 }) } catch (e) { 静默(e, '一轮') }
   }
   if (typeof 判断块 === 'string' && 判断块 !== '') {
     加注入({ 名: '判断水合', 序: 10, 文本: 判断块 })
-    try { 会话.append('注入/记录', { 名: '判断水合', 文本: 判断块, 回合: 回合起 }) } catch {}
+    try { 会话.append('注入/记录', { 名: '判断水合', 文本: 判断块, 回合: 回合起 }) } catch (e) { 静默(e, '一轮') }
   }
   if (typeof 原文块 === 'string' && 原文块 !== '') {
     加注入({ 名: '原文水合', 序: 20, 文本: 原文块 })
-    try { 会话.append('注入/记录', { 名: '原文水合', 文本: 原文块, 回合: 回合起 }) } catch {}
+    try { 会话.append('注入/记录', { 名: '原文水合', 文本: 原文块, 回合: 回合起 }) } catch (e) { 静默(e, '一轮') }
   }
   const 装好 = 装配()
   const 稳定 = 装好.稳定
@@ -231,7 +232,7 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
       }
       log('info', '工具指纹 ' + (上次 === null ? '首次记录' : '变了') + '：' + 名们.length + ' 个' + (加.length ? '（+' + 加.join(',') + '）' : ''))
     }
-  } catch {}
+  } catch (e) { 静默(e, '一轮') }
   let 回复 = ''
   let 圈数 = 0
   let 思考全文 = ''
@@ -270,7 +271,7 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
             }
             break
           }
-        } catch {}
+        } catch (e) { 静默(e, '一轮') }
         回复 = '（你叫停了，我停在这儿。）'
         会话.append('assistant/message', { message: { content: [{ type: 'text', text: 回复 }] }, reasoning: 思考全文 })
         log('info', '老大叫停，这一轮停在工具圈里')
@@ -308,12 +309,12 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
         const 名字 = c?.function?.name ?? ''
         const 参数 = c?.function?.arguments ?? '{}'
         // 通知页面：要调工具了，页面靠这个画工具卡
-        try { 通知?.({ kind: 'tool', 名: 名字, 参: String(参数).slice(0, 90) }) } catch {}
+        try { 通知?.({ kind: 'tool', 名: 名字, 参: String(参数).slice(0, 90) }) } catch (e) { 静默(e, '一轮') }
         const 结果 = 工具服务 ? await 工具服务.执行(名字, 参数) : await 执行工具(名字, 参数)
         // 成败由内核判断，别让页面靠关键词猜（2026-11-30）
         const 失败 = /^(参数错了|被拦住了|执行出错|超时了|没有这个工具|找不到)/.test(String(结果))
         if (失败) 本圈有失败 = true
-        try { 通知?.({ kind: 'tool结果', 名: 名字, 出: String(结果).slice(0, 1500), 失败 }) } catch {}
+        try { 通知?.({ kind: 'tool结果', 名: 名字, 出: String(结果).slice(0, 1500), 失败 }) } catch (e) { 静默(e, '一轮') }
         会话.append('tool/result', {
           callId: c?.id ?? '',
           name: 名字,
@@ -341,7 +342,7 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
   } catch (error) {
     // 这一步炸了：先把这圈已发出的工具调用补上「中断」结果，再抛（照 DSH 的 ToolCallRecovery，2026-12-02）
     // 不补的话账本里留着悬空调用，挑段找不到干净切点，下一次请求还会被接口拒。
-    try { 补这一圈的悬空(会话, log) } catch {}
+    try { 补这一圈的悬空(会话, log) } catch (e) { 静默(e, '一轮') }
     if (error?.叫停 === true) {
       回复 = '（你叫停了，我停在这儿。）'
       会话.append('assistant/message', { message: { content: [{ type: 'text', text: 回复 }] }, reasoning: 思考全文 })
