@@ -1,7 +1,8 @@
-﻿import { JSDOM } from 'jsdom'
+import { JSDOM } from 'jsdom'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { 查, 收尾, 查新鲜 } from './验公共.mjs'
 const 这里 = dirname(fileURLToPath(import.meta.url))
 const html = readFileSync(join(这里, '..', 'public', 'index.html'), 'utf8')
 const 家 = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'http://127.0.0.1:8123/' })
@@ -36,14 +37,15 @@ const 点 = async (名) => {
 const 亮着 = (名) => [...文档.querySelectorAll('button.navitem.on')].some((x) => (x.textContent || '').includes(名))
 
 // 点插件（原来 className 写成 nav，被 button.navitem 排除在外，等于从没测过）
-await 点('插件')
-console.log('插件页签能点亮：' + (亮着('插件') ? '是' : '否'))
-
-// 点记忆
-await 点('记忆')
-console.log('记忆页：' + (文本().includes('家底') ? '有内容' : '空') + '，数字：' + (文本().includes('281') ? '281 在' : '281 不在'))
-
-// 点设置
-页们[2].dispatchEvent(new 窗.MouseEvent('click', { bubbles: true }))
-await new Promise((r) => setTimeout(r, 300))
-console.log('设置页：' + (文本().includes('设置') ? '有内容' : '空') + '，日志：' + (文本().includes('开机') ? '有' : '没有'))
+// 断言式（2026-12-11）：以前只打印，回归挂了也不报错；设置页那条还是按下标点的，这里改成按名字。
+const 失败们 = []
+查(失败们, 查新鲜(join(这里, 'src'), join(这里, '..', 'public', 'bundle.js')).新鲜, '产物比源码新（改了源码要先打包）')
+查(失败们, 页们.length >= 3, '侧栏至少有 3 个页签')
+查(失败们, await 点('插件'), '找得到「插件」页签')
+查(失败们, 亮着('插件'), '点插件能点亮')
+查(失败们, await 点('记忆'), '找得到「记忆」页签')
+查(失败们, 文本().includes('家底'), '记忆页有内容')
+查(失败们, 文本().includes('281'), '记忆页的数字出来了')
+查(失败们, await 点('设置'), '找得到「设置」页签')
+查(失败们, 文本().includes('开机'), '设置页有日志')
+收尾(失败们)

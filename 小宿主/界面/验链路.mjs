@@ -3,6 +3,7 @@ import { JSDOM } from 'jsdom'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { 查, 收尾, 查新鲜 } from './验公共.mjs'
 
 const 这里 = dirname(fileURLToPath(import.meta.url))
 const html = readFileSync(join(这里, '..', 'public', 'index.html'), 'utf8')
@@ -77,10 +78,12 @@ const 工具块 = 文档.querySelector('.tool2')
 const 正文 = 文档.querySelector('.md')
 const 全文 = 文档.body.textContent
 
-console.log('--- 结果 ---')
-console.log('思考块：' + (思考块 ? '有 → ' + 思考块.textContent.slice(0, 40) : '没有'))
-console.log('工具卡：' + (工具块 ? '有 → ' + 工具块.textContent.slice(0, 50) : '没有'))
-console.log('正文：' + (正文 ? '有 → ' + 正文.textContent.slice(0, 40) : '没有'))
-console.log('页面里有没有「还在想」：' + 全文.includes('在想'))
-// 页面里有 3 秒轮询的定时器，不主动退出的话进程会被吊住（2026-12-10 阶段5）
-process.exit(0)
+// 断言式（2026-12-11）：以前只打印，回归挂了也不报错；现在每条都判，失败给退出码。
+const 失败们 = []
+查(失败们, 查新鲜(join(这里, 'src'), join(这里, '..', 'public', 'bundle.js')).新鲜, '产物比源码新（改了源码要先打包）')
+查(失败们, 思考块 !== null, '思考块画出来了')
+查(失败们, 工具块 !== null, '工具卡画出来了')
+查(失败们, 正文 !== null && 正文.textContent.includes('搬家'), '正文画出来了，而且内容对')
+查(失败们, 全文.includes('我先看看') === true, '思考的内容进去了')
+查(失败们, 全文.includes('list_dir') === true, '工具的名字进去了')
+收尾(失败们)
