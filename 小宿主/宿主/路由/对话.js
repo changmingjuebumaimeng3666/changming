@@ -11,13 +11,22 @@ import { 在根内 } from '../../../程序/核心/路径范围.js'
 // 任何路径都能塞进上下文、绕过守门。桌面/下载/图片/文档保留，是给拖拽用的。
 const 用户主 = homedir()
 function 算附件根们(工作篮) {
+  // 2026-12-11 晚：老大要能直接从任何本地盘拖文件进来，所以本机所有盘都放开。
+  // 单机单人，这是他的取舍；要收紧就把下面的盘符去掉，只留前几个。
+  const 盘们 = []
+  for (const 字 of 'CDEFGHIJKLMNOPQRSTUVWXYZ') {
+    try {
+      if (existsSync(字 + ':\\')) 盘们.push(字 + ':\\')
+    } catch {}
+  }
   return [
     工作篮,
-    resolve(工作篮, '..'), // 项目根（家、程序、临时都在下面）：从自己家拖文件得能收
+    resolve(工作篮, '..'), // 项目根（家、程序、临时都在下面）
     join(用户主, 'Desktop'),
     join(用户主, 'Downloads'),
     join(用户主, 'Pictures'),
     join(用户主, 'Documents'),
+    ...盘们,
   ]
 }
 
