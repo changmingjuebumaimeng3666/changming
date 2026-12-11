@@ -2,6 +2,7 @@
 // 列目录、看文件、收拖进来的东西、把文档转成文字。只碰文件与插件服务，不碰对话。
 import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync, unlinkSync, createWriteStream } from 'node:fs'
 import { resolve, join, sep } from 'node:path'
+import { 在根内 } from '../../../程序/核心/路径范围.js'
 
 export function 注册内容(表, 依赖) {
   const { 位置, 工作篮, 取根 } = 依赖
@@ -12,7 +13,8 @@ export function 注册内容(表, 依赖) {
       let 要 = String(url?.searchParams?.get('path') ?? '').trim()
       if (要 === '') 要 = 根
       const 全 = resolve(要)
-      if (!全.startsWith(根)) throw new Error('这个路径不在允许范围里')
+      // 2026-12-11 修（第三方审计）：原来用 startsWith 判范围，`E:\长命二号` 能混进来。统一走 在根内。
+      if (!在根内(全, 根)) throw new Error('这个路径不在允许范围里')
       if (!existsSync(全)) throw new Error('找不到：' + 全)
       const 项们 = readdirSync(全, { withFileTypes: true })
         .filter((d) => !d.name.startsWith('.'))
@@ -20,7 +22,7 @@ export function 注册内容(表, 依赖) {
         .sort((a, b) => (a.目录 === b.目录 ? a.名.localeCompare(b.名, 'zh') : a.目录 ? -1 : 1))
       const 上 = 全 === 根 ? '' : resolve(全, '..')
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
-      res.end(JSON.stringify({ ok: true, 路径: 全, 根, 上: 上.startsWith(根) ? 上 : '', 项们: 项们.slice(0, 400) }))
+      res.end(JSON.stringify({ ok: true, 路径: 全, 根, 上: 在根内(上, 根) ? 上 : '', 项们: 项们.slice(0, 400) }))
     } catch (e) {
       res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify({ ok: false, 错误: String(e?.message ?? e) }))
@@ -32,6 +34,9 @@ export function 注册内容(表, 依赖) {
       const 要 = String(url?.searchParams?.get('path') ?? '')
       if (要 === '') throw new Error('没给路径')
       const 全 = resolve(要)
+      // 2026-12-11 修（第三方审计）：这里原来完全不判范围，任意文件都能读出来。收口到允许根。
+      const 根 = resolve(位置.允许根 ?? 位置.记忆根)
+      if (!在根内(全, 根)) throw new Error('这个路径不在允许范围里')
       if (!existsSync(全)) throw new Error('找不到：' + 全)
       const 大小 = statSync(全).size
       if (大小 > 2 * 1024 * 1024) throw new Error('文件太大（超过 2MB），先别看')
@@ -52,7 +57,7 @@ export function 注册内容(表, 依赖) {
       const 要 = String(url?.searchParams?.get('path') ?? '')
       const 附件根 = join(工作篮, '附件')
       const 全 = resolve(要)
-      if (!全.startsWith(resolve(附件根) + sep) || !existsSync(全)) {
+      if (!在根内(全, resolve(附件根)) || !existsSync(全)) {
         res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
         res.end('没有这张图')
         return

@@ -1,9 +1,25 @@
 // 宿主 · 路由 · 对话（2026-12-04 从 server.js 抽出来）
 // 停止、答题、审批，以及聊天这一大块。
 // 规矩：这一域不直接碰外部变量，所有状态都从依赖里取、往依赖里设。
-import { resolve } from 'node:path'
+import { resolve, join } from 'node:path'
 import { existsSync, statSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { 开一轮, 关一轮 } from '../../../程序/核心/请求.js'
+import { 在根内 } from '../../../程序/核心/路径范围.js'
+
+// 附件只收「自己的地盘」里的（2026-12-11，第三方审计）：以前只判"存在且是文件"，
+// 任何路径都能塞进上下文、绕过守门。桌面/下载/图片/文档保留，是给拖拽用的。
+const 用户主 = homedir()
+function 算附件根们(工作篮) {
+  return [
+    工作篮,
+    resolve(工作篮, '..'), // 项目根（家、程序、临时都在下面）：从自己家拖文件得能收
+    join(用户主, 'Desktop'),
+    join(用户主, 'Downloads'),
+    join(用户主, 'Pictures'),
+    join(用户主, 'Documents'),
+  ]
+}
 
 export function 注册对话(表, 依赖) {
   const {
@@ -65,20 +81,28 @@ export function 注册对话(表, 依赖) {
 
   表.登记('/chat', async (req, res) => {
     try {
+      // 2026-12-11 单轮锁（第三方审计）：同一时刻只许一轮。两个页面并发会共用会话与账本。
+      const 轮状态 = 取轮状态?.() ?? {}
+      if (轮状态.有轮在跑 === true) {
+        res.writeHead(409, { 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({ ok: false, 错误: '上一轮还没跑完，等它收了再发' }))
+        return
+      }
       const body = await readBody(req)
       const messages = Array.isArray(body.messages) ? body.messages : []
       const last = messages[messages.length - 1]
       const 你说 = last && last.role === 'user' ? String(last.content ?? '') : ''
-      // 拖进来的附件（2026-12-04 修）：Electron 给的是真实路径（可能在桌面），
-      // 以前只放行地盘\附件 底下的，别的全被丢，模型就什么都收不到。
-      // 现在只认「路径存在且是个文件」，仍只收前六个。
+      // 拖进来的附件（2026-12-04 修）：Electron 给的是真实路径（可能在桌面）。
+      // 2026-12-11 收口：只认地盘与桌面/下载/图片/文档，别的路径一律不收（审计 P1-1）。
+      const 附件根们 = 算附件根们(工作篮)
       const 图片们 = (Array.isArray(body?.图片们) ? body.图片们 : [])
         .map((x) => String(x ?? ''))
         .filter((x) => x !== '')
         .filter((x) => {
           try {
             const 全 = resolve(x)
-            return existsSync(全) && statSync(全).isFile()
+            if (!existsSync(全) || !statSync(全).isFile()) return false
+            return 附件根们.some((根) => 在根内(全, 根))
           } catch { return false }
         })
         .slice(0, 6)
