@@ -86,9 +86,10 @@ export function 做守门({ 地盘, 允许根, 审批 }) {
   const 只读工具 = new Set(['read_file', 'list_dir', 'find_files', 'search_text', 'read_document', 'read_audio', 'list_skills', 'read_skill', 'recall_memory'])
   return async function 守(工具名, 参数) {
     if (只读工具.has(String(工具名))) return true
-    // 可执行不算越界（2026-12-07）：跑 node.exe、跑脚本是“用程序”，
-    // 不是“往那儿写”。写权限仍旧由沙箱管着。
-    const 可疑 = 挑外部路径(参数 ?? {}, { 地盘, 允许根 }).filter((x) => !/\.(exe|cmd|bat|com)$/i.test(String(x)))
+    // 可执行也照判（2026-12-11 改）：以前 .exe/.cmd/.bat/.com 一律豁免，理由是「跑程序不是写文件」。
+    // 但沙箱管得住往哪写，管不住跑什么——带一条地盘外 .cmd 的绝对路径，就能绕开这道闸。
+    // 现在只按「它在哪」判：地盘和允许根里的可执行照常放过，外面的跟别的路径一样要点头。
+    const 可疑 = 挑外部路径(参数 ?? {}, { 地盘, 允许根 })
     if (可疑.length === 0) return true
 
     // 审批要说清“要干什么”（2026-12-07 老大提）：只报路径，等于让人瞎批。

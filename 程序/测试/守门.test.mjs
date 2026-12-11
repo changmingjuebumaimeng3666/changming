@@ -77,8 +77,24 @@ test('做守门：无人应答也拦（失败关闭）', async () => {
   assert.equal(typeof 判, 'string')
 })
 
-test('做守门：可执行文件不判越界', async () => {
+test('做守门：地盘外的可执行也要拦（2026-12-11 修的洞）', async () => {
   清放行()
-  const 守 = 做守门({ 地盘, 允许根, 审批: { 问: async () => 结果.允许一次 } })
-  assert.equal(await 守('run_command', { command: 'C:\\x.exe' }), true)
+  const 守 = 做守门({ 地盘, 允许根, 审批: { 问: async () => 结果.拒绝 } })
+  const 判 = await 守('run_command', { command: 'C:\\x.exe' })
+  assert.equal(typeof 判, 'string')
+  assert.ok(判.includes('被拦住'))
+})
+
+test('做守门：地盘外的 .cmd 也要拦（以前这类整条放过）', async () => {
+  清放行()
+  const 守 = 做守门({ 地盘, 允许根, 审批: { 问: async () => 结果.拒绝 } })
+  const 判 = await 守('run_command', { command: 'D:\\工具\\清理.cmd' })
+  assert.equal(typeof 判, 'string')
+  assert.ok(判.includes('被拦住'))
+})
+
+test('做守门：允许根里的可执行照常放过（不折腾日常）', async () => {
+  清放行()
+  const 守 = 做守门({ 地盘, 允许根, 审批: { 问: async () => 结果.拒绝 } })
+  assert.equal(await 守('run_command', { command: 'E:\\长命\\程序\\工具\\启动.cmd' }), true)
 })
