@@ -40,6 +40,56 @@ export function 写模型配置(根, 配置) {
   try {
     mkdirSync(dirname(文件(根)), { recursive: true })
     writeFileSync(文件(根), JSON.stringify(配置, null, 2) + '\n', 'utf8')
+    // 钥匙还得同步进 .env（2026-12-11）：运行时只认 process.env，不认这份 json。
+    同步环境(根, 配置)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * 把「默认接口」的钥匙、地址、模型名同步进 .env，同时改进当前进程的环境变量。
+ *
+ * 为什么要有：模型调用只认 process.env.DEEPSEEK_API_KEY，从来不读 模型.json。
+ * 以前设置页改完只写这份 json，等于改了不生效——钥匙换了几轮，运行时用的还是旧的，
+ * 而且页面上看着是「已经改好了」。2026-12-11 补上这条。
+ *
+ * @returns {boolean} 同步了没有
+ */
+export function 同步环境(根, 配置) {
+  try {
+    const 接口们 = Array.isArray(配置?.接口们) ? 配置.接口们 : []
+    const 默认 = 接口们.find((x) => x?.名 === 配置?.默认) ?? 接口们[0]
+    if (!默认 || typeof 默认 !== 'object') return false
+
+    const 要 = {}
+    if (typeof 默认.钥匙 === 'string' && 默认.钥匙 !== '') 要.DEEPSEEK_API_KEY = 默认.钥匙
+    if (typeof 默认.地址 === 'string' && 默认.地址 !== '') 要.DEEPSEEK_BASE_URL = 默认.地址
+    if (typeof 默认.模型 === 'string' && 默认.模型 !== '') 要.DEEPSEEK_MODEL = 默认.模型
+    if (Object.keys(要).length === 0) return false
+
+    // 进程里立刻生效：模型调用每次都现读 env，改完不用重启
+    for (const [键, 值] of Object.entries(要)) process.env[键] = 值
+
+    // 落盘：保留 .env 里别的行（端口、注释），只换有值的那几行
+    const 路 = join(String(根 ?? ''), '.env')
+    const 旧行 = existsSync(路) ? readFileSync(路, 'utf8').split(/\r?\n/) : []
+    const 换过 = new Set()
+    const 新行 = 旧行.map((行) => {
+      const m = 行.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=/)
+      if (m === null) return 行
+      const 键 = m[1]
+      if (!(键 in 要)) return 行
+      换过.add(键)
+      return 键 + '=' + 要[键]
+    })
+    // 去掉尾巴上的空行，免得补进来的行跟前面隔着空
+    while (新行.length > 0 && String(新行[新行.length - 1]).trim() === '') 新行.pop()
+    for (const [键, 值] of Object.entries(要)) if (!换过.has(键)) 新行.push(键 + '=' + 值)
+
+    mkdirSync(dirname(路), { recursive: true })
+    writeFileSync(路, 新行.join('\n').replace(/\n+$/, '') + '\n', 'utf8')
     return true
   } catch {
     return false
