@@ -9,14 +9,17 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import http from 'node:http'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 export const 名 = '语音合成'
 export const 说明 = '本机语音：根上服务 + 语音合成工具 + 看护朗读桥'
 
-const 桥目录 = 'E:/长命/程序/工具'
-const 桥脚本 = 桥目录 + '/tts桥.cjs'
-const 出声目录 = 'E:/长命/工作篮/语音'
+// 位置从自己的字节推（2026-12-11）：插件不该知道自己在哪个盘。
+const 长命根 = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+const 桥目录 = join(长命根, '程序', '工具')
+const 桥脚本 = join(桥目录, 'tts桥.cjs')
+const 出声目录 = join(长命根, '工作篮', '语音')
 
 function 读配置(路径) {
   try {
@@ -49,7 +52,7 @@ export default {
       return
     }
 
-    const 配置 = 读配置('E:/长命/小宿主/配置.json')
+    const 配置 = 读配置(join(长命根, '小宿主', '配置.json'))
     const 地址 = String(配置?.语音服务 ?? 'http://127.0.0.1:7870').replace(/\/$/, '')
     const 模型 = String(配置?.语音模型 ?? 'breeze-tts-2')
     const 音色 = String(配置?.语音音色 ?? 'breeze')

@@ -10,7 +10,7 @@ import { 记审计 as 写审计, 求审计路 } from '../../核心/审计.js'
 export const 名 = '通行证'
 export const 说明 = '限时拨开沙箱（sandbox_pass），自动关回，写审计'
 
-// 位置从自己的字节推（2026-12-11）：以前写死 E:\长命，换台机器就断，审计也跟着丢。
+// 位置从自己的字节推（2026-12-11）：以前写死盘符，换台机器就断，审计也跟着丢。
 const 这里 = dirname(fileURLToPath(import.meta.url))
 const 长命根 = resolve(这里, '..', '..', '..')
 const 配置路 = join(长命根, '小宿主', '配置.json')

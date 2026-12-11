@@ -4,12 +4,20 @@
 //   所以不监听，改成自己看归档目录——有新的就蒸，没有就睡。
 // 崩了会怎样：只少蒸一次，内核和页面都不受影响；游标没动，下次接着来。
 import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, appendFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export const 名 = '书房'
 export const 说明 = '把新归档蒸成判断和关系史（定时扫 + 手动补蒸）'
 
-const 家 = 'E:\\长命\\家\\记忆'
+// 位置从自己的字节推（2026-12-11）：插件不该知道自己在哪个盘。
+const 长命根 = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+const 程序根 = join(长命根, '程序')
+/** 动态导入库文件：路径自己算，别写 file:///E:/… 这种。 */
+function 导库(名) {
+  return import(pathToFileURL(join(程序根, 'dsh-study', 'lib', 名)).href + '?v=' + Date.now())
+}
+const 家 = join(长命根, '家', '记忆')
 // 茅房根（2026-12-07 修）：工具要的是「茅房」这一层，不是「记忆」。
 // 给错一级，它会在旁边另建 家\人格、家\茅房索引，写进去也不报错——昨天就是这么漏的。
 const 茅房根 = 家 + '\\茅房'
@@ -91,15 +99,15 @@ function 造调模型(models) {
 /** 蒸一份归档：判断 + 关系史。返回一句话结果。 */
 async function 蒸一份(件, 调模型) {
   const [{ extractJudgments, appendJudgments }, { extractRelationship, appendRelationship }] = await Promise.all([
-    import('file:///E:/长命/程序/dsh-study/lib/判断库.js?v=' + Date.now()),
-    import('file:///E:/长命/程序/dsh-study/lib/关系史.js?v=' + Date.now()),
+    导库('判断库.js'),
+    导库('关系史.js'),
   ])
   const 句子们 = 掏句子(件.全)
   if (句子们.length === 0) return '这份归档里没掏出句子'
   // 补打标（2026-12-07）：压缩那一下打标失败过，空着的标签没人补。
   // 扫到归档就先补一遍，再蒸；标签齐了，水合粗筛才有依据。
   try {
-    const { 打标归档 } = await import('file:///E:/长命/程序/核心/打标.js?v=' + Date.now())
+    const { 打标归档 } = await import(pathToFileURL(join(程序根, '核心', '打标.js')).href + '?v=' + Date.now())
     const 标 = await 打标归档(件.全, 茅房根, (lv, m) => 记一行('[打标] ' + m), 调模型)
     记一行('打标：新增 ' + (标?.新增 ?? 0) + '，跳过 ' + (标?.跳过 ?? 0))
   } catch (e) {
@@ -150,8 +158,8 @@ export default {
     const 记 = typeof config?.记 === 'function' ? config.记 : (m) => console.log('[书房] ' + m)
 
     // 把“追加”这两个动作缓存住，蒸一份里直接用（避免每份都重新 import）
-    import('file:///E:/长命/程序/dsh-study/lib/判断库.js?v=' + Date.now()).then((m) => { 追加判断 = m.appendJudgments }).catch(() => {})
-    import('file:///E:/长命/程序/dsh-study/lib/关系史.js?v=' + Date.now()).then((m) => { 追加关系 = m.appendRelationship }).catch(() => {})
+    导库('判断库.js').then((m) => { 追加判断 = m.appendJudgments }).catch(() => {})
+    导库('关系史.js').then((m) => { 追加关系 = m.appendRelationship }).catch(() => {})
 
     let 跑着 = false
     const 试 = async () => {

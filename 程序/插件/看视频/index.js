@@ -3,12 +3,16 @@
 // 干活的脚本在工作篮\工具\看视频.mjs（从老宅那份改过来的），这个插件只做两件事：登记工具、把结果带回上下文。
 import { spawnSync } from 'node:child_process'
 import { readFileSync, existsSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 export const 名 = '看视频'
 export const 说明 = 'B 站视频：搜索 / 抓下来抽帧转写'
 
-const 脚本 = 'E:\\长命\\工作篮\\工具\\看视频.mjs'
-const 节点 = 'E:\\长命\\nodejs\\node.exe'
+// 位置从自己的字节推（2026-12-11）：插件不该知道自己在哪个盘。
+const 长命根 = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+const 脚本 = join(长命根, '工作篮', '工具', '看视频.mjs')
+const 节点 = join(长命根, 'nodejs', 'node.exe')
 
 function 跑(参数, 超时 = 600000) {
   const r = spawnSync(节点, [脚本, ...参数], { encoding: 'utf8', timeout: 超时, maxBuffer: 1024 * 1024 * 32 })

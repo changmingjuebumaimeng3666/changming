@@ -2,14 +2,17 @@
 // 从内核搬出来：SenseVoice 识别器、ffmpeg 转码、read_audio 工具，全在这。
 // 内核只问根上的 耳朵 服务：能听吗、听(路径)。
 import { existsSync } from 'node:fs'
-import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { join, dirname } from 'node:path'
+import { pathToFileURL, fileURLToPath } from 'node:url'
 import { 听, 能听吗, 设识别器 } from './听.js'
 
 export const 名 = '耳朵'
 export const 说明 = '音视频转文字（本地 SenseVoice + 工具 read_audio）'
 
-const 宿主根 = 'E:/长命/小宿主'
+// 位置从自己的字节推（2026-12-11）：插件不该知道自己在哪个盘。
+// 这个文件在 程序/插件/耳朵/，往上三层就是长命根。
+const 长命根 = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+const 宿主根 = join(长命根, '小宿主')
 const 模型目录 = join(宿主根, '模型', 'sensevoice')
 
 async function 接上(记) {
