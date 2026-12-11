@@ -3,6 +3,7 @@
 import { appendFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { 查家, 查盘, 汇总, 看模型结果 } from '../../../程序/核心/探活.js'
 
 /** 切档的一次性令牌（2026-12-08）：60 秒有效，用一次就作废。 */
 let 切档令牌 = null
@@ -12,9 +13,17 @@ export function 注册运维(表, 依赖) {
 
   表.登记('/health', async (req, res) => {
     const 会话 = 取会话()
+    // 2026-12-11：以前固定回 ok:true，等于不管好坏都说好。
+    // 现在返本地两条现算（家可写、盘剩余），加后台十分钟探一次的模型结果。
+    const 项们 = [查家(archiveRoot), 查盘(archiveRoot)]
+    const 模 = 看模型结果()
+    if (模 !== null) 项们.push(模)
+    const 汇 = 汇总(项们)
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
     res.end(JSON.stringify({
-      ok: true,
+      ok: 汇.好,
+      说明: 汇.说明,
+      项们: 汇.项们,
       step: 6,
       day: dayStr(),
       表层: 会话?.surface?.nodes?.length ?? 0,

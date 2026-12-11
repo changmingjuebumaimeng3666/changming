@@ -21,6 +21,7 @@ import { Service } from '@deepseek-ai/cordis'
 import { 装插件们 } from '../程序/插件/加载.js'
 import { 压一轮, 计量 } from '../程序/核心/压缩.js'
 import { 启动记, 兜住崩溃, info, warn, error as 日志错, 最近 } from '../程序/核心/日志.js'
+import { 查模型, 记模型结果 } from '../程序/核心/探活.js'
 import { 算这一轮, 记一笔, 看预算, 默认单价, 今天花了 } from '../程序/核心/花费.js'
 import { 做守门 } from '../程序/核心/守门.js'
 import { 看全部 as 看能力们, 拨 as 拨能力 } from '../程序/核心/插件表.js'
@@ -220,6 +221,29 @@ function 装心跳() {
   }
 }
 装心跳()
+// 探活（2026-12-11）：开机先问一次「模型通不通」，之后每十分钟一次。
+// 只探模型那一条——它要走网络、会慢；家可写和盘剩余是本地即时判断，/health 里现算。
+async function 探一次(时机) {
+  开一轮('自检')
+  try {
+    const 配 = 根?.models?.读?.() ?? { 接口们: [] }
+    const 名 = 配?.默认 ?? ''
+    const 条 = (配?.接口们 ?? []).find((x) => x.名 === 名) ?? (配?.接口们 ?? [])[0]
+    const 果 = await 查模型({ 地址: 条?.地址 ?? process.env.DEEPSEEK_BASE_URL, 钥匙: 条?.钥匙 ?? process.env.DEEPSEEK_API_KEY })
+    记模型结果(果)
+    if (果.好 !== true) warn('探活（' + 时机 + '）：模型不通——' + 果.说明)
+    else info('探活（' + 时机 + '）：模型通')
+  } catch (e) {
+    warn('探活（' + 时机 + '）自己出错：' + (e?.message ?? e))
+  } finally {
+    关一轮()
+  }
+}
+void 探一次('开机')
+try {
+  const 探活定时 = setInterval(() => { void 探一次('定时') }, 10 * 60 * 1000)
+  探活定时.unref?.()
+} catch {}
 // 起完做个自检：缺了哪个服务，写日志、面板能看（软启动，不拦路）
 try {
   const 体检 = 看体检()
