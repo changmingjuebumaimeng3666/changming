@@ -8249,12 +8249,21 @@ function use发送({
         })
       });
       if (!res.ok || !res.body) {
+        // 409 是「上一轮还在收尾」，不是连不上（2026-12-11）：把服务端那句话原样给人看。
+        let 话 = '连不上：' + res.status;
+        if (res.status === 409) {
+          话 = '上一轮还在收尾，等它落地再发';
+          try {
+            const 体 = await res.json();
+            if (体 && typeof 体.错误 === 'string' && 体.错误 !== '') 话 = 体.错误;
+          } catch {/* 读不出就用默认那句 */}
+        }
         改末条(它id, 条 => {
           条.流式 = false;
           条.parts.push({
             type: 'note',
             级: 'err',
-            text: '连不上：' + res.status
+            text: 话
           });
         });
         return;

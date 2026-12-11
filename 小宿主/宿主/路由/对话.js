@@ -93,11 +93,20 @@ export function 注册对话(表, 依赖) {
   表.登记('/chat', async (req, res) => {
     try {
       // 2026-12-11 单轮锁（第三方审计）：同一时刻只许一轮。两个页面并发会共用会话与账本。
+      // 2026-12-11 补：卡死的锁要能自己开。工具挂着不收尾时，锁会一直不放，
+      // 人就再也发不出话（今天踩过：409 一直来）。超过十分钟没收尾，强制放开并记一笔。
       const 轮状态 = 取轮状态?.() ?? {}
       if (轮状态.有轮在跑 === true) {
-        res.writeHead(409, { 'content-type': 'application/json; charset=utf-8' })
-        res.end(JSON.stringify({ ok: false, 错误: '上一轮还没跑完，等它收了再发' }))
-        return
+        const 多久 = Number(轮状态.开始于) > 0 ? Date.now() - Number(轮状态.开始于) : 0
+        if (多久 > 10 * 60 * 1000) {
+          warn('单轮锁：上一轮挂了 ' + Math.round(多久 / 60000) + ' 分钟没收尾，强制放开')
+          设轮在跑(false)
+        } else {
+          const 秒 = Math.max(1, Math.round(多久 / 1000))
+          res.writeHead(409, { 'content-type': 'application/json; charset=utf-8' })
+          res.end(JSON.stringify({ ok: false, 错误: '上一轮还在收尾（第 ' + 秒 + ' 秒），等它落地再发；要是一直不走，点停止，再不行就重启' }))
+          return
+        }
       }
       const body = await readBody(req)
       const messages = Array.isArray(body.messages) ? body.messages : []
