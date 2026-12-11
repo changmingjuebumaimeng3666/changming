@@ -11,7 +11,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { 人格目录, 关系卡状态文件, 关系卡文件, 关系卡游标文件 } from '../核心/路径.js'
+import { 人格目录, 关系史文件, 关系卡状态文件, 关系卡文件, 关系卡游标文件 } from '../核心/路径.js'
 
 const DAY = 86400000
 /** 关系史每涨这么多条，重蒸一次两张卡（跟相处卡游标一个思路，别每次压缩都蒸）。 */

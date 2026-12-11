@@ -1,6 +1,6 @@
 // 判断库（2026-11-29 从 人格.js 拆出来）
 // 判断怎么存、怎么读、怎么取代、向量缓存怎么建。这是人格的地基。
-import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, readdirSync, appendFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, readdirSync, appendFileSync, copyFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { 人格目录, 判断库文件, 判断向量文件 } from '../../核心/路径.js'
 
