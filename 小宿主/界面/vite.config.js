@@ -7,7 +7,9 @@ export default defineConfig({
   base: './',
   build: {
     outDir: '../public',
-    emptyOutDir: true,
+    // 不清空（2026-12-11）：public 里除了产物还有头像和手写页面，
+    // 以前 emptyOutDir 一开，跑一次 vite build 就把它们一起抹了。实际发布走 打包.mjs。
+    emptyOutDir: false,
     chunkSizeWarningLimit: 1200,
   },
   server: {

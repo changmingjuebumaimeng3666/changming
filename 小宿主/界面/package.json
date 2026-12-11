@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node 打包.mjs",
     "watch": "vite build --watch"
   },
   "dependencies": {
