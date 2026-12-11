@@ -7,7 +7,7 @@
 import { spawn, execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, unlinkSync, writeFileSync, copyFileSync, mkdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
-import { 报一次 } from '../核心/日志.js'
+import { 报一次, 静默 } from '../核心/日志.js'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
@@ -29,10 +29,10 @@ export class 任务箱 {
     try {
       for (const f of readdirSync(this.根)) {
         if (f.startsWith('tb-task-') || f.startsWith('tb-res-') || f === 'tb-ready.flag' || f.endsWith('.json.tmp')) {
-          try { unlinkSync(join(this.根, f)) } catch {}
+          try { unlinkSync(join(this.根, f)) } catch (e) { 静默(e, '任务箱') }
         }
       }
-    } catch {}
+    } catch (e) { 静默(e, '任务箱') }
   }
 
   备料() {
@@ -73,7 +73,7 @@ export class 任务箱 {
 
     const 起 = Date.now()
     while (Date.now() - 起 < 限时毫秒) {
-      if (existsSync(join(this.根, 'tb-ready.flag'))) { try { unlinkSync(join(this.根, 'tb-ready.flag')) } catch {}; return true }
+      if (existsSync(join(this.根, 'tb-ready.flag'))) { try { unlinkSync(join(this.根, 'tb-ready.flag')) } catch (e) { 静默(e, '任务箱') }; return true }
       await new Promise((r) => setTimeout(r, 100))
     }
     this.log('[任务箱] 等就绪超时')
@@ -94,21 +94,21 @@ export class 任务箱 {
         try { 结果 = JSON.parse(readFileSync(结果文件, 'utf8')) } catch { 结果 = null }
         // 2026-12-10 修：文件可能刚建好还没写完，解析失败就等下一轮，别一读到就判死（容器里不能改名，去掉了 tmp+rename 的原子写）。
         if (结果 !== null) {
-          try { unlinkSync(结果文件) } catch {}
-          try { unlinkSync(任务文件) } catch {}
+          try { unlinkSync(结果文件) } catch (e) { 静默(e, '任务箱') }
+          try { unlinkSync(任务文件) } catch (e) { 静默(e, '任务箱') }
           if (结果.好 === true) return 结果.产物
           throw new Error('任务失败：' + (结果.错误 ?? '未知'))
         }
       }
       await new Promise((r) => setTimeout(r, 50))
     }
-    try { unlinkSync(任务文件) } catch {}
+    try { unlinkSync(任务文件) } catch (e) { 静默(e, '任务箱') }
     this.停()
     throw new Error('任务超时（' + 限时毫秒 + 'ms）')
   }
 
   停() {
-    try { this.子?.kill() } catch {}
+    try { this.子?.kill() } catch (e) { 静默(e, '任务箱') }
     this.子 = null
     this.清残留()
   }

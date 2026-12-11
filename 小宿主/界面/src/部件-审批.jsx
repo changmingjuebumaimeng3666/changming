@@ -2,6 +2,7 @@
 // 一行状态 → 一句说明 → 要碰的路径 → 两个按钮；点完就地变成结果，不再能点。
 import { useState } from 'react'
 import { 接口 } from './接口.js'
+import { 静默 } from './静默.js'
 
 export function 审批卡({ 件 }) {
   const [态, 设态] = useState('等') // 等 | 允许 | 拒绝
@@ -15,7 +16,7 @@ export function 审批卡({ 件 }) {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ id: 件.id, 允许 }),
       })
-    } catch {}
+    } catch (e) { 静默(e, '部件-审批') }
   }
 
   return (

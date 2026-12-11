@@ -2,6 +2,7 @@
 // 以后要往侧栏加东西，先看这儿有没有位置，没有再回壳里加槽位。
 import { Plus, Cpu, Database, Settings2, Pencil, Archive, Undo2, User, Circle, RefreshCw } from 'lucide-react'
 import { 槽位 } from './挂点.jsx'
+import { 静默 } from './静默.js'
 
 export function 侧栏({
   忙, 版本, 开新会话, 页, 设页, 会话们, 当前号, 切到会话, 改名会话, 归档会话, 拖侧栏, 状态, 当前模型,
@@ -17,7 +18,7 @@ export function 侧栏({
             className="iconbtn"
             style={{ marginLeft: 'auto' }}
             title="重新加载页面（F5 在壳里不管用）"
-            onClick={() => { try { location.reload() } catch {} }}
+            onClick={() => { try { location.reload() } catch (e) { 静默(e, '部件-侧栏') } }}
           >
             <RefreshCw size={13} />
           </button>

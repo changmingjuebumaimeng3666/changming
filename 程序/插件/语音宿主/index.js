@@ -11,6 +11,7 @@ import { spawn } from 'node:child_process'
 import http from 'node:http'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { 静默 } from '../../核心/日志.js'
 
 export const 名 = '语音合成'
 export const 说明 = '本机语音：根上服务 + 语音合成工具 + 看护朗读桥'
@@ -36,7 +37,7 @@ function 探(端口, 路径 = '/v1/models', 超时 = 1200) {
       好(r.statusCode >= 200 && r.statusCode < 500)
     })
     req.on('error', () => 好(false))
-    req.on('timeout', () => { try { req.destroy() } catch {}; 好(false) })
+    req.on('timeout', () => { try { req.destroy() } catch (e) { 静默(e, '插件') }; 好(false) })
   })
 }
 
@@ -77,8 +78,8 @@ export default {
 
     看桥()
     桥定时 = setInterval(() => { 看桥() }, 60000)
-    ctx.effect(() => { try { if (桥定时 !== null) clearInterval(桥定时) } catch {} })
-    ctx.effect(() => { try { if (桥进程 !== null) 桥进程.kill() } catch {} })
+    ctx.effect(() => { try { if (桥定时 !== null) clearInterval(桥定时) } catch (e) { 静默(e, '插件') } })
+    ctx.effect(() => { try { if (桥进程 !== null) 桥进程.kill() } catch (e) { 静默(e, '插件') } })
 
     // ── 合成：服务和工具共用一条路 ────────────────────────
     async function 合成音频(文本) {

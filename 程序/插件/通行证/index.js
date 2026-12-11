@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { 记审计 as 写审计, 求审计路 } from '../../核心/审计.js'
+import { 静默 } from '../../核心/日志.js'
 
 export const 名 = '通行证'
 export const 说明 = '限时拨开沙箱（sandbox_pass），自动关回，写审计'
@@ -79,7 +80,7 @@ export default {
       try {
         const { 设沙箱 } = await import(工作台模块)
         设沙箱({ 开: true, 模式: 'workspace-write' })
-      } catch {}
+      } catch (e) { 静默(e, '插件') }
       写配置(true)
       记审计({ 动作: '关', 触发: 谁, 挂了多久分钟: 当前?.分钟 ?? null })
       记('通行证：已关回（' + 谁 + '）')
@@ -105,7 +106,7 @@ export default {
           记审计({ 动作: '关', 触发: '开机自检（配置不一致）' })
           记('通行证：配置里沙箱是关的但没有对应通行证，已拉回')
         }
-      } catch {}
+      } catch (e) { 静默(e, '插件') }
     })()
 
     ctx.tools.注册(

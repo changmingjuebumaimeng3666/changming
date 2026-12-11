@@ -2,6 +2,7 @@ import { RefreshCw, Trash2 } from 'lucide-react'
 // 设置页（2026-12-01 从 App.jsx 拆出来）：只管画；模型、字号、字体都由壳传。
 import { useState, useEffect, useCallback } from 'react'
 import { 接口 } from './接口.js'
+import { 静默 } from './静默.js'
 
 
 /** 界面插件区（2026-12-01）：列出手上有哪些插件，能一个个开关。 */
@@ -25,8 +26,8 @@ function 界面插件区() {
       const d = await r.json()
       if (!d.ok) return
       await 拉()
-      try { window.__重装插件?.() } catch {}
-    } catch {}
+      try { window.__重装插件?.() } catch (e) { 静默(e, '部件-设置') }
+    } catch (e) { 静默(e, '部件-设置') }
   }
   return (
     <>

@@ -4,6 +4,7 @@ import { useCallback } from 'react'
 import { 接口 } from './接口.js'
 import { 流 } from './流缓冲.js'
 import { 建装配器 } from './流装配.js'
+import { 静默 } from './静默.js'
 
 /** 这一轮念到第几个字了（边写边念用）。只在这条流程里用。 */
 let 念到哪个字 = 0
@@ -60,7 +61,7 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
     const 它条 = { id: 'a' + Date.now(), role: 'you', parts: [], 流式: true, 时间: Date.now() }
     const 它id = 它条.id
     设条们((旧) => [...旧, 我条, 它条])
-    try { 滚到底(true) } catch {}
+    try { 滚到底(true) } catch (e) { 静默(e, '发送') }
 
     // 输入里写到的路径也当附件带上（2026-12-02）：不用再单独拖一次
     const 输入里的路径 = (String(文).match(/[A-Za-z]:\\[^\s"'<>|]+/g) ?? [])

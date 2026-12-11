@@ -2,6 +2,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { readdirSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { 静默 } from '../核心/日志.js'
 
 const ROOT = "C:/Users/孙逸涛/.dsh/engram";
 const OUT = "D:/deepseek工作区/记忆/心情曲线.json";
@@ -22,7 +23,7 @@ for (const db of dbs) {
   } catch (e) {
     console.error("skip", db, e.message);
   } finally {
-    try { conn?.close(); } catch {}
+    try { conn?.close(); } catch (e) { 静默(e, '心情曲线') }
   }
 }
 

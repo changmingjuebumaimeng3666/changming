@@ -1,3 +1,4 @@
+import { 静默 } from '../../程序/核心/日志.js'
 // 宿主 · 推送（2026-12-04 从 server.js 抽出来）
 //
 // 所有「往页面推东西」只从这儿走：普通消息、审批卡、提问卡。
@@ -11,7 +12,7 @@ export function 设推送(fn) {
 
 /** 往页面发一条（没人在线就丢掉，别报错）。 */
 export function 发出去(obj) {
-  try { 当前推送?.(obj) } catch {}
+  try { 当前推送?.(obj) } catch (e) { 静默(e, '推送') }
 }
 
 const 待批表 = new Map()

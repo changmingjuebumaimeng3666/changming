@@ -1,3 +1,4 @@
+import { 静默 } from '../../../程序/核心/日志.js'
 // 宿主 · 路由 · 压缩（2026-12-04 从 server.js 抽出来）
 // 手动收一段：不等到阈值，按一次最多十二万从最老的收，保底八万。
 export function 注册压缩(表, 依赖) {
@@ -32,21 +33,21 @@ export function 注册压缩(表, 依赖) {
         if (r && r.file) {
           上次 = { 状态: '成', 归档: r.file, 条: r.count, 前: 前的字数, 止于: new Date().toISOString() }
           // 收完广播一张卡（2026-12-06）：跟心跳走同一条全局通道，不绑在某条流上
-          try { if (typeof 发出去 === 'function') 发出去({ kind: 'compact', 成: true, 归档: String(r.file), 条: Number(r.count) || 0, token: Number(r.tokens) || 0 }) } catch {}
+          try { if (typeof 发出去 === 'function') 发出去({ kind: 'compact', 成: true, 归档: String(r.file), 条: Number(r.count) || 0, token: Number(r.tokens) || 0 }) } catch (e) { 静默(e, '压缩') }
           // 同时写进账本（2026-12-06）：刷新页面还能看见这张卡
-          try { 会话.append('compact/记录', { 成: true, 条: Number(r.count) || 0, 归档: String(r.file), token: Number(r.tokens) || 0 }) } catch {}
+          try { 会话.append('compact/记录', { 成: true, 条: Number(r.count) || 0, 归档: String(r.file), token: Number(r.tokens) || 0 }) } catch (e) { 静默(e, '压缩') }
         }
         else {
           上次 = { 状态: '没成', 说明: '没到线或收不动（多半是时间闸或保底挡着）', 止于: new Date().toISOString() }
           // 没成也记账（2026-12-06）：不然账本里查不到，等于静默失败
-          try { if (typeof 发出去 === 'function') 发出去({ kind: 'compact', 成: false, 说明: 上次.说明 }) } catch {}
-          try { 会话.append('compact/记录', { 成: false, 说明: 上次.说明 }) } catch {}
+          try { if (typeof 发出去 === 'function') 发出去({ kind: 'compact', 成: false, 说明: 上次.说明 }) } catch (e) { 静默(e, '压缩') }
+          try { 会话.append('compact/记录', { 成: false, 说明: 上次.说明 }) } catch (e) { 静默(e, '压缩') }
         }
       })
       .catch((e) => {
         上次 = { 状态: '失败', 错误: String(e?.message ?? e), 止于: new Date().toISOString() }
-        try { if (typeof 发出去 === 'function') 发出去({ kind: 'compact', 成: false, 说明: '失败：' + 上次.错误 }) } catch {}
-        try { 会话.append('compact/记录', { 成: false, 说明: '失败：' + 上次.错误 }) } catch {}
+        try { if (typeof 发出去 === 'function') 发出去({ kind: 'compact', 成: false, 说明: '失败：' + 上次.错误 }) } catch (e) { 静默(e, '压缩') }
+        try { 会话.append('compact/记录', { 成: false, 说明: '失败：' + 上次.错误 }) } catch (e) { 静默(e, '压缩') }
       })
       .finally(() => { 在收 = false })
   })

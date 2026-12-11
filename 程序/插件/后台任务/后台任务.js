@@ -9,6 +9,7 @@ import { 看命令行程序, 看沙箱 } from '../../核心/工作台.js'
 import { 解析策略, 策略转参数 } from '../../核心/沙箱策略.js'
 import { openSync, closeSync, mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { 静默 } from '../../核心/日志.js'
 
 let 地盘根 = 'E:/长命/工作篮'
 const 内存表 = new Map()
@@ -38,7 +39,7 @@ function 写表(记录们) {
   try {
     const 留 = [...记录们].sort((a, b) => (b.起于 ?? 0) - (a.起于 ?? 0)).slice(0, 200)
     writeFileSync(表文件(), JSON.stringify(留, null, 2) + '\n', 'utf8')
-  } catch {}
+  } catch (e) { 静默(e, '后台任务') }
 }
 
 /** 把内存里的记录并进表。 */
@@ -82,11 +83,11 @@ function 读缓存(沙) {
   try {
     const j = JSON.parse(readFileSync(缓存路(), 'utf8'))
     if (j?.执行器 === String(沙.执行器) && typeof j.好 === 'boolean') return { 好: j.好, 说明: String(j.说明 ?? ''), 码: Number(j.码 ?? 0) }
-  } catch {}
+  } catch (e) { 静默(e, '后台任务') }
   return null
 }
 function 写缓存(沙, 果) {
-  try { writeFileSync(缓存路(), JSON.stringify({ 执行器: String(沙.执行器), ...果 }), 'utf8') } catch {}
+  try { writeFileSync(缓存路(), JSON.stringify({ 执行器: String(沙.执行器), ...果 }), 'utf8') } catch (e) { 静默(e, '后台任务') }
 }
 
 function 跑自检(沙, 壳名) {
@@ -115,7 +116,7 @@ function 记审计(项) {
     const 目录 = 'E:\\长命\\logs'
     mkdirSync(目录, { recursive: true })
     appendFileSync(join(目录, '沙箱审计.jsonl'), JSON.stringify(项) + '\n', 'utf8')
-  } catch {}
+  } catch (e) { 静默(e, '后台任务') }
 }
 
 export function 起(命令, 选项 = {}) {
@@ -144,8 +145,8 @@ export function 起(命令, 选项 = {}) {
     const 壳参 = ['-NoProfile', '-NonInteractive', '-Command', 带编码]
     // 失败关闭（2026-12-06）：开着沙箱却找不到执行器，绝不悄悄退回不套沙箱
     if (沙.开 === true && (typeof 沙.执行器 !== 'string' || 沙.执行器 === '' || !existsSync(沙.执行器))) {
-      try { closeSync(fd出) } catch {}
-      try { closeSync(fd错) } catch {}
+      try { closeSync(fd出) } catch (e) { 静默(e, '后台任务') }
+      try { closeSync(fd错) } catch (e) { 静默(e, '后台任务') }
       return { 错误: '沙箱开着，但执行器找不到：' + String(沙.执行器 ?? '（空）') + '。可改配置「沙箱开」为 false 临时退回。' }
     }
     const 走沙箱 = 沙.开 === true && typeof 沙.执行器 === 'string' && 沙.执行器 !== '' && existsSync(沙.执行器)
@@ -156,8 +157,8 @@ export function 起(命令, 选项 = {}) {
     if (走沙箱) {
       const 检 = 跑自检(沙, 壳名)
       if (!检.好) {
-        try { closeSync(fd出) } catch {}
-        try { closeSync(fd错) } catch {}
+        try { closeSync(fd出) } catch (e) { 静默(e, '后台任务') }
+        try { closeSync(fd错) } catch (e) { 静默(e, '后台任务') }
         return { 错误: '沙箱自检失败（码 ' + 检.码 + '）：' + (检.说明 || '没有说明') + '。可改配置「沙箱开」为 false 临时退回。' }
       }
       // 每次调用解析一份策略（2026-12-06）：模式、根、额外根、临时区都从它来。
@@ -181,8 +182,8 @@ export function 起(命令, 选项 = {}) {
       })
     }
   } catch (e) {
-    try { closeSync(fd出) } catch {}
-    try { closeSync(fd错) } catch {}
+    try { closeSync(fd出) } catch (e) { 静默(e, '后台任务') }
+    try { closeSync(fd错) } catch (e) { 静默(e, '后台任务') }
     return { 错误: '起不来：' + (e?.message ?? e) }
   }
 
@@ -191,8 +192,8 @@ export function 起(命令, 选项 = {}) {
   存一条(记录)   // 一起来就落盘：崩了也知道有哪些任务
 
   子.on('exit', (码) => {
-    try { closeSync(fd出) } catch {}
-    try { closeSync(fd错) } catch {}
+    try { closeSync(fd出) } catch (e) { 静默(e, '后台任务') }
+    try { closeSync(fd错) } catch (e) { 静默(e, '后台任务') }
     记录.状态 = 码 === 0 ? '完了' : '出错（码 ' + 码 + '）'
     记录.止于 = Date.now()
     存一条(记录)
@@ -223,8 +224,8 @@ function 读文(p) {
     const 字 = readFileSync(p)
     // 编码自适应（2026-12-06）：pwsh 7 重定向到文件时可能写系统代码页（GBK），
     // 先按 UTF-8 严格解；解不干净就按 GBK 再解一次。乱码这条这么断根。
-    try { return new TextDecoder('utf-8', { fatal: true }).decode(字) } catch {}
-    try { return new TextDecoder('gbk').decode(字) } catch {}
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(字) } catch (e) { 静默(e, '后台任务') }
+    try { return new TextDecoder('gbk').decode(字) } catch (e) { 静默(e, '后台任务') }
     return 字.toString('utf8')
   } catch { return '' }
 }
@@ -272,7 +273,7 @@ export function 停(编号) {
   const 号 = String(编号)
   const r = 内存表.get(号)
   if (r !== undefined) {
-    try { r.子.kill() } catch {}
+    try { r.子.kill() } catch (e) { 静默(e, '后台任务') }
     r.状态 = '被杀'
     r.止于 = Date.now()
     存一条(r)
@@ -282,7 +283,7 @@ export function 停(编号) {
   if (磁盘 === undefined) return { 错误: '没有这个任务：' + 编号 }
   if (磁盘.状态 !== '跑着') return { 结果: '这个任务早就结束了：' + 磁盘.状态 }
   // 进程还在的话直接杀
-  try { process.kill(磁盘.pid) } catch {}
+  try { process.kill(磁盘.pid) } catch (e) { 静默(e, '后台任务') }
   磁盘.状态 = '被杀'
   磁盘.止于 = Date.now()
   const 表 = 读表().map((x) => (x.编号 === 号 ? 磁盘 : x))

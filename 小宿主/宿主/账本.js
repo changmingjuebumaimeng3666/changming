@@ -21,7 +21,7 @@ export class 账本库 {
         const 号 = String(JSON.parse(readFileSync(指, 'utf8').replace(/^\uFEFF/, ''))?.号 ?? '').trim()
         if (号 !== '' && existsSync(join(this.目录, 号 + '.jsonl'))) return join(this.目录, 号 + '.jsonl')
       }
-    } catch {}
+    } catch (e) { 静默(e, '账本') }
     return join(this.目录, `kernel-${日期()}.jsonl`)
   }
 

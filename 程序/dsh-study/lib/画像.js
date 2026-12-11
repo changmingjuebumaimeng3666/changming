@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { dirOf, archiveOld, readJudgments } from './判断库.js'
+import { 静默 } from '../../核心/日志.js'
 
 // ---------- 相处卡自动重蒸（2026-11-25）：攒够就动，不要定时任务 ----------
 
@@ -15,7 +16,7 @@ function readPersonaCursor(root) {
 
 /** 写游标。 */
 function writePersonaCursor(root, n) {
-  try { writeFileSync(join(dirOf(root), '.相处游标'), String(n), 'utf8') } catch {}
+  try { writeFileSync(join(dirOf(root), '.相处游标'), String(n), 'utf8') } catch (e) { 静默(e, '画像') }
 }
 
 /** 把判断库里「常驻类」蒸成一张相处卡（调一次模型）。 */

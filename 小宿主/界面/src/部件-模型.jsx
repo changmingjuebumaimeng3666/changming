@@ -2,6 +2,7 @@
 // 切的是「默认」，存服务端 模型.json，不写浏览器——换机器也一样。
 import { useState, useEffect, useRef } from 'react'
 import { 接口 } from './接口.js'
+import { 静默 } from './静默.js'
 
 export function 模型切换() {
   const [开, 设开] = useState(false)
@@ -31,7 +32,7 @@ export function 模型切换() {
       })
       const j = await r.json()
       if (j.ok) 设表((旧) => ({ ...旧, default: j.默认 }))
-    } catch {}
+    } catch (e) { 静默(e, '部件-模型') }
   }
 
   const 当前 = 表.default || '—'

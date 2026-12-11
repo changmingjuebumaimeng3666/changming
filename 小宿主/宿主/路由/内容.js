@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync, unlinkSync, createWriteStream } from 'node:fs'
 import { resolve, join, sep } from 'node:path'
 import { 在根内 } from '../../../程序/核心/路径范围.js'
+import { 静默 } from '../../../程序/核心/日志.js'
 
 export function 注册内容(表, 依赖) {
   const { 位置, 工作篮, 取根 } = 依赖
@@ -91,19 +92,19 @@ export function 注册内容(表, 依赖) {
           已收 += b.length
           if (已收 > 上限) {
             超了 = true
-            try { 写.destroy() } catch {}
-            try { req.destroy() } catch {}
+            try { 写.destroy() } catch (e) { 静默(e, '内容') }
+            try { req.destroy() } catch (e) { 静默(e, '内容') }
             好()
             return
           }
           写.write(b)
         })
-        req.on('end', () => { try { 写.end() } catch {} ; 好() })
+        req.on('end', () => { try { 写.end() } catch (e) { 静默(e, '内容') } ; 好() })
         req.on('error', 坏)
         写.on('error', 坏)
       })
       if (超了) {
-        try { unlinkSync(全) } catch {}
+        try { unlinkSync(全) } catch (e) { 静默(e, '内容') }
         res.writeHead(413, { 'content-type': 'application/json; charset=utf-8' })
         res.end(JSON.stringify({ ok: false, 错误: '文件太大，超过 ' + Math.round(上限 / 1024 / 1024) + 'MB' }))
         return

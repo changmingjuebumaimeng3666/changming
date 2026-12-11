@@ -7,6 +7,7 @@ import { join, dirname } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { 日志目录 } from '../核心/路径.js'
 import { estimateTokens } from './摘要块.js'
+import { 静默 } from '../核心/日志.js'
 
 const SUMMARY_WAIT_MS = 5 * 60 * 1000
 const SUMMARY_FORCE_EXTRA_TOKENS = 30000
@@ -33,7 +34,7 @@ function writeSummaryState(state, options) {
   try {
     mkdirSync(summaryDir(options), { recursive: true })
     writeFileSync(summaryStateFile(options), JSON.stringify(state, null, 2), 'utf8')
-  } catch {}
+  } catch (e) { 静默(e, '摘要折叠') }
 }
 
 function clearSummaryState(options) {
@@ -85,7 +86,7 @@ function writeSummaryRegistry(rows, options) {
   try {
     mkdirSync(summaryDir(options), { recursive: true })
     writeFileSync(summaryRegistryFile(options), JSON.stringify(rows, null, 2), 'utf8')
-  } catch {}
+  } catch (e) { 静默(e, '摘要折叠') }
 }
 
 /** 从一条会话事件里抠出文本正文；没有就 null。 */

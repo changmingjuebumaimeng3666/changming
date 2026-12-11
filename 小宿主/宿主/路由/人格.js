@@ -2,6 +2,7 @@
 // 看人格四份、改宪法与人格档。只认白名单，写前先备份。
 import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { 静默 } from '../../../程序/核心/日志.js'
 
 export function 注册人格(表, 依赖) {
   const { 取人格目录, readBody } = 依赖
@@ -23,11 +24,11 @@ export function 注册人格(表, 依赖) {
       let 判断条数 = 0
       try {
         判断条数 = readFileSync(join(目, '判断.jsonl'), 'utf8').split('\n').filter((x) => x.trim() !== '').length
-      } catch {}
+      } catch (e) { 静默(e, '人格') }
       let 关系条数 = 0
       try {
         关系条数 = readFileSync(join(目, '关系史.jsonl'), 'utf8').split('\n').filter((x) => x.trim() !== '').length
-      } catch {}
+      } catch (e) { 静默(e, '人格') }
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify({
         ok: true,

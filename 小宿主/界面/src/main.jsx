@@ -1,9 +1,10 @@
 ﻿// 关掉浏览器的滚动恢复（2026-12-02）：强刷时它会跟「先到底」打架
-try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual' } catch (e) {}
+try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual' } catch (e) { 静默(e, 'main') }
 
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
+import { 静默 } from './静默.js'
 
 function 报(标题, 错) {
   const d = document.createElement('pre')

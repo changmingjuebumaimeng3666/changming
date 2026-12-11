@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSy
 import { resolve, sep, join, basename } from 'node:path'
 import { 干活, 看地盘, 设额外根, 设地盘 as 设工作台地盘 } from '../../核心/工作台.js'
 import { search, renderHits } from '../../dsh-metabolism/recall.js'
-import { info, warn } from '../../核心/日志.js'
+import { info, warn, 静默 } from '../../核心/日志.js'
 import { 已放行 } from '../../核心/守门.js'
 import { 列技能, 读技能 } from '../../核心/技能.js'
 import { 用 as 用能力 } from '../../核心/插件表.js'
@@ -159,7 +159,7 @@ export function 注册(服务) {
     if (次数 > 1) return `这段原文出现了 ${次数} 次，不唯一，改法不安全——多写几个字定位`
     const 回收 = join(允许根, '_回收')
     mkdirSync(回收, { recursive: true })
-    try { writeFileSync(join(回收, basename(全) + '.' + Date.now() + '.bak'), 文, 'utf8') } catch {}
+    try { writeFileSync(join(回收, basename(全) + '.' + Date.now() + '.bak'), 文, 'utf8') } catch (e) { 静默(e, '工具-文件') }
     writeFileSync(全, 文.replace(旧文, String(新)), 'utf8')
     return '改好了：' + 路径
   },

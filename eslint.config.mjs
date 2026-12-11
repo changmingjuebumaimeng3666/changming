@@ -41,7 +41,9 @@ export default [
     rules: {
       'no-undef': 'error',
       'no-unused-vars': 'off',
-      'no-empty': 'off',
+      // 空 catch 一律不许（2026-12-11）：里面要么留一句静默(错误, 位置)，要么写一句注释说明为什么空。
+      // 这条是复审里最要紧的一条——两百多处空 catch 把真 bug 全盖住了。
+      'no-empty': 'error',
       'no-redeclare': 'error',
     },
   },

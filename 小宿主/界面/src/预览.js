@@ -3,6 +3,7 @@
 // 不自动恢复（2026-12-01 的教训：个别浏览器状态下会把整页弄白），只记住上次的路径。
 import { useState, useEffect, useCallback } from 'react'
 import { 接口 } from './接口.js'
+import { 静默 } from './静默.js'
 
 export function use预览(通知状态) {
   const [预览, 设预览] = useState(null)
@@ -24,8 +25,8 @@ export function use预览(通知状态) {
       const d = await r.json()
       if (!d.ok) { 通知状态(d.错误 ?? '打不开'); return }
       设预览(d)
-      try { localStorage.setItem('预览路径', 路径) } catch {}
-      try { localStorage.setItem('预览宽', String(预览宽)) } catch {}
+      try { localStorage.setItem('预览路径', 路径) } catch (e) { 静默(e, '预览') }
+      try { localStorage.setItem('预览宽', String(预览宽)) } catch (e) { 静默(e, '预览') }
     } catch (e) { 通知状态('打不开：' + e.message) }
   }, [通知状态, 预览宽])
 

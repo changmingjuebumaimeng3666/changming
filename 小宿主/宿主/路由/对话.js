@@ -6,6 +6,7 @@ import { existsSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { 开一轮, 关一轮 } from '../../../程序/核心/请求.js'
 import { 在根内 } from '../../../程序/核心/路径范围.js'
+import { 静默 } from '../../../程序/核心/日志.js'
 
 // 附件只收「自己的地盘」里的（2026-12-11，第三方审计）：以前只判"存在且是文件"，
 // 任何路径都能塞进上下文、绕过守门。桌面/下载/图片/文档保留，是给拖拽用的。
@@ -17,7 +18,7 @@ function 算附件根们(工作篮) {
   for (const 字 of 'CDEFGHIJKLMNOPQRSTUVWXYZ') {
     try {
       if (existsSync(字 + ':\\')) 盘们.push(字 + ':\\')
-    } catch {}
+    } catch (e) { 静默(e, '对话') }
   }
   return [
     工作篮,
@@ -50,7 +51,7 @@ export function 注册对话(表, 依赖) {
     设叫停(true)
     // 2026-12-11 改：以前这里两秒后自己复位，跑工具的时候等于没叫停（工具一跑就是几十秒）。
     // 旗子留着，跑到这一轮结束才落；下一轮开头本来就会复位（/chat 里 设叫停(false)）。
-    try { 本轮中断?.abort() } catch {}
+    try { 本轮中断?.abort() } catch (e) { 静默(e, '对话') }
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
     res.end(JSON.stringify({ ok: true, 说明: '这一轮松手了' }))
   })
@@ -128,7 +129,7 @@ export function 注册对话(表, 依赖) {
       设轮在跑(true)
       开一轮('对话')
       const 推事件 = (obj) => {
-        try { res.write('data: ' + JSON.stringify(obj) + '\n\n') } catch {}
+        try { res.write('data: ' + JSON.stringify(obj) + '\n\n') } catch (e) { 静默(e, '对话') }
       }
       let 推过正文字数 = 0
       const 推 = (kind, delta) => {
@@ -152,10 +153,10 @@ export function 注册对话(表, 依赖) {
       // 这一轮期间，工具可以往页面要点头
       设推送(推事件)
       const 用量前 = { ...取用量() }
-      try { 取用量().末次提示 = 0 } catch {}
+      try { 取用量().末次提示 = 0 } catch (e) { 静默(e, '对话') }
       const 起钟 = Date.now()
       // 老大说话了：心跳让路，下次往后推
-      try { 取根()?.heartbeat?.让路() } catch {}
+      try { 取根()?.heartbeat?.让路() } catch (e) { 静默(e, '对话') }
       const 会话 = 取会话()
       const 选项这轮 = { ...取选项(), 实测提示: 取上次提示() }
       const 结果 = await 跑一轮(取根(), {
@@ -179,7 +180,7 @@ export function 注册对话(表, 依赖) {
         if (压 && typeof 压 === 'object' && 压.file) {
           推事件({ kind: 'compact', 归档: String(压.file), 条: Number(压.count) || 0, token: Number(压.tokens) || 0 })
         }
-      } catch {}
+      } catch (e) { 静默(e, '对话') }
       // 软线提醒
       try {
         const 表 = 会话.surfaceEvents()
@@ -190,7 +191,7 @@ export function 注册对话(表, 依赖) {
         if (估 >= 软线) {
           推事件({ kind: 'nudge', 估, 软线, 硬线: Number(取选项().thresholdTokens ?? 650000) })
         }
-      } catch {}
+      } catch (e) { 静默(e, '对话') }
       // 这一轮注入了什么：名字和字数
       try {
         const 清单 = 结果?.提示清单 ?? []
@@ -236,7 +237,7 @@ export function 注册对话(表, 依赖) {
           轮: 会话.allEvents().filter((e) => e.type === 'user/message').length,
           毫秒,
         })
-      } catch {}
+      } catch (e) { 静默(e, '对话') }
 
       设推送(null)
       设轮在跑(false)

@@ -6,8 +6,8 @@
   // 接口根：空 = 跟页面同源（网页打开就是这样）。
   // 将来打包成 app、页面从本地文件加载时，改成 'http://127.0.0.1:<端口>' 即可，别处不用动。
   window.__API_BASE__ = ''
-  try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual' } catch (e) {}
-  try { window.scrollTo(0, 0) } catch (e) {}
+  try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual' } catch (e) { /* 引导脚本跑在主包之前，这里失败也不能挡页面 */ }
+  try { window.scrollTo(0, 0) } catch (e) { /* 同上：滚动失败不是事 */ }
 
   function 报错框(标题, 内容) {
     var d = document.createElement('pre')

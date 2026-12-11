@@ -4,6 +4,7 @@ import { appendFileSync, readFileSync, readdirSync, writeFileSync } from 'node:f
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { 查家, 查盘, 汇总, 看模型结果 } from '../../../程序/核心/探活.js'
+import { 静默 } from '../../../程序/核心/日志.js'
 
 /** 切档的一次性令牌（2026-12-08）：60 秒有效，用一次就作废。 */
 let 切档令牌 = null
@@ -78,7 +79,7 @@ export function 注册运维(表, 依赖) {
             const 值 = Number(事件们[i]?.data?.记下提示 ?? 0)
             if (值 > 0) { 上次提示 = 值; break }
           }
-        } catch {}
+        } catch (e) { 静默(e, '运维') }
       }
       const 段 = 上次清单.filter((x) => x?.类 === '段落')
       const 注 = 上次清单.filter((x) => x?.类 === '注入')
@@ -94,7 +95,7 @@ export function 注册运维(表, 依赖) {
       try {
         const 声明 = 取根()?.tools?.声明?.() ?? []
         工具 = 估(JSON.stringify(声明))
-      } catch {}
+      } catch (e) { 静默(e, '运维') }
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
       const 合计 = 系统 + 工具 + 注入 + Math.max(0, 对话)
       // 差额说明（2026-12-06）：接口报的才是真数，分段是估的；差的那些单独列出来，别让它凭空消失。
@@ -190,7 +191,7 @@ export function 注册运维(表, 依赖) {
    // 补标签（2026-12-06）：让内核以正常身份把某个根下已有文件标成低完整性。
   表.登记('/sandbox/relabel', async (req, res) => {
     let 体 = {}
-    try { 体 = await readBody(req) } catch {}
+    try { 体 = await readBody(req) } catch (e) { 静默(e, '运维') }
     try {
       const { 干活 } = await import('../../../程序/核心/工作台.js')
       const 果 = await 干活({ 做: '重标', 路径: String(体?.路径 ?? ''), 额外根: (Array.isArray(体?.额外根) ? 体.额外根 : []) })
@@ -210,7 +211,7 @@ export function 注册运维(表, 依赖) {
   })
  表.登记('/sandbox/mode', async (req, res) => {
     let 体 = {}
-    try { 体 = await readBody(req) } catch {}
+    try { 体 = await readBody(req) } catch (e) { 静默(e, '运维') }
     const 要 = String(体?.模式 ?? '')
     // 切档要人点一下（2026-12-08 改）：以前走审批卡，可这张卡只在对话轮里才有人挂，
     // 界面自己发的请求等不到人点，就永远是“无人应答”。改成界面先弹确认框，
@@ -242,7 +243,7 @@ export function 注册运维(表, 依赖) {
         配置.沙箱开 = 开
         配置.沙箱模式 = 模式
         writeFileSync(路, JSON.stringify(配置, null, 2), 'utf8')
-      } catch {}
+      } catch (e) { 静默(e, '运维') }
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify({ ok: true, 开, 模式 }))
     } catch (e) {
@@ -263,13 +264,13 @@ export function 注册运维(表, 依赖) {
       开 = 新.沙箱开 === true
       模式 = 新.沙箱模式 ?? 'workspace-write'
       额外根 = Array.isArray(新.沙箱额外根) ? 新.沙箱额外根 : 额外根
-    } catch {}
+    } catch (e) { 静默(e, '运维') }
     let 审计 = []
     try {
       const 路 = join(位置.记忆根, '..', '..', 'logs', '沙箱审计.jsonl')
       const 行 = readFileSync(路, 'utf8').trim().split('\n').filter(Boolean)
       审计 = 行.slice(-8).map((x) => { try { return JSON.parse(x) } catch { return null } }).filter(Boolean)
-    } catch {}
+    } catch (e) { 静默(e, '运维') }
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
     res.end(JSON.stringify({ ok: true, 开, 模式, 工作区: 位置.地盘, 额外根, 审计 }))
   })
@@ -280,9 +281,9 @@ export function 注册运维(表, 依赖) {
     let 归档 = 0
     try {
       for (const d of readdirSync(archiveRoot)) {
-        try { 归档 += readdirSync(join(archiveRoot, d)).filter((x) => x.endsWith('.jsonl')).length } catch {}
+        try { 归档 += readdirSync(join(archiveRoot, d)).filter((x) => x.endsWith('.jsonl')).length } catch (e) { 静默(e, '运维') }
       }
-    } catch {}
+    } catch (e) { 静默(e, '运维') }
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
     res.end(JSON.stringify({
       判断: 数行(join(记忆, '人格', '判断.jsonl')),

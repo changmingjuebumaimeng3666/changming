@@ -9,6 +9,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { readWav, analyze } from "./听语气.mjs";
+import { 静默 } from '../核心/日志.js'
 
 const ROOT = "D:\\deepseek工作区";
 const DIR = path.join(ROOT, "语音");
@@ -44,7 +45,7 @@ function transcribe(samples, sampleRate) {
     } finally {
       try {
         stream.free();
-      } catch {}
+      } catch (e) { 静默(e, '耳朵') }
     }
   } catch (e) {
     console.error(`转写失败：${e.message}`);

@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { 静默 } from '../../核心/日志.js'
 
 /** 宿主注入：给模型目录，返回一个 { 转写(samples) } 的东西。 */
 let 造识别器 = null
@@ -64,6 +65,6 @@ export async function 听(文件, 选项 = {}) {
   } catch (e) {
     return { ok: false, 错误: String(e?.message ?? e) }
   } finally {
-    try { rmSync(临时, { recursive: true, force: true }) } catch {}
+    try { rmSync(临时, { recursive: true, force: true }) } catch (e) { 静默(e, '听') }
   }
 }

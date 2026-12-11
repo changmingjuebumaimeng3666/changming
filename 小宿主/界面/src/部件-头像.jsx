@@ -2,6 +2,7 @@
 // 长命用固定那张；老大默认是蓝鲸头像，点一下能换（换完存本地路径，不进账本）。
 import { useState } from 'react'
 import { 接口 } from './接口.js'
+import { 静默 } from './静默.js'
 
 // v2：作废旧键（2026-12-02），旧的失效路径曾经把默认蓝鲸顶掉
 const 键 = '我的头像路径_v2'
@@ -30,10 +31,10 @@ export function 头像({ 是它 }) {
       const j = await r.json()
       const 路 = j?.路径 ?? j?.path ?? ''
       if (路 !== '') {
-        try { localStorage.setItem(键, 路) } catch {}
+        try { localStorage.setItem(键, 路) } catch (e) { 静默(e, '部件-头像') }
         设我的(路)
       }
-    } catch {} finally { 设忙(false) }
+    } catch (e) { 静默(e, '部件-头像') } finally { 设忙(false) }
   }
 
   // 两边都能点：长命那张点开也能看大图；老大那张点开就是换头像
@@ -48,7 +49,7 @@ export function 头像({ 是它 }) {
         className="avatar"
         src={源}
         alt="老大"
-        onError={() => { try { localStorage.removeItem(键) } catch {}; 设我的('') }}
+        onError={() => { try { localStorage.removeItem(键) } catch (e) { 静默(e, '部件-头像') }; 设我的('') }}
       />
     </label>
   )

@@ -4,6 +4,7 @@
 // 兜底：心跳服务读这个文件时会夹在 15 分钟到 4 小时之间，写歪了也不会真出事。
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { 静默 } from '../../核心/日志.js'
 
 export const 名 = '闹钟'
 export const 说明 = '自己定下次什么时候醒（set_next_wake）'
@@ -50,7 +51,7 @@ export default {
         const j = { ...旧, 下次醒: 到, 上次醒: 旧.上次醒 ?? null, 连空: 0, 来源: '自定', 原因: String(reason ?? '') }
         if (!写(j, 状态目录, 状态路)) return '写不进状态文件，没定成。'
         // v2（2026-12-08）：写完立刻叫心跳重排，不等旧的节拍
-        try { ctx.heartbeat?.重排?.() } catch {}
+        try { ctx.heartbeat?.重排?.() } catch (e) { 静默(e, '插件') }
         const 时 = new Date(到)
         const 点 = String(时.getHours()).padStart(2, '0') + ':' + String(时.getMinutes()).padStart(2, '0')
         记('闹钟：下次醒定在 ' + 点 + 夹 + (reason ? '，原因：' + reason : ''))

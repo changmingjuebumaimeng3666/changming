@@ -14,6 +14,7 @@
 import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { 人格目录, 索引文件 } from '../../核心/路径.js'
+import { 静默 } from '../../核心/日志.js'
 
 /** 原子写：先写临时文件再改名，半截文件不会留在盘上。 */
 function atomicWrite(file, text) {
@@ -65,7 +66,7 @@ export function recalcWeights(root, log = () => {}) {
     const parts = []
     for (const line of readFileSync(unitFile, 'utf8').split('\n')) {
       if (line.trim() === '') continue
-      try { parts.push(String(JSON.parse(line).x ?? '')) } catch {}
+      try { parts.push(String(JSON.parse(line).x ?? '')) } catch (e) { 静默(e, '权重') }
     }
     corpus = parts.join('\n')
   }
@@ -73,7 +74,7 @@ export function recalcWeights(root, log = () => {}) {
   // 纠正记录：{ "content": 次数 }
   let fixes = {}
   const fixFile = join(dir, '纠正记录.json')
-  try { fixes = JSON.parse(readFileSync(fixFile, 'utf8')) } catch {}
+  try { fixes = JSON.parse(readFileSync(fixFile, 'utf8')) } catch (e) { 静默(e, '权重') }
 
   let changed = 0
   for (const j of judges) {

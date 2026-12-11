@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, readdirSync, appendFileSync, copyFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { 人格目录, 判断库文件, 判断向量文件 } from '../../核心/路径.js'
+import { 静默 } from '../../核心/日志.js'
 
 /** 脱甲蒸馏：第一人称、对老大说、删汇报腔、四类、带场景语气（40-60 字）。 */
 const SYSTEM = [
@@ -360,7 +361,7 @@ function readVecCache(root) {
 }
 
 function writeVecCache(root, cache) {
-  try { writeFileSync(vecCachePath(root), JSON.stringify(cache)) } catch {}
+  try { writeFileSync(vecCachePath(root), JSON.stringify(cache)) } catch (e) { 静默(e, '判断库') }
 }
 
 /** 把还没有向量的判断补算一遍，返回整份缓存（失败返回 null）。 */

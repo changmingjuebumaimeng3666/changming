@@ -1,6 +1,7 @@
 ﻿// 挂点表（2026-12-01）：界面上的具名位置。插件往名字上挂组件，壳只管把挂的东西画出来。
 // 这是「以后加功能不改主程序」的第一步。
 import { useEffect, useState } from 'react'
+import { 静默 } from './静默.js'
 
 const 表 = new Map() // 槽位名 → [组件]
 // 服务表（2026-12-03）：插件可以注册「能力」，壳按名字取，不认识具体实现。
@@ -43,7 +44,7 @@ export function 挂了什么(槽位) {
 
 function 通知() {
   for (const f of 听众) {
-    try { f() } catch {}
+    try { f() } catch (e) { 静默(e, '挂点') }
   }
 }
 

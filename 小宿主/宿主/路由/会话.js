@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { 投影历史 } from '../历史投影.js'
+import { 静默 } from '../../../程序/核心/日志.js'
 
 export function 注册会话(表, 依赖) {
   const { SESSIONS, 取当前号, 读会话元, 写会话元, 取会话, dayStr, 开会话, readBody, 存账本 } = 依赖
@@ -30,12 +31,12 @@ export function 注册会话(表, 依赖) {
                 if (e.type === 'user/message') {
                   标题 = (e.data?.message?.content ?? e.data?.content ?? []).map((b) => b?.text ?? '').join('').slice(0, 40)
                 }
-              } catch {}
+              } catch (e) { 静默(e, '会话') }
             }
           }
-        } catch {}
+        } catch (e) { 静默(e, '会话') }
         let 改 = 0
-        try { 改 = statSync(全).mtimeMs } catch {}
+        try { 改 = statSync(全).mtimeMs } catch (e) { 静默(e, '会话') }
         const 元 = 读会话元(SESSIONS)[号] ?? {}
         出.push({
           号,
@@ -47,7 +48,7 @@ export function 注册会话(表, 依赖) {
           当前: 号 === 当前号,
         })
       }
-    } catch {}
+    } catch (e) { 静默(e, '会话') }
     出.sort((a, b) => (a.归档 === b.归档 ? b.改 - a.改 : a.归档 ? 1 : -1))
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
     res.end(JSON.stringify({ 会话们: 出, 当前号 }))

@@ -1,3 +1,4 @@
+import { 静默 } from '../../核心/日志.js'
 // 界面插件 · 语音（2026-12-03）
 // 一个文件装下前端这半：切句、合成、排队播放、消息上的小喇叭。
 // 它不 import 任何主程序模块，只用壳给的 SDK（React、挂槽位、注册服务）。
@@ -18,7 +19,7 @@ let 语音冷却到 = 0
 const 单句上限 = 320
 
 function 停播放() {
-  try { 当前播放?.pause?.() } catch {}
+  try { 当前播放?.pause?.() } catch (e) { 静默(e, '语音') }
   当前播放 = null
 }
 
@@ -97,7 +98,7 @@ async function 播一段(音, 字数 = 0) {
     const 收 = () => {
       if (完过) return
       完过 = true
-      try { URL.revokeObjectURL(地址) } catch {}
+      try { URL.revokeObjectURL(地址) } catch (e) { 静默(e, '语音') }
       完()
     }
     播.onended = 收
@@ -177,8 +178,8 @@ export function 装(sdk) {
   const 卸1 = 注册服务?.('念', { 切句, 排队念, 停播放, 设报语音错: (f) => { 报语音错 = f }, 探针 })
   const 卸2 = 挂('消息头', 喇叭)
   return () => {
-    try { 卸1?.() } catch {}
-    try { 卸2?.() } catch {}
-    try { 卸服务?.('念') } catch {}
+    try { 卸1?.() } catch (e) { 静默(e, '语音') }
+    try { 卸2?.() } catch (e) { 静默(e, '语音') }
+    try { 卸服务?.('念') } catch (e) { 静默(e, '语音') }
   }
 }

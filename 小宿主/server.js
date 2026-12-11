@@ -20,7 +20,7 @@ import { 复读闸, 思考退化闸 } from '../程序/核心/防退化.js'
 import { Service } from '@deepseek-ai/cordis'
 import { 装插件们 } from '../程序/插件/加载.js'
 import { 压一轮, 计量 } from '../程序/核心/压缩.js'
-import { 启动记, 兜住崩溃, info, warn, error as 日志错, 最近 } from '../程序/核心/日志.js'
+import { 启动记, 兜住崩溃, info, warn, 静默, error as 日志错, 最近 } from '../程序/核心/日志.js'
 import { 查模型, 记模型结果 } from '../程序/核心/探活.js'
 import { 算这一轮, 记一笔, 看预算, 默认单价, 今天花了 } from '../程序/核心/花费.js'
 import { 做守门 } from '../程序/核心/守门.js'
@@ -101,17 +101,17 @@ function 存账本(会话) {
     账.存(会话)
   } catch (e) {
     日志错('账本写入失败：' + (e?.message ?? e))
-    try { 发出去({ kind: 'error', delta: '账本写不进去：' + (e?.message ?? e) }) } catch {}
+    try { 发出去({ kind: 'error', delta: '账本写不进去：' + (e?.message ?? e) }) } catch (e) { 静默(e, 'server') }
   }
 }
 
 /** 从文件回放；载入后先把悬空调用补平。 */
 function 灌账本(会话) {
   const 条数 = 账.灌(会话)
-  try { 补这一圈的悬空(会话, () => {}) } catch {}
+  try { 补这一圈的悬空(会话, () => {}) } catch (e) { 静默(e, 'server') }
   try {
     console.log('[账本] 文件=' + 账.当前文件() + ' 事件=' + 会话.allEvents().length + ' 表层=' + 会话.surfaceEvents().length)
-  } catch {}
+  } catch (e) { 静默(e, 'server') }
   return 条数
 }
 
@@ -180,15 +180,15 @@ try {
 }
 // 工具出口的落盘目录（2026-12-02 照 DSH）：超长结果截尾、全文落盘、路径带回去
 const 接上工具落盘 = () => {
-  try { 根?.tools?.设落盘?.(join(位置.地盘, '.工具输出')) } catch {}
+  try { 根?.tools?.设落盘?.(join(位置.地盘, '.工具输出')) } catch (e) { 静默(e, 'server') }
 }
 接上工具落盘()
 try {
   根?.tools?.监听?.((动作, 名, 版) => {
-    try { info(`[工具] ${动作}：${名}（第 ${版} 次变更）`) } catch {}
+    try { info(`[工具] ${动作}：${名}（第 ${版} 次变更）`) } catch (e) { 静默(e, 'server') }
     发出去({ kind: 'tools', 动作, 名, 版 })
   })
-} catch {}
+} catch (e) { 静默(e, 'server') }
 let 会话 = 根.session
 let 当前号 = 'kernel-' + dayStr()
 灌账本(会话)
@@ -243,7 +243,7 @@ void 探一次('开机')
 try {
   const 探活定时 = setInterval(() => { void 探一次('定时') }, 10 * 60 * 1000)
   探活定时.unref?.()
-} catch {}
+} catch (e) { 静默(e, 'server') }
 // 起完做个自检：缺了哪个服务，写日志、面板能看（软启动，不拦路）
 try {
   const 体检 = 看体检()
@@ -253,12 +253,12 @@ try {
   } else {
     console.log("[体检] 八个服务都起来了")
   }
-} catch {}
+} catch (e) { 静默(e, 'server') }
 // 开机应用能力开关（2026-12-01）
 try {
   const 表 = 位置.能力开关 ?? {}
   for (const [名, 开] of Object.entries(表)) 拨能力(String(名), 开 === true)
-} catch {}
+} catch (e) { 静默(e, 'server') }
 await 装插件()
 启动记({ 家: archiveRoot, 表层: 会话.surface.nodes.length, 账本: 会话.allEvents().length })
 
@@ -289,7 +289,7 @@ function 回到上次会话() {
   try {
     const j = JSON.parse(readFileSync(join(SESSIONS, '_当前.json'), 'utf8'))
     if (typeof j?.号 === 'string' && j.号 !== '') return j.号
-  } catch {}
+  } catch (e) { 静默(e, 'server') }
   return null
 }
 
@@ -337,7 +337,7 @@ async function 心跳醒来(info) {
         const 这轮 = 算这一轮({ 提示: 提示数, 完成: 完成数, 缓存命中率: 率 }, 默认单价)
         记一笔(真家根, { 元: 这轮.元, 来源: "心跳", 命中率: 率 })
       }
-    } catch {}
+    } catch (e) { 静默(e, 'server') }
     关一轮()
     return String(结果?.回复 ?? "").slice(0, 160)
   } catch (e) {
@@ -347,7 +347,7 @@ async function 心跳醒来(info) {
       const 目 = join(假家根, "自留地", "日志")
       mkdirSync(目, { recursive: true })
       writeFileSync(join(目, "心跳错误.log"), String(e?.stack ?? e?.message ?? e) + "\n", "utf8")
-    } catch {}
+    } catch (e) { 静默(e, 'server') }
     return "炸了：" + (e?.message ?? e)
   }
 }
@@ -503,7 +503,7 @@ const server = createServer(async (req, res) => {
           res.end(readFileSync(全))
           return
         }
-      } catch {}
+      } catch (e) { 静默(e, 'server') }
     }
   }
 
@@ -514,7 +514,7 @@ const server = createServer(async (req, res) => {
       try {
         const 包时 = Math.round(statSync(join(ROOT, 'public', 'bundle.js')).mtimeMs)
         html = html.replace('./bundle.js', './bundle.js?v=' + 包时).replace('./styles.css', './styles.css?v=' + 包时)
-      } catch {}
+      } catch (e) { 静默(e, 'server') }
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store, must-revalidate' })
       res.end(html)
     } catch (error) {

@@ -1,3 +1,4 @@
+import { 静默 } from '../../程序/核心/日志.js'
 // 宿主 · 历史投影（2026-12-04 从 server.js 抽出来）
 //
 // 纯函数：吃一个会话，吐页面要的消息列表。不写文件、不改状态，
@@ -145,7 +146,7 @@ export function 投影历史(会话, dayStr) {
         }
       }
     }
-  } catch {}
+  } catch (e) { 静默(e, '历史投影') }
 
   for (const m of messages) {
     for (const p of m.parts ?? []) if (p.type === 'tool' && p.态 === '跑着') { p.态 = '完了'; p.出 = '（这一轮没留下结果）' }

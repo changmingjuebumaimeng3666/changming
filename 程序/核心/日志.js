@@ -60,11 +60,11 @@ export function 记(级, 事, 细) {
     // 控制台也出一份，方便当场看（2026-12-07 加时间：闪红时能对上时刻）
     const 短 = 细 && 细.错误 ? `｜${String(细.错误).slice(0, 120)}` : ''
     console.log(`[${时刻()}] [${行.级}] ${行.事}${短}`)
-  } catch {}
+  } catch { /* 日志自己绝不能抛，故意静默 */ }
   try {
     备好()
     appendFileSync(join(日志目录, `${今天()}.jsonl`), JSON.stringify(行) + '\n', 'utf8')
-  } catch {}
+  } catch { /* 日志自己绝不能抛，故意静默 */ }
   return 行
 }
 
@@ -113,11 +113,11 @@ export function 静默(e, 位置) {
     const 文件 = join(日志目录, '静默.log')
     try {
       if (existsSync(文件) && statSync(文件).size > 静默上限) renameSync(文件, 文件 + '.old')
-    } catch {}
+    } catch { /* 日志自己绝不能抛，故意静默 */ }
     const 文 = e && (e.stack || e.message) ? String(e.stack ?? e.message).split('\n').slice(0, 3).join(' | ') : String(e)
     const 因 = 取原因(e)
     appendFileSync(文件, `[${new Date().toISOString()}] ${位置 ?? ''} ${文}${因 !== '' ? ' ← ' + 因 : ''}\n`, 'utf8')
-  } catch {}
+  } catch { /* 日志自己绝不能抛，故意静默 */ }
 }
 
 const 已报过 = new Set()
@@ -134,7 +134,7 @@ export function 报一次(e, 位置) {
   try {
     const 因 = 取原因(e)
     console.log('[要留意] ' + 标 + '：' + String(e?.message ?? e) + (因 !== '' ? ' ← ' + 因 : ''))
-  } catch {}
+  } catch { /* 日志自己绝不能抛，故意静默 */ }
 }
 
 /** 今天静默了几条、最后一条在哪（体检面板要露一条，不然等于写给人不看）。 */

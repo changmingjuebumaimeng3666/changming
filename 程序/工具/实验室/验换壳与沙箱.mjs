@@ -1,3 +1,4 @@
+import { 静默 } from '../../核心/日志.js'
 const 交代 = [
   '请用 run_command 跑这一条，然后原样回报结果，不要分析：',
   '$PSVersionTable.PSVersion.ToString()',
@@ -19,7 +20,7 @@ while (true) {
   for (const 段 of 解.decode(value, { stream: true }).split('\n\n')) {
     const 行 = 段.replace(/^data:/, '').trim()
     if (行 === '' || 行 === '[DONE]') continue
-    try { const o = JSON.parse(行); if (o.kind === 'text') 文 += o.delta } catch {}
+    try { const o = JSON.parse(行); if (o.kind === 'text') 文 += o.delta } catch (e) { 静默(e, '验换壳与沙箱') }
   }
 }
 console.log(文.slice(0, 800))

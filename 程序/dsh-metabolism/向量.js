@@ -14,6 +14,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { 静默 } from '../核心/日志.js'
 
 /** 用的模型：小、中文、512 维，量化后三十来兆。 */
 const MODEL = 'Xenova/bge-small-zh-v1.5'
@@ -218,7 +219,7 @@ export function readShards(indexDir) {
         for (let k = 0; k < DIM; k += 1) matrix[row * DIM + k] = buffer.readFloatLE((row * DIM + k) * 4)
       }
       出.push({ 月: 片.月, count: header.count, rows: header.rows ?? [], matrix })
-    } catch {}
+    } catch (e) { 静默(e, '向量') }
   }
   return 出
 }

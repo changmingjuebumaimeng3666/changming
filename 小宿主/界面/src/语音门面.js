@@ -4,6 +4,7 @@
 // 没有（插件没装、装挂了）就什么都不做——对话照常，最多没声音。
 
 import { 取服务 } from './挂点.jsx'
+import { 静默 } from './静默.js'
 
 const 空 = {
   切句: (文) => ({ 整句们: [], 剩下: String(文 ?? '') }),
@@ -36,13 +37,13 @@ export function 排队念(句) {
 export function 停播放() {
   const 服 = 拿()
   if (服 === null) return
-  try { 服.停播放() } catch {}
+  try { 服.停播放() } catch (e) { 静默(e, '语音门面') }
 }
 
 export function 设报语音错(f) {
   const 服 = 拿()
   if (服 === null) return
-  try { 服.设报语音错(f) } catch {}
+  try { 服.设报语音错(f) } catch (e) { 静默(e, '语音门面') }
 }
 
 export function 念得怎么样() {
@@ -60,5 +61,5 @@ function 报(名, e) {
   const 话 = 名 + '：' + (e?.message ?? e)
   if (报过 === 话) return
   报过 = 话
-  try { console.log('[语音] ' + 话) } catch {}
+  try { console.log('[语音] ' + 话) } catch (e) { 静默(e, '语音门面') }
 }

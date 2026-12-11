@@ -9,7 +9,7 @@
 import { Context, Service } from '@deepseek-ai/cordis'
 import { 原生会话 } from '../程序/核心/会话.js'
 import { 查低完整性 } from '../程序/核心/完整性.js'
-import { 静默统计 } from '../程序/核心/日志.js'
+import { 静默统计, 静默 } from '../程序/核心/日志.js'
 import { 压一轮 } from '../程序/核心/压缩.js'
 import { 折叠一轮 } from '../程序/核心/折叠.js'
 import { readJudgments, appendJudgments } from '../程序/dsh-study/lib/判断库.js'
@@ -243,7 +243,7 @@ export class HeartbeatService extends Service {
     this.器?.停()
   }
   让路() {
-    try { this.器?.让路() } catch {}
+    try { this.器?.让路() } catch (e) { 静默(e, '应用') }
   }
   手动醒() {
     return this.器?.手动醒() ?? null

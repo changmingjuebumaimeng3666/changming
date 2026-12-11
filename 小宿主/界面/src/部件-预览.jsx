@@ -3,6 +3,7 @@ import { useState, useCallback, useEffect } from 'react'
 import { 接口 } from './接口.js'
 import { Folder, FileText, ChevronLeft } from 'lucide-react'
 import { 渲染 } from './渲染.js'
+import { 静默 } from './静默.js'
 
 export function 预览面板({ 件, 宽, 设宽, 关, 开预览, 浏览默认 = false }) {
   // 2026-12-02：目录能收起来（好全屏看内容），也能搜文件
@@ -18,7 +19,7 @@ export function 预览面板({ 件, 宽, 设宽, 关, 开预览, 浏览默认 = 
       const r = await fetch(接口('/list') + (路径 ? '?path=' + encodeURIComponent(路径) : ''))
       const d = await r.json()
       if (d.ok) 设目录(d)
-    } catch {}
+    } catch (e) { 静默(e, '部件-预览') }
   }, [])
 
   // 一进来就把根目录列出来（2026-12-01）

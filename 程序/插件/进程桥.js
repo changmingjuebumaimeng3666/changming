@@ -14,6 +14,7 @@ import { randomUUID } from 'node:crypto'
 import { join, dirname } from 'node:path'
 import { existsSync, mkdirSync, copyFileSync, cpSync, readFileSync, appendFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { 静默 } from '../核心/日志.js'
 
 const 这里 = dirname(fileURLToPath(import.meta.url))
 
@@ -55,7 +56,7 @@ export class 子进程插件 {
       const 路 = join(这里, '..', '..', 'logs', '容器审计.jsonl')
       mkdirSync(dirname(路), { recursive: true })
       appendFileSync(路, JSON.stringify({ 时间: new Date().toISOString(), 插件: this.名, 事件, ...附 }) + '\n', 'utf8')
-    } catch {}
+    } catch (e) { 静默(e, '进程桥') }
   }
 
   async 启动() {
@@ -102,7 +103,7 @@ export class 子进程插件 {
   #万崩() {
     for (const [, 等] of this.#等) {
       clearTimeout(等.计时器)
-      try { 等.坏(new Error('插件进程没了')) } catch {}
+      try { 等.坏(new Error('插件进程没了')) } catch (e) { 静默(e, '进程桥') }
     }
     this.#等.clear()
   }
@@ -133,12 +134,12 @@ export class 子进程插件 {
       let 成了 = false
       const 子 = fork(join(这里, '子入口.mjs'), [], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'], env: { ...process.env } })
       this.#子 = 子
-      const 发 = (m) => { try { 子.send(m) } catch {} }
+      const 发 = (m) => { try { 子.send(m) } catch (e) { 静默(e, '进程桥') } }
       this.#发 = 发
       const 期限内 = setTimeout(() => {
         if (成了) return
         this.log('warn', '[进程桥] ' + this.名 + ' 十秒内没就绪，杀掉')
-        try { 子.kill() } catch {}
+        try { 子.kill() } catch (e) { 静默(e, '进程桥') }
         好(false)
       }, 10000)
 
@@ -176,10 +177,10 @@ export class 子进程插件 {
       const 令牌 = randomUUID()
       const 服务 = createServer((套接字) => {
         套接字.setEncoding('utf8')
-        const 发 = (x) => { try { 套接字.write(JSON.stringify(x) + '\n') } catch {} }
+        const 发 = (x) => { try { 套接字.write(JSON.stringify(x) + '\n') } catch (e) { 静默(e, '进程桥') } }
         套接字.on('data', this.#收消息((m) => {
           if (m.t === '起来') {
-            if (String(m.令牌 ?? '') !== 令牌) { try { 套接字.destroy() } catch {}; return }
+            if (String(m.令牌 ?? '') !== 令牌) { try { 套接字.destroy() } catch (e) { 静默(e, '进程桥') }; return }
             this.#发 = 发
             发({ t: 'init', 入口: this.入口 })
             return
@@ -211,7 +212,7 @@ export class 子进程插件 {
         子.on('exit', (码) => {
           this.log('warn', '[进程桥] ' + this.名 + ' 受限进程退出了（码 ' + 码 + '）')
           this.#万崩()
-          try { 服务.close() } catch {}
+          try { 服务.close() } catch (e) { 静默(e, '进程桥') }
           if (!成了) { 成了 = true; 好(false) }
           this.#看门狗()
         })
@@ -220,8 +221,8 @@ export class 子进程插件 {
       setTimeout(() => {
         if (成了) return
         this.log('warn', '[进程桥] ' + this.名 + ' 十五秒内没就绪（受限），放弃')
-        try { this.#子?.kill() } catch {}
-        try { 服务.close() } catch {}
+        try { this.#子?.kill() } catch (e) { 静默(e, '进程桥') }
+        try { 服务.close() } catch (e) { 静默(e, '进程桥') }
         好(false)
       }, 15000)
     })
@@ -266,7 +267,7 @@ export class 子进程插件 {
         this.容器文件.node副本, '--input-type=module', '-e', 引导,
       ], { stdio: ['pipe', 'pipe', 'inherit'] })
       this.#子 = 子
-      const 发 = (x) => { try { 子.stdin.write(JSON.stringify(x) + '\n') } catch {} }
+      const 发 = (x) => { try { 子.stdin.write(JSON.stringify(x) + '\n') } catch (e) { 静默(e, '进程桥') } }
       this.#发 = 发
 
       子.stdout.setEncoding('utf8')
@@ -300,14 +301,14 @@ export class 子进程插件 {
       setTimeout(() => {
         if (成了) return
         this.log('warn', '[进程桥] ' + this.名 + ' 二十秒内没就绪（容器），放弃')
-        try { 子.kill() } catch {}
+        try { 子.kill() } catch (e) { 静默(e, '进程桥') }
         好(false)
       }, 20000)
     })
   }
 
   #看门狗() {
-    try { this.#服务?.close() } catch {}
+    try { this.#服务?.close() } catch (e) { 静默(e, '进程桥') }
     if (this.#要停) return
     if (this.#重试 >= this.#重试上限) {
       this.log('warn', '[进程桥] ' + this.名 + ' 重试 ' + this.#重试上限 + ' 次仍失败，不再拉起')
@@ -331,7 +332,7 @@ export class 子进程插件 {
         this.#等.delete(id)
         this.log('warn', '[进程桥] ' + this.名 + ' 执行 ' + 名 + ' 超时，杀掉')
         发({ t: '退' })
-        try { 子.kill() } catch {}
+        try { 子.kill() } catch (e) { 静默(e, '进程桥') }
         坏(new Error('执行超时（' + this.#超时毫秒 + 'ms）'))
       }, this.#超时毫秒)
       const 起 = Date.now()
@@ -347,9 +348,9 @@ export class 子进程插件 {
 
   停() {
     this.#要停 = true
-    try { this.#发?.({ t: '退' }) } catch {}
-    try { this.#子?.kill() } catch {}
-    try { this.#中转?.kill() } catch {}
-    try { this.#服务?.close() } catch {}
+    try { this.#发?.({ t: '退' }) } catch (e) { 静默(e, '进程桥') }
+    try { this.#子?.kill() } catch (e) { 静默(e, '进程桥') }
+    try { this.#中转?.kill() } catch (e) { 静默(e, '进程桥') }
+    try { this.#服务?.close() } catch (e) { 静默(e, '进程桥') }
   }
 }

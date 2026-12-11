@@ -2,6 +2,7 @@
 // 管三件事：怎么挑一段（挑多老、挑多少、不切工具对）、怎么取样、怎么让模型写摘要。
 import { appendFileSync } from 'node:fs'
 import { isToolResultEvent, surfaceBalance } from './表层.js'
+import { 静默 } from '../核心/日志.js'
 
 const SUMMARY_SYSTEM = `你在给一段被压缩掉的对话写「摘要块」。看下面这段原文，写成一段叙述，不要分条目。
 
@@ -290,7 +291,7 @@ function pickRange(session, measurement, retainTokens, totalTokens, options) {
       const 前二十 = []
       for (let i = firstIdx; i < Math.min(nodes.length, firstIdx + 20); i += 1) 前二十.push(String(balance.after[i] ?? '?'))
       console.log('[挑段诊断] firstIdx=' + firstIdx + ' 节点=' + nodes.length + ' baseHours=' + baseHours + ' minHours=' + minHours + ' cutBudget=' + cutBudget + ' maxCut=' + maxCut + ' 配对前20=' + 前二十.join(','))
-    } catch {}
+    } catch (e) { 静默(e, '挑段') }
     return null
   }
   if (usedHours < baseHours) logOnce(`时间闸退让：本来要保住最近 ${baseHours} 小时，装不下，实际只保住 ${usedHours} 小时`)

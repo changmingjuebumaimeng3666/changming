@@ -3,6 +3,7 @@
 // 这一域不直接碰 Breeze，全走根上的服务；插件没挂上就如实报。
 import { join } from 'node:path'
 import { mkdirSync, writeFileSync, unlinkSync } from 'node:fs'
+import { 静默 } from '../../../程序/核心/日志.js'
 
 export function 注册语音(表, 依赖) {
   const { 取根, 工作篮, 位置, readBody } = 依赖
@@ -25,7 +26,7 @@ export function 注册语音(表, 依赖) {
       writeFileSync(入, 音)
       if (!根?.耳朵?.听) throw new Error('耳朵插件没挂上')
       const 果 = await 根.耳朵.听(入, { 语言: 'zh' })
-      try { unlinkSync(入) } catch {}
+      try { unlinkSync(入) } catch (e) { 静默(e, '语音') }
       const 文 = String(果?.文本 ?? 果?.text ?? '').trim()
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify({ ok: true, 文本: 文, 字: 文.length }))

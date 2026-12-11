@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync, existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { 静默 } from '../../核心/日志.js'
 
 export const 名 = '看视频'
 export const 说明 = 'B 站视频：搜索 / 抓下来抽帧转写'
@@ -46,7 +47,7 @@ export default {
         if (r.码 !== 0 && r.出.trim() === '') return '脚本没跑起来：' + (r.错 || ('退出码 ' + r.码))
 
         let j = null
-        try { j = JSON.parse(r.出) } catch {}
+        try { j = JSON.parse(r.出) } catch (e) { 静默(e, '插件') }
         if (j === null) return r.出.slice(0, 1500)
         if (j.ok !== true) return '没成：' + (j.message ?? j.stage ?? '不知道什么原因') + '（code ' + (j.code ?? '?') + '）'
 
@@ -60,7 +61,7 @@ export default {
         let 摘 = ''
         try {
           if (转写 !== '' && existsSync(转写)) 摘 = readFileSync(转写, 'utf8').replace(/\s+/g, ' ').trim().slice(0, 1200)
-        } catch {}
+        } catch (e) { 静默(e, '插件') }
         return [
           '抓到了：' + j.title,
           '时长 ' + j.duration + ' 秒，抽了 ' + j.frameCount + ' 帧，评论 ' + j.commentCount + ' 条',

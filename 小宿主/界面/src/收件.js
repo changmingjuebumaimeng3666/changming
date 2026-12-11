@@ -3,6 +3,7 @@
 // 图最多留四张，其他文件最多六个——多了会把账本和上下文撑爆。
 import { useState } from 'react'
 import { 接口 } from './接口.js'
+import { 静默 } from './静默.js'
 
 export function use收件(通知状态) {
   const [图片们, 设图片们] = useState([])
@@ -21,7 +22,7 @@ export function use收件(通知状态) {
           else 设文件们((旧) => [...旧, { 路径: 真路, 名: 名0 }].slice(0, 6))
           continue
         }
-      } catch {}
+      } catch (e) { 静默(e, '收件') }
       const 名 = f1.name && f1.name !== 'image.png' ? f1.name : ('粘贴-' + Date.now() + (是图 ? '.png' : '.bin'))
       try {
         const 缓冲 = await f1.arrayBuffer()

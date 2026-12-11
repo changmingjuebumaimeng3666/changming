@@ -3290,6 +3290,35 @@ function use外观() {
     字体,
     设字体
   };
+}// 界面的静默（2026-12-11）
+//
+// 浏览器里没有服务端那套日志，所以这里做两件事：
+//   1. 控制台留一句，开着开发者工具能看见；
+//   2. 同一条报给宿主一次（去重，免得一个循环把服务刷爆）。
+//
+// 为什么要有：界面原来有四十多处空 catch，出事的时候什么都不留。
+// 服务端那条已经有 静默()，界面也得有对应的出口，否则「不许空 catch」这条规矩在界面就落不了地。
+
+const 已报过 = new Set();
+function 静默(e, 位置) {
+  try {
+    const 话 = String(e?.message ?? e ?? '');
+    const 标 = String(位置 ?? '') + '｜' + 话;
+    console.warn('[静默] ' + String(位置 ?? '') + '：' + 话);
+    if (已报过.has(标)) return;
+    已报过.add(标);
+    void fetch('/ui-error', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json'
+      },
+      body: JSON.stringify({
+        消息: 话,
+        栈: String(e?.stack ?? ''),
+        地址: String(位置 ?? '')
+      })
+    }).catch(() => {/* 报错这条路本身失败就算了，不再往上抛 */});
+  } catch {/* 静默自己绝不能抛 */}
 }// 挂点表（2026-12-01）：界面上的具名位置。插件往名字上挂组件，壳只管把挂的东西画出来。
 // 这是「以后加功能不改主程序」的第一步。
 const 表 = new Map(); // 槽位名 → [组件]
@@ -3334,7 +3363,9 @@ function 通知$1() {
   for (const f of 听众) {
     try {
       f();
-    } catch {}
+    } catch (e) {
+      静默(e, '挂点');
+    }
   }
 }
 
@@ -3400,7 +3431,9 @@ function 侧栏({
         onClick: () => {
           try {
             location.reload();
-          } catch {}
+          } catch (e) {
+            静默(e, '部件-侧栏');
+          }
         },
         children: /*#__PURE__*/jsxRuntimeExports.jsx(RefreshCw, {
           size: 13
@@ -3635,8 +3668,12 @@ const 接口 = p => (window.__API_BASE__ ?? '') + p;function 界面插件区() {
       await 拉();
       try {
         window.__重装插件?.();
-      } catch {}
-    } catch {}
+      } catch (e) {
+        静默(e, '部件-设置');
+      }
+    } catch (e) {
+      静默(e, '部件-设置');
+    }
   };
   return /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
     children: [/*#__PURE__*/jsxRuntimeExports.jsxs("h2", {
@@ -6789,7 +6826,9 @@ function 审批卡({
           允许
         })
       });
-    } catch {}
+    } catch (e) {
+      静默(e, '部件-审批');
+    }
   };
   return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
     className: 'appcard ' + (态 === '等' ? '' : 'done'),
@@ -6852,10 +6891,14 @@ function 头像({
       if (路 !== '') {
         try {
           localStorage.setItem(键, 路);
-        } catch {}
+        } catch (e) {
+          静默(e, '部件-头像');
+        }
         设我的(路);
       }
-    } catch {} finally {
+    } catch (e) {
+      静默(e, '部件-头像');
+    } finally {
       设忙(false);
     }
   };
@@ -6885,7 +6928,9 @@ function 头像({
       onError: () => {
         try {
           localStorage.removeItem(键);
-        } catch {}
+        } catch (e) {
+          静默(e, '部件-头像');
+        }
         设我的('');
       }
     })]
@@ -6959,7 +7004,9 @@ const 通知 = () => {
   for (const f of 听们) {
     try {
       f();
-    } catch {}
+    } catch (e) {
+      静默(e, '流缓冲');
+    }
   }
 };
 
@@ -7377,7 +7424,9 @@ function 模型切换() {
         ...旧,
         default: j.默认
       }));
-    } catch {}
+    } catch (e) {
+      静默(e, '部件-模型');
+    }
   };
   const 当前 = 表.default || '—';
   return /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
@@ -7460,7 +7509,9 @@ function 沙箱档位() {
         })
       });
       if (r.ok) 设档(要);
-    } catch {}
+    } catch (e) {
+      静默(e, '部件-输入');
+    }
   };
   const 当前 = 档 ?? 'workspace-write';
   return /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
@@ -7784,7 +7835,9 @@ function 预览面板({
       const r = await fetch(接口('/list') + (路径 ? '?path=' + encodeURIComponent(路径) : ''));
       const d = await r.json();
       if (d.ok) 设目录(d);
-    } catch {}
+    } catch (e) {
+      静默(e, '部件-预览');
+    }
   }, []);
 
   // 一进来就把根目录列出来（2026-12-01）
@@ -7939,14 +7992,18 @@ function 停播放() {
   if (服 === null) return;
   try {
     服.停播放();
-  } catch {}
+  } catch (e) {
+    静默(e, '语音门面');
+  }
 }
 function 设报语音错(f) {
   const 服 = 拿();
   if (服 === null) return;
   try {
     服.设报语音错(f);
-  } catch {}
+  } catch (e) {
+    静默(e, '语音门面');
+  }
 }
 let 报过 = '';
 function 报$1(名, e) {
@@ -7955,7 +8012,9 @@ function 报$1(名, e) {
   报过 = 话;
   try {
     console.log('[语音] ' + 话);
-  } catch {}
+  } catch (e) {
+    静默(e, '语音门面');
+  }
 }// 流装配器（2026-12-03，照 DSH 的 assembler 思路重做）
 //
 // 只干一件事：把 SSE 的增量，装配成「一条消息的块数组」。
@@ -8122,7 +8181,9 @@ function use发送({
     设条们(旧 => [...旧, 我条, 它条]);
     try {
       滚到底(true);
-    } catch {}
+    } catch (e) {
+      静默(e, '发送');
+    }
 
     // 输入里写到的路径也当附件带上（2026-12-02）：不用再单独拖一次
     const 输入里的路径 = String(文).match(/[A-Za-z]:\\[^\s"'<>|]+/g) ?? [];
@@ -8425,10 +8486,14 @@ function use专注() {
     设专注(v);
     try {
       localStorage.setItem('专注级', String(v));
-    } catch {}
+    } catch (e) {
+      静默(e, '专注');
+    }
     try {
       document.body.classList.toggle('zen', v >= 2);
-    } catch {}
+    } catch (e) {
+      静默(e, '专注');
+    }
   }, []);
 
   // Esc 退出专注
@@ -8444,7 +8509,9 @@ function use专注() {
   reactExports.useEffect(() => {
     try {
       document.body.classList.toggle('zen', 专注 >= 2);
-    } catch {}
+    } catch (e) {
+      静默(e, '专注');
+    }
   }, [专注]);
   return {
     专注,
@@ -8477,10 +8544,14 @@ function use预览(通知状态) {
       设预览(d);
       try {
         localStorage.setItem('预览路径', 路径);
-      } catch {}
+      } catch (e) {
+        静默(e, '预览');
+      }
       try {
         localStorage.setItem('预览宽', String(预览宽));
-      } catch {}
+      } catch (e) {
+        静默(e, '预览');
+      }
     } catch (e) {
       通知状态('打不开：' + e.message);
     }
@@ -8518,7 +8589,9 @@ function use收件(通知状态) {
           }].slice(0, 6));
           continue;
         }
-      } catch {}
+      } catch (e) {
+        静默(e, '收件');
+      }
       const 名 = f1.name && f1.name !== 'image.png' ? f1.name : '粘贴-' + Date.now() + (是图 ? '.png' : '.bin');
       try {
         const 缓冲 = await f1.arrayBuffer();
@@ -8762,7 +8835,9 @@ function 对话({
     if (可见) {
       try {
         滚到底(true);
-      } catch {}
+      } catch (e) {
+        静默(e, '部件-对话');
+      }
     }
   }, [可见, 滚到底]);
   reactExports.useEffect(() => {
@@ -8927,7 +9002,9 @@ function 对话({
   const 停下听 = reactExports.useCallback(() => {
     try {
       录音器.current?.stop();
-    } catch {}
+    } catch (e) {
+      静默(e, '部件-对话');
+    }
     录音器.current = null;
     设在听(false);
   }, []);
@@ -9047,7 +9124,9 @@ function 对话({
           设开面板(false);
           try {
             localStorage.removeItem('预览路径');
-          } catch {}
+          } catch (e) {
+            静默(e, '部件-对话');
+          }
         }
       })]
     }), 拖 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
@@ -10101,7 +10180,9 @@ function 建SDK() {
   };
   try {
     window.__UI__ = sdk;
-  } catch {}
+  } catch (e) {
+    静默(e, '插件SDK');
+  }
   return sdk;
 }function 报界面错(消息, 栈) {
   try {
@@ -10116,7 +10197,9 @@ function 建SDK() {
         地址: location.href
       })
     }).catch(() => {});
-  } catch {}
+  } catch (e) {
+    静默(e, 'App');
+  }
 }
 class 兜错 extends reactExports.Component {
   constructor(props) {
@@ -10133,7 +10216,9 @@ class 兜错 extends reactExports.Component {
   componentDidCatch(错, 信息) {
     try {
       console.error("界面出错：", 错, 信息);
-    } catch {}
+    } catch (e) {
+      静默(e, 'App');
+    }
     报界面错(错?.message ?? 错, 错?.stack ?? "");
   }
   render() {
@@ -10338,7 +10423,9 @@ function App() {
       for (const f of 卸们) {
         try {
           f();
-        } catch {}
+        } catch (e) {
+          静默(e, 'App');
+        }
       }
     };
   }, [插件版]);
@@ -10393,14 +10480,18 @@ function App() {
           流式: false
         })));
         if (d.用量) 设用量(d.用量);
-      } catch {}
+      } catch (e) {
+        静默(e, 'App');
+      }
     }
     try {
       const r = await fetch(接口('/sessions'));
       const d = await r.json();
       设会话们(d.会话们 ?? []);
       设当前号(d.当前号 ?? '');
-    } catch {}
+    } catch (e) {
+      静默(e, 'App');
+    }
   }, []);
   reactExports.useEffect(() => {
     (async () => {
@@ -10412,9 +10503,13 @@ function App() {
         try {
           const c = await (await fetch(接口('/config'))).json();
           if (c.model) 存 = c.model;
-        } catch {}
+        } catch (e) {
+          静默(e, 'App');
+        }
         设当前模型(存);
-      } catch {}
+      } catch (e) {
+        静默(e, 'App');
+      }
       await 刷新会话();
       // 版本戳：页面上看得见，一眼知道是不是新包
       const meta = document.querySelector('meta[name="build"]');
@@ -10434,7 +10529,9 @@ function App() {
           model: m
         })
       });
-    } catch {}
+    } catch (e) {
+      静默(e, 'App');
+    }
   }, []);
   const 开新会话 = reactExports.useCallback(async () => {
     try {
@@ -10447,7 +10544,9 @@ function App() {
       });
       await 刷新会话();
       设页('chat');
-    } catch {}
+    } catch (e) {
+      静默(e, 'App');
+    }
   }, [刷新会话]);
   const 切到会话 = reactExports.useCallback(async 号 => {
     // 点到的就是当前会话：不发切换请求（不碰正在跑的那一轮），但照样回到对话页（2026-12-10 侧栏入口合并）
@@ -10467,7 +10566,9 @@ function App() {
       });
       await 刷新会话();
       设页('chat');
-    } catch {}
+    } catch (e) {
+      静默(e, 'App');
+    }
   }, [当前号, 刷新会话]);
   const 改名会话 = reactExports.useCallback(s => {
     设框({
@@ -10491,7 +10592,9 @@ function App() {
             })
           });
           await 刷新会话();
-        } catch {}
+        } catch (e) {
+          静默(e, 'App');
+        }
       }
     });
   }, [刷新会话]);
@@ -10508,7 +10611,9 @@ function App() {
         })
       });
       await 刷新会话();
-    } catch {}
+    } catch (e) {
+      静默(e, 'App');
+    }
   }, [刷新会话]);
   const 清屏 = reactExports.useCallback(() => 设条们([]), []);
 
@@ -10604,7 +10709,9 @@ function App() {
 }// 关掉浏览器的滚动恢复（2026-12-02）：强刷时它会跟「先到底」打架
 try {
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-} catch (e) {}
+} catch (e) {
+  静默(e, 'main');
+}
 function 报(标题, 错) {
   const d = document.createElement('pre');
   d.style.cssText = 'color:#d97b7b;background:#1e1618;border:1px solid #4a2b2b;padding:16px;margin:16px;border-radius:8px;white-space:pre-wrap;font:13px/1.6 monospace';

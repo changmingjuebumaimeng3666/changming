@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url'
 import { connect } from 'node:net'
 import { readdirSync, readFileSync, writeFileSync, unlinkSync, mkdirSync, watch } from 'node:fs'
 import { join as 拼 } from 'node:path'
+import { 静默 } from '../核心/日志.js'
 
 let 插件 = null
 let 能力 = null
@@ -17,14 +18,14 @@ let 缓冲 = ''
 
 function 发消息(消息) {
   if (globalThis.CM_STDIO === true) {
-    try { process.stdout.write(JSON.stringify(消息) + '\n') } catch {}
+    try { process.stdout.write(JSON.stringify(消息) + '\n') } catch (e) { 静默(e, '子入口') }
     return
   }
   if (套接字 !== null) {
-    try { 套接字.write(JSON.stringify(消息) + '\n') } catch {}
+    try { 套接字.write(JSON.stringify(消息) + '\n') } catch (e) { 静默(e, '子入口') }
     return
   }
-  try { process.send(消息) } catch {}
+  try { process.send(消息) } catch (e) { 静默(e, '子入口') }
 }
 
 function 请求(kind, payload) {
@@ -136,8 +137,8 @@ function 开任务箱(根) {
     } catch (e) { console.error('结果写失败：' + (e?.code ?? '') + ' ' + (e?.message ?? e)) }
   }
 
-  const 扫一遍 = () => { try { for (const f of readdirSync(根)) void 处理一个(f) } catch {} }
-  try { watch(根, () => 扫一遍()) } catch {}
+  const 扫一遍 = () => { try { for (const f of readdirSync(根)) void 处理一个(f) } catch (e) { 静默(e, '子入口') } }
+  try { watch(根, () => 扫一遍()) } catch (e) { 静默(e, '子入口') }
   setInterval(扫一遍, 500)
   扫一遍()
   console.log('任务箱开了：' + 根)
@@ -156,7 +157,7 @@ if (globalThis.CM_STDIO === true) {
     while (切 >= 0) {
       const 行 = 余.slice(0, 切).trim()
       余 = 余.slice(切 + 1)
-      if (行 !== '') { try { void 处理(JSON.parse(行)) } catch {} }
+      if (行 !== '') { try { void 处理(JSON.parse(行)) } catch (e) { 静默(e, '子入口') } }
       切 = 余.indexOf('\n')
     }
   })
@@ -179,7 +180,7 @@ if (管道参数 !== undefined) {
     while (切 >= 0) {
       const 行 = 缓冲.slice(0, 切).trim()
       缓冲 = 缓冲.slice(切 + 1)
-      if (行 !== '') { try { void 处理(JSON.parse(行)) } catch {} }
+      if (行 !== '') { try { void 处理(JSON.parse(行)) } catch (e) { 静默(e, '子入口') } }
       切 = 缓冲.indexOf('\n')
     }
   })
@@ -188,7 +189,7 @@ if (管道参数 !== undefined) {
     // 宿主主动断开时这里是 ECONNRESET/EPIPE，属于正常收工，不刷屏也不报错
     const 码 = String(e?.code ?? '')
     if (码 === 'ECONNRESET' || 码 === 'EPIPE' || 码 === 'ERR_STREAM_DESTROYED') { process.exit(0) }
-    try { console.error('管道连接失败：' + 码 + ' ' + (e?.message ?? '')) } catch {}
+    try { console.error('管道连接失败：' + 码 + ' ' + (e?.message ?? '')) } catch (e) { 静默(e, '子入口') }
     process.exit(1)
   })
 } else if (取('--桥') !== undefined) {
@@ -203,7 +204,7 @@ if (管道参数 !== undefined) {
     while (切 >= 0) {
       const 行 = 缓冲.slice(0, 切).trim()
       缓冲 = 缓冲.slice(切 + 1)
-      if (行 !== '') { try { void 处理(JSON.parse(行)) } catch {} }
+      if (行 !== '') { try { void 处理(JSON.parse(行)) } catch (e) { 静默(e, '子入口') } }
       切 = 缓冲.indexOf('\n')
     }
   })
@@ -212,7 +213,7 @@ if (管道参数 !== undefined) {
     // 宿主主动断开时这里是 ECONNRESET/EPIPE，属于正常收工，不刷屏也不报错
     const 码 = String(e?.code ?? '')
     if (码 === 'ECONNRESET' || 码 === 'EPIPE' || 码 === 'ERR_STREAM_DESTROYED') { process.exit(0) }
-    try { console.error('管道连接失败：' + 码 + ' ' + (e?.message ?? '')) } catch {}
+    try { console.error('管道连接失败：' + 码 + ' ' + (e?.message ?? '')) } catch (e) { 静默(e, '子入口') }
     process.exit(1)
   })
 } else {

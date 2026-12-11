@@ -15,6 +15,7 @@ import { use发送, 中断本轮 } from './发送.js'
 import { use专注 } from './专注.js'
 import { use预览 } from './预览.js'
 import { use收件 } from './收件.js'
+import { 静默 } from './静默.js'
 
 export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, 设用量, 提醒, 设提醒, 清提醒, 刷新, 设框, 可见 = true }) {
   // 一次只画这么多条，多的收在上面：三百多条全画一遍，打字会卡（2026-12-01）
@@ -156,7 +157,7 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
   }, [设条们])
   // 藏起来再回来（2026-12-10 不发飘）：display:none 时滚动位置算不出来，
   // 回到对话页要重新贴底，不然会停在一半。
-  useEffect(() => { if (可见) { try { 滚到底(true) } catch {} } }, [可见, 滚到底])
+  useEffect(() => { if (可见) { try { 滚到底(true) } catch (e) { 静默(e, '部件-对话') } } }, [可见, 滚到底])
 
   useEffect(() => { 滚到底() }, [条们, 滚到底])
 
@@ -254,7 +255,7 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
   }, [通知状态, 设输入])
 
   const 停下听 = useCallback(() => {
-    try { 录音器.current?.stop() } catch {}
+    try { 录音器.current?.stop() } catch (e) { 静默(e, '部件-对话') }
     录音器.current = null
     设在听(false)
   }, [])
@@ -318,7 +319,7 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
         </div>
       </div>
       {专注 < 1 && (开面板 || 预览 !== null) && (
-        <预览面板 件={预览} 宽={预览宽} 设宽={设预览宽} 开预览={开预览} 浏览默认={预览 === null} 关={() => { 设预览(null); 设开面板(false); try { localStorage.removeItem('预览路径') } catch {} }} />
+        <预览面板 件={预览} 宽={预览宽} 设宽={设预览宽} 开预览={开预览} 浏览默认={预览 === null} 关={() => { 设预览(null); 设开面板(false); try { localStorage.removeItem('预览路径') } catch (e) { 静默(e, '部件-对话') } }} />
       )}
       </div>
       {拖 && <div className="dropmask">松手就放进来</div>}

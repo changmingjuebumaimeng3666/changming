@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { 查, 收尾, 查新鲜 } from './验公共.mjs'
+import { 静默 } from '../../程序/核心/日志.js'
 const 这里 = dirname(fileURLToPath(import.meta.url))
 const html = readFileSync(join(这里, '..', 'public', 'index.html'), 'utf8')
 const 家 = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'http://127.0.0.1:8123/' })
@@ -22,7 +23,7 @@ const 窗 = 家.window
   if (a.includes('/ui-plugin')) return { ok: true, json: async () => [] }
   return { ok: true, json: async () => ({}) }
 }
-for (const 段 of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) { try { 窗.eval(段[1]) } catch {} }
+for (const 段 of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) { try { 窗.eval(段[1]) } catch (e) { 静默(e, '验思考折叠') } }
 窗.eval(readFileSync(join(这里, '..', 'public', 'bundle.js'), 'utf8'))
 await new Promise((r) => setTimeout(r, 500))
 const 思考 = 窗.document.querySelector('.think2')

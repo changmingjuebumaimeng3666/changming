@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, appendFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { 静默 } from '../../核心/日志.js'
 
 export const 名 = '书房'
 export const 说明 = '把新归档蒸成判断和关系史（定时扫 + 手动补蒸）'
@@ -29,14 +30,14 @@ function 记一行(文) {
   try {
     mkdirSync(join(家, '代谢日志'), { recursive: true })
     appendFileSync(日志路, new Date().toISOString() + ' ' + 文 + '\n', 'utf8')
-  } catch {}
+  } catch (e) { 静默(e, '插件') }
 }
 
 function 读游标() {
   try { return JSON.parse(readFileSync(游标路, 'utf8')) } catch { return { 已蒸: {} } }
 }
 function 写游标(v) {
-  try { writeFileSync(游标路, JSON.stringify(v, null, 2), 'utf8') } catch {}
+  try { writeFileSync(游标路, JSON.stringify(v, null, 2), 'utf8') } catch (e) { 静默(e, '插件') }
 }
 
 function 列归档() {
@@ -52,7 +53,7 @@ function 列归档() {
     for (const 名 of 名们) {
       if (!名.endsWith('.jsonl')) continue
       const 全 = join(目, 名)
-      try { 出.push({ 全, 名, 时: statSync(全).mtimeMs }) } catch {}
+      try { 出.push({ 全, 名, 时: statSync(全).mtimeMs }) } catch (e) { 静默(e, '插件') }
     }
   }
   return 出.sort((a, b) => a.时 - b.时)

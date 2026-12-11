@@ -23,6 +23,7 @@ import { 建SDK } from './插件SDK.js'
 import { 接口 } from './接口.js'
 
 import { 渲染 } from './渲染.js'
+import { 静默 } from './静默.js'
 
 
 /**
@@ -37,7 +38,7 @@ function 报界面错(消息, 栈) {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ 消息: String(消息 ?? ""), 栈: String(栈 ?? ""), 地址: location.href }),
     }).catch(() => {})
-  } catch {}
+  } catch (e) { 静默(e, 'App') }
 }
 class 兜错 extends Component {
   constructor(props) {
@@ -48,7 +49,7 @@ class 兜错 extends Component {
     return { 错 }
   }
   componentDidCatch(错, 信息) {
-    try { console.error("界面出错：", 错, 信息) } catch {}
+    try { console.error("界面出错：", 错, 信息) } catch (e) { 静默(e, 'App') }
     报界面错(错?.message ?? 错, 错?.stack ?? "")
   }
   render() {
@@ -179,7 +180,7 @@ export default function App() {
       }
     }
     装()
-    return () => { 活着 = false; for (const f of 卸们) { try { f() } catch {} } }
+    return () => { 活着 = false; for (const f of 卸们) { try { f() } catch (e) { 静默(e, 'App') } } }
   }, [插件版])
 
   const [页, 设页] = useState('chat')
@@ -223,14 +224,14 @@ export default function App() {
           流式: false,
         })))
         if (d.用量) 设用量(d.用量)
-      } catch {}
+      } catch (e) { 静默(e, 'App') }
     }
     try {
       const r = await fetch(接口('/sessions'))
       const d = await r.json()
       设会话们(d.会话们 ?? [])
       设当前号(d.当前号 ?? '')
-    } catch {}
+    } catch (e) { 静默(e, 'App') }
   }, [])
 
   useEffect(() => {
@@ -240,9 +241,9 @@ export default function App() {
         const d = await r.json()
         设模型们(d.models ?? [])
         let 存 = d.default
-        try { const c = await (await fetch(接口('/config'))).json(); if (c.model) 存 = c.model } catch {}
+        try { const c = await (await fetch(接口('/config'))).json(); if (c.model) 存 = c.model } catch (e) { 静默(e, 'App') }
         设当前模型(存)
-      } catch {}
+      } catch (e) { 静默(e, 'App') }
       await 刷新会话()
       // 版本戳：页面上看得见，一眼知道是不是新包
       const meta = document.querySelector('meta[name="build"]')
@@ -253,7 +254,7 @@ export default function App() {
 
   const 换模型 = useCallback(async (m) => {
     设当前模型(m)
-    try { await fetch(接口('/config'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: m }) }) } catch {}
+    try { await fetch(接口('/config'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: m }) }) } catch (e) { 静默(e, 'App') }
   }, [])
 
   const 开新会话 = useCallback(async () => {
@@ -261,7 +262,7 @@ export default function App() {
       await fetch(接口('/new'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
       await 刷新会话()
       设页('chat')
-    } catch {}
+    } catch (e) { 静默(e, 'App') }
   }, [刷新会话])
 
   const 切到会话 = useCallback(async (号) => {
@@ -271,7 +272,7 @@ export default function App() {
       await fetch(接口('/switch'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ 号 }) })
       await 刷新会话()
       设页('chat')
-    } catch {}
+    } catch (e) { 静默(e, 'App') }
   }, [当前号, 刷新会话])
 
   const 改名会话 = useCallback((s) => {
@@ -287,7 +288,7 @@ export default function App() {
         try {
           await fetch(接口('/rename'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ 号: s.号, 标题: 新名 }) })
           await 刷新会话()
-        } catch {}
+        } catch (e) { 静默(e, 'App') }
       },
     })
   }, [刷新会话])
@@ -296,7 +297,7 @@ export default function App() {
     try {
       await fetch(接口('/archive'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ 号: s.号, 归档 }) })
       await 刷新会话()
-    } catch {}
+    } catch (e) { 静默(e, 'App') }
   }, [刷新会话])
 
   const 清屏 = useCallback(() => 设条们([]), [])

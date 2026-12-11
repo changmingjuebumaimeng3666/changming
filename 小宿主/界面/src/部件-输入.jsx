@@ -6,6 +6,7 @@ import { 接口 } from './接口.js'
 import { 槽位 } from './挂点.jsx'
 import { 上下文占用 } from './部件-上下文.jsx'
 import { 模型切换 } from './部件-模型.jsx'
+import { 静默 } from './静默.js'
 
 /** 沙箱档位（2026-12-06）：跟 DSH 一样三档，点了立刻生效。 */
 function 沙箱档位() {
@@ -39,7 +40,7 @@ function 沙箱档位() {
       if (!t?.令牌) return
       const r = await fetch(接口('/sandbox/mode'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ 模式: 要, 令牌: t.令牌 }) })
       if (r.ok) 设档(要)
-    } catch {}
+    } catch (e) { 静默(e, '部件-输入') }
   }
   const 当前 = 档 ?? 'workspace-write'
   return (
