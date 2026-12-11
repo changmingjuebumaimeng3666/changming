@@ -9,6 +9,7 @@ import { ROOT, 读位置 } from './宿主/位置.js'
 import { 路由表 } from './宿主/路由表.js'
 import { 注册全部 } from './装配.js'
 import { readBody } from './宿主/请求.js'
+import { 查门禁, 挂安全头 } from './宿主/门禁.js'
 import { 账本库, 读会话元, 写会话元 } from './宿主/账本.js'
 import { 设推送, 发出去, 问页面, 问页面一句, 答审批, 答问题 } from './宿主/推送.js'
 import { 建根, 服务说明, 看体检 } from './应用.js'
@@ -368,6 +369,14 @@ try {
 }
 
 const server = createServer(async (req, res) => {
+  // 门禁（2026-12-11）：只认本机名和本机页面。DNS 重绑定和别的网页顺手打过来，都拦在这儿。
+  挂安全头(res)
+  const 挡 = 查门禁(req, PORT)
+  if (挡 !== null) {
+    res.writeHead(403, { 'content-type': 'application/json; charset=utf-8' })
+    res.end(JSON.stringify({ error: 挡 }))
+    return
+  }
   // 网关：表里有的交给域处理，表里没有的往下走老路由（逐域迁移中）
   const 网关url = new URL(req.url ?? '/', 'http://127.0.0.1')
   try {
