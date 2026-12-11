@@ -5,7 +5,7 @@
 
 import { appendFileSync, mkdirSync, readFileSync, existsSync, readdirSync, statSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
-import { 当前轮 } from './请求.js'
+import { 当前轮, 当前来源 } from './请求.js'
 
 /** 日志放哪：跟内核同级的 日志 目录。 */
 const 日志目录 = process.env.DSH_LOG_DIR || join(process.cwd(), '日志')
@@ -19,6 +19,10 @@ function 今天() {
 function 补零(v) { return String(v).padStart(2, '0') }
 function 时刻(d = new Date()) {
   return `${补零(d.getHours())}:${补零(d.getMinutes())}:${补零(d.getSeconds())}`
+}
+/** 本地日期时间：2026-12-11 14:30:05。给人看的那一份。 */
+function 本地时刻(d = new Date()) {
+  return `${d.getFullYear()}-${补零(d.getMonth() + 1)}-${补零(d.getDate())} ${时刻(d)}`
 }
 
 let 已就绪 = false
@@ -40,11 +44,16 @@ function 备好() {
  */
 export function 记(级, 事, 细) {
   const 轮 = 当前轮()
+  const 来源 = 当前来源()
+  const 现在 = new Date()
   const 行 = {
-    时: new Date().toISOString(),
+    时: 现在.toISOString(),
+    // 本地时间（2026-12-11）：文件里一直是 UTC，看的人得自己换算；顺手写一份本地的。
+    本地: 本地时刻(现在),
     级: 级 || 'info',
     事: String(事 ?? ''),
     ...(轮 !== null ? { 轮 } : {}),
+    ...(来源 !== '' ? { 来源 } : {}),
     ...(细 && typeof 细 === 'object' ? { 细 } : {}),
   }
   try {

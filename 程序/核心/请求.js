@@ -11,15 +11,22 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 const 仓库 = new AsyncLocalStorage()
 
 /** 开一轮，生成唯一编号并设进当前这条异步链。返回这个编号。 */
-export function 开一轮() {
+export function 开一轮(来源 = '对话') {
   const 号 = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
-  仓库.enterWith(号)
+  仓库.enterWith({ 号, 来源: String(来源 ?? '对话') })
   return 号
 }
 
 /** 读当前这条异步链的轮编号；没开过就是 null。 */
 export function 当前轮() {
-  return 仓库.getStore() ?? null
+  const 存 = 仓库.getStore()
+  return 存?.号 ?? null
+}
+
+/** 读当前这条异步链是谁开的：对话、心跳、自检…；没开过就是空串。 */
+export function 当前来源() {
+  const 存 = 仓库.getStore()
+  return 存?.来源 ?? ''
 }
 
 /** 关一轮：清掉当前这条异步链的编号，别的链不受影响。 */

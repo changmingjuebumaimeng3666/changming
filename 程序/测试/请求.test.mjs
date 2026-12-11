@@ -2,7 +2,7 @@
 // 一轮一个唯一编号，串起日志、花费、账本。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { 开一轮, 当前轮, 关一轮 } from '../核心/请求.js'
+import { 开一轮, 当前轮, 关一轮, 当前来源 } from '../核心/请求.js'
 
 test('开一轮生成唯一编号，当前轮能读到', () => {
   关一轮()
@@ -23,6 +23,16 @@ test('开两次生成不同编号', () => {
   const b = 开一轮()
   关一轮()
   assert.notEqual(a, b)
+})
+
+test('开关一轮：来源跟着这一条异步链走', () => {
+  关一轮()
+  开一轮('心跳')
+  assert.equal(当前来源(), '心跳')
+  关一轮()
+  assert.equal(当前来源(), '')
+  开一轮()
+  assert.equal(当前来源(), '对话', '不写来源时默认是对话')
 })
 
 const 睡 = (毫秒) => new Promise((r) => setTimeout(r, 毫秒))

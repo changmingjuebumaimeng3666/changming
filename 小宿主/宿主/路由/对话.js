@@ -126,7 +126,7 @@ export function 注册对话(表, 依赖) {
       // 新的一轮，先把叫停复位
       设叫停(false)
       设轮在跑(true)
-      开一轮()
+      开一轮('对话')
       const 推事件 = (obj) => {
         try { res.write('data: ' + JSON.stringify(obj) + '\n\n') } catch {}
       }

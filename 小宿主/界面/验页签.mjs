@@ -15,7 +15,7 @@ const 窗 = 家.window
   if (a.includes('/config')) return { ok: true, json: async () => ({ model: 'deepseek-flash' }) }
   if (a.includes('/history')) return { ok: true, json: async () => ({ messages: [] }) }
   if (a.includes('/stats')) return { ok: true, json: async () => ({ 判断: 281, 关系史: 386, 时间线: 22, 归档: 198, 表层: 44, 账本: 44 }) }
-  if (a.includes('/logs')) return { ok: true, json: async () => ({ 行们: [{ 级: 'info', 事: '开机' }] }) }
+  if (a.includes('/logs')) return { ok: true, json: async () => ({ 行们: [{ 级: 'info', 事: '开机', 本地: '2026-12-11 14:30:05', 来源: '对话' }] }) }
   if (a.includes('/ui-plugin')) return { ok: true, json: async () => [] }
   return { ok: true, json: async () => ({}) }
 }
@@ -48,4 +48,6 @@ const 失败们 = []
 查(失败们, 文本().includes('281'), '记忆页的数字出来了')
 查(失败们, await 点('设置'), '找得到「设置」页签')
 查(失败们, 文本().includes('开机'), '设置页有日志')
+查(失败们, 文本().includes('2026-12-11 14:30:05'), '日志每行带日期时间')
+查(失败们, 文本().includes('[对话]'), '日志每行带来源')
 收尾(失败们)
