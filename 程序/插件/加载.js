@@ -106,7 +106,8 @@ export async function 装插件们(根, 目录, log = () => {}, 外 = {}) {
     const 直连 = 扫直连(入口)
     // 清单（2026-12-05）：来源与能力由清单定，插件运行时无权改。
     let 清单 = null
-    try { 清单 = JSON.parse(readFileSync(join(目录, 目录名, '清单.json'), 'utf8')) } catch {}
+    // 清单可以没有：没有就按默认来源走，这是预期情况，故意不记
+    try { 清单 = JSON.parse(readFileSync(join(目录, 目录名, '清单.json'), 'utf8')) } catch { /* 没有清单是常态 */ }
     const 名 = String(清单?.名 ?? 模?.名 ?? 目录名)
     const 来源 = String(清单?.来源 ?? 'unknown')
     const 能力 = Array.isArray(清单?.能力) ? 清单.能力 : []
@@ -178,9 +179,9 @@ export async function 装插件们(根, 目录, log = () => {}, 外 = {}) {
     }
   }
 
-  try { 根.插件名单 = 装好的.map((x) => x.名) } catch {}
+  try { 根.插件名单 = 装好的.map((x) => x.名) } catch { /* 根被冻住时写不进去，不挡加载 */ }
   // 登记表：面板和审批都从这里读（2026-12-05）
-  try { 根.插件登记 = 装好的.map((x) => ({ 名: x.名, 来源: x.来源, 能力: x.能力, 隔离: x.隔离 })) } catch {}
+  try { 根.插件登记 = 装好的.map((x) => ({ 名: x.名, 来源: x.来源, 能力: x.能力, 隔离: x.隔离 })) } catch { /* 同上，面板少一列不挡加载 */ }
 
   return {
     装好的,

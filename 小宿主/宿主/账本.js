@@ -4,6 +4,7 @@
 // 不判断业务，也不碰模型。
 import { readFileSync, existsSync, mkdirSync, appendFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { 静默 } from '../../程序/核心/日志.js'
 
 export class 账本库 {
   constructor(目录) {
@@ -64,7 +65,7 @@ export class 账本库 {
     try {
       mkdirSync(this.目录, { recursive: true })
       writeFileSync(join(this.目录, '_当前.json'), JSON.stringify({ 号 }), 'utf8')
-    } catch {}
+    } catch (e) { 静默(e, '账本-换会话') }
   }
 }
 
@@ -86,7 +87,7 @@ export function 写会话元(目录, 元) {
   try {
     mkdirSync(目录, { recursive: true })
     writeFileSync(元文件(目录), JSON.stringify(元, null, 2), 'utf8')
-  } catch {}
+  } catch (e) { 静默(e, '账本-写元') }
 }
 
 function 日期(date = new Date()) {
