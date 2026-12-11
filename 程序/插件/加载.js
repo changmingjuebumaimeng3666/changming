@@ -7,7 +7,8 @@
 // 规矩：
 //   · 加载失败只跳过这个插件，记一行日志，绝不拦内核；
 //   · 卸载由 Cordis 负责（作用域撤掉，插件注册的东西跟着撤）；
-//   · 插件只能通过 ctx 拿东西，不直接改主程序。
+//   · 插件只能通过 ctx 拿东西，不直接改主程序；
+//   · 插件真要文件系统、子进程这类能力，必须在 清单.json 里登记，对不上就不挂（2026-12-11）。
 import { existsSync, readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { 报一次 } from '../核心/日志.js'
@@ -16,8 +17,8 @@ import { resolve, sep } from 'node:path'
 import { 子进程插件 } from './进程桥.js'
 
 /**
- * 直连模块（2026-12-05）：插件本该只通过 ctx 拿东西，绕过去直接 import 这些就算越界。
- * self 插件只警告并记账（现有几个确实要读文件）；external 插件直接拒载。
+ * 直连模块（2026-12-05，2026-12-11 改成核对）：插件本该只通过 ctx 拿东西，绕过去直接 import 这些就算越界。
+ * 以前 self 插件只警告、external 直接拒；现在 self 也要清单里登记过才挂——见 判直连。
  */
 const 直连模块 = [
   ['node:fs', /(from|require\()\s*['"]node:fs['"]/],
@@ -29,6 +30,53 @@ const 直连模块 = [
   ['node:https', /(from|require\()\s*['"]node:https['"]/],
 ]
 
+/**
+ * 直连模块 → 能力词（2026-12-11）。
+ * 这张表只在这一处：加载器拒载靠它，测试核对也靠它。以后加一个模块只改这儿。
+ */
+const 直连能力 = {
+  'node:fs': '文件系统',
+  fs: '文件系统',
+  'node:child_process': '子进程',
+  child_process: '子进程',
+  'node:net': '本机网络',
+  'node:http': '本机网络',
+  'node:https': '本机网络',
+}
+
+/** 把扫出来的模块名翻成能力词，去重。 */
+export function 认能力(直连们 = []) {
+  const 出 = new Set()
+  for (const 名 of 直连们) {
+    const 词 = 直连能力[String(名)]
+    if (词 !== undefined) 出.add(词)
+  }
+  return [...出]
+}
+
+/**
+ * 这个插件许不许挂（2026-12-11：从「只警告」改成「核对」）。
+ *
+ * self 插件可以用文件系统和子进程——记忆、书房、语音这些离了它们没法干。
+ * 但必须先在 清单.json 里登记。不是不信任自己人，是不让「用了什么」变成没人知道的事：
+ * 哪天代码被改坏、被混进一段不该有的东西，清单对不上就是当场拒载，而不是等出事再查。
+ *
+ * @returns {{挂:boolean, 理由:string, 用:string[]}}
+ */
+export function 判直连({ 名 = '', 来源 = 'self', 直连们 = [], 能力们 = [] } = {}) {
+  const 用 = 认能力(直连们)
+  if (直连们.length === 0) return { 挂: true, 理由: '', 用 }
+
+  if (来源 !== 'self') {
+    return { 挂: false, 理由: '外来插件直连了 ' + 直连们.join('、') + '，一律拒载', 用 }
+  }
+  const 声明 = new Set((Array.isArray(能力们) ? 能力们 : []).map(String))
+  const 缺 = 用.filter((x) => !声明.has(x))
+  if (缺.length > 0) {
+    return { 挂: false, 理由: '用了「' + 缺.join('、') + '」但清单里没登记（改这个插件的 清单.json）', 用 }
+  }
+  return { 挂: true, 理由: '', 用 }
+}
 /** 能力裁决（2026-12-05）：子进程要读文件、要上网，都到这儿来问。 */
 function 做裁决(能力们 = [], log = () => {}, 名 = '') {
   const 可读 = 能力们.filter((x) => String(x).startsWith('fs.read:')).map((x) => resolve(String(x).slice(8)))
@@ -65,7 +113,8 @@ function 做裁决(能力们 = [], log = () => {}, 名 = '') {
   }
 }
 
-function 扫直连(入口, log = () => {}) {
+/** 扫一个插件入口，看它直连了哪些模块。测试也用它——两套判断就是两套真相。 */
+export function 扫直连(入口, log = () => {}) {
   let 文 = ''
   try { 文 = readFileSync(入口, 'utf8') } catch (e) {
     // 2026-12-11（复审）：读不到源码不能当「干净」。反过来按「有外来依赖」处理，宁可多算能力。
@@ -136,12 +185,12 @@ export async function 装插件们(根, 目录, log = () => {}, 外 = {}) {
       }
     }
     if (直连.length > 0) {
-      if (来源 === 'self') {
-        log('warn', '[插件] ' + 名 + ' 直连了 ' + 直连.join('、') + '（self 插件允许，记账）')
-      } else {
-        log('warn', '[插件] ' + 名 + ' 直连了 ' + 直连.join('、') + '，外来插件一律拒载')
+      const 判 = 判直连({ 名, 来源, 直连们: 直连, 能力们: 能力 })
+      if (判.挂 !== true) {
+        log('warn', '[插件] ' + 名 + ' 不加载：' + 判.理由)
         continue
       }
+      log('info', '[插件] ' + 名 + ' 直连了 ' + 直连.join('、') + '（清单已登记：' + 判.用.join('、') + '）')
     }
 
     // 外来插件走独立进程（2026-12-05）：崩了、卡死都不带倒内核。
