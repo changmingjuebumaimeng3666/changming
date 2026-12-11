@@ -9,6 +9,7 @@
     "watch": "vite build --watch"
   },
   "dependencies": {
+    "dompurify": "^3.5.1",
     "lucide-react": "^0.469.0",
     "marked": "^15.0.4",
     "react": "^18.3.1",
