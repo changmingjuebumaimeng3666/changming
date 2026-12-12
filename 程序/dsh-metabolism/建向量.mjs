@@ -4,15 +4,18 @@
  * 为什么按哈希：索引重建会换行号，按行号存向量一重建就全错位（2026-11-18 就是这么废掉的）。
  * 这里每条向量都配一个内容哈希，重建时对得上的直接搬过来。
  *
- * 用法：D:\nodejs\node.exe D:\deepseek工作区\插件\dsh-metabolism\建向量.mjs
+ * 用法：node 建向量.mjs [索引目录] [工作区]（不传就按项目位置算）
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { embedTexts, readVectors, writeVectors, DIM } from './向量.js'
 
 // 允许传参（2026-12-05）：node 建向量.mjs <索引目录> <工作区>
-const INDEX_DIR = process.argv[2] ?? 'D:\\deepseek工作区\\记忆\\茅房索引'
-const WORKSPACE = process.argv[3] ?? 'D:\\deepseek工作区'
+// 2026-12-12：不传就按本文件位置推项目根，不再写死旧的 D 盘工作区。
+const 项目根 = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const INDEX_DIR = process.argv[2] ?? join(项目根, '家', '记忆', '茅房索引')
+const WORKSPACE = process.argv[3] ?? 项目根
 const HASHES = join(INDEX_DIR, '向量哈希.json')
 /** 池化方式：bge 官方推荐 cls；mean 是之前用的，实测融合没收益。 */
 const POOLING = process.env.METAB_POOLING ?? 'cls'

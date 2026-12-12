@@ -1,12 +1,17 @@
 @echo off
-rem ¾²Ì¬¼ì²é£¨2026-12-11£©£ºÖ»²é¡¸ÒıÓÃÁË²»´æÔÚµÄ±äÁ¿¡¹ÕâÀà´í£¨no-undef£©¡£
-rem ÆğÒò£ºµÚÈı·½Éó¼Æ×¥µ½Èı´¦Î´¶¨Òå±êÊ¶·û£¬È«±»¿Õ catch ¸Ç×¡£»Õâ½Å±¾Îå·ÖÖÓÄÜ×¥³öÀ´¡£
+chcp 65001 >nul
+rem é™æ€æ£€æŸ¥ï¼ˆ2026-12-12 é‡å†™ï¼‰ï¼šåªæŸ¥ã€Œå¼•ç”¨äº†ä¸å­˜åœ¨çš„å˜é‡ã€è¿™ç±»é”™ï¼ˆno-undefï¼‰ã€‚
+rem èµ·å› ï¼šç¬¬ä¸‰æ–¹å®¡è®¡æŠ“åˆ°ä¸‰å¤„æœªå®šä¹‰æ ‡è¯†ç¬¦ï¼Œå…¨è¢«ç©º catch ç›–ä½ï¼›è¿™è„šæœ¬äº”åˆ†é’Ÿèƒ½æŠ“å‡ºæ¥ã€‚
+rem ä»¥å‰å†™æ­» node è·¯å¾„å’Œé¡¹ç›®è·¯å¾„ï¼Œè¿˜å¸¦ pauseï¼Œè„šæœ¬é‡Œè·‘ä¸äº†ã€‚
 setlocal
-set NODE=E:\³¤Ãü\nodejs\node.exe
-set ESLINT=E:\³¤Ãü\Ğ¡ËŞÖ÷\node_modules\eslint\bin\eslint.js
-if not exist "%ESLINT%" ( echo [´í] Ã»×° eslint¡£ÔÚ E:\³¤Ãü\Ğ¡ËŞÖ÷ ÅÜ£ºnpm i -D eslint@9 & pause & exit /b 1 )
-cd /d E:\³¤Ãü
-"%NODE%" "%ESLINT%" --no-config-lookup -c eslint.config.mjs ³ÌĞò Ğ¡ËŞÖ÷
-if errorlevel 1 ( echo. & echo [ÓĞ´í] ÉÏÃæÁĞµÄ¶¼ÒªĞŞ£¬±ğÈÃ catch °ÑËüÍÌÁË & pause & exit /b 1 )
-echo. & echo [¸É¾»] Ã»ÓĞÎ´¶¨Òå±êÊ¶·û
-pause
+set "ROOT=%~dp0..\.."
+set "NODE=node"
+where node >nul 2>nul
+if errorlevel 1 if exist "%ROOT%\nodejs\node.exe" set "NODE=%ROOT%\nodejs\node.exe"
+set "ESLINT=%ROOT%\å°å®¿ä¸»\node_modules\eslint\bin\eslint.js"
+if not exist "%ESLINT%" ( echo [é”™] æ²¡è£… eslintã€‚åœ¨ "%ROOT%\å°å®¿ä¸»" è·‘ï¼šnpm i -D eslint@9 & exit /b 1 )
+cd /d "%ROOT%"
+"%NODE%" "%ESLINT%" --no-config-lookup -c eslint.config.mjs ç¨‹åº å°å®¿ä¸»
+if errorlevel 1 ( echo. & echo [æœ‰é”™] ä¸Šé¢åˆ—çš„éƒ½è¦ä¿®ï¼Œåˆ«è®© catch æŠŠå®ƒåäº† & exit /b 1 )
+echo. & echo [å¹²å‡€] æ²¡æœ‰æœªå®šä¹‰æ ‡è¯†ç¬¦
+if not defined CI pause

@@ -1,24 +1,29 @@
 @echo off
-rem ¹¹½¨Æô¶¯Æ÷-ÈÝÆ÷£¨2026-12-10£©£º±àÒë + ÍêÕûÐÔÉè»Ø Medium + ´òÓ¡Á½±ßµÄ¸üÐÂÊ±¼ä
-rem ÎªÊ²Ã´Òª½Å±¾£ºÊÖ¹¤ csc ±àÈÝÒ×ÍüÉèÍêÕûÐÔ£¬Ô´ÂëºÍ¶þ½øÖÆ»áÆ¯£¨¸´Éó P1/P0 ¾ÍÊÇÕâ¸ö£©¡£
+chcp 65001 >nul
+rem æž„å»ºå¯åŠ¨å™¨ï¼ˆ2026-12-12 é‡å†™ï¼‰ï¼šç¼–è¯‘ + å®Œæ•´æ€§è®¾å›ž Medium + æ‰“å°ä¸¤è¾¹çš„æ›´æ–°æ—¶é—´ã€‚
+rem ä¸ºä»€ä¹ˆè¦è„šæœ¬ï¼šæ‰‹å·¥ csc ç¼–å®¹æ˜“å¿˜è®¾å®Œæ•´æ€§ï¼Œæºç å’ŒäºŒè¿›åˆ¶ä¼šæ¼‚ï¼ˆå¤å®¡ P1/P0 å°±æ˜¯è¿™ä¸ªï¼‰ã€‚
+rem ä»¥å‰å†™æ­»æºç /äº§ç‰©è·¯å¾„ï¼›çŽ°åœ¨å…¨ä»Žè„šæœ¬ä½ç½®æŽ¨ã€‚
+rem å®Œæ•´æ€§å¿…é¡»è®¾å›ž Mediumï¼šå¯åŠ¨å™¨è‡ªå·±è¢«è´´ Lowï¼Œå»ºå®¹å™¨è¿›ç¨‹ä¸€å¾‹æŠ¥ 5ï¼ˆæˆ¿æœ¬ç¬¬ 6 æ¡ï¼‰ã€‚
 setlocal
-set CSC=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe
-set SRC=E:\³¤Ãü\³ÌÐò\²å¼þ\Æô¶¯Æ÷-ÈÝÆ÷.cs
-set OUT=E:\³¤Ãü\³ÌÐò\²å¼þ\Æô¶¯Æ÷-ÈÝÆ÷.exe
+set "HERE=%~dp0"
+set "CSC=%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+if not exist "%CSC%" ( echo [é”™] æ‰¾ä¸åˆ° cscï¼š%CSC% & exit /b 1 )
 
-if not exist "%CSC%" ( echo [´í] ÕÒ²»µ½ csc£º%CSC% & pause & exit /b 1 )
-if not exist "%SRC%" ( echo [´í] ÕÒ²»µ½Ô´Âë£º%SRC% & pause & exit /b 1 )
+call :build å¯åŠ¨å™¨-å®¹å™¨
+if errorlevel 1 exit /b 1
+call :build å¯åŠ¨å™¨-æ²™ç®±
+exit /b %ERRORLEVEL%
 
-echo === ±àÒë ===
+:build
+set "SRC=%HERE%%~1.cs"
+set "OUT=%HERE%%~1.exe"
+if not exist "%SRC%" ( echo [é”™] æ‰¾ä¸åˆ°æºç ï¼š%SRC% & exit /b 1 )
+echo === ç¼–è¯‘ %~1 ===
 "%CSC%" /nologo /out:"%OUT%" "%SRC%"
-if errorlevel 1 ( echo [´í] ±àÒëÊ§°Ü£¬¶þ½øÖÆÃ»¶¯ & pause & exit /b 1 )
-
-echo === ÍêÕûÐÔÉè»Ø Medium ===
+if errorlevel 1 ( echo [é”™] ç¼–è¯‘å¤±è´¥ï¼Œ%~1 çš„äºŒè¿›åˆ¶æ²¡åŠ¨ & exit /b 1 )
+echo === å®Œæ•´æ€§è®¾å›ž Medium ===
 icacls "%OUT%" /setintegritylevel Medium
-if errorlevel 1 ( echo [´í] ÉèÍêÕûÐÔÊ§°Ü£¬ÈÝÆ÷»áÆð²»À´ & pause & exit /b 1 )
-
-echo === Ð£Ñé ===
-for %%F in ("%SRC%") do echo Ô´Âë : %%~tF
-for %%F in ("%OUT%") do echo ¶þ½øÖÆ: %%~tF
-echo Íê³É¡£ÈôÔ´Âë±È¶þ½øÖÆÐÂ£¬ËµÃ÷»¹Ã»±à¡£
-pause
+if errorlevel 1 ( echo [é”™] è®¾å®Œæ•´æ€§å¤±è´¥ï¼Œ%~1 ä¼šèµ·ä¸æ¥ & exit /b 1 )
+for %%F in ("%SRC%") do echo æºç    : %%~tF
+for %%F in ("%OUT%") do echo äºŒè¿›åˆ¶ : %%~tF
+exit /b 0

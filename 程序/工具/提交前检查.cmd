@@ -1,22 +1,32 @@
 @echo off
-rem Ìá½»Ç°¼ì²é£¨2026-12-11£©£º¾²Ì¬¼ì²é + »Ø¹é/Ã°ÑÌ + ½çÃæÈıÌõ£¬Ò»ÌõÃüÁîÅÜÍê£¬ÂÌÁËÔÙÌá½»¡£
+chcp 65001 >nul
+rem æäº¤å‰æ£€æŸ¥ï¼ˆ2026-12-12 é‡å†™ï¼‰ï¼šé™æ€æ£€æŸ¥ + å›å½’/å†’çƒŸ + ç•Œé¢ä¸‰æ¡ï¼Œä¸€æ¡å‘½ä»¤è·‘å®Œï¼Œç»¿äº†å†æäº¤ã€‚
+rem ä»¥å‰å†™æ­» node è·¯å¾„ã€è·¯å¾„å…¨å†™æ­»ã€æ–‡ä»¶æ˜¯ GBK ç¼–ç ï¼Œåˆ«çš„æœºå™¨ä¸Šè·‘ä¸äº†ã€ä¸­æ–‡è¿˜ä¹±ç ã€‚
+rem ç°åœ¨è·¯å¾„å…¨ä»è„šæœ¬ä½ç½®æ¨ï¼›node ç”¨ PATH ä¸Šçš„ï¼Œæ‰¾ä¸åˆ°å†é€€åˆ°é¡¹ç›®é‡Œçš„ nodejs\node.exeã€‚
 setlocal
-set NODE=E:\³¤Ãü\nodejs\node.exe
-set ESLINT=E:\³¤Ãü\Ğ¡ËŞÖ÷\node_modules\eslint\bin\eslint.js
-if not exist "%ESLINT%" ( echo [Í£] Ã»×° eslint£¬È¥ E:\³¤Ãü\Ğ¡ËŞÖ÷ ÅÜ npm i -D eslint@9 & pause & exit /b 1 )
-cd /d E:\³¤Ãü
-echo === ¾²Ì¬¼ì²é£¨no-undef£©===
-"%NODE%" "%ESLINT%" --no-config-lookup -c eslint.config.mjs ³ÌĞò Ğ¡ËŞÖ÷
-if errorlevel 1 ( echo. & echo [Í£] ¾²Ì¬¼ì²éÃ»¹ı£¬ÏÈĞŞÕâĞ© & pause & exit /b 1 )
-echo. & echo === »Ø¹é + Ã°ÑÌ ===
-"%NODE%" --test ³ÌĞò/²âÊÔ/*.test.mjs
-if errorlevel 1 ( echo. & echo [Í£] ²âÊÔÃ»¹ı & pause & exit /b 1 )
-echo. & echo === ½çÃæÈıÌõ£¨ÅÜÕæ²úÎï£©===
-"%NODE%" Ğ¡ËŞÖ÷\½çÃæ\ÑéÁ´Â·.mjs
-if errorlevel 1 ( echo. & echo [Í£] ½çÃæÁ´Â·Ã»¹ı & pause & exit /b 1 )
-"%NODE%" Ğ¡ËŞÖ÷\½çÃæ\ÑéË¼¿¼ÕÛµş.mjs
-if errorlevel 1 ( echo. & echo [Í£] Ë¼¿¼ÕÛµşÃ»¹ı & pause & exit /b 1 )
-"%NODE%" Ğ¡ËŞÖ÷\½çÃæ\ÑéÒ³Ç©.mjs
-if errorlevel 1 ( echo. & echo [Í£] Ò³Ç©Ã»¹ı & pause & exit /b 1 )
-echo. & echo [È«ÂÌ] ¾²Ì¬¼ì²é¸É¾»£¬²âÊÔÈ«¹ı£¬½çÃæÈıÌõÒ²¹ı
-pause
+set "ROOT=%~dp0..\.."
+set "NODE=node"
+where node >nul 2>nul
+if errorlevel 1 if exist "%ROOT%\nodejs\node.exe" set "NODE=%ROOT%\nodejs\node.exe"
+set "ESLINT=%ROOT%\å°å®¿ä¸»\node_modules\eslint\bin\eslint.js"
+if not exist "%ESLINT%" ( echo [åœ] æ²¡è£… eslintï¼Œå» "%ROOT%\å°å®¿ä¸»" è·‘ npm i -D eslint@9 & exit /b 1 )
+cd /d "%ROOT%"
+
+echo === é™æ€æ£€æŸ¥ï¼ˆno-undefï¼‰===
+"%NODE%" "%ESLINT%" --no-config-lookup -c eslint.config.mjs ç¨‹åº å°å®¿ä¸»
+if errorlevel 1 ( echo. & echo [åœ] é™æ€æ£€æŸ¥æ²¡è¿‡ï¼Œå…ˆä¿®è¿™äº› & exit /b 1 )
+
+echo. & echo === å›å½’ + å†’çƒŸ ===
+"%NODE%" --test ç¨‹åº/æµ‹è¯•/*.test.mjs
+if errorlevel 1 ( echo. & echo [åœ] æµ‹è¯•æ²¡è¿‡ & exit /b 1 )
+
+echo. & echo === ç•Œé¢ä¸‰æ¡ï¼ˆè·‘çœŸäº§ç‰©ï¼‰===
+"%NODE%" å°å®¿ä¸»\ç•Œé¢\éªŒé“¾è·¯.mjs
+if errorlevel 1 ( echo. & echo [åœ] ç•Œé¢é“¾è·¯æ²¡è¿‡ & exit /b 1 )
+"%NODE%" å°å®¿ä¸»\ç•Œé¢\éªŒæ€è€ƒæŠ˜å .mjs
+if errorlevel 1 ( echo. & echo [åœ] æ€è€ƒæŠ˜å æ²¡è¿‡ & exit /b 1 )
+"%NODE%" å°å®¿ä¸»\ç•Œé¢\éªŒé¡µç­¾.mjs
+if errorlevel 1 ( echo. & echo [åœ] é¡µç­¾æ²¡è¿‡ & exit /b 1 )
+
+echo. & echo [å…¨ç»¿] é™æ€æ£€æŸ¥å¹²å‡€ï¼Œæµ‹è¯•å…¨è¿‡ï¼Œç•Œé¢ä¸‰æ¡ä¹Ÿè¿‡
+if not defined CI pause
