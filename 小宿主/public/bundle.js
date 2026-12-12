@@ -10817,7 +10817,17 @@ const 字体表 = {
 };
 function use外观() {
   // 侧边栏宽度：可拖，记在浏览器里
-  const [侧宽, 设侧宽] = reactExports.useState(() => Number(localStorage.getItem('侧宽')) || 268);
+  // 2026-12-12：默认从 268 收到 232（紧凑档）。老用户浏览器里存着旧的 268，
+  // 用版本标记盖掉——不然样式表改了宽度，他那边看着没变。
+  const [侧宽, 设侧宽] = reactExports.useState(() => {
+    const 旧的 = Number(localStorage.getItem('侧宽')) || 268;
+    if (localStorage.getItem('侧宽档') !== 'v2') {
+      localStorage.setItem('侧宽档', 'v2');
+      localStorage.removeItem('侧宽');
+      return 232;
+    }
+    return 旧的;
+  });
   const 拖侧栏 = e => {
     e.preventDefault();
     const 起 = e.clientX;
@@ -10837,7 +10847,17 @@ function use外观() {
   };
 
   // 字号、字体
-  const [字号, 设字号] = reactExports.useState(() => Number(localStorage.getItem('字号')) || 15);
+  // 2026-12-12：默认从 15 收到 14（老大定的「紧凑」档）。
+  // 老用户浏览器里存着旧的 15，这里用一个版本标记把它盖掉——不然改了他那边看着没变。
+  const [字号, 设字号] = reactExports.useState(() => {
+    const 旧的 = Number(localStorage.getItem('字号')) || 15;
+    const 已迁移 = localStorage.getItem('字号档') === 'v2';
+    if (!已迁移) {
+      localStorage.setItem('字号档', 'v2');
+      return 14;
+    }
+    return 旧的;
+  });
   const [字体, 设字体] = reactExports.useState(() => localStorage.getItem('字体') || 'system');
   reactExports.useEffect(() => {
     document.documentElement.style.setProperty('--fs-chat', 字号 + 'px');
@@ -11724,7 +11744,7 @@ function 设置({
             }), /*#__PURE__*/jsxRuntimeExports.jsx("input", {
               type: "range",
               min: "13",
-              max: "22",
+              max: "20",
               step: "1",
               value: 字号,
               onChange: e => 设字号(Number(e.target.value)),
@@ -14635,7 +14655,7 @@ function 头像({
     });
   }
   return /*#__PURE__*/jsxRuntimeExports.jsxs("label", {
-    className: 'avatar wrap' + (忙 ? ' busy' : ''),
+    className: 'avatar avlabel' + (忙 ? ' busy' : ''),
     title: "点一下换你的头像",
     children: [/*#__PURE__*/jsxRuntimeExports.jsx("input", {
       type: "file",
@@ -15069,8 +15089,7 @@ function 上下文占用({
         }), /*#__PURE__*/jsxRuntimeExports.jsx("i", {
           className: "o",
           style: {
-            width: 其他 / 总 * 100 + '%',
-            background: '#c9c2b2'
+            width: 其他 / 总 * 100 + '%'
           }
         })]
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
@@ -15097,10 +15116,7 @@ function 上下文占用({
       }), 其他 > 0 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
         className: "ctxrow",
         children: [/*#__PURE__*/jsxRuntimeExports.jsx("i", {
-          className: "o",
-          style: {
-            background: '#c9c2b2'
-          }
+          className: "o"
         }), "其他（估算差额）", /*#__PURE__*/jsxRuntimeExports.jsx("span", {
           children: 万(其他)
         })]
@@ -15250,117 +15266,38 @@ function 沙箱档位() {
       display: 'inline-flex'
     },
     children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-      className: "micbtn",
+      className: 'sandboxtag' + (当前 === 'full' ? ' full' : ''),
       title: '沙箱档位：' + (名字[当前] ?? 当前) + '（由长命自己管，不用你点）',
-      style: {
-        whiteSpace: 'nowrap',
-        cursor: 'default',
-        ...(当前 === 'full' ? {
-          background: '#fbeee9',
-          color: '#8f4a2c',
-          borderColor: 'transparent'
-        } : {})
-      },
       children: [当前 === 'full' ? '⚠' : 当前 === 'read-only' ? '◇' : '▸', " ", 名字[当前]]
     }), 开菜单 && /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-      style: {
-        position: 'absolute',
-        bottom: 34,
-        left: 0,
-        background: '#fff',
-        border: '1px solid #eee',
-        borderRadius: 10,
-        padding: 6,
-        boxShadow: '0 6px 20px rgba(0,0,0,.08)',
-        zIndex: 20,
-        whiteSpace: 'nowrap'
-      },
+      className: "sandmenu",
       children: ['read-only', 'workspace-write', 'full'].map(k => /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
-        className: "micbtn",
-        style: {
-          display: 'block',
-          width: '100%',
-          textAlign: 'left',
-          padding: '6px 10px'
-        },
         onClick: () => 切(k),
         children: [名字[k], 当前 === k ? ' ✓' : '']
       }, k))
     }), 待确认 !== null && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "sandboxmask",
       onClick: () => 设待确认(null),
-      style: {
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(20,24,22,.32)',
-        zIndex: 999,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backdropFilter: 'blur(2px)'
-      },
       children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sandboxmodal",
         onClick: e => e.stopPropagation(),
-        style: {
-          background: '#fff',
-          borderRadius: 16,
-          width: 360,
-          maxWidth: 'calc(100vw - 48px)',
-          boxShadow: '0 18px 60px rgba(0,0,0,.22)',
-          overflow: 'hidden'
-        },
         children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          style: {
-            padding: '20px 22px 14px'
-          },
+          className: "head",
           children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-            style: {
-              fontSize: 15,
-              fontWeight: 600,
-              letterSpacing: '.2px',
-              marginBottom: 6
-            },
+            className: "title",
             children: ["切到「", 名字[待确认], "」"]
           }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            style: {
-              fontSize: 12.5,
-              color: 'var(--dim, #8a8a8a)',
-              lineHeight: 1.8
-            },
+            className: "desc",
             children: 待确认 === 'full' ? '这一档等于把写保护拆了：工作区外的写、删都会放行。只在非用不可时开，用完切回来。' : '切完刷新一次生效；这一档下越界的写、删仍然会先问你。'
           })]
         }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          style: {
-            display: 'flex',
-            gap: 10,
-            padding: '0 22px 20px',
-            justifyContent: 'flex-end'
-          },
+          className: "acts",
           children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
             onClick: () => 设待确认(null),
-            style: {
-              padding: '8px 18px',
-              borderRadius: 9,
-              border: '1px solid #e3e3e0',
-              background: '#fff',
-              color: '#555',
-              fontSize: 13,
-              cursor: 'pointer',
-              whiteSpace: 'nowrap'
-            },
             children: "取消"
           }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            className: 待确认 === 'full' ? 'danger' : 'main',
             onClick: () => 真切(待确认),
-            style: {
-              padding: '8px 20px',
-              borderRadius: 9,
-              border: 'none',
-              background: 待确认 === 'full' ? '#8f4a2c' : '#2f6f5e',
-              color: '#fff',
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: 'pointer',
-              whiteSpace: 'nowrap'
-            },
             children: 待确认 === 'full' ? '确认切换' : '确定'
           })]
         })]
@@ -15444,6 +15381,7 @@ function 输入区({
         },
         children: [/*#__PURE__*/jsxRuntimeExports.jsx("textarea", {
           value: 输入,
+          rows: 1,
           onPaste: 粘贴进来,
           placeholder: "说点什么……",
           onChange: e => 设输入(e.target.value),
@@ -15477,69 +15415,72 @@ function 输入区({
             })
           })]
         })]
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "statbar",
-        children: 用量 === null ? /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-          children: "（还没有这一轮的数）"
-        }) : /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
-          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-            children: [用量.速度, " tok/s"]
-          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "sep",
-            children: "·"
-          }), /*#__PURE__*/jsxRuntimeExports.jsx(上下文占用, {
-            已用: 用量.上下文
-          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "sep",
-            children: "·"
-          }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-            className: "statmore",
-            onClick: () => 设详(!详),
-            title: "更多这一轮的数",
-            children: 详 ? '收起' : '详情'
-          }), 详 && /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
-            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              className: "sep",
-              children: "·"
-            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-              children: ["第 ", 用量.轮, " 轮"]
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              className: "sep",
-              children: "·"
-            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-              children: ["提示 ", 用量.提示, " / 输出 ", 用量.完成]
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              className: "sep",
-              children: "·"
-            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-              className: "hi",
-              children: ["缓存命中 ", 用量.提示 > 0 ? ((用量.命中 ?? 0) / 用量.提示 * 100).toFixed(1) : '0.0', "%"]
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              className: "sep",
-              children: "·"
-            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-              children: [(用量.毫秒 / 1000).toFixed(1), "s"]
-            })]
-          })]
-        })
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "hint",
-        children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
-          className: 'focuschip lv' + 专注,
-          onClick: () => 改专注(专注 === 0 ? 1 : 专注 === 1 ? 2 : 0),
-          title: 专注 === 0 ? '收掉右栏，专心说话' : 专注 === 1 ? '连左边也收，全屏' : '恢复（Esc）',
-          children: 专注 === 0 ? '专注' : 专注 === 1 ? '全屏' : '恢复'
-        }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-          className: "autospeak" + (自动念 ? " on" : ""),
-          onClick: () => {
-            const 新 = !自动念;
-            设自动念(新);
-            localStorage.setItem("自动念", 新 ? "开" : "关");
-          },
-          title: "说完自动念出来",
-          children: 自动念 ? "自动念：开" : "自动念：关"
-        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-          children: "回车发送，Shift+回车换行；文档（docx/pptx/xlsx）和文本可以直接拖进来"
+        className: "footrow",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "statbar",
+          children: 用量 === null ? /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "（还没有这一轮的数）"
+          }) : /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+            children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              children: [用量.速度, " tok/s"]
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "sep",
+              children: "·"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx(上下文占用, {
+              已用: 用量.上下文
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "sep",
+              children: "·"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+              className: "statmore",
+              onClick: () => 设详(!详),
+              title: "更多这一轮的数",
+              children: 详 ? '收起' : '详情'
+            }), 详 && /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+              children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                className: "sep",
+                children: "·"
+              }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+                children: ["第 ", 用量.轮, " 轮"]
+              }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                className: "sep",
+                children: "·"
+              }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+                children: ["提示 ", 用量.提示, " / 输出 ", 用量.完成]
+              }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                className: "sep",
+                children: "·"
+              }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+                className: "hi",
+                children: ["缓存命中 ", 用量.提示 > 0 ? ((用量.命中 ?? 0) / 用量.提示 * 100).toFixed(1) : '0.0', "%"]
+              }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                className: "sep",
+                children: "·"
+              }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+                children: [(用量.毫秒 / 1000).toFixed(1), "s"]
+              })]
+            })]
+          })
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "hint",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            className: 'focuschip lv' + 专注,
+            onClick: () => 改专注(专注 === 0 ? 1 : 专注 === 1 ? 2 : 0),
+            title: 专注 === 0 ? '收掉右栏，专心说话' : 专注 === 1 ? '连左边也收，全屏' : '恢复（Esc）',
+            children: 专注 === 0 ? '专注' : 专注 === 1 ? '全屏' : '恢复'
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            className: "autospeak" + (自动念 ? " on" : ""),
+            onClick: () => {
+              const 新 = !自动念;
+              设自动念(新);
+              localStorage.setItem("自动念", 新 ? "开" : "关");
+            },
+            title: "说完自动念出来",
+            children: 自动念 ? "自动念：开" : "自动念：关"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "回车发送，Shift+回车换行；文档和文本可以直接拖进来"
+          })]
         })]
       })]
     })
@@ -16810,7 +16751,7 @@ function 对话({
           visibility: 就绪 ? 'visible' : 'hidden'
         },
         children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "wrap",
+          className: "msgcol",
           children: [条们.length === 0 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
             className: "row",
             children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
@@ -17247,7 +17188,7 @@ function 余额条() {
             children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
               children: ["状态：", /*#__PURE__*/jsxRuntimeExports.jsx("span", {
                 style: {
-                  color: 沙箱.开 ? 'var(--ok, #3a9)' : 'var(--warn)'
+                  color: 沙箱.开 ? 'var(--ok)' : 'var(--dim)'
                 },
                 children: 沙箱.开 ? '开着' : '关着'
               }), ' · ', "模式：", 沙箱.模式]
@@ -17299,7 +17240,7 @@ function 余额条() {
                 width: 8,
                 height: 8,
                 borderRadius: 4,
-                background: s.好了 ? "var(--ok, #3a9)" : "var(--warn)"
+                background: s.好了 ? "var(--ok)" : "var(--warn)"
               }
             }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
               style: {
@@ -17919,37 +17860,19 @@ class 兜错 extends reactExports.Component {
   render() {
     if (this.state.错 !== null) {
       return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        style: {
-          padding: 20,
-          font: "13px/1.8 sans-serif",
-          color: "#7a4b3a"
-        },
+        className: "crashcard",
         children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          style: {
-            fontWeight: 600,
-            marginBottom: 6
-          },
+          className: "crashcard-title",
           children: "界面这一块崩了，但壳还在"
         }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          style: {
-            color: "#8a8172",
-            marginBottom: 10
-          },
+          className: "crashcard-desc",
           children: "把下面这句发给我，我照着修："
         }), /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
-          style: {
-            whiteSpace: "pre-wrap",
-            background: "#f6f2ea",
-            padding: 12,
-            borderRadius: 8
-          },
+          className: "crashcard-code",
           children: String(this.state.错?.message ?? this.state.错)
         }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          className: "iconbtn",
           onClick: () => location.reload(),
-          style: {
-            marginTop: 10,
-            padding: "6px 14px"
-          },
           children: "重载页面"
         })]
       });
@@ -18402,7 +18325,7 @@ try {
 }
 function 报(标题, 错) {
   const d = document.createElement('pre');
-  d.style.cssText = 'color:#d97b7b;background:#1e1618;border:1px solid #4a2b2b;padding:16px;margin:16px;border-radius:8px;white-space:pre-wrap;font:13px/1.6 monospace';
+  d.className = 'crashpad';
   d.textContent = 标题 + '：' + (错?.stack ?? 错?.message ?? String(错));
   document.body.appendChild(d);
 }

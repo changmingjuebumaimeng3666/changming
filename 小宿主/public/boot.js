@@ -11,7 +11,7 @@
 
   function 报错框(标题, 内容) {
     var d = document.createElement('pre')
-    d.style.cssText = 'color:#d97b7b;background:#1e1618;border:1px solid #4a2b2b;padding:16px;margin:16px;border-radius:8px;white-space:pre-wrap;font:13px/1.6 monospace'
+    d.className = 'crashpad'
     d.textContent = 标题 + '：' + 内容
     document.body.appendChild(d)
   }
@@ -26,6 +26,6 @@
     var b = document.getElementById('boot')
     if (!b) return
     b.textContent = '界面脚本没跑起来（两秒后 #root 里还是这句）。可能 bundle.js 没加载，或执行时报错但没被捕获。'
-    b.style.color = '#d9a566'
+    b.className = 'bootwarn'
   }, 2000)
 })()

@@ -159,7 +159,7 @@ export function 设置({ 模型们, 当前模型, 换模型, 清屏, 字号, 设
             <div>
               <div className="k">字号（{字号}px）</div>
               <input
-                type="range" min="13" max="22" step="1"
+                type="range" min="13" max="20" step="1"
                 value={字号}
                 onChange={(e) => 设字号(Number(e.target.value))}
                 style={{ width: 180, marginTop: 8 }}

@@ -43,7 +43,7 @@ export function 头像({ 是它 }) {
   }
 
   return (
-    <label className={'avatar wrap' + (忙 ? ' busy' : '')} title="点一下换你的头像">
+    <label className={'avatar avlabel' + (忙 ? ' busy' : '')} title="点一下换你的头像">
       <input type="file" accept="image/*" onChange={选} style={{ display: 'none' }} />
       <img
         className="avatar"

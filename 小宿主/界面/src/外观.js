@@ -12,7 +12,17 @@ const 字体表 = {
 
 export function use外观() {
   // 侧边栏宽度：可拖，记在浏览器里
-  const [侧宽, 设侧宽] = useState(() => Number(localStorage.getItem('侧宽')) || 268)
+  // 2026-12-12：默认从 268 收到 232（紧凑档）。老用户浏览器里存着旧的 268，
+  // 用版本标记盖掉——不然样式表改了宽度，他那边看着没变。
+  const [侧宽, 设侧宽] = useState(() => {
+    const 旧的 = Number(localStorage.getItem('侧宽')) || 268
+    if (localStorage.getItem('侧宽档') !== 'v2') {
+      localStorage.setItem('侧宽档', 'v2')
+      localStorage.removeItem('侧宽')
+      return 232
+    }
+    return 旧的
+  })
 
   const 拖侧栏 = (e) => {
     e.preventDefault()
@@ -33,7 +43,14 @@ export function use外观() {
   }
 
   // 字号、字体
-  const [字号, 设字号] = useState(() => Number(localStorage.getItem('字号')) || 15)
+  // 2026-12-12：默认从 15 收到 14（老大定的「紧凑」档）。
+  // 老用户浏览器里存着旧的 15，这里用一个版本标记把它盖掉——不然改了他那边看着没变。
+  const [字号, 设字号] = useState(() => {
+    const 旧的 = Number(localStorage.getItem('字号')) || 15
+    const 已迁移 = localStorage.getItem('字号档') === 'v2'
+    if (!已迁移) { localStorage.setItem('字号档', 'v2'); return 14 }
+    return 旧的
+  })
   const [字体, 设字体] = useState(() => localStorage.getItem('字体') || 'system')
 
   useEffect(() => {

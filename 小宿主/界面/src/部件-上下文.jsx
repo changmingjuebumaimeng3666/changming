@@ -44,12 +44,12 @@ export function 上下文占用({ 已用 }) {
             <i className="s" style={{ width: (系统 / 总) * 100 + '%' }} />
             <i className="t" style={{ width: (工具 / 总) * 100 + '%' }} />
             <i className="d" style={{ width: (对话 / 总) * 100 + '%' }} />
-            <i className="o" style={{ width: (其他 / 总) * 100 + '%', background: '#c9c2b2' }} />
+            <i className="o" style={{ width: (其他 / 总) * 100 + '%' }} />
           </div>
           <div className="ctxrow"><i className="s" />系统提示词<span>{万(系统)}</span></div>
           <div className="ctxrow"><i className="t" />工具定义<span>{万(工具)}</span></div>
           <div className="ctxrow"><i className="d" />对话消息<span>{万(对话)}</span></div>
-          {其他 > 0 && <div className="ctxrow"><i className="o" style={{ background: '#c9c2b2' }} />其他（估算差额）<span>{万(其他)}</span></div>}
+          {其他 > 0 && <div className="ctxrow"><i className="o" />其他（估算差额）<span>{万(其他)}</span></div>}
         </div>
       )}
     </span>

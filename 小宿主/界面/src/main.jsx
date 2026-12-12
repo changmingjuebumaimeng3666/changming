@@ -8,7 +8,7 @@ import { 静默 } from './静默.js'
 
 function 报(标题, 错) {
   const d = document.createElement('pre')
-  d.style.cssText = 'color:#d97b7b;background:#1e1618;border:1px solid #4a2b2b;padding:16px;margin:16px;border-radius:8px;white-space:pre-wrap;font:13px/1.6 monospace'
+  d.className = 'crashpad'
   d.textContent = 标题 + '：' + (错?.stack ?? 错?.message ?? String(错))
   document.body.appendChild(d)
 }

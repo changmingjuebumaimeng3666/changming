@@ -57,13 +57,13 @@ class 兜错 extends Component {
   render() {
     if (this.state.错 !== null) {
       return (
-        <div style={{ padding: 20, font: "13px/1.8 sans-serif", color: "#7a4b3a" }}>
-          <div style={{ fontWeight: 600, marginBottom: 6 }}>界面这一块崩了，但壳还在</div>
-          <div style={{ color: "#8a8172", marginBottom: 10 }}>把下面这句发给我，我照着修：</div>
-          <pre style={{ whiteSpace: "pre-wrap", background: "#f6f2ea", padding: 12, borderRadius: 8 }}>
+        <div className="crashcard">
+          <div className="crashcard-title">界面这一块崩了，但壳还在</div>
+          <div className="crashcard-desc">把下面这句发给我，我照着修：</div>
+          <pre className="crashcard-code">
             {String(this.state.错?.message ?? this.state.错)}
           </pre>
-          <button onClick={() => location.reload()} style={{ marginTop: 10, padding: "6px 14px" }}>重载页面</button>
+          <button className="iconbtn" onClick={() => location.reload()}>重载页面</button>
         </div>
       )
     }

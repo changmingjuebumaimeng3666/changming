@@ -42,49 +42,38 @@ function 沙箱档位() {
   return (
     <span style={{ position: 'relative', display: 'inline-flex' }}>
       <span
-        className="micbtn"
+        className={'sandboxtag' + (当前 === 'full' ? ' full' : '')}
         title={'沙箱档位：' + (名字[当前] ?? 当前) + '（由长命自己管，不用你点）'}
-        style={{ whiteSpace: 'nowrap', cursor: 'default', ...(当前 === 'full' ? { background: '#fbeee9', color: '#8f4a2c', borderColor: 'transparent' } : {}) }}
       >
         {当前 === 'full' ? '⚠' : 当前 === 'read-only' ? '◇' : '▸'} {名字[当前]}
       </span>
       {开菜单 && (
-        <span style={{ position: 'absolute', bottom: 34, left: 0, background: '#fff', border: '1px solid #eee', borderRadius: 10, padding: 6, boxShadow: '0 6px 20px rgba(0,0,0,.08)', zIndex: 20, whiteSpace: 'nowrap' }}>
+        <span className="sandmenu">
           {['read-only', 'workspace-write', 'full'].map((k) => (
-            <button key={k} className="micbtn" style={{ display: 'block', width: '100%', textAlign: 'left', padding: '6px 10px' }} onClick={() => 切(k)}>
+            <button key={k} onClick={() => 切(k)}>
               {名字[k]}{当前 === k ? ' ✓' : ''}
             </button>
           ))}
         </span>
       )}
       {待确认 !== null && (
-        <div
-          onClick={() => 设待确认(null)}
-          style={{ position: 'fixed', inset: 0, background: 'rgba(20,24,22,.32)', zIndex: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(2px)' }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{ background: '#fff', borderRadius: 16, width: 360, maxWidth: 'calc(100vw - 48px)', boxShadow: '0 18px 60px rgba(0,0,0,.22)', overflow: 'hidden' }}
-          >
-            <div style={{ padding: '20px 22px 14px' }}>
-              <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: '.2px', marginBottom: 6 }}>
+        <div className="sandboxmask" onClick={() => 设待确认(null)}>
+          <div className="sandboxmodal" onClick={(e) => e.stopPropagation()}>
+            <div className="head">
+              <div className="title">
                 切到「{名字[待确认]}」
               </div>
-              <div style={{ fontSize: 12.5, color: 'var(--dim, #8a8a8a)', lineHeight: 1.8 }}>
+              <div className="desc">
                 {待确认 === 'full'
                   ? '这一档等于把写保护拆了：工作区外的写、删都会放行。只在非用不可时开，用完切回来。'
                   : '切完刷新一次生效；这一档下越界的写、删仍然会先问你。'}
               </div>
             </div>
-            <div style={{ display: 'flex', gap: 10, padding: '0 22px 20px', justifyContent: 'flex-end' }}>
-              <button
-                onClick={() => 设待确认(null)}
-                style={{ padding: '8px 18px', borderRadius: 9, border: '1px solid #e3e3e0', background: '#fff', color: '#555', fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap' }}
-              >取消</button>
-              <button
-                onClick={() => 真切(待确认)}
-                style={{ padding: '8px 20px', borderRadius: 9, border: 'none', background: 待确认 === 'full' ? '#8f4a2c' : '#2f6f5e', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}
-              >{待确认 === 'full' ? '确认切换' : '确定'}</button>
+            <div className="acts">
+              <button onClick={() => 设待确认(null)}>取消</button>
+              <button className={待确认 === 'full' ? 'danger' : 'main'} onClick={() => 真切(待确认)}>
+                {待确认 === 'full' ? '确认切换' : '确定'}
+              </button>
             </div>
           </div>
         </div>
@@ -141,6 +130,7 @@ export function 输入区({
         >
           <textarea
             value={输入}
+            rows={1}
             onPaste={粘贴进来}
             placeholder="说点什么……"
             onChange={(e) => 设输入(e.target.value)}
@@ -164,49 +154,53 @@ export function 输入区({
             </button>
           </div>
         </div>
-        <div className="statbar">
-          {用量 === null ? (
-            <span>（还没有这一轮的数）</span>
-          ) : (
-            <>
-              <span>{用量.速度} tok/s</span>
-              <span className="sep">·</span>
-              <上下文占用 已用={用量.上下文} />
-              <span className="sep">·</span>
-              <button className="statmore" onClick={() => 设详(!详)} title="更多这一轮的数">
-                {详 ? '收起' : '详情'}
-              </button>
-              {详 && (
-                <>
-                  <span className="sep">·</span>
-                  <span>第 {用量.轮} 轮</span>
-                  <span className="sep">·</span>
-                  <span>提示 {用量.提示} / 输出 {用量.完成}</span>
-                  <span className="sep">·</span>
-                  <span className="hi">缓存命中 {用量.提示 > 0 ? ((用量.命中 ?? 0) / 用量.提示 * 100).toFixed(1) : '0.0'}%</span>
-                  <span className="sep">·</span>
-                  <span>{(用量.毫秒 / 1000).toFixed(1)}s</span>
-                </>
-              )}
-            </>
-          )}
-        </div>
-        <div className="hint">
-          <button
-            className={'focuschip lv' + 专注}
-            onClick={() => 改专注(专注 === 0 ? 1 : 专注 === 1 ? 2 : 0)}
-            title={专注 === 0 ? '收掉右栏，专心说话' : 专注 === 1 ? '连左边也收，全屏' : '恢复（Esc）'}
-          >
-            {专注 === 0 ? '专注' : 专注 === 1 ? '全屏' : '恢复'}
-          </button>
-          <button
-            className={"autospeak" + (自动念 ? " on" : "")}
-            onClick={() => { const 新 = !自动念; 设自动念(新); localStorage.setItem("自动念", 新 ? "开" : "关") }}
-            title="说完自动念出来"
-          >
-            {自动念 ? "自动念：开" : "自动念：关"}
-          </button>
-          <span>回车发送，Shift+回车换行；文档（docx/pptx/xlsx）和文本可以直接拖进来</span>
+        {/* 2026-12-12：数字栏和提示行并成一行（原来是上下两行，白占 44px）。
+            这行是「机器的话」，跟输入盒争地方不值得。 */}
+        <div className="footrow">
+          <div className="statbar">
+            {用量 === null ? (
+              <span>（还没有这一轮的数）</span>
+            ) : (
+              <>
+                <span>{用量.速度} tok/s</span>
+                <span className="sep">·</span>
+                <上下文占用 已用={用量.上下文} />
+                <span className="sep">·</span>
+                <button className="statmore" onClick={() => 设详(!详)} title="更多这一轮的数">
+                  {详 ? '收起' : '详情'}
+                </button>
+                {详 && (
+                  <>
+                    <span className="sep">·</span>
+                    <span>第 {用量.轮} 轮</span>
+                    <span className="sep">·</span>
+                    <span>提示 {用量.提示} / 输出 {用量.完成}</span>
+                    <span className="sep">·</span>
+                    <span className="hi">缓存命中 {用量.提示 > 0 ? ((用量.命中 ?? 0) / 用量.提示 * 100).toFixed(1) : '0.0'}%</span>
+                    <span className="sep">·</span>
+                    <span>{(用量.毫秒 / 1000).toFixed(1)}s</span>
+                  </>
+                )}
+              </>
+            )}
+          </div>
+          <div className="hint">
+            <button
+              className={'focuschip lv' + 专注}
+              onClick={() => 改专注(专注 === 0 ? 1 : 专注 === 1 ? 2 : 0)}
+              title={专注 === 0 ? '收掉右栏，专心说话' : 专注 === 1 ? '连左边也收，全屏' : '恢复（Esc）'}
+            >
+              {专注 === 0 ? '专注' : 专注 === 1 ? '全屏' : '恢复'}
+            </button>
+            <button
+              className={"autospeak" + (自动念 ? " on" : "")}
+              onClick={() => { const 新 = !自动念; 设自动念(新); localStorage.setItem("自动念", 新 ? "开" : "关") }}
+              title="说完自动念出来"
+            >
+              {自动念 ? "自动念：开" : "自动念：关"}
+            </button>
+            <span>回车发送，Shift+回车换行；文档和文本可以直接拖进来</span>
+          </div>
         </div>
       </div>
     </>

@@ -45,7 +45,7 @@ export function 插件页({ 设框 }) {
         {沙箱 !== null && (
           <div style={{ fontSize: 12.5, lineHeight: 1.9 }}>
             <div>
-              状态：<span style={{ color: 沙箱.开 ? 'var(--ok, #3a9)' : 'var(--warn)' }}>{沙箱.开 ? '开着' : '关着'}</span>
+              状态：<span style={{ color: 沙箱.开 ? 'var(--ok)' : 'var(--dim)' }}>{沙箱.开 ? '开着' : '关着'}</span>
               {' · '}模式：{沙箱.模式}
             </div>
             <div style={{ color: 'var(--dim)' }}>工作区：{沙箱.工作区}</div>
@@ -64,7 +64,7 @@ export function 插件页({ 设框 }) {
         {服务们.length === 0 && <div style={{ color: "var(--dim2)", fontSize: 12.5 }}>（读不到）</div>}
         {服务们.map((s) => (
           <div key={s.名} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 0", borderBottom: "1px solid var(--line)" }}>
-            <span style={{ width: 8, height: 8, borderRadius: 4, background: s.好了 ? "var(--ok, #3a9)" : "var(--warn)" }} />
+            <span style={{ width: 8, height: 8, borderRadius: 4, background: s.好了 ? "var(--ok)" : "var(--warn)" }} />
             <span style={{ fontFamily: "var(--font-mono)", fontSize: 12.5 }}>{s.名}</span>
             <span style={{ flex: 1, color: "var(--dim)", fontSize: 12.5 }}>{s.好了 ? "在" : (s.错误 ?? "没起来")}</span>
           </div>

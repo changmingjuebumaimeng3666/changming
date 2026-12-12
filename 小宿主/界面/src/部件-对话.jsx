@@ -293,7 +293,7 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
       )}
       <div className="workspace">
       <div className="stream" onScroll={滚动时} style={{ visibility: 就绪 ? 'visible' : 'hidden' }}>
-        <div className="wrap">
+        <div className="msgcol">
           {条们.length === 0 && (
             <div className="row">
               <div className="who">长命</div>
