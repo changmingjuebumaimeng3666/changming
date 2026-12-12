@@ -18,11 +18,35 @@ export function 读位置() {
     允许根: join(ROOT, '..'),
     端口: 8123,
   }
+  let 位置 = 默认
   try {
     const 原文 = readFileSync(join(ROOT, '配置.json'), 'utf8').replace(/^\uFEFF/, '')
     const 原始 = JSON.parse(原文)
-    return { ...默认, ...原始, 端口: Number(原始.端口) || 默认.端口 }
+    位置 = { ...默认, ...原始, 端口: Number(原始.端口) || 默认.端口 }
   } catch {
-    return 默认
+    位置 = 默认
   }
+  return 加环境覆盖(位置)
+}
+
+/**
+ * 环境变量覆盖（2026-12-12）：给自动化测试用。
+ * 让宿主能起在临时目录里——真家、真账本、真茅房一个都不碰。
+ * 没设这些变量时，行为跟以前一模一样（配置.json 说算）。
+ *   DSH_MEM_ROOT     记忆根（家\记忆）
+ *   DSH_WORK_ROOT    地盘（工作篮）
+ *   DSH_ALLOW_ROOT   允许根
+ *   DSH_HEARTBEAT=0  关掉心跳（心跳会真跑一轮对话，真花钱）
+ *   DSH_SANDBOX=0    关掉沙箱（不碰容器）
+ */
+function 加环境覆盖(位置) {
+  const 出 = { ...位置 }
+  const 覆盖们 = { 记忆根: 'DSH_MEM_ROOT', 地盘: 'DSH_WORK_ROOT', 允许根: 'DSH_ALLOW_ROOT' }
+  for (const [键, 名] of Object.entries(覆盖们)) {
+    const 值 = process.env[名]
+    if (typeof 值 === 'string' && 值 !== '') 出[键] = 值
+  }
+  if (process.env.DSH_HEARTBEAT === '0') 出.心跳开关 = false
+  if (process.env.DSH_SANDBOX === '0') 出.沙箱开 = false
+  return 出
 }

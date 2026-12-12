@@ -81,7 +81,7 @@ let 最近注入 = []
 const 位置 = 读位置()
 const 工作篮 = 位置.地盘
 const PORT = Number(process.env.PORT || 位置.端口)
-const SESSIONS = join(ROOT, 'sessions')
+const SESSIONS = process.env.DSH_SESSIONS || join(ROOT, 'sessions')   // 2026-12-12：测试可以把它指到临时目录
 
 // 家：配置里写了就用它，没写退回测试家
 // 家：记忆根下面就是 茅房/人格/技能/代谢日志
