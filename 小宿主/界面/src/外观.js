@@ -18,7 +18,7 @@ export function use外观() {
     const 旧的 = Number(localStorage.getItem('侧宽')) || 268
     if (localStorage.getItem('侧宽档') !== 'v2') {
       localStorage.setItem('侧宽档', 'v2')
-      localStorage.removeItem('侧宽')
+      localStorage.setItem('侧宽', '232')   // 要写回新值：删了不写，下次加载又弹回 268
       return 232
     }
     return 旧的
@@ -47,8 +47,11 @@ export function use外观() {
   // 老用户浏览器里存着旧的 15，这里用一个版本标记把它盖掉——不然改了他那边看着没变。
   const [字号, 设字号] = useState(() => {
     const 旧的 = Number(localStorage.getItem('字号')) || 15
-    const 已迁移 = localStorage.getItem('字号档') === 'v2'
-    if (!已迁移) { localStorage.setItem('字号档', 'v2'); return 14 }
+    if (localStorage.getItem('字号档') !== 'v2') {
+      localStorage.setItem('字号档', 'v2')
+      localStorage.setItem('字号', '14')     // 同样：要写回新值
+      return 14
+    }
     return 旧的
   })
   const [字体, 设字体] = useState(() => localStorage.getItem('字体') || 'system')

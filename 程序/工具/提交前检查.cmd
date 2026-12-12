@@ -20,6 +20,10 @@ echo. & echo === 颜色令牌检查（颜色只许写在 styles.css 的令牌层
 "%NODE%" 小宿主\界面\查色值.mjs
 if errorlevel 1 ( echo. & echo [停] 有颜色写死在组件里了，先去 styles.css 开头的令牌层给它一个位置 & exit /b 1 )
 
+echo. & echo === 对比度检查（字放到底色上要够 WCAG AA）===
+"%NODE%" 小宿主\界面\查对比度.mjs
+if errorlevel 1 ( echo. & echo [停] 有字看不清了，先把那个颜色提上去 & exit /b 1 )
+
 echo. & echo === 回归 + 冒烟 ===
 "%NODE%" --test 程序/测试/*.test.mjs
 if errorlevel 1 ( echo. & echo [停] 测试没过 & exit /b 1 )
