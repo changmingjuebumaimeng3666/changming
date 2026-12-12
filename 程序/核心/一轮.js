@@ -9,6 +9,7 @@ import { cleanHits, pickWorth, renderPicked } from '../dsh-metabolism/水合.js'
 import { 压一轮 } from './压缩.js'
 import { 折叠一轮 } from './折叠.js'
 import { 工具声明, 执行工具, 工具用法 } from './工具.js'
+import { 展开标记 } from './工具定义/工具-记忆.js'
 import { 清空 as 清空提示词, 加段落, 加注入, 装配 } from './提示词.js'
 import { 判该捞, 判该补 } from './触发.js'
 import { 读画像两份, 位置段, 地盘与许可 } from './画像.js'
@@ -315,9 +316,13 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
         const 失败 = /^(参数错了|被拦住了|执行出错|超时了|没有这个工具|找不到)/.test(String(结果))
         if (失败) 本圈有失败 = true
         try { 通知?.({ kind: 'tool结果', 名: 名字, 出: String(结果).slice(0, 1500), 失败 }) } catch (e) { 静默(e, '一轮') }
+        // 从茅房展开回来的原文（2026-12-12）：打个「不压」记号，压缩归档时跳过它，
+        // 不然同一件事会在茅房里存两份（11-20 那次就剪掉过八千多条重复原文）。
+        const 展开来的 = 名字 === 'recall_memory' && String(结果).startsWith(展开标记)
         会话.append('tool/result', {
           callId: c?.id ?? '',
           name: 名字,
+          ...(展开来的 ? { 不压: true } : {}),
           message: { content: [{ type: 'text', text: 结果 }] },
         })
       }
@@ -350,7 +355,8 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
     } else {
       log('warn', `模型挂了：${error?.message ?? error}`)
     回复 = '（这一轮没接上模型：' + String(error && error.message ? error.message : error).slice(0, 140) + '）'
-    会话.append('assistant/message', { message: { content: [{ type: 'text', text: 回复 }] }, reasoning: 思考全文 })    }
+    会话.append('assistant/message', { message: { content: [{ type: 'text', text: 回复 }] }, reasoning: 思考全文 })
+    }
 
   }
 

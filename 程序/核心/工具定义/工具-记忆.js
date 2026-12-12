@@ -3,13 +3,20 @@
 import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync } from 'node:fs'
 import { resolve, sep, join, basename } from 'node:path'
 import { 干活, 看地盘, 设额外根, 设地盘 as 设工作台地盘 } from '../../核心/工作台.js'
-import { search, renderHits } from '../../dsh-metabolism/recall.js'
+import { search, renderHits, expandSegment } from '../../dsh-metabolism/recall.js'
 import { info, warn } from '../../核心/日志.js'
 import { 已放行 } from '../../核心/守门.js'
 import { 列技能, 读技能 } from '../../核心/技能.js'
 import { 用 as 用能力 } from '../../核心/插件表.js'
 import { 问老大 } from '../../核心/问答.js'
 import { 允许根, 家, 安全检查, 最大字数, 看自留地, 走目录, 模式转正则, 挡宪法, 取后台服务 } from '../../核心/工具.js'
+
+/**
+ * 展开回来的原文带这个抬头（2026-12-12）。
+ * 一轮.js 靠它认出「这是从茅房翻回来的原文」，给这条工具结果打上 不压 的记号；
+ * 压缩归档时跳过带记号的事件——同一件事在茅房里存两份就是这么来的。
+ */
+export const 展开标记 = '【展开原文】'
 
 export function 注册(服务) {
   if (服务 === undefined || typeof 服务.注册 !== 'function') throw new Error('工具-记忆：得给一个工具服务')
@@ -18,31 +25,54 @@ export function 注册(服务) {
 注册工具(
   {
     name: 'recall_memory',
-    description: '在家的茅房归档里按关键词和日期翻原文。',
+    description: '在家的茅房归档里按关键词和日期翻原文；也可以按出处把整段原文取回来（action=expand）。',
     parameters: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: '找什么，写人话' },
+        action: { type: 'string', description: 'search（默认，按关键词找）或 expand（按出处把整段原文取回来）' },
+        query: { type: 'string', description: '找什么，写人话。search 时必填' },
         limit: { type: 'number', description: '取几条，默认 5' },
         days: { type: 'number', description: '只看最近几天' },
         from: { type: 'string', description: '起始日期，如 2026-11-20' },
         to: { type: 'string', description: '结束日期' },
         semantic: { type: 'boolean', description: '带上按意思找（慢些）' },
+        file: { type: 'string', description: 'expand 用：出处里的 .jsonl 文件名' },
+        day: { type: 'string', description: 'expand 用：那个文件所在的日期，如 2026-11-17' },
+        fromSeq: { type: 'number', description: 'expand 用：从哪个 seq 开始，默认从头' },
+        toSeq: { type: 'number', description: 'expand 用：到哪个 seq 为止，默认到底' },
+        maxChars: { type: 'number', description: 'expand 用：最多取回多少字，默认 20000' },
       },
-      required: ['query'],
+      required: [],
     },
   },
-  async ({ query: 查, limit: 条数, days: 天, from: 起, to: 止, semantic: 意思 }) => {
-    const 上限 = Math.max(1, Math.min(20, Number(条数) || 5))
+  async (参数) => {
+    const 动作 = String(参数?.action ?? 'search').toLowerCase()
+    if (动作 === 'expand') {
+      // 只读：把茅房里那段原文整段取回来，落在这一轮的尾巴上（工具结果追加在历史尾部）。
+      // 绝不插回历史中间——那会把前缀缓存从那一点起全部打碎（2026-12-12）。
+      const 归 = expandSegment(家, {
+        day: 参数?.day,
+        file: 参数?.file,
+        fromSeq: 参数?.fromSeq,
+        toSeq: 参数?.toSeq,
+        maxChars: 参数?.maxChars,
+      })
+      return `${展开标记}${归.text}`
+    }
+    const 查 = 参数?.query
+    if (String(查 ?? '').trim() === '') {
+      return '要搜什么？search 得给 query；想按出处把整段原文取回来，就用 action=expand 加上 file。'
+    }
+    const 上限 = Math.max(1, Math.min(20, Number(参数?.limit) || 5))
     const r = await search(家, String(查 ?? ''), {
       limit: 上限,
-      semantic: 意思 === true,
-      from: typeof 起 === 'string' && 起 !== '' ? 起 : undefined,
-      to: typeof 止 === 'string' && 止 !== '' ? 止 : undefined,
-      days: Number.isFinite(Number(天)) && Number(天) > 0 ? Math.min(3650, Number(天)) : undefined,
+      semantic: 参数?.semantic === true,
+      from: typeof 参数?.from === 'string' && 参数.from !== '' ? 参数.from : undefined,
+      to: typeof 参数?.to === 'string' && 参数.to !== '' ? 参数.to : undefined,
+      days: Number.isFinite(Number(参数?.days)) && Number(参数.days) > 0 ? Math.min(3650, Number(参数.days)) : undefined,
     }, undefined, () => {})
     return renderHits(r, 上限)
   },
-  { 用法: '找以前说过的话用 recall_memory——它翻的是家的记忆库；search_text 只搜工作区文件，两片地方，别混。', 超时: 60000 },
+  { 用法: '找以前说过的话用 recall_memory——它翻的是家的记忆库；search_text 只搜工作区文件，两片地方，别混。要整段原文就带上 action=expand 和出处里的文件名。', 超时: 60000 },
 )
 }

@@ -2,12 +2,13 @@
 // 管四件事：摘要块的登记与状态、折叠分级（事件→天→周→指针）、摘一句、日期键。
 // 不碰会话、不碰宿主，输入输出都是普通对象。
 
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, mkdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { 日志目录 } from '../核心/路径.js'
 import { estimateTokens } from './摘要块.js'
 import { 静默 } from '../核心/日志.js'
+import { 原子写 } from '../核心/落盘.js'
 
 const SUMMARY_WAIT_MS = 5 * 60 * 1000
 const SUMMARY_FORCE_EXTRA_TOKENS = 30000
@@ -33,7 +34,7 @@ function readSummaryState(options) {
 function writeSummaryState(state, options) {
   try {
     mkdirSync(summaryDir(options), { recursive: true })
-    writeFileSync(summaryStateFile(options), JSON.stringify(state, null, 2), 'utf8')
+    原子写(summaryStateFile(options), JSON.stringify(state, null, 2))
   } catch (e) { 静默(e, '摘要折叠') }
 }
 
@@ -85,7 +86,9 @@ function readSummaryRegistry(options) {
 function writeSummaryRegistry(rows, options) {
   try {
     mkdirSync(summaryDir(options), { recursive: true })
-    writeFileSync(summaryRegistryFile(options), JSON.stringify(rows, null, 2), 'utf8')
+    // 原子写（2026-12-12）：登记册写一半崩了会变成读不懂的半截文件，
+    // 之后每一次压缩都读不回老登记，折叠链就断了。
+    原子写(summaryRegistryFile(options), JSON.stringify(rows, null, 2))
   } catch (e) { 静默(e, '摘要折叠') }
 }
 

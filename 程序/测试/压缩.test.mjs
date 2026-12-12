@@ -2,7 +2,11 @@
 // 只测不落盘的部分：掐中段。头尾必须还在，中间换成标记。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { 掐中段 } from '../核心/压缩.js'
+import { mkdtempSync, rmSync, existsSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, dirname } from 'node:path'
+import { 原生会话 } from '../核心/会话.js'
+import { 掐中段, writeCompaction, 写归档 } from '../核心/压缩.js'
 
 test('掐中段：不超阈值返回 null，不掐', () => {
   assert.equal(掐中段([{ type: 'text', text: '这是一段短文本' }], { thresholdChars: 100 }), null)
@@ -19,6 +23,80 @@ test('掐中段：超阈值掐中间，头和尾保留', () => {
   assert.ok(文本.endsWith('尾'.repeat(5)), '尾 5 字保留')
   assert.ok(文本.includes('掐掉了'), '中间有掐断标记')
   assert.ok(!文本.includes('中中中'), '中间长串被换掉')
+})
+
+// 指针回归（2026-12-12）：以前写归档自己再随机一次编号，
+// 摘要里写的文件名和实际落盘的文件名必然不同，「去翻那个文件」就翻不到。
+test('指针和归档是同一个文件名：登记册那一行指得到茅房里的文件', () => {
+  const 根 = mkdtempSync(join(tmpdir(), '压缩-指针-'))
+  try {
+    const 茅房 = join(根, '茅房')
+    const 会 = new 原生会话('指针')
+    for (let i = 1; i <= 4; i += 1) {
+      会.append('user/message', { message: { content: [{ type: 'text', text: `第 ${i} 句` }] } })
+    }
+    const 节点 = 会.surface.nodes
+    const range = { start: 节点[1], end: 节点[2], startIdx: 1, endIdx: 2, tokens: 12 }
+    const options = { archiveRoot: 茅房, snapshotEnabled: false }
+    const 果 = writeCompaction(会, range, options, { short: '一句', long: '这一段是摘要正文。', mode: 'passive' }, () => {})
+    const 归 = 写归档(会, range, 果.shadowedSeqs, options, () => {}, 果.compactionId, 果.day)
+
+    assert.equal(归.file, `${果.compactionId}.jsonl`, '落盘的文件名就是指针里那个编号')
+    assert.ok(existsSync(归.path), '指针里写的那个文件真的在茅房')
+
+    const 登记册 = JSON.parse(readFileSync(join(dirname(茅房), '代谢日志', '摘要块注册.json'), 'utf8'))
+    const 行 = 登记册[登记册.length - 1]
+    assert.equal(行.compactionId, 果.compactionId)
+    assert.ok(existsSync(join(茅房, 果.day, `${行.compactionId}.jsonl`)), '登记册那一行指得到文件')
+
+    assert.ok(JSON.stringify(会.surfaceEvents()).includes(`${果.compactionId}.jsonl`), '表层里那块摘要写的也是它')
+  } finally {
+    rmSync(根, { recursive: true, force: true })
+  }
+})
+
+test('写归档：茅房里已经有同名文件，一个字节都不改', () => {
+  const 根 = mkdtempSync(join(tmpdir(), '压缩-不覆盖-'))
+  try {
+    const 茅房 = join(根, '茅房')
+    const 会 = new 原生会话('不覆盖')
+    会.append('user/message', { message: { content: [{ type: 'text', text: '原文' }] } })
+    const range = { start: 1, end: 1, startIdx: 0, endIdx: 0, tokens: 5 }
+    const options = { archiveRoot: 茅房 }
+    const 编号 = 'metabolism-test-0001'
+    const 第一次 = 写归档(会, range, [1], options, () => {}, 编号, '2026-12-12')
+    const 原文 = readFileSync(第一次.path, 'utf8')
+    const 第二次 = 写归档(会, range, [1], options, () => {}, 编号, '2026-12-12')
+    assert.equal(第二次.已存在, true)
+    assert.equal(readFileSync(第一次.path, 'utf8'), 原文, '旧原文没被动过')
+  } finally {
+    rmSync(根, { recursive: true, force: true })
+  }
+})
+
+test('写归档：带「不压」记号的展开原文不再写一遍', () => {
+  const 根 = mkdtempSync(join(tmpdir(), '压缩-不压-'))
+  try {
+    const 茅房 = join(根, '茅房')
+    const 会 = new 原生会话('不压')
+    会.append('user/message', { message: { content: [{ type: 'text', text: '原话' }] } })
+    会.append('tool/result', {
+      callId: 'x',
+      name: 'recall_memory',
+      不压: true,
+      message: { content: [{ type: 'text', text: '【展开原文】这段是从茅房翻回来的' }] },
+    })
+    const range = { start: 1, end: 2, startIdx: 0, endIdx: 1, tokens: 9 }
+    const 归 = 写归档(会, range, [1, 2], { archiveRoot: 茅房 }, () => {}, 'metabolism-test-0002', '2026-12-12')
+    assert.equal(归.count, 1, '只写没带记号的那条')
+    const 行们 = readFileSync(归.path, 'utf8').trim().split('\n')
+    assert.equal(行们.length, 1)
+    assert.equal(JSON.parse(行们[0]).seq, 1)
+    // 账本里那条记录照旧在
+    assert.equal(会.allEvents().length, 2)
+  } finally {
+    rmSync(根, { recursive: true, force: true })
+  }
 })
 
 test('掐中段：非文本块原样保留', () => {

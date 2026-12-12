@@ -12,6 +12,7 @@ import { tailBalanced, surfaceBalance } from '../dsh-metabolism/表层.js'
 import { pickRange, applyManualLock, buildSample, resolveWindow, SUMMARY_SYSTEM, matchBlock, splitLines, splitWords } from '../dsh-metabolism/挑段.js'
 import { 打标归档 } from './打标.js'
 import { 静默 } from './日志.js'
+import { 原子写 } from './落盘.js'
 
 /**
  * 补悬空（2026-12-02）：末尾有「说要调工具、结果没回来」的调用时，
@@ -94,8 +95,9 @@ function writeCompaction(session, range, options, digest, log) {
   const day = `${stamp.getFullYear()}-${pad(stamp.getMonth() + 1)}-${pad(stamp.getDate())}`
   const clock = `${pad(stamp.getHours())}-${pad(stamp.getMinutes())}-${pad(stamp.getSeconds())}`
   const compactionId = `metabolism-${now.toString(36)}-${randomUUID().slice(0, 4)}`
-  // 文件名跟归档器用同一套规则：整个压缩编号当文件名，两边才对得上
-  const archivePath = `${options.archiveRoot}\\${day}\\${compactionId}.jsonl`
+  // 编号只在这里生成一次（2026-12-12 修）：以前写归档那边自己再随机一次，
+  // 指针里写的文件名和实际落盘的文件名必然不同，摘要说「去翻那个文件」就翻不到。
+  // 现在这个编号连同日期一起交给写归档，两边用同一套。
 
   // 指针里带 seq 区间：以后捞原文不用先猜它在第几条。
   // 完整路径太长，只留文件名（recall 按文件名能找着），省下来的字够写半句摘要。
@@ -194,30 +196,50 @@ function writeCompaction(session, range, options, digest, log) {
 
   // 归档打标挪到压一轮里做了：要等归档文件写完、也要拿到模型（2026-11-30）
 
-  return { compactionId, summary: shortLine, shadowedSeqs }
+  return { compactionId, day, summary: shortLine, shadowedSeqs }
 }
 
 
 // ---------- 新宿主自己的三件：估 token、写摘要、压一轮 ----------
 
 
-/** 把被压掉的那些事件原样写进茅房。原文永远在，靠的就是这一下。 */
-export function 写归档(session, range, shadowedSeqs, options, log = () => {}) {
+/**
+ * 把被压掉的那些事件原样写进茅房。原文永远在，靠的就是这一下。
+ * 编号 / 日期（2026-12-12）：由压一轮传进来，指针和文件名必须是同一个。
+ * 不传才自己生成（老调用方还能用）。
+ */
+export function 写归档(session, range, shadowedSeqs, options, log = () => {}, 编号 = null, 日期 = null) {
   const now = Date.now()
   const d = new Date(now)
   const p = (v) => String(v).padStart(2, '0')
-  const day = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
-  const id = `metabolism-${now.toString(36)}-${randomUUID().slice(0, 4)}`
+  const day = typeof 日期 === 'string' && 日期 !== ''
+    ? 日期
+    : `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+  const id = typeof 编号 === 'string' && 编号 !== ''
+    ? 编号
+    : `metabolism-${now.toString(36)}-${randomUUID().slice(0, 4)}`
   const dir = join(options.archiveRoot, day)
   mkdirSync(dir, { recursive: true })
   const file = join(dir, `${id}.jsonl`)
   const rows = []
+  let 跳过 = 0
   for (const seq of shadowedSeqs) {
     const event = session.eventAt(seq)
     if (event === undefined) continue
+    // 带「不压」记号的是从茅房展开回来的原文（2026-12-12）：它本来就在茅房里，
+    // 再写一份就是同一件事归档两次。账本里那条记录照旧留着。
+    if (event?.data?.不压 === true) { 跳过 += 1; continue }
     rows.push(JSON.stringify({ seq: event.seq, type: event.type, time: event.time, data: event.data }))
   }
-  writeFileSync(file, rows.join('\n') + '\n', 'utf8')
+  if (跳过 > 0) log('info', `归档跳过 ${跳过} 条「展开回来的原文」（茅房里已经有了）`)
+  // 茅房只增不改：同名文件一律不覆盖（2026-12-12）。
+  // 真撞上了（几乎不可能）就原样留着，报一声，绝不拿新内容盖掉旧原文。
+  if (existsSync(file)) {
+    log('warn', `归档已存在，不覆盖：${day}\\${id}.jsonl`)
+    return { day, file: `${id}.jsonl`, path: file, count: rows.length, 已存在: true }
+  }
+  // 写临时文件、落盘、再改名：中途崩了不会在茅房留下半截文件。
+  原子写(file, rows.join('\n') + '\n')
   log('info', `归档写好：${day}\\${id}.jsonl，${rows.length} 条`)
   return { day, file: `${id}.jsonl`, path: file, count: rows.length }
 }
@@ -312,12 +334,21 @@ function 取文字(event) {
 const 计量缓存 = new WeakMap()
 // 系数缓存（2026-12-06）：真数要等一次请求回来才有；刚重启时真数是 0，
 // 以前就退回系数 1，导致手动收按估算值算、处处被拒。现在把上次算出的系数存下来复用。
-const 系数文件 = 'E:\\长命\\临时\\计量系数.json'
-function 读系数() {
-  try { const j = JSON.parse(readFileSync(系数文件, 'utf8')); const n = Number(j?.系数); return n > 0 ? n : 0 } catch { return 0 }
+// 计量系数缓存文件：临时根从 options 传进来（2026-12-11 清硬编码路径）。
+// 以前写死 E:\长命\临时，搬盘就静默坏（读不到系数，退回 1，压缩水位跟着漂）。
+function 系数路(options) {
+  const 根 = String(options?.临时根 ?? '').trim()
+  return 根 === '' ? '' : join(根, '计量系数.json')
 }
-function 存系数(n) {
-  try { writeFileSync(系数文件, JSON.stringify({ 系数: n, 时间: new Date().toISOString() }), 'utf8') } catch (e) { 静默(e, '压缩') }
+function 读系数(options) {
+  const 文件 = 系数路(options)
+  if (文件 === '') return 0
+  try { const j = JSON.parse(readFileSync(文件, 'utf8')); const n = Number(j?.系数); return n > 0 ? n : 0 } catch { return 0 }
+}
+function 存系数(n, options) {
+  const 文件 = 系数路(options)
+  if (文件 === '') return
+  try { writeFileSync(文件, JSON.stringify({ 系数: n, 时间: new Date().toISOString() }), 'utf8') } catch (e) { 静默(e, '压缩') }
 }
 
 export function 计量(session, options = {}) {
@@ -350,8 +381,8 @@ export function 计量(session, options = {}) {
 
   const 真数 = Number(options?.实测提示) > 0 ? Number(options.实测提示) : 0
   let 系数 = 真数 > 0 && 估合计 > 0 ? 真数 / 估合计 : 0
-  if (系数 > 0) 存系数(Math.round(系数 * 1000) / 1000)
-  if (系数 === 0) { const 旧 = 读系数(); 系数 = 旧 > 0 ? 旧 : 1 }
+  if (系数 > 0) 存系数(Math.round(系数 * 1000) / 1000, options)
+  if (系数 === 0) { const 旧 = 读系数(options); 系数 = 旧 > 0 ? 旧 : 1 }
   if (系数 !== 1) {
     for (const n of nodes) n.tokens = Math.max(1, Math.round(n.heuristicTokens * 系数))
   }
@@ -497,8 +528,12 @@ export async function 压一轮(session, options, log = () => {}, callModel = nu
   } catch (e) { 静默(e, '压缩') }
   const digest = await 写摘要(session, range, options, log, callModel)
   const result = writeCompaction(session, range, options, digest, log)
-  const 归档 = 写归档(session, range, result.shadowedSeqs ?? [], options, log)
+  const 归档 = 写归档(session, range, result.shadowedSeqs ?? [], options, log, result.compactionId, result.day)
   log('info', `压一轮：写成，归档 ${归档.file}`)
+  // 自查（2026-12-12）：指针里写的文件名必须就是落盘的那个，对不上要当场喊出来。
+  if (归档.file !== `${result.compactionId}.jsonl` || !existsSync(归档.path)) {
+    log('error', `压一轮：指针和归档对不上！指针 ${result.compactionId}.jsonl，落盘 ${归档.file}`)
+  }
   // 归档打标：新落进来的句子判「经历/技术/闲聊/其他」
   // 2026-12-06 改：不再用 void 甩出去——那样跑没跑完、成没成都看不见。
   // 现在跑完报数、失败报错；不 await，仍不拖这一轮。

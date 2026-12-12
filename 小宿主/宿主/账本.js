@@ -2,15 +2,22 @@
 //
 // 账本是唯一真相：事件全留，表层只是视图。这个模块只管「写进文件 / 从文件回放 / 换会话」，
 // 不判断业务，也不碰模型。
-import { readFileSync, existsSync, mkdirSync, appendFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { 静默 } from '../../程序/核心/日志.js'
+import { 静默, 报一次 } from '../../程序/核心/日志.js'
+import { 原子写, 追加并落盘 } from '../../程序/核心/落盘.js'
 
 export class 账本库 {
   constructor(目录) {
     this.目录 = 目录
     this.文件 = this.#定会话()
     this.已写 = 0
+    // 回放时看见的毛病（2026-12-12）：以前坏行直接跳过、一句不吭，
+    // 后面每一条的编号就整体错位，压缩的 replace 找不到目标，那个会话再也压不动。
+    // 现在数出来、喊一声，体检面板和日志里都看得见。
+    this.坏行 = 0
+    this.错位 = 0
+    this.#上锁()
   }
 
   /** 开机定会话：优先上次那个，没有就按日期新开。 */
@@ -25,17 +32,43 @@ export class 账本库 {
     return join(this.目录, `kernel-${日期()}.jsonl`)
   }
 
+  /**
+   * 单实例锁（2026-12-12）：两个进程往同一本账本追加，写出来的行会互相踩。
+   * 只提醒、不拦人——本机单人用，多半是看门进程拉起时旧进程还没退干净。
+   */
+  #上锁() {
+    const 锁 = join(this.目录, '_锁.json')
+    try {
+      mkdirSync(this.目录, { recursive: true })
+      let 旧 = null
+      try { 旧 = JSON.parse(readFileSync(锁, 'utf8')) } catch (e) { 旧 = null }
+      const 旧pid = Number(旧?.pid ?? 0)
+      if (旧pid > 0 && 旧pid !== process.pid) {
+        let 活着 = false
+        try { process.kill(旧pid, 0); 活着 = true } catch (e) { 活着 = false }
+        if (活着) {
+          报一次(new Error(`账本目录正被另一个进程（pid ${旧pid}）占用，两个进程同时写会互相踩`), '账本-单实例锁')
+          return
+        }
+      }
+      原子写(锁, JSON.stringify({ pid: process.pid, 起: new Date().toISOString(), 接管: 旧pid > 0 }))
+      this.锁 = 锁
+    } catch (e) { 静默(e, '账本-单实例锁') }
+  }
+
   当前文件() {
     return this.文件
   }
 
-  /** 追加没写过的事件。返回这次写了几条。 */
+  /** 追加没写过的事件。返回这次写了几条。写不进去照旧抛错，不闷声吞。 */
   存(会话) {
     mkdirSync(this.目录, { recursive: true })
     const 全部 = 会话.allEvents()
     if (全部.length <= this.已写) return 0
     const 新 = 全部.slice(this.已写).map((e) => JSON.stringify(e)).join('\n') + '\n'
-    appendFileSync(this.文件, 新, 'utf8')
+    // 追加 + fsync（2026-12-12）：写完真的落到盘上再往下走，
+    // 断电/崩溃之后不会丢掉「已经记过账」的那几条。
+    追加并落盘(this.文件, 新)
     const 条数 = 全部.length - this.已写
     this.已写 = 全部.length
     return 条数
@@ -44,14 +77,35 @@ export class 账本库 {
   /** 从文件回放：每行一条事件，带上当时的表层操作。 */
   灌(会话) {
     if (!existsSync(this.文件)) return 0
+    let 行号 = 0
     for (const line of readFileSync(this.文件, 'utf8').split('\n')) {
+      行号 += 1
       const s = line.trim()
       if (s === '') continue
+      let e = null
       try {
-        const e = JSON.parse(s)
-        会话.append(e.type, e.data, { time: e.time, surfaceOp: e.surfaceOp })
-      } catch {
-        // 坏行跳过
+        e = JSON.parse(s)
+      } catch (err) {
+        // 坏行不再闷声跳（2026-12-12）：数一条、喊一声，文件里第几行也写清楚。
+        this.坏行 += 1
+        报一次(new Error(`${this.文件} 第 ${行号} 行读不懂，已跳过`), '账本-坏行')
+        continue
+      }
+      // 按账本里原来的编号落（2026-12-12）：账本缺了行（坏行、或者被手动剪掉一段），
+      // 不按原编号落的话后面每一条都会整体错位，压缩的 replace 就再也找不到目标。
+      try {
+        会话.append(e.type, e.data, { time: e.time, surfaceOp: e.surfaceOp, seq: Number(e.seq) })
+      } catch (err) {
+        // 表层操作对不上（区间已经被剪掉、或者编号撞了）：事件不能丢，
+        // 退一步只追加、不改表层，并且记一笔让人看得见。
+        this.错位 += 1
+        报一次(err, '账本-表层错位')
+        try {
+          会话.append(e.type, e.data, { time: e.time, seq: Number(e.seq) })
+        } catch (err2) {
+          this.坏行 += 1
+          报一次(err2, '账本-回放失败')
+        }
       }
     }
     this.已写 = 会话.allEvents().length
@@ -64,7 +118,7 @@ export class 账本库 {
     this.已写 = 0
     try {
       mkdirSync(this.目录, { recursive: true })
-      writeFileSync(join(this.目录, '_当前.json'), JSON.stringify({ 号 }), 'utf8')
+      原子写(join(this.目录, '_当前.json'), JSON.stringify({ 号 }))
     } catch (e) { 静默(e, '账本-换会话') }
   }
 }
@@ -86,7 +140,7 @@ export function 读会话元(目录) {
 export function 写会话元(目录, 元) {
   try {
     mkdirSync(目录, { recursive: true })
-    writeFileSync(元文件(目录), JSON.stringify(元, null, 2), 'utf8')
+    原子写(元文件(目录), JSON.stringify(元, null, 2))
   } catch (e) { 静默(e, '账本-写元') }
 }
 

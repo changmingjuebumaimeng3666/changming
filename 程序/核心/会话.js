@@ -19,10 +19,17 @@ export class 原生会话 {
   get seq() { return this.#seq }
   get surface() { return { nodes: [...this.#nodes] } }
 
-  /** 追加一条事件。opts.surfaceOp 决定它怎么进表层；先验后落，失败不留痕。 */
+  /**
+   * 追加一条事件。opts.surfaceOp 决定它怎么进表层；先验后落，失败不留痕。
+   * opts.seq（2026-12-12）：回放账本时按原来的编号落。
+   *   账本里要是缺了行（坏行、或者被手动剪掉一段），不按原编号落的话，
+   *   后面每一条都会整体错位，压缩的 replace 就找不到目标、那个会话再也压不动。
+   *   指定值必须比当前 seq 大（保证递增、不撞号），否则退回自增。
+   */
   append(type, data, opts = {}) {
     const op = opts?.surfaceOp
-    const nextSeq = this.#seq + 1
+    const 指定 = Number.isInteger(opts?.seq) ? Number(opts.seq) : null
+    const nextSeq = 指定 !== null && 指定 > this.#seq ? 指定 : this.#seq + 1
     let nextNodes
 
     if (op === undefined || op.op === 'append') {
