@@ -12,7 +12,7 @@ set "ESLINT=%ROOT%\小宿主\node_modules\eslint\bin\eslint.js"
 if not exist "%ESLINT%" ( echo [停] 没装 eslint，去 "%ROOT%\小宿主" 跑 npm i -D eslint@9 & exit /b 1 )
 cd /d "%ROOT%"
 
-echo === 静态检查（no-undef）===
+echo === 静态检查（54 条规则）===
 "%NODE%" "%ESLINT%" --no-config-lookup -c eslint.config.mjs 程序 小宿主
 if errorlevel 1 ( echo. & echo [停] 静态检查没过，先修这些 & exit /b 1 )
 

@@ -3,12 +3,11 @@
 // 落盘：任务表写进 地盘/.临时/任务/任务表.json，进程重启后还能查到，输出也还在。
 
 import { spawn, spawnSync } from 'node:child_process'
-import { dirname } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { 看命令行程序, 看沙箱 } from '../../核心/工作台.js'
 import { 解析策略, 策略转参数 } from '../../核心/沙箱策略.js'
 import { openSync, closeSync, mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { 静默 } from '../../核心/日志.js'
 
 let 地盘根 = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '工作篮')

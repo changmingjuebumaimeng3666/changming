@@ -10,10 +10,9 @@
 //   · 插件只能通过 ctx 拿东西，不直接改主程序；
 //   · 插件真要文件系统、子进程这类能力，必须在 清单.json 里登记，对不上就不挂（2026-12-11）。
 import { existsSync, readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve, sep } from 'node:path'
 import { 报一次 } from '../核心/日志.js'
 import { pathToFileURL } from 'node:url'
-import { resolve, sep } from 'node:path'
 import { 子进程插件 } from './进程桥.js'
 
 /**

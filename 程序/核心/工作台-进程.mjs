@@ -7,12 +7,10 @@
 //   2. 命令里出现地盘外的绝对路径，一律拒。
 //   3. 删除不直接删，移进地盘里的「回收」。
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, renameSync, rmSync, realpathSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, renameSync, rmSync, realpathSync, openSync, closeSync } from 'node:fs'
+import { execFileSync, spawn } from 'node:child_process'
 import { join, resolve, basename, dirname } from 'node:path'
 import { 在任一根内 } from './路径范围.js'
-import { spawn } from 'node:child_process'
-import { openSync, closeSync } from 'node:fs'
 import { 静默 } from './日志.js'
 import { 记审计 } from './审计.js'
 

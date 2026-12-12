@@ -1,7 +1,6 @@
 // 三道关（2026-12-02 重写干净）：扫漏引用 → 打包 → 无头浏览器验页面
 import { spawnSync } from 'node:child_process'
-import { cpSync } from 'node:fs'
-import { readFileSync, readdirSync } from 'node:fs'
+import { cpSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 const 这里 = import.meta.dirname

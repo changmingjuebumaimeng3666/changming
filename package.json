@@ -1,0 +1,17 @@
+{
+  "name": "changming",
+  "version": "0.1.0",
+  "private": true,
+  "description": "长命：本地运行的人格宿主（Node 服务 + 浏览器界面 + App Container 沙箱）",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node 小宿主/server.js",
+    "test": "node --test \"程序/测试/*.test.mjs\"",
+    "lint": "node \"小宿主/node_modules/eslint/bin/eslint.js\" --no-config-lookup -c eslint.config.mjs 程序 小宿主",
+    "ui": "node 小宿主/界面/验链路.mjs && node 小宿主/界面/验思考折叠.mjs && node 小宿主/界面/验页签.mjs",
+    "check": "npm run lint && npm test && npm run ui"
+  },
+  "type": "module"
+}
