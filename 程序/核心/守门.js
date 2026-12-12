@@ -3,6 +3,10 @@
 // 我们做不出真沙箱，那就做「凭什么动别处得你点头」。
 // 工具要碰地盘（工作篮）和允许根以外的地方，就先问审批服务；批了才放行一次。
 //
+// 2026-12-12 加了「可写根」：允许根管读（读随便），可写根管写。
+// 写操作（write_file / edit_file，以及看起来在写的命令）落在可写根之外，也要点头。
+// 没设可写根时这一层整段不生效，行为跟以前一模一样。
+//
 // 这层只做两件事：挑出「像地盘外的路径」，和把「批准一次」记成一张会过期的放行条。
 // 问谁、怎么问，交给 审批.js——那儿才是服务。这样聊天之外（定时、自主）也能问同一套。
 
@@ -11,6 +15,7 @@ import { 在根内 } from './路径范围.js'
 import { 审批服务, 结果 } from './审批.js'
 import { 静默 } from './日志.js'
 import { 有通行证, 通行证留痕 } from './通行证状态.js'
+import { 有可写根, 在可写根内 } from './可写根.js'
 
 /** 临时放行簿：路径 → 到期时间。批一次只管一会儿，不记住。 */
 const 放行簿 = new Map()
@@ -38,15 +43,14 @@ export function 清放行() {
   放行簿.clear()
 }
 
-/** 从一段文本里挑出「像外部路径」的片段。返回解析后的绝对路径。 */
 /** 哪些参数是「路径类」：只扫这些，别扫正文。 */
 const 路径类键 = ['path', '路径', 'url', '网址', 'command', '命令', 'cwd', 'from', 'to', '起', '止', '目录', 'out', 'file', '文件']
 
 /**
- * 从工具参数里挑出「可能是路径」的片段。
+ * 从工具参数里把「路径类」的串摘出来拼成一段文本。
  * 只扫路径类参数：正文里提到某个路径不算越界（心跳写日志时踩过这个坑）。
  */
-export function 挑外部路径(参数, { 地盘, 允许根 }) {
+function 扫路径类串(参数) {
   const 串们 = []
   const 走 = (值, 键) => {
     if (typeof 值 === 'string') {
@@ -59,20 +63,93 @@ export function 挑外部路径(参数, { 地盘, 允许根 }) {
     }
   }
   走(参数, '')
-  const 文 = 串们.join('\n')
+  return 串们.join('\n')
+}
+
+/**
+ * 从一段文本里认出所有像路径的片段，返回解析后的绝对路径。
+ * 只认真正的盘符路径：前面不能紧挨着字母（否则 URL 里的 "http://" 会被当成 p:\ 盘路径），
+ * 冒号后面也不能是 "//"（那是协议，不是路径）。2026-12-02 修。
+ */
+function 认路径(文, 地盘) {
   const 出 = []
   const 串 = String(文 ?? '')
-  // 只认真正的盘符路径：前面不能紧挨着字母（否则 URL 里的 "http://" 会被当成 p:\ 盘路径），
-  // 冒号后面也不能是 "//"（那是协议，不是路径）。2026-12-02 修。
-  for (const m of 串.matchAll(/(?<![A-Za-z0-9])([A-Za-z]:[\\/](?!\/)[^\s"'`;,|)>]*)/g)) {
-    const p = resolve(m[1])
-    if (!在根内(p, 地盘) && !在根内(p, 允许根)) 出.push(p)
+  for (const m of 串.matchAll(/(?<![A-Za-z0-9])([A-Za-z]:[\\/](?!\/)[^\s"`;,|)>]*)/g)) {
+    出.push(resolve(m[1]))
   }
-  for (const m of 串.matchAll(/(\.\.[\\/][^\s"'`;,|)>]*)/g)) {
-    const p = resolve(地盘, m[1])
-    if (!在根内(p, 允许根)) 出.push(p)
+  for (const m of 串.matchAll(/(\.\.[\\/][^\s"`;,|)>]*)/g)) {
+    出.push(resolve(地盘, m[1]))
   }
   return [...new Set(出)]
+}
+
+/** 从工具参数里挑出「可能是路径」的片段（全部，不筛越界）。 */
+export function 挑全部路径(参数, { 地盘 }) {
+  return 认路径(扫路径类串(参数), 地盘)
+}
+
+/** 从工具参数里挑出「像地盘外、允许根外」的片段。 */
+export function 挑外部路径(参数, { 地盘, 允许根 }) {
+  return 挑全部路径(参数, { 地盘 }).filter((p) => !在根内(p, 地盘) && !在根内(p, 允许根))
+}
+
+// ---------- 写闸（2026-12-12） ----------
+
+/** 这两个工具本身就是写：目标落在可写根外就要点头。 */
+const 写工具 = new Set(['write_file', 'edit_file'])
+/** 命令：只有「看起来在写」时才查，不然跑测试、读代码天天弹卡。 */
+const 命令工具 = new Set(['run_command', 'run_background'])
+
+/**
+ * 命令里「像在写」的迹象。只认一眼就能认出来的写法，不做语法分析。
+ * 认不出来的（node -e 里调 fs 写、python -c 里 open(..., 'w')）会漏过去——这是已知缺口。
+ */
+const 写迹象 = [
+  /\b(set-content|add-content|out-file|new-item|remove-item|move-item|copy-item|rename-item|clear-content|expand-archive|compress-archive)\b/i,
+  /\b(del|erase|rm|rd|rmdir|move|copy|ren|rename|mkdir|md|attrib|icacls|takeown|fsutil|robocopy|xcopy)\b/i,
+  /\bgit\s+(checkout|switch|reset|clean|apply|commit|merge|rebase|stash|restore|rm|mv|add)\b/i,
+  /\b(npm|pnpm|yarn)\s+(install|i|add|remove|rm|uninstall|update|ci|publish)\b/i,
+  /\b(npm|pnpm|yarn)\s+run\s+build\b/i,
+  /\b(pip|pip3|cargo|go)\s+(install|uninstall|get|build|add)\b/i,
+  />{1,2}\s*['"]?[A-Za-z]:[\\/]/,
+  /\btee\b/i,
+]
+
+/** 这段文本看起来像不像在写东西。 */
+export function 像在写(文本) {
+  const 文 = String(文本 ?? '')
+  if (文 === '') return false
+  return 写迹象.some((re) => re.test(文))
+}
+
+/** 命令里常见的环境变量先展开再扫（跟 工具-命令.js 同一套口径）。 */
+function 展开环境(文) {
+  return String(文 ?? '')
+    .replace(/\$env:USERPROFILE/gi, process.env.USERPROFILE ?? '')
+    .replace(/%USERPROFILE%/gi, process.env.USERPROFILE ?? '')
+    .replace(/\$env:APPDATA/gi, process.env.APPDATA ?? '')
+    .replace(/%APPDATA%/gi, process.env.APPDATA ?? '')
+    .replace(/\$env:LOCALAPPDATA/gi, process.env.LOCALAPPDATA ?? '')
+    .replace(/%LOCALAPPDATA%/gi, process.env.LOCALAPPDATA ?? '')
+    .replace(/\$env:TEMP/gi, process.env.TEMP ?? '')
+    .replace(/%TEMP%/gi, process.env.TEMP ?? '')
+}
+
+/** 这个工具这次要写的地方，哪些落在可写根外面。没开写闸就是空。 */
+function 挑写越界(工具名, 参数, { 地盘 }) {
+  if (!有可写根()) return []
+  const 名 = String(工具名)
+  let 路径们 = []
+  if (写工具.has(名)) {
+    路径们 = 挑全部路径(参数, { 地盘 })
+  } else if (命令工具.has(名)) {
+    const 命令 = String(参数?.command ?? 参数?.命令 ?? '')
+    if (!像在写(命令)) return []
+    路径们 = 认路径(展开环境(命令), 地盘)
+  } else {
+    return []
+  }
+  return 路径们.filter((p) => !在可写根内(p))
 }
 
 /**
@@ -91,43 +168,52 @@ export function 做守门({ 地盘, 允许根, 审批 }) {
     // 但沙箱管得住往哪写，管不住跑什么——带一条地盘外 .cmd 的绝对路径，就能绕开这道闸。
     // 现在只按「它在哪」判：地盘和允许根里的可执行照常放过，外面的跟别的路径一样要点头。
     const 可疑 = 挑外部路径(参数 ?? {}, { 地盘, 允许根 })
-    if (可疑.length === 0) return true
+    // 写闸（2026-12-12）：写落在可写根外面也要点头。没设可写根就是空，不影响老行为。
+    const 写越界 = 挑写越界(工具名, 参数 ?? {}, { 地盘 })
+    const 要问的 = [...new Set([...可疑, ...写越界])]
+    if (要问的.length === 0) return true
 
-    // 审批要说清“要干什么”（2026-12-07 老大提）：只报路径，等于让人瞎批。
+    // 审批要说清「要干什么」（2026-12-07 老大提）：只报路径，等于让人瞎批。
     // 从参数里摘一句意图：命令取前 140 字，写文件取目标加首行，其余取路径。
     let 意图 = ''
-    try {
-      const 参 = 参数 ?? {}
-      const 命令 = String(参.command ?? 参.命令 ?? '')
-      const 目标 = String(参.path ?? 参.路径 ?? 参.file ?? 参.文件 ?? '')
-      const 内容 = String(参.content ?? 参.new_string ?? '')
-      if (命令 !== '') 意图 = '要跑命令：' + 命令.replace(/\s+/g, ' ').slice(0, 140)
-      else if (目标 !== '' && 内容 !== '') 意图 = '要写 ' + 目标 + '，开头是：' + 内容.replace(/\s+/g, ' ').slice(0, 80)
-      else if (目标 !== '') 意图 = '要动 ' + 目标
-      else 意图 = '要碰地盘外的这几处：' + 可疑.join('、')
-    } catch (e) { 静默(e, '守门') }
+    if (可疑.length > 0) {
+      try {
+        const 参 = 参数 ?? {}
+        const 命令 = String(参.command ?? 参.命令 ?? '')
+        const 目标 = String(参.path ?? 参.路径 ?? 参.file ?? 参.文件 ?? '')
+        const 内容 = String(参.content ?? 参.new_string ?? '')
+        if (命令 !== '') 意图 = '要跑命令：' + 命令.replace(/\s+/g, ' ').slice(0, 140)
+        else if (目标 !== '' && 内容 !== '') 意图 = '要写 ' + 目标 + '，开头是：' + 内容.replace(/\s+/g, ' ').slice(0, 80)
+        else if (目标 !== '') 意图 = '要动 ' + 目标
+        else 意图 = '要碰地盘外的这几处：' + 可疑.join('、')
+      } catch (e) { 静默(e, '守门') }
+    }
+    if (写越界.length > 0) {
+      const 写话 = '要往可写根外面写：' + 写越界.join('、')
+      意图 = 意图 === '' ? 写话 : 写话 + '；' + 意图
+    }
 
     // 通行证期间不弹卡（2026-12-12）：通行证是老大亲手给的权利，
     // 有通行证时越界直接放行，不去打扰人；但每一笔都留痕——放行不等于没记录。
     // 没有通行证（默认）时这里整段跳过，行为跟以前一模一样。
     if (有通行证()) {
-      记放行(可疑)
-      通行证留痕({ 动作: '通行证放行', 工具: String(工具名), 路径们: 可疑, 原因: 意图 })
+      记放行(要问的)
+      通行证留痕({ 动作: '通行证放行', 工具: String(工具名), 路径们: 要问的, 原因: 意图 })
       return true
     }
 
-    const 判 = await 审批器.问({ 工具: 工具名, 路径们: 可疑, 原因: 意图 })
+    const 判 = await 审批器.问({ 工具: 工具名, 路径们: 要问的, 原因: 意图 })
 
     if (判 === 结果.允许一次) {
-      记放行(可疑)
+      记放行(要问的)
       return true
     }
     if (判 === 结果.拒绝) {
-      return `被拦住了：老大没批，${工具名} 没动 ${可疑.join('、')}。可以直接跟老大说这条被拒了，再说一句为什么需要——但别换个写法绕。`
+      return `被拦住了：老大没批，${工具名} 没动 ${要问的.join('、')}。可以直接跟老大说这条被拒了，再说一句为什么需要——但别换个写法绕。`
     }
     if (判 === 结果.取消) {
-      return `被拦住了：等太久没人点，${工具名} 没动 ${可疑.join('、')}。等老大在的时候再试。`
+      return `被拦住了：等太久没人点，${工具名} 没动 ${要问的.join('、')}。等老大在的时候再试。`
     }
-    return `被拦住了：现在没人能批（页面没开或者策略是不问），${工具名} 没动 ${可疑.join('、')}。`
+    return `被拦住了：现在没人能批（页面没开或者策略是不问），${工具名} 没动 ${要问的.join('、')}。`
   }
 }

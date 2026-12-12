@@ -5,6 +5,7 @@ import { 干活, 看地盘, 设额外根, 设地盘 as 设工作台地盘 } from
 import { search, renderHits } from '../../dsh-metabolism/recall.js'
 import { info, warn } from '../../核心/日志.js'
 import { 已放行 } from '../../核心/守门.js'
+import { 有通行证, 通行证留痕 } from '../../核心/通行证状态.js'
 import { 列技能, 读技能 } from '../../核心/技能.js'
 import { 用 as 用能力 } from '../../核心/插件表.js'
 import { 问老大 } from '../../核心/问答.js'
@@ -66,14 +67,21 @@ export function 注册(服务) {
     })
     if (外面.length > 0) {
       const 目录们 = [...new Set(外面.map((p) => String(p).replace(/[\\/][^\\/]*$/, '')))].filter((d) => /^[A-Za-z]:\\/.test(d))
-      const 问 = 看问审批()
-      if (typeof 问 !== 'function') return '越界，且没有审批通道：' + 外面.join('、')
-      let 答 = null
-      try {
-        答 = await 问({ 问题: '命令要动工作区外面的地方：' + 外面.join('、') + '。只准这一次？', 选项们: ['允许一次', '拒绝'] })
-      } catch { 答 = null }
-      if (答 !== '允许一次') return '拒绝了：' + 外面.join('、')
-      本次额外 = 目录们
+      // 通行证期间不弹卡（2026-12-12）：照旧放宽这一趟，但留一行痕。
+      // 以前这条命令自己的闸不认通行证——守门那边放行了，这儿还会再弹一次。
+      if (有通行证()) {
+        本次额外 = 目录们
+        通行证留痕({ 动作: '通行证放行', 工具: 'run_command', 路径们: 外面, 原因: '命令要动工作区外面的地方' })
+      } else {
+        const 问 = 看问审批()
+        if (typeof 问 !== 'function') return '越界，且没有审批通道：' + 外面.join('、')
+        let 答 = null
+        try {
+          答 = await 问({ 问题: '命令要动工作区外面的地方：' + 外面.join('、') + '。只准这一次？', 选项们: ['允许一次', '拒绝'] })
+        } catch { 答 = null }
+        if (答 !== '允许一次') return '拒绝了：' + 外面.join('、')
+        本次额外 = 目录们
+      }
     }
 
     const 起 = 后台.起(命令, { 地盘: 看地盘(), 额外根: 本次额外 })

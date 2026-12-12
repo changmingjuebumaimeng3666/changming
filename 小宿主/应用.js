@@ -21,6 +21,7 @@ import { 求审计路 } from '../程序/核心/审计.js'
 import { ToolService } from '../程序/核心/工具服务.js'
 import { 审批服务 } from '../程序/核心/审批.js'
 import { 做守门 } from '../程序/核心/守门.js'
+import { 设可写根 } from '../程序/核心/可写根.js'
 import { 设问答 } from '../程序/核心/问答.js'
 import { 读模型配置, 写模型配置, 抹掉钥匙, 测接口 } from '../程序/核心/模型配置.js'
 import { searchArchive } from '../程序/dsh-metabolism/recall.js'
@@ -279,6 +280,8 @@ export async function 建根(选项 = {}) {
   if (typeof 选项.archiveRoot === 'string' && 选项.archiveRoot !== '') 设家(选项.archiveRoot)
   // 允许根（工具能碰的范围）也从位置上读，别写死在代码里
   if (typeof 选项.允许根 === 'string' && 选项.允许根 !== '') 设允许根(选项.允许根)
+  // 可写根（2026-12-12）：写落在这些目录之外要点头；没传就不开写闸，行为跟以前一样
+  if (Array.isArray(选项?.可写根)) 设可写根(选项.可写根)
   // 沙箱额外根（家、程序、logs、临时）也要报给工作台，否则写这几个地方永远判越界（2026-12-08）
   if (Array.isArray(选项?.沙箱?.额外根)) 设基础额外根(选项.沙箱.额外根)
   console.log('[允许根] 收到=' + 选项.允许根)
