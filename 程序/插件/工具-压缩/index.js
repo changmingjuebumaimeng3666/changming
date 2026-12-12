@@ -19,7 +19,9 @@ export default {
       },
       async () => {
         try {
-          const r = await fetch(`http://127.0.0.1:${端口}/compact`, { method: 'POST' })
+          // in_turn=1（2026-12-12）：这是我在回合里按的，锁本来就握在这一轮手里，
+          // 服务那边照收；不带这个标记的（比如界面上的按钮）有轮在跑时会被先劝回。
+          const r = await fetch(`http://127.0.0.1:${端口}/compact?in_turn=1`, { method: 'POST' })
           const j = await r.json().catch(() => ({}))
           if (j?.开始 === true) {
             return '开收了。收完账本里会写一条记录，下一轮我就能看见成没成、多少条；没成也会写一条，带原因。'

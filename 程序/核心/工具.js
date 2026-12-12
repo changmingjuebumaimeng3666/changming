@@ -5,13 +5,15 @@
 import {
   readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync,
 } from 'node:fs'
-import { resolve, join } from 'node:path'
+import { resolve, join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { 在根内 } from './路径范围.js'
 import { 干活, 看地盘, 设额外根, 设地盘 as 设工作台地盘 } from './工作台.js'
 import { search, renderHits } from '../dsh-metabolism/recall.js'
 import { info, warn } from './日志.js'
 import { ToolService } from './工具服务.js'
 import { 已放行 } from './守门.js'
+import { 有通行证 } from './通行证状态.js'
 import { 列技能, 读技能 } from './技能.js'
 import { 登记, 用 as 用能力 } from './插件表.js'
 
@@ -90,7 +92,7 @@ export const 最大字数 = 50000
 const 跳过目录 = new Set(['node_modules', '.git', '日志', '回收', '.临时', '备份'])
 
 /** 家在哪：默认假家，立根时会指过来。 */
-export let 家 = 'D:\\deepseek工作区\\程序\\假家\\记忆\\代谢\\茅房'
+export let 家 = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '家', '记忆', '茅房')
 
 export function 设家(路径) {
   if (typeof 路径 === 'string' && 路径 !== '') 家 = 路径
@@ -167,6 +169,9 @@ export function 安全检查(路径) {
     if (已放行(全)) return 全
     // 自留地是自由的：在那儿写东西、跑命令都不必问
     if (自留地根 !== '' && 在根内(全, 自留地根)) return 全
+    // 通行证期间不拦（2026-12-12）：守门那边已经留过痕了，这里不再二次拦。
+    // 宪法不在这条路上——挡宪法是另一道硬闸，通行证管不着它。
+    if (有通行证()) return 全
     throw new Error('这个路径不在工作区里')
   }
   return 全

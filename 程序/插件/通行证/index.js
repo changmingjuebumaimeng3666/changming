@@ -7,6 +7,7 @@ import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { 记审计 as 写审计, 求审计路 } from '../../核心/审计.js'
 import { 静默 } from '../../核心/日志.js'
+import { 开通行证, 关通行证, 挂通行证留痕 } from '../../核心/通行证状态.js'
 
 export const 名 = '通行证'
 export const 说明 = '限时拨开沙箱（sandbox_pass），自动关回，写审计'
@@ -76,12 +77,17 @@ export default {
     let 定时器 = null
     let 当前 = null // { 分钟, 原因, 到 }
 
+    // 守门放行的每一笔都从这儿留痕（2026-12-12）：通行证期间不弹卡，但不能没记录。
+    挂通行证留痕((行) => 记审计(行))
+
     const 关回 = async (谁) => {
       try {
         const { 设沙箱 } = await import(工作台模块)
         设沙箱({ 开: true, 模式: 'workspace-write' })
       } catch (e) { 静默(e, '插件') }
       写配置(true)
+      // 通行证一关，守门立刻恢复弹卡（核心那份状态也清掉）
+      关通行证()
       记审计({ 动作: '关', 触发: 谁, 挂了多久分钟: 当前?.分钟 ?? null })
       记('通行证：已关回（' + 谁 + '）')
       当前 = null
@@ -98,6 +104,7 @@ export default {
         if (悬) {
           设沙箱({ 开: true, 模式: 'workspace-write' })
           写配置(true)
+          关通行证()
           记审计({ 动作: '关', 触发: '开机自检', 说明: '上次开了没关，自动恢复', 原定分钟: 悬.分钟 ?? null })
           记('通行证：开机自检发现上次没关回，已恢复沙箱')
         } else if (配 && 配['沙箱开'] === false) {
@@ -142,6 +149,9 @@ export default {
         }
         写配置(false)
         当前 = { 分钟: 要, 原因: 因, 到: Date.now() + 要 * 60000 }
+        // 核心那份状态同步开（2026-12-12）：守门和工具的安全检查都问它，
+        // 开了之后越界不再弹审批卡，但每一笔照样留痕。
+        开通行证({ 分钟: 要, 原因: 因 })
         记审计({ 动作: '开', 分钟: 要, 原因: 因 })
         记('通行证：开了 ' + 要 + ' 分钟，原因：' + 因)
         if (定时器 !== null) clearTimeout(定时器)

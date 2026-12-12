@@ -89,6 +89,8 @@ const 假家根 = 位置.记忆根
 const archiveRoot = (typeof 位置.茅房 === 'string' && 位置.茅房 !== '') ? resolve(位置.茅房) : join(假家根, '茅房')
 // 真家根：记忆的上一层。自留地、花费账本都在这下面（2026-11-30）
 const 真家根 = resolve(假家根, '..')
+// 长命根：家上一层的项目根（2026-12-11 清硬编码路径，logs/临时 都从它推）
+const 长命根 = resolve(真家根, '..')
 
 function dayStr(date = new Date()) {
   const p = (v) => String(v).padStart(2, '0')
@@ -161,6 +163,7 @@ const 选项 = {
   // 给「地盘与许可」那段用：路径和审批策略
   地盘: 工作篮,
   家根: 假家根,
+  临时根: join(长命根, '临时'),
   审批策略: String(位置.审批策略 ?? '问'),
 }
 
@@ -300,6 +303,15 @@ function 回到上次会话() {
  * 不新开会话——上下文环境是人味的一部分。
  */
 async function 心跳醒来(info) {
+  // 单轮锁（2026-12-12）：心跳不插队。上一轮还在跑，这一拍先不醒，等下一拍。
+  // 以前不查锁：老大正在说话时心跳照样起一轮，两个回合抢同一个会话和账本。
+  if (有轮在跑) {
+    const 跑了 = 轮开始于 > 0 ? Math.round((Date.now() - 轮开始于) / 1000) + ' 秒' : '不知道多久'
+    console.log('[心跳] 这一轮还在跑（' + 跑了 + '），这一拍先不醒')
+    return '（这一轮还在跑，这一拍先不醒）'
+  }
+  有轮在跑 = true
+  轮开始于 = Date.now()
   try {
     const 时 = new Date()
     const 时分 = String(时.getHours()).padStart(2, "0") + ":" + String(时.getMinutes()).padStart(2, "0")
@@ -351,6 +363,10 @@ async function 心跳醒来(info) {
       writeFileSync(join(目, "心跳错误.log"), String(e?.stack ?? e?.message ?? e) + "\n", "utf8")
     } catch (e) { 静默(e, 'server') }
     return "炸了：" + (e?.message ?? e)
+  } finally {
+    // 心跳自己占的锁自己放。这一轮要是把锁弄丢了（被十分钟强制放开过），这里也只是再放一次。
+    有轮在跑 = false
+    轮开始于 = 0
   }
 }
 
@@ -362,7 +378,7 @@ const 路由 = new 路由表()
   取上次清单: () => 上次清单,
   取上次提示: () => 上次提示,
   判模型, readBody,
-  UI错误日志: 'E:\\长命\\logs\\ui-error.log',
+  UI错误日志: join(长命根, 'logs', 'ui-error.log'),
   服务说明, 取选项: () => 选项, 位置,
   取最近注入: () => 最近注入, 取假家根: () => 假家根,
   看预算, 看体检, archiveRoot, 读日志最近: 最近,
@@ -382,7 +398,7 @@ const 路由 = new 路由表()
   算这一轮, 记一笔, 默认单价, 取真家根: () => 真家根,
   warn, info, 日志错,
   今天花了, 查余额, 心跳醒来, 计量, 发出去, 压一轮,
-  插件目录: 'E:/长命/程序/插件/界面',
+  插件目录: join(位置.搬家根, '插件', '界面'),
 })
 
 // 2026-12-10 启动自检：路由依赖写的是箭头函数，里面引用了不存在的变量不会当场炸，
