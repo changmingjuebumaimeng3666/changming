@@ -23,7 +23,7 @@ import {
 import { recalcWeights } from './lib/权重.js'
 import { appendRelationship, extractRelationship } from './lib/关系史.js'
 import { maybeDistillRelationCards } from './lib/关系卡.js'
-import { 开关文件, 归档根 } from '../核心/路径.js'
+import { 开关文件, 归档根, 日志目录 } from '../核心/路径.js'
 
 export const name = 'dsh-study'
 export const description = '书房：从茅房原文里蒸出判断、偏好、相处模式和做事方式，存成带来源的条目。'
@@ -114,8 +114,10 @@ export function apply(ctx, config) {
     if (logger && typeof logger[level] === 'function') logger[level](message)
     // 同时写一份到文件，方便排查（ctx.logger 有时看不到）
     try {
+      const 根 = String(options.archiveRoot ?? '')
+      if (根 === '') return
       const line = `[${new Date().toISOString()}] ${level} ${message}\n`
-      appendFileSync(join('D:\\deepseek工作区\\记忆\\代谢日志', 'study.log'), line, 'utf8')
+      appendFileSync(join(日志目录(根), 'study.log'), line, 'utf8')
     } catch { /* 写不了就算了 */ }
   }
   const seen = globalThis[Symbol.for('dsh-study.seen')] ??= new Set()

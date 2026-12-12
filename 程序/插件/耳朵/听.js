@@ -14,7 +14,7 @@ import { 静默 } from '../../核心/日志.js'
 /** 宿主注入：给模型目录，返回一个 { 转写(samples) } 的东西。 */
 let 造识别器 = null
 /** ffmpeg 在哪。宿主可以改。 */
-let ffmpeg = 'C:\\Users\\孙逸涛\\.dsh\\tools\\ffmpeg\\bin\\ffmpeg.exe'
+let ffmpeg = join(process.env.USERPROFILE ?? '', '.dsh', 'tools', 'ffmpeg', 'bin', 'ffmpeg.exe')
 
 export function 设识别器(造) {
   造识别器 = typeof 造 === 'function' ? 造 : null

@@ -13,7 +13,7 @@ const 本目录 = dirname(fileURLToPath(import.meta.url))
 const 执行进程 = join(本目录, '工作台-进程.mjs')
 
 /** 地盘：干活的地方。不在外面动。 */
-let 地盘根 = process.env.搬家地盘 || 'E:/长命/工作篮'
+let 地盘根 = process.env.搬家地盘 || join(本目录, '..', '..', '工作篮')
 /** 额外允许的根：自留地这种。地盘之外，但可以自由动。 */
 let 额外根们 = []
 /** 跑命令用哪个壳（2026-12-06）：默认 pwsh 7；出问题改回 powershell 即可。 */

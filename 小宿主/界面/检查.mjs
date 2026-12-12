@@ -1,11 +1,12 @@
-﻿// 三道关（2026-12-02 重写干净）：扫漏引用 → 打包 → 无头浏览器验页面
+// 三道关（2026-12-02 重写干净）：扫漏引用 → 打包 → 无头浏览器验页面
 import { spawnSync } from 'node:child_process'
 import { cpSync } from 'node:fs'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 const 这里 = import.meta.dirname
-const NODE = 'D:\\nodejs\\node.exe'
+// 用当前跑这个脚本的 node（process.execPath），别写死某台机器的 node 路径（2026-12-11 清硬编码）
+const NODE = process.execPath
 let 有问题 = false
 
 // ---------- 第一关：引用的组件/文件都在 ----------

@@ -1,8 +1,10 @@
 // 挑段与压缩（2026-11-29 从 engine.js 拆出来）
 // 管三件事：怎么挑一段（挑多老、挑多少、不切工具对）、怎么取样、怎么让模型写摘要。
 import { appendFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { isToolResultEvent, surfaceBalance } from './表层.js'
 import { 静默 } from '../核心/日志.js'
+import { 日志目录 } from '../核心/路径.js'
 
 const SUMMARY_SYSTEM = `你在给一段被压缩掉的对话写「摘要块」。看下面这段原文，写成一段叙述，不要分条目。
 
@@ -154,7 +156,7 @@ async function resolveWindow(ctx, session, header, options) {
         reserve = Math.min(Number.isFinite(declared) && declared > 0 ? declared : 0, Number(options?.maxReserveTokens ?? 65536))
       }
     } catch (error) {
-      logOnce(`resolveModelInfo 失败：${error?.message ?? error}`)
+      logOnce(`resolveModelInfo 失败：${error?.message ?? error}`, options)
     }
   }
   if (contextWindow === undefined) {
@@ -166,11 +168,13 @@ async function resolveWindow(ctx, session, header, options) {
 
 /** 同一条告警只记一次，别刷屏。 */
 const warned = new Set()
-function logOnce(message) {
+function logOnce(message, options) {
   if (warned.has(message)) return
   warned.add(message)
   try {
-    appendFileSync('D:\\deepseek工作区\\记忆\\代谢日志\\engine.log', `[${new Date().toISOString()}] warn ${message}\n`, 'utf8')
+    const 根 = String(options?.archiveRoot ?? '')
+    if (根 === '') return
+    appendFileSync(join(日志目录(根), 'engine.log'), `[${new Date().toISOString()}] warn ${message}\n`, 'utf8')
   } catch {
     // 日志写不进去也不能影响压缩
   }
@@ -294,7 +298,7 @@ function pickRange(session, measurement, retainTokens, totalTokens, options) {
     } catch (e) { 静默(e, '挑段') }
     return null
   }
-  if (usedHours < baseHours) logOnce(`时间闸退让：本来要保住最近 ${baseHours} 小时，装不下，实际只保住 ${usedHours} 小时`)
+  if (usedHours < baseHours) logOnce(`时间闸退让：本来要保住最近 ${baseHours} 小时，装不下，实际只保住 ${usedHours} 小时`, options)
 
   const balancedTokens = tokensOf(firstIdx, endIdx)
   if (balancedTokens < Math.max(1, cutBudget * 0.5)) {
@@ -304,7 +308,7 @@ function pickRange(session, measurement, retainTokens, totalTokens, options) {
       .slice(0, 3)
       .map((item) => `#${item.index}(${session.eventAt(item.seq)?.type ?? '?'} ${item.tokens})`)
       .join(' ')
-    logOnce(`切点偏低（拿到 ${balancedTokens} tokens，理想 ${Math.round(idealCut)}；最重的三个节点：${heavy}）`)
+    logOnce(`切点偏低（拿到 ${balancedTokens} tokens，理想 ${Math.round(idealCut)}；最重的三个节点：${heavy}）`, options)
   }
   if (endIdx <= firstIdx) return null
 

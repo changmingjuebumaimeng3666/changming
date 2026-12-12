@@ -2,7 +2,8 @@
 // 一次调用一份策略：模式、工作区根、额外可写根、会话号、临时区。
 // 执行器只认这份，不读全局配置——两次调用不会互相污染；提权也只放宽这一趟。
 
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { mkdirSync, existsSync } from 'node:fs'
 import { 规范化, 在根内 } from './路径范围.js'
 
@@ -24,7 +25,7 @@ export { 规范化, 在根内 }
  * @param {object} 请求 { 根?:string, 会话?:string, 模式?:string, 额外根?:string[], 临时根?:string }
  */
 export function 解析策略(请求 = {}) {
-  const 根 = 规范化(请求.根 ?? process.env.搬家地盘 ?? 'E:/长命/工作篮')
+  const 根 = 规范化(请求.根 ?? process.env.搬家地盘 ?? join(dirname(fileURLToPath(import.meta.url)), '..', '..', '工作篮'))
   const 模式 = 请求.模式 === 'read-only' ? 'read-only' : (请求.模式 === 'workspace-write' ? 'workspace-write' : 默认模式)
   const 会话号 = String(请求.会话 ?? '默认')
 
@@ -36,7 +37,7 @@ export function 解析策略(请求 = {}) {
   // 私有临时区：放家底下，自己看护；不存在就建，绝不报“沙箱不可用”。
   let 临时区 = null
   if (模式 === 'workspace-write') {
-    const 临时根 = 规范化(请求.临时根 ?? process.env.搬家临时根 ?? 'E:/长命/临时')
+    const 临时根 = 规范化(请求.临时根 ?? process.env.搬家临时根 ?? join(dirname(fileURLToPath(import.meta.url)), '..', '..', '临时'))
     const 目标 = join(临时根, '会话-' + 会话号.replace(/[^\w\u4e00-\u9fa5-]/g, '_'))
     try {
       if (!existsSync(目标)) mkdirSync(目标, { recursive: true })

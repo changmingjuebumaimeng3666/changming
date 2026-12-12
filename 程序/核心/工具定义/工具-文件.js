@@ -150,6 +150,7 @@ export function 注册(服务) {
     },
   },
   ({ path: 路径, old_string: 旧, new_string: 新 }) => {
+    挡宪法(路径)
     const 全 = 安全检查(路径)
     if (!existsSync(全)) return '没有这个文件：' + 路径
     const 文 = readFileSync(全, 'utf8')

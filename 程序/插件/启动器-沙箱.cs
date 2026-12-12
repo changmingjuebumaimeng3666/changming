@@ -258,7 +258,7 @@ public static class 沙箱 {
   /// <summary>标记文件：记下这个根已经给哪个 SID 铺过权限，免得每条命令都递归一遍。</summary>
   static string 标记路(string 根) {
     // 放家里专用目录，按路径哈希命名——以前写在授权根里，批了桌面就把标记落到桌面上（踩过）
-    string 家 = "E:\\长命\\临时\\沙箱标记";
+    string 家 = System.IO.Path.Combine(临时根 ?? "", "沙箱标记");
     try { if (!System.IO.Directory.Exists(家)) System.IO.Directory.CreateDirectory(家); } catch {}
     string 键;
     using (var sha = System.Security.Cryptography.SHA256.Create()) {
@@ -340,6 +340,7 @@ public static class 沙箱 {
   }
 
   static readonly System.Diagnostics.Stopwatch 表 = System.Diagnostics.Stopwatch.StartNew();
+  static string 临时根 = null;
 
   public static int Main(string[] args) {
     string 模式 = null, 工作区 = null;
@@ -363,6 +364,8 @@ public static class 沙箱 {
     if (模式 != "workspace-write" && 模式 != "read-only") 死文("参数", "模式只能是 workspace-write 或 read-only");
     if (工作区 == null || 工作区 == "") 死文("参数", "缺少 --工作区");
     if (!System.IO.Directory.Exists(工作区)) 死文("参数", "工作区不存在：" + 工作区);
+    // 临时目录从工作区的父目录推（2026-12-11 清硬编码路径）：以前写死 E:\长命\临时。
+    临时根 = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(工作区), "临时");
 
     if (重标 != null) {
       // 维护模式（2026-12-06）：把目录下已有文件/子目录补上授权和低标签。
@@ -426,7 +429,7 @@ public static class 沙箱 {
 
     // 诊断（2026-12-08）：授权之前先自报身份，并拿一个临时目录试写 DACL，看令牌到底有没有这个权利
     try {
-      string 试 = System.IO.Path.Combine("E:\\长命\\临时", "acl试");
+      string 试 = System.IO.Path.Combine(临时根 ?? "", "acl试");
       System.IO.Directory.CreateDirectory(试);
       int 试码 = 授目录只允许(试);
       Console.Error.WriteLine("[诊断] 身份=" + System.Security.Principal.WindowsIdentity.GetCurrent().Name + " 临时目录授权码=" + 试码);

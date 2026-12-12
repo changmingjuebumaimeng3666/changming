@@ -11,7 +11,7 @@ import { openSync, closeSync, mkdirSync, readFileSync, writeFileSync, existsSync
 import { join } from 'node:path'
 import { 静默 } from '../../核心/日志.js'
 
-let 地盘根 = 'E:/长命/工作篮'
+let 地盘根 = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '工作篮')
 const 内存表 = new Map()
 let 序号 = 0
 
@@ -113,7 +113,8 @@ export function 看自检() { return 自检结果 }
 /** 审计（2026-12-06）：每条命令一行，出事后能倒查。 */
 function 记审计(项) {
   try {
-    const 目录 = 'E:\\长命\\logs'
+    // 审计目录跟着地盘走（2026-12-11 清硬编码路径）：以前写死 E:\长命\logs。
+    const 目录 = join(dirname(地盘根), 'logs')
     mkdirSync(目录, { recursive: true })
     appendFileSync(join(目录, '沙箱审计.jsonl'), JSON.stringify(项) + '\n', 'utf8')
   } catch (e) { 静默(e, '后台任务') }
