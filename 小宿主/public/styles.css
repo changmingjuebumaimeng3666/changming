@@ -103,8 +103,8 @@
   --accent-hover: #3e4db8;
   --deep: #2f353d;          /* 深灰蓝底：发送键、弹框主键 */
   --deep-hover: #3f464f;
-  --me: #eef0fc;            /* 我的话（留作备用底色） */
-  --me-line: #d5dcf7;
+  --me: #e8ecfb;            /* 老大那条的气泡底：浅靛蓝，在白底上认得出 */
+  --me-line: #ccd6f2;
   --warn: #8a6a2f;          /* 警告色收得比旧版暗一点，冷灰底上不刺眼 */
   --warn-soft: #faf4e8;
   --err: #c0392b;
@@ -269,17 +269,27 @@ body, textarea { font-family: var(--font-chat); }
 .who .grow { flex: 1; }
 /* 老大那条整列靠右：.row.me 由 部件-消息.jsx 加（老大的话） */
 .row.me { align-items: flex-end; }
-.row.me .who { justify-content: flex-end; }
+/* 名字跟着气泡走（都在右边），但名字比气泡窄一截，形成一组的层次 */
+.row.me .who { justify-content: flex-end; padding-right: 2px; }
 .row.me .who .ops { flex-direction: row-reverse; }
 
-/* 正文：纯文字，两边都不带框 */
+/* 正文。
+   2026-12-12：老大试过「两边都纯文字」，反馈说区分度不够——
+   谁的回复、谁的话，长段落一多就分不出来了。所以老大那条加回气泡，
+   长命那边保持纯文字：两边体裁不同，一眼分得清。
+   气泡用靛蓝浅底（--me），跟主色同族，不喧宾夺主。 */
 .bubble { max-width: 100%; }
-.bubble.me, .bubble.you {
+/* 长命：纯文字，不带框 */
+.bubble.you {
   background: none; border: none; box-shadow: none; padding: 0;
   border-radius: 0;
 }
-/* 老大那条：块靠右，块内文字仍然左对齐（长段落才读得下去） */
-.row.me .bubble { max-width: 80%; text-align: left; }
+/* 老大：带气泡，靠右；块内文字仍然左对齐（长段落才读得下去） */
+.bubble.me {
+  background: var(--me); border: 1px solid var(--me-line);
+  border-radius: 10px; padding: 8px 12px;
+  max-width: 80%; text-align: left;
+}
 .bubble.bare { padding: 0; }
 .bubble.bare .status { color: var(--dim2); }
 
