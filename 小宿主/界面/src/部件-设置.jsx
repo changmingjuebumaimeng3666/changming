@@ -3,19 +3,14 @@ import { RefreshCw, Trash2 } from 'lucide-react'
 import { useState, useEffect, useCallback } from 'react'
 import { 接口 } from './接口.js'
 import { 静默 } from './静默.js'
+// 界面插件清单走共享状态（2026-12-12）：App 装载插件、插件页读的都是同一份。
+import { 用数据 } from './状态.js'
 
 
 /** 界面插件区（2026-12-01）：列出手上有哪些插件，能一个个开关。 */
 function 界面插件区() {
-  const [清单, 设清单] = useState(null)
-  const 拉 = useCallback(async () => {
-    try {
-      const r = await fetch(接口('/ui-plugin/%E6%B8%85%E5%8D%95.json'))
-      const d = await r.json()
-      设清单(Array.isArray(d) ? d : [])
-    } catch { 设清单([]) }
-  }, [])
-  useEffect(() => { 拉() }, [拉])
+  const { 数据: 清单数, 错, 重取: 拉 } = 用数据('界面插件清单', '/ui-plugin/清单.json')
+  const 清单 = 清单数 === null ? (错 ? [] : null) : (Array.isArray(清单数) ? 清单数 : [])
   const 切 = async (名) => {
     try {
       const r = await fetch(接口('/ui-plugin/toggle'), {

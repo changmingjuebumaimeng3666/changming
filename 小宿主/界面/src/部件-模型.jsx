@@ -3,17 +3,14 @@
 import { useState, useEffect, useRef } from 'react'
 import { 接口 } from './接口.js'
 import { 静默 } from './静默.js'
+// 模型表走共享状态（2026-12-12）：App 和这里原来各取一遍。
+import { 用数据, 写数据, 取一次 } from './状态.js'
 
 export function 模型切换() {
   const [开, 设开] = useState(false)
-  const [表, 设表] = useState({ models: [], default: '' })
+  const { 数据: 表数 } = 用数据('模型表', '/models')
+  const 表 = 表数 ?? { models: [], default: '' }
   const 盒 = useRef(null)
-
-  useEffect(() => {
-    // jsdom 里没有 fetch（验页面用的假浏览器）——没有就跳过，别当场炸（2026-12-02）
-    if (typeof fetch !== 'function') return
-    fetch(接口('/models')).then((r) => r.json()).then(设表).catch(() => {})
-  }, [])
 
   useEffect(() => {
     if (!开) return
@@ -31,7 +28,10 @@ export function 模型切换() {
         body: JSON.stringify({ 名 }),
       })
       const j = await r.json()
-      if (j.ok) 设表((旧) => ({ ...旧, default: j.默认 }))
+      if (j.ok) {
+        写数据('模型表', { ...表, default: j.默认 })
+        await 取一次('配置', '/config', { 强制: true })   // 设置页那个下拉框跟着变
+      }
     } catch (e) { 静默(e, '部件-模型') }
   }
 

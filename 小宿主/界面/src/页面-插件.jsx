@@ -1,52 +1,27 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { 接口 } from './接口.js'
+// 沙箱、内核、界面插件清单、宿主服务这四份都走共享状态（2026-12-12）：
+// 沙箱和内核原来在输入框、内核页各取一遍，界面插件清单更是三处各取一遍。
+import { 用数据 } from './状态.js'
 
 export function 插件页({ 设框 }) {
-  const [宿主插件们, 设宿主插件们] = useState([])
-  const [界面插件们, 设界面插件们] = useState([])
-  const [沙箱, 设沙箱] = useState(null)
-  const 拉沙箱 = useCallback(async () => {
-    try {
-      const r = await fetch(接口('/sandbox'))
-      设沙箱(r.ok ? await r.json() : null)
-    } catch { 设沙箱(null) }
-  }, [])
-  useEffect(() => { 拉沙箱() }, [拉沙箱])
-  const 拉宿主 = useCallback(async () => {
-    try {
-      const r = await fetch(接口('/kernel'))
-      const j = r.ok ? await r.json() : {}
-      设宿主插件们(Array.isArray(j?.插件们) ? j.插件们 : [])
-    } catch { 设宿主插件们([]) }
-  }, [])
-  useEffect(() => { 拉宿主() }, [拉宿主])
-  const 拉界面 = useCallback(async () => {
-    try { const r = await fetch(接口('/ui-plugin/清单.json')); 设界面插件们(r.ok ? await r.json() : []) } catch { 设界面插件们([]) }
-  }, [])
-  useEffect(() => { 拉界面() }, [拉界面])
-  const 拨界面插件 = async (名, 开) => {
+  const { 数据: 沙箱 } = 用数据('沙箱', '/sandbox', { 保鲜: 3000 })
+  const { 数据: 内核 } = 用数据('内核', '/kernel', { 保鲜: 5000 })
+  const { 数据: 清单, 重取: 拉界面 } = 用数据('界面插件清单', '/ui-plugin/清单.json')
+  const { 数据: 插件态, 错: 插件错, 重取: 刷 } = 用数据('宿主服务', '/plugins', { 保鲜: 5000 })
+  const 宿主插件们 = Array.isArray(内核?.插件们) ? 内核.插件们 : []
+  const 界面插件们 = Array.isArray(清单) ? 清单 : []
+  const 服务们 = 插件态?.服务们 ?? []
+  const 能力们 = 插件态?.能力们 ?? []
+  const [话, 设话] = useState("")
+
+  const 拨界面插件 = async (名) => {
     try {
       await fetch(接口('/ui-plugin/toggle'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ 名 }) })
       await 拉界面()
     } catch (e) { 设框?.({ 标题: '没切成', 说明: String(e?.message ?? e) }) }
   }
-  const [服务们, 设服务们] = useState([])
-  const [能力们, 设能力们] = useState([])
-  const [话, 设话] = useState("")
-
-  const 刷 = useCallback(async () => {
-    try {
-      const r = await fetch(接口('/plugins'))
-      const d = await r.json()
-      if (!d.ok) { 设话(d.错误 ?? "读不到"); return }
-      设服务们(d.服务们 ?? [])
-      设能力们(d.能力们 ?? [])
-      设话("")
-    } catch (e) { 设话("读不到：" + e.message) }
-  }, [])
-
-  useEffect(() => { 刷() }, [刷])
 
   const 拨 = async (名, 开) => {
     try {
@@ -57,6 +32,7 @@ export function 插件页({ 设框 }) {
       })
       const d = await r.json()
       if (!d.ok) { 设话(d.错误 ?? "没切成"); return }
+      设话("")
       await 刷()
     } catch (e) { 设话("没切成：" + e.message) }
   }
@@ -144,7 +120,11 @@ export function 插件页({ 设框 }) {
 
       </div>
 
-      {话 !== "" && <div className="card"><div style={{ color: "var(--warn)", fontSize: 12.5 }}>{话}</div></div>}
+      {(话 !== "" || 插件态?.ok === false || 插件错) && (
+        <div className="card"><div style={{ color: "var(--warn)", fontSize: 12.5 }}>
+          {话 !== "" ? 话 : (插件态?.ok === false ? (插件态.错误 ?? "读不到") : "读不到：" + String(插件错?.message ?? 插件错))}
+        </div></div>
+      )}
     </div></div></div>
   )
 }

@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react'
 import { Mic, Send, Square, ArrowUp, FileText } from 'lucide-react'
 import { 接口 } from './接口.js'
+// 沙箱档位走共享状态（2026-12-12）：插件页读的是同一份。
+import { 用数据, 取一次 } from './状态.js'
 import { 槽位 } from './挂点.jsx'
 import { 上下文占用 } from './部件-上下文.jsx'
 import { 模型切换 } from './部件-模型.jsx'
@@ -10,22 +12,16 @@ import { 静默 } from './静默.js'
 
 /** 沙箱档位（2026-12-06）：跟 DSH 一样三档，点了立刻生效。 */
 function 沙箱档位() {
-  const [档, 设档] = useState(null)
+  const { 数据: 档数 } = 用数据('沙箱', '/sandbox', { 保鲜: 3000 })
+  const 档 = 档数 ? (档数.开 === false ? 'full' : (档数.模式 === 'read-only' ? 'read-only' : 'workspace-write')) : null
   const [开菜单, 设开菜单] = useState(false)
   const [待确认, 设待确认] = useState(null)
   const 名字 = { 'read-only': '仅可查看', 'workspace-write': '工作区内修改', full: '完全权限' }
   useEffect(() => {
     // 假浏览器里没有 fetch，别为这个崩掉整个输入区
     if (typeof globalThis.fetch !== 'function') return
-    const 取一次 = () => {
-      fetch(接口('/sandbox'))
-        .then((r) => (r.ok ? r.json() : null))
-        .then((j) => { if (j) 设档(j.开 === false ? 'full' : (j.模式 === 'read-only' ? 'read-only' : 'workspace-write')) })
-        .catch(() => {})
-    }
-    取一次()
     // 轮询（2026-12-08）：我这边拨开/关回沙箱，界面上那个档位标识要跟着变
-    const 表 = setInterval(取一次, 3000)
+    const 表 = setInterval(() => { 取一次('沙箱', '/sandbox', { 保鲜: 3000 }) }, 3000)
     return () => clearInterval(表)
   }, [])
   const 切 = async (要) => {
@@ -39,7 +35,7 @@ function 沙箱档位() {
       const t = await fetch(接口('/sandbox/token')).then((r) => (r.ok ? r.json() : null)).catch(() => null)
       if (!t?.令牌) return
       const r = await fetch(接口('/sandbox/mode'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ 模式: 要, 令牌: t.令牌 }) })
-      if (r.ok) 设档(要)
+      if (r.ok) await 取一次('沙箱', '/sandbox', { 强制: true })   // 以服务端为准，插件页也跟着变
     } catch (e) { 静默(e, '部件-输入') }
   }
   const 当前 = 档 ?? 'workspace-write'

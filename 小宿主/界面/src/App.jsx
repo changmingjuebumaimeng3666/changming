@@ -24,6 +24,8 @@ import { 接口 } from './接口.js'
 
 import { 渲染 } from './渲染.js'
 import { 静默 } from './静默.js'
+// 模型表、默认模型、界面插件清单走共享状态（2026-12-12）：App、设置页、输入框那个胶囊原来各取一遍。
+import { 用数据, 写数据, 取一次 } from './状态.js'
 
 
 /**
@@ -163,11 +165,7 @@ export default function App() {
     const 卸们 = []
     const 装 = async () => {
       const sdk = 建SDK()
-      let 清单 = []
-      try {
-        const r = await fetch(接口('/ui-plugin/清单.json'))
-        if (r.ok) 清单 = await r.json()
-      } catch { 清单 = [] }
+      const 清单 = (await 取一次('界面插件清单', '/ui-plugin/清单.json')) ?? []
       for (const 项 of 清单.filter((x) => x.启用 !== false)) {
         if (!活着) break
         try {
@@ -187,8 +185,11 @@ export default function App() {
   const [条们, 设条们] = useState([])
   const [忙, 设忙] = useState(false)
   const [状态, 设状态] = useState('')
-  const [模型们, 设模型们] = useState([])
-  const [当前模型, 设当前模型] = useState('')
+  // 模型表和默认模型走共享状态（2026-12-12）：设置页的下拉框、输入框那个胶囊原来各取一遍。
+  const { 数据: 模型表 } = 用数据('模型表', '/models')
+  const { 数据: 配置 } = 用数据('配置', '/config')
+  const 模型们 = 模型表?.models ?? []
+  const 当前模型 = 配置?.model ?? 模型表?.default ?? ''
   const [版本, 设版本] = useState('')
   const [就绪, 设就绪] = useState(false)
   const [用量, 设用量] = useState(null)
@@ -236,14 +237,8 @@ export default function App() {
 
   useEffect(() => {
     ;(async () => {
-      try {
-        const r = await fetch(接口('/models'))
-        const d = await r.json()
-        设模型们(d.models ?? [])
-        let 存 = d.default
-        try { const c = await (await fetch(接口('/config'))).json(); if (c.model) 存 = c.model } catch (e) { 静默(e, 'App') }
-        设当前模型(存)
-      } catch (e) { 静默(e, 'App') }
+      await 取一次('模型表', '/models')
+      await 取一次('配置', '/config')
       await 刷新会话()
       // 版本戳：页面上看得见，一眼知道是不是新包
       const meta = document.querySelector('meta[name="build"]')
@@ -253,8 +248,13 @@ export default function App() {
   }, [])
 
   const 换模型 = useCallback(async (m) => {
-    设当前模型(m)
-    try { await fetch(接口('/config'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: m }) }) } catch (e) { 静默(e, 'App') }
+    写数据('配置', { model: m })
+    try {
+      await fetch(接口('/config'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: m }) })
+    } catch (e) {
+      静默(e, 'App')
+      await 取一次('配置', '/config', { 强制: true })   // 没改成：以服务端的为准，别让界面骗人
+    }
   }, [])
 
   const 开新会话 = useCallback(async () => {

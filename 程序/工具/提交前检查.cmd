@@ -16,6 +16,10 @@ echo === 静态检查（54 条规则）===
 "%NODE%" "%ESLINT%" --no-config-lookup -c eslint.config.mjs 程序 小宿主
 if errorlevel 1 ( echo. & echo [停] 静态检查没过，先修这些 & exit /b 1 )
 
+echo. & echo === 颜色令牌检查（颜色只许写在 styles.css 的令牌层里）===
+"%NODE%" 小宿主\界面\查色值.mjs
+if errorlevel 1 ( echo. & echo [停] 有颜色写死在组件里了，先去 styles.css 开头的令牌层给它一个位置 & exit /b 1 )
+
 echo. & echo === 回归 + 冒烟 ===
 "%NODE%" --test 程序/测试/*.test.mjs
 if errorlevel 1 ( echo. & echo [停] 测试没过 & exit /b 1 )

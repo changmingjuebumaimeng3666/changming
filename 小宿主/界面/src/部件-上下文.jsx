@@ -2,26 +2,23 @@
 // 点底部那个「上下文 xx k」弹出来——已用多少 / 窗口多少、一条分段进度条，
 // 下面三行：系统提示词、工具定义、对话消息各占多少。
 import { useState, useEffect, useRef } from 'react'
-import { 接口 } from './接口.js'
+// 上下文用量走共享状态（2026-12-12）。
+import { 用数据 } from './状态.js'
 
 const 万 = (n) => (n >= 10000 ? (n / 10000).toFixed(0) + '万' : String(Math.round(n)))
 
 export function 上下文占用({ 已用 }) {
   const [开, 设开] = useState(false)
-  const [数, 设数] = useState(null)
+  const { 数据: 数, 重取 } = 用数据('上下文用量', '/usage')
   const 盒 = useRef(null)
 
   useEffect(() => {
     if (!开) return
-    let 停 = false
-    fetch(接口('/usage'))
-      .then((r) => r.json())
-      .then((j) => { if (!停) 设数(j) })
-      .catch(() => {})
+    重取()   // 点开才要最新的；没点开就吃仓里那份
     const 按 = (e) => { if (盒.current && !盒.current.contains(e.target)) 设开(false) }
     document.addEventListener('mousedown', 按)
-    return () => { 停 = true; document.removeEventListener('mousedown', 按) }
-  }, [开])
+    return () => { document.removeEventListener('mousedown', 按) }
+  }, [开, 重取])
 
   const 窗口 = Number(数?.窗口) || 1000000
   const 用 = Number(数?.已用) || Number(已用) || 0

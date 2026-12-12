@@ -30,6 +30,12 @@ const 包 = await rollup({
       babelHelpers: 'bundled',
       extensions: ['.js', '.jsx'],
       exclude: 'node_modules/**',
+      // 2026-12-12：babel 默认从「当前工作目录」找 preset，在别的目录跑就报找不到 @babel/preset-react。
+      // 这里钉死成脚本自己所在的那一层——跟三个 .cmd 一样，路径全从脚本位置推。
+      cwd: 这里,
+      root: 这里,
+      configFile: false,
+      babelrc: false,
       presets: [['@babel/preset-react', { runtime: 'automatic', development: false }]],
     }),
   ],

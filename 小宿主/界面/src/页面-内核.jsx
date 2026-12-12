@@ -1,14 +1,10 @@
-import { useState, useEffect, useCallback } from 'react'
 import { RefreshCw } from 'lucide-react'
-import { 接口 } from './接口.js'
+// 内核状态和余额走共享状态（2026-12-12）：插件页也在读同一份内核。
+import { 用数据 } from './状态.js'
 
 export function 内核页() {
-  const [数, 设数] = useState(null)
-  const 拉 = useCallback(async () => {
-    try { 设数(await (await fetch(接口("/kernel"))).json()) } catch { 设数({ ok: false }) }
-  }, [])
-  useEffect(() => { 拉() }, [拉])
-  if (数 === null) return <div className="page"><div className="inner"><div className="empty">在读……</div></div></div>
+  const { 数据: 数, 错 } = 用数据('内核', '/kernel', { 保鲜: 5000 })
+  if (数 === null) return <div className="page"><div className="inner"><div className="empty">{错 ? '读不到内核状态' : '在读……'}</div></div></div>
   if (数.ok !== true) return <div className="page"><div className="inner"><div className="empty">读不到内核状态</div></div></div>
   return (
     <div className="page">
@@ -73,21 +69,17 @@ export function 内核页() {
 }
 
 function 余额条() {
-  const [额, 设额] = useState(null)
-  const 拉 = useCallback(async () => {
-    try { 设额(await (await fetch(接口("/balance"))).json()) } catch { 设额({ ok: false }) }
-  }, [])
-  useEffect(() => { 拉() }, [拉])
+  const { 数据: 额, 错, 重取 } = 用数据('余额', '/balance', { 保鲜: 30000 })
   return (
     <div className="card">
       <div style={{ display: "flex", alignItems: "center" }}>
         <div className="k">账户余额</div>
         <span style={{ flex: 1 }} />
-        <button className="iconbtn" onClick={拉}>刷新</button>
+        <button className="iconbtn" onClick={重取}>刷新</button>
         <a className="iconbtn" href={额?.充值页 ?? "https://platform.deepseek.com/top_up"} target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>去充值 ↗</a>
       </div>
       {额 === null
-        ? <div style={{ fontSize: 12.5, color: "var(--dim2)", marginTop: 6 }}>在查……</div>
+        ? <div style={{ fontSize: 12.5, color: 错 ? "var(--err)" : "var(--dim2)", marginTop: 6 }}>{错 ? '查不到' : '在查……'}</div>
         : 额.ok
           ? <div style={{ marginTop: 6 }}>
               <div style={{ fontSize: 22, fontWeight: 600 }}>¥{Number(额.余额).toFixed(2)}</div>
