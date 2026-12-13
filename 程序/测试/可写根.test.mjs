@@ -122,7 +122,9 @@ test('通行证期间：写可写根外面不弹卡，但留痕', async () => {
   挂通行证留痕((行) => 行们.push(行))
   开通行证({ 分钟: 5, 原因: '要改自己的闸' })
   const { 守, 记 } = 造(结果.拒绝)
-  assert.equal(await 守('write_file', { path: 'E:\\长命\\程序\\核心\\压缩.js', content: 'x' }), true)
+  // 2026-12-13：通行证分支也回「放行 + 已批准凭据」，形状跟「允许一次」一致。
+  const 判 = await 守('write_file', { path: 'E:\\长命\\程序\\核心\\压缩.js', content: 'x' })
+  assert.equal(判?.放行, true, '通行证期间应当直接放行')
   assert.equal(记.问了几次, 0, '一张卡都没弹')
   assert.equal(行们.length, 1)
   assert.equal(行们[0].动作, '通行证放行')

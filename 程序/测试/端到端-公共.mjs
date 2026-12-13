@@ -278,6 +278,15 @@ export async function 读事件流(答, 判定, 毫秒 = 20000) {
   throw new Error('没等到要的事件：' + 文本.slice(0, 600))
 }
 
+/** 找一个当下没人占用的端口（比随机撞端口稳得多）。 */
+async function 空闲端口() {
+  const s = createServer()
+  await new Promise((做) => s.listen(0, '127.0.0.1', 做))
+  const 端口 = s.address().port
+  await new Promise((做) => s.close(做))
+  return 端口
+}
+
 /**
  * 起一个隔离宿主。
  * @param {object} 选
@@ -301,30 +310,54 @@ export async function 起宿主({ 剧本 = [{ 正文: '好。' }], 根 = null, �
   const 假 = 造假模型(剧本, 临时)
   await new Promise((做) => 假.server.listen(0, '127.0.0.1', 做))
   const 假端口 = 假.server.address().port
-  const 端口 = 23000 + Math.floor(Math.random() * 6000)
 
-  const 子 = spawn(process.execPath, [join(长命根, '小宿主', 'server.js')], {
-    cwd: join(长命根, '小宿主'),
-    env: {
-      ...process.env,
-      PORT: String(端口),
-      DSH_MEM_ROOT: 家,
-      DSH_WORK_ROOT: 地盘,
-      DSH_ALLOW_ROOT: 临时,
-      DSH_SESSIONS: 会话,
-      DSH_LOG_DIR: 日志,
-      DSH_HEARTBEAT: '0',
-      DSH_SANDBOX: '0',
-      DEEPSEEK_BASE_URL: `http://127.0.0.1:${假端口}/v1`,
-      DEEPSEEK_API_KEY: 'test-key-not-real',
-      ...环境,
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-
+  // 端口：先问系统要一个当下没人占用的（2026-12-13）。
+  // 以前是随机 23000~29000 —— 端到端文件并行跑时会撞，撞了报的错还看不懂。
+  let 端口 = 0
+  let 子 = null
   let 输出 = ''
-  子.stdout.on('data', (块) => { 输出 += String(块) })
-  子.stderr.on('data', (块) => { 输出 += String(块) })
+  let 活了 = false
+
+  for (let 次 = 0; 次 < 3 && !活了; 次 += 1) {
+    端口 = await 空闲端口()
+    输出 = ''
+    子 = spawn(process.execPath, [join(长命根, '小宿主', 'server.js')], {
+      cwd: join(长命根, '小宿主'),
+      env: {
+        ...process.env,
+        PORT: String(端口),
+        DSH_MEM_ROOT: 家,
+        DSH_WORK_ROOT: 地盘,
+        DSH_ALLOW_ROOT: 临时,
+        DSH_SESSIONS: 会话,
+        DSH_LOG_DIR: 日志,
+        DSH_HEARTBEAT: '0',
+        DSH_SANDBOX: '0',
+        DEEPSEEK_BASE_URL: `http://127.0.0.1:${假端口}/v1`,
+        DEEPSEEK_API_KEY: 'test-key-not-real',
+        ...环境,
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    子.stdout.on('data', (块) => { 输出 += String(块) })
+    子.stderr.on('data', (块) => { 输出 += String(块) })
+
+    // 等宿主真起来：/health 只要不是 5xx 就算活。
+    const 死线 = Date.now() + 等毫秒
+    while (Date.now() < 死线) {
+      try {
+        const 答 = await fetch(`http://127.0.0.1:${端口}/health`)
+        if (答.status < 500) { 活了 = true; break }
+      } catch {
+        // 还没起来
+      }
+      await 等(300)
+    }
+    if (活了) break
+    try { 子.kill('SIGKILL') } catch { /* 已经退了 */ }
+    // 只有端口被别人抢了才换端口重试；别的错（配置不对、起不来）直接报，别把真错盖住。
+    if (!/EADDRINUSE/.test(输出)) break
+  }
 
   const 基 = `http://127.0.0.1:${端口}`
   const 宿主 = {
@@ -358,18 +391,6 @@ export async function 起宿主({ 剧本 = [{ 正文: '好。' }], 根 = null, �
     断模型: () => new Promise((做) => 假.server.close(() => 做())),
   }
 
-  // 等宿主真起来：/health 只要不是 5xx 就算活。
-  const 死线 = Date.now() + 等毫秒
-  let 活了 = false
-  while (Date.now() < 死线) {
-    try {
-      const 答 = await fetch(基 + '/health')
-      if (答.status < 500) { 活了 = true; break }
-    } catch {
-      // 还没起来
-    }
-    await 等(300)
-  }
   if (!活了) {
     await 宿主.关({ 保留: true })
     throw new Error('宿主没起来（临时目录已保留）。输出：\n' + 输出.slice(-2500))

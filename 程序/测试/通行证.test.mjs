@@ -35,8 +35,12 @@ test('有通行证：越界不弹卡，直接放行', async () => {
   开通行证({ 分钟: 5, 原因: '要写账本' })
   const 审 = 假审批(结果.拒绝)
   const 守 = 做守门({ 地盘, 允许根, 审批: 审 })
-  assert.equal(await 守('write_file', { path: 'C:\\x.txt' }), true)
+  // 2026-12-13：通行证分支也回「放行 + 已批准凭据」，跟「允许一次」一个形状。
+  const 判 = await 守('write_file', { path: 'C:\\x.txt' })
+  assert.equal(判?.放行, true, '通行证期间应当直接放行')
   assert.equal(审.记.问了几次, 0, '一张卡都没弹')
+  // 凭据也要交下去：工作台那一层认这个，才不会再另开一张 ask 卡（2026-12-13 修的同一个病根）。
+  assert.ok(Array.isArray(判?.已批准) && 判.已批准.length > 0, '通行证放行也得把凭据交下去')
 })
 
 test('有通行证：每一笔越界照样留痕（放行不等于没记录）', async () => {
@@ -95,7 +99,8 @@ test('留痕钩子抛了不连累放行', async () => {
   挂通行证留痕(() => { throw new Error('审计写不下去') })
   开通行证({ 分钟: 5, 原因: 'x' })
   const 守 = 做守门({ 地盘, 允许根, 审批: 假审批(结果.拒绝) })
-  assert.equal(await 守('write_file', { path: 'C:\\x.txt' }), true)
+  const 判 = await 守('write_file', { path: 'C:\\x.txt' })
+  assert.equal(判?.放行, true, '留痕钩子抛了也不该连累放行')
 })
 
 test('工具的安全检查：没有通行证时照旧拦', () => {

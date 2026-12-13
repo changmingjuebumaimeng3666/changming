@@ -5,14 +5,16 @@
 //   拒绝 → 一个字节都不许落；允许 → 真写进去。
 // 测试里目标文件放在系统临时目录（在允许根内、在可写根外），两边都不碰真家。
 //
-// 2026-12-13 实测（要记一笔）：一次越界写会弹**两张卡**——
-//   一张是守门的「approval」（可写根），一张是工作台重派活的「ask」（允许一次 / 拒绝）。
-// 只答第一张，工具会卡到 15 秒超时、文件不落盘。所以这里两类卡都答，分别计数。
+// 2026-12-13 修完的样子：一次越界写**只弹一张卡**（守门那张 approval）。
+//   修之前会弹两张——守门的 approval + 工作台重派活的 ask；只答一张的话，
+//   工具会卡到 15 秒超时、文件不落盘。
+//   修法：守门把「批过哪几条」显式交给下层，下层认得就不再问第二遍。
+//   下面两类卡都处理，是为了万一哪天又多弹一张还能答得动，不是预期会弹两张。
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { 用宿主, 读事件 } from './端到端-公共.mjs'
+import { 用宿主, 读事件, 带超时 } from './端到端-公共.mjs'
 
 /** 一边收流一边答卡：approval 走 /approve，ask 走 /answer。返回 { 文本, 张们 }。 */
 async function 边读边答(宿主, 答, 允许, 毫秒 = 40000) {
@@ -23,7 +25,8 @@ async function 边读边答(宿主, 答, 允许, 毫秒 = 40000) {
   const 张们 = []
   const 死线 = Date.now() + 毫秒
   while (Date.now() < 死线) {
-    const { done, value } = await 读.read()
+    // 每一读都要死线：流不收的话读.read() 永不返回，整个套件会挂死而不是报错。
+    const { done, value } = await 带超时(读.read(), Math.max(500, 死线 - Date.now()), '等流')
     if (done) break
     const 块 = 解.decode(value, { stream: true })
     文本 += 块
