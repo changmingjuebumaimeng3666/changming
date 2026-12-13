@@ -8,6 +8,7 @@ import { search, searchArchive, renderHits } from '../dsh-metabolism/recall.js'
 import { cleanHits, pickWorth, renderPicked } from '../dsh-metabolism/水合.js'
 import { 压一轮 } from './压缩.js'
 import { 折叠一轮 } from './折叠.js'
+import { 补天摘要 } from './天摘要.js'
 import { 工具声明, 执行工具, 工具用法 } from './工具.js'
 import { 展开标记 } from './工具定义/工具-记忆.js'
 import { 清空 as 清空提示词, 加段落, 加注入, 装配 } from './提示词.js'
@@ -382,7 +383,19 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
     log('warn', `折叠挂了：${error?.message ?? error}`)
   }
 
-  return { 回复, 判断块, 原文块, 尾巴长: 带用法.length, 圈数, 压果, 掐果, 折果, 提示清单 }
+  // 天摘要（2026-12-13）：把昨天及更早的 L1 事件摘要合成一天一条天摘要，写进时间线。
+  // 跟折叠链是两码事：折叠管窗口里的摘要总量，天摘要管记忆页今天那条记什么。
+  // 没有待补的天时这一步一步都不走（该补的天 只读两个文件，很便宜）。
+  let 天果 = null
+  try {
+    if (选项?.天摘要 !== false) {
+      天果 = await 补天摘要(选项, 判模型 ?? null, log)
+    }
+  } catch (error) {
+    log('warn', `天摘要挂了：${error?.message ?? error}`)
+  }
+
+  return { 回复, 判断块, 原文块, 尾巴长: 带用法.length, 圈数, 压果, 掐果, 折果, 天果, 提示清单 }
 }
 
 
