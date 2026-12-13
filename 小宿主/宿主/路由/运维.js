@@ -202,7 +202,9 @@ export function 注册运维(表, 依赖) {
       res.end(JSON.stringify({ ok: false, 错误: String(e?.message ?? e) }))
     }
   })
-  表.登记('/插件档位', async (req, res) => {
+  // 路由名用 ASCII（2026-12-13）：浏览器会把中文路径转成百分号编码，宿主按原样匹配，
+  // 中文路由一律 404。项目里所有路由都是 ASCII，这里也照着来。
+  表.登记('/plugin-tier', async (req, res) => {
     // 当前档位（2026-12-13）：外来代码现在跑在哪一档，退档原因是哪句。
     const 档 = 取根()?.插件档位 ?? null
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })

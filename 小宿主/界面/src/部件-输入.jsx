@@ -16,10 +16,10 @@ import { 静默 } from './静默.js'
  * 所以另起一个只读控件，不跟沙箱开关混在一起。
  */
 function 插件档位() {
-  const { 数据 } = 用数据('插件档位', '/插件档位', { 保鲜: 3000 })
+  const { 数据 } = 用数据('插件档位', '/plugin-tier', { 保鲜: 3000 })
   useEffect(() => {
     if (typeof globalThis.fetch !== 'function') return
-    const 表 = setInterval(() => { 取一次('插件档位', '/插件档位', { 保鲜: 3000 }) }, 3000)
+    const 表 = setInterval(() => { 取一次('插件档位', '/plugin-tier', { 保鲜: 3000 }) }, 3000)
     return () => clearInterval(表)
   }, [])
   const 档 = 数据?.档位 ?? null

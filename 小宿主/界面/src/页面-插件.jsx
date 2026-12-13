@@ -10,7 +10,7 @@ export function 插件页({ 设框 }) {
   const { 数据: 内核 } = 用数据('内核', '/kernel', { 保鲜: 5000 })
   const { 数据: 清单, 重取: 拉界面 } = 用数据('界面插件清单', '/ui-plugin/清单.json')
   const { 数据: 插件态, 错: 插件错, 重取: 刷 } = 用数据('宿主服务', '/plugins', { 保鲜: 5000 })
-  const { 数据: 插件档 } = 用数据('插件档位', '/插件档位', { 保鲜: 3000 })
+  const { 数据: 插件档 } = 用数据('插件档位', '/plugin-tier', { 保鲜: 3000 })
   const 宿主插件们 = Array.isArray(内核?.插件们) ? 内核.插件们 : []
   const 界面插件们 = Array.isArray(清单) ? 清单 : []
   const 服务们 = 插件态?.服务们 ?? []
@@ -62,7 +62,12 @@ export function 插件页({ 设框 }) {
       </div>
       <div className="card">
         <div className="k">外来代码档位（退档链：容器 → 受限令牌 → 放行，起不来退下一档）</div>
-        {插件档 === null && <div style={{ color: 'var(--dim2)', fontSize: 12.5 }}>（现在没有外来插件，链空着）</div>}
+        {插件档 === null && (
+          <div style={{ color: 'var(--dim2)', fontSize: 12.5, lineHeight: 1.9 }}>
+            <div>链已挂着，但现在没有外来插件，所以还没有档位。</div>
+            <div>外来插件一挂上，这里就写它跑在哪一档、为什么退到那一档。</div>
+          </div>
+        )}
         {插件档 !== null && (
           <div style={{ fontSize: 12.5, lineHeight: 1.9 }}>
             <div>

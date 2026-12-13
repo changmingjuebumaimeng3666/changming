@@ -15210,13 +15210,13 @@ function 模型切换() {
 function 插件档位() {
   const {
     数据
-  } = 用数据('插件档位', '/插件档位', {
+  } = 用数据('插件档位', '/plugin-tier', {
     保鲜: 3000
   });
   reactExports.useEffect(() => {
     if (typeof globalThis.fetch !== 'function') return;
     const 表 = setInterval(() => {
-      取一次('插件档位', '/插件档位', {
+      取一次('插件档位', '/plugin-tier', {
         保鲜: 3000
       });
     }, 3000);
@@ -17145,7 +17145,7 @@ function 余额条() {
   });
   const {
     数据: 插件档
-  } = 用数据('插件档位', '/插件档位', {
+  } = 用数据('插件档位', '/plugin-tier', {
     保鲜: 3000
   });
   const 宿主插件们 = Array.isArray(内核?.插件们) ? 内核.插件们 : [];
@@ -17253,12 +17253,17 @@ function 余额条() {
           children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
             className: "k",
             children: "外来代码档位（退档链：容器 → 受限令牌 → 放行，起不来退下一档）"
-          }), 插件档 === null && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          }), 插件档 === null && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
             style: {
               color: 'var(--dim2)',
-              fontSize: 12.5
+              fontSize: 12.5,
+              lineHeight: 1.9
             },
-            children: "（现在没有外来插件，链空着）"
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              children: "链已挂着，但现在没有外来插件，所以还没有档位。"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              children: "外来插件一挂上，这里就写它跑在哪一档、为什么退到那一档。"
+            })]
           }), 插件档 !== null && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
             style: {
               fontSize: 12.5,
