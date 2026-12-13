@@ -7,6 +7,7 @@ import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { 解析策略 } from './沙箱策略.js'
+import { 查命令行档 } from './命令行档.js'
 import { 静默 } from './日志.js'
 
 const 本目录 = dirname(fileURLToPath(import.meta.url))
@@ -42,6 +43,31 @@ export function 看命令行程序() {
 
 /** 沙箱（2026-12-06）：跑命令走 启动器-沙箱.exe；关掉就退回直接跑。 */
 let 沙箱 = { 开: false, 执行器: '', 模式: 'workspace-write' }
+
+/**
+ * 命令行现在在哪一档（2026-12-13，M4 沙箱收尾）。
+ * 探一次就记住：执行器在不在是 O(1)，自检一天跑一次、结论落盘。
+ * 降级不静默——档位和原因都要能被界面看见。
+ */
+let 命令行档态 = { 档: '未知', 原因: '还没探过', 缺口们: [], 自检: null, 于: null }
+
+export function 记命令行档(档, 原因, 补 = {}) {
+  命令行档态 = { 档, 原因: String(原因 ?? ''), 缺口们: [], 自检: null, 于: new Date().toISOString(), ...补 }
+  return 命令行档态
+}
+
+export function 看命令行档() {
+  return { ...命令行档态 }
+}
+
+/** 探一次：执行器在不在 + 自检过没过。探过了不重复探，除非有人要求。 */
+export function 探命令行档({ 重探 = false } = {}) {
+  if (!重探 && 命令行档态.档 !== '未知') return 命令行档态
+  const 果 = 查命令行档({ 沙: 沙箱, 壳: 命令行程序, 地盘: 地盘根, 审计路 })
+  命令行档态 = { ...果, 于: new Date().toISOString() }
+  return 命令行档态
+}
+
 export function 设沙箱(选项) {
   if (选项 && typeof 选项 === 'object') {
     沙箱 = {
@@ -50,6 +76,8 @@ export function 设沙箱(选项) {
       模式: 选项.模式 === 'read-only' ? 'read-only' : 'workspace-write',
       额外根: Array.isArray(选项.额外根) ? 选项.额外根.filter((x) => typeof x === 'string' && x !== '') : (沙箱.额外根 ?? []),
     }
+    // 沙箱设置变了，档位作废——下一次活现探。
+    命令行档态 = { 档: '未知', 原因: '沙箱设置刚变，重新探', 缺口们: [], 自检: null, 于: null }
   }
 }
 export function 看沙箱() {
@@ -102,7 +130,9 @@ function 干活一次(请求, 选项 = {}) {
       // 合并默认额外根与这次调用带的额外根（审批放宽就靠后者）
       const 这次额外 = [...(Array.isArray(请求.额外根) ? 请求.额外根 : []), ...(额外根们 ?? [])]
       const 策略 = 解析策略({ 根: 地盘根, 额外根: 这次额外, 会话: 选项.会话 ?? 'kernel' })
-      writeFileSync(请求文件, JSON.stringify({ ...请求, 地盘: 地盘根, 额外根: 这次额外, 命令行程序, 沙箱, 策略, 审计路 }), 'utf8')
+      // 档位（2026-12-13，M4）：子进程看不到父进程的模块状态，结论得带过去。
+      const 档 = 探命令行档()
+      writeFileSync(请求文件, JSON.stringify({ ...请求, 地盘: 地盘根, 额外根: 这次额外, 命令行程序, 沙箱, 策略, 审计路, 命令行档: 档 }), 'utf8')
 
       const 超时 = Math.min(Math.max(Number(选项.超时) || 60000, 1000), 300000)
       const 子 = spawn(process.execPath, [执行进程, 请求文件, 结果文件], {
@@ -130,7 +160,14 @@ function 干活一次(请求, 选项 = {}) {
         clearTimeout(闹钟)
         try {
           if (!existsSync(结果文件)) return 收({ 错误: '工作台没留下结果' })
-          收(JSON.parse(readFileSync(结果文件, 'utf8')))
+          const 果 = JSON.parse(readFileSync(结果文件, 'utf8'))
+          // 降级（2026-12-13，M4）：子进程发现沙箱用不了，会在结果里带上原因。
+          // 这里记下来——档位变了要让界面看见，不能悄悄降。
+          if (typeof 果?.降级 === 'string' && 果.降级 !== '') {
+            记命令行档('无隔离', 果.降级, { 缺口们: ['执行时降级'] })
+            console.log('[工作台] 沙箱降级：' + 果.降级)
+          }
+          收(果)
         } catch (e) {
           收({ 错误: '结果读不了：' + (e?.message ?? e) })
         }

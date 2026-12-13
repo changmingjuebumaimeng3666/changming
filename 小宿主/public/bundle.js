@@ -9665,6 +9665,18 @@ function 余额条() {
                 children: 沙箱.开 ? '开着' : '关着'
               }), ' · ', "模式：", 沙箱.模式]
             }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+              children: ["档位：", /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                style: {
+                  color: 沙箱.档位?.档 === '沙箱' ? 'var(--ok)' : 'var(--warn)'
+                },
+                children: 沙箱.档位?.档 ?? '未知'
+              }), 沙箱.档位?.原因 ? /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+                style: {
+                  color: 'var(--dim)'
+                },
+                children: ["（", 沙箱.档位.原因, "）"]
+              }) : null]
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
               style: {
                 color: 'var(--dim)'
               },

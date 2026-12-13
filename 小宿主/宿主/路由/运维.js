@@ -299,8 +299,15 @@ export function 注册运维(表, 依赖) {
       const 行 = readFileSync(路, 'utf8').trim().split('\n').filter(Boolean)
       审计 = 行.slice(-8).map((x) => { try { return JSON.parse(x) } catch { return null } }).filter(Boolean)
     } catch (e) { 静默(e, '运维') }
+    // 档位（2026-12-13，M4）：沙箱现在在哪一档、为什么在这档。
+    // 还没探过就现探一次——界面点开就能看到答案。
+    let 档位 = { 档: '未知', 原因: '还没探过', 缺口们: [], 自检: null }
+    try {
+      const { 探命令行档, 看命令行档 } = await import('../../../程序/核心/工作台.js')
+      档位 = 看命令行档().档 === '未知' ? 探命令行档() : 看命令行档()
+    } catch (e) { 静默(e, '运维') }
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
-    res.end(JSON.stringify({ ok: true, 开, 模式, 工作区: 位置.地盘, 额外根, 审计 }))
+    res.end(JSON.stringify({ ok: true, 开, 模式, 工作区: 位置.地盘, 额外根, 审计, 档位 }))
   })
  表.登记('/stats', async (req, res) => {
     const 数行 = (p) => { try { return readFileSync(p, 'utf8').split('\n').filter((l) => l.trim() !== '').length } catch { return 0 } }

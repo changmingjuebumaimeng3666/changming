@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { 看命令行程序, 看沙箱 } from '../../核心/工作台.js'
 import { 解析策略, 策略转参数 } from '../../核心/沙箱策略.js'
+import { 跑沙箱自检 } from '../../核心/命令行档.js'
 import { openSync, closeSync, mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync } from 'node:fs'
 import { 静默 } from '../../核心/日志.js'
 
@@ -73,37 +74,14 @@ export function 设地盘(路径) {
 }
 
 /** 起一个后台任务，返回编号。 */
-// 沙箱自检（2026-12-06）：每个进程只跑一次，失败就不许跑命令。
+// 沙箱自检（2026-12-06）：每个进程只跑一次。
+// 2026-12-13（M4）：自检挪到 核心/命令行档.js，两条路（工作台、后台任务）共用一份结论和缓存。
 let 自检结果 = null
-// 自检缓存（2026-12-06）：插件会随根重建重新挂载，模块内缓存留不住，
-// 改成按天落盘，同一天、同一执行器只跑一次。
-function 缓存路() { return join(目录(), '自检-' + new Date().toISOString().slice(0, 10) + '.json') }
-function 读缓存(沙) {
-  try {
-    const j = JSON.parse(readFileSync(缓存路(), 'utf8'))
-    if (j?.执行器 === String(沙.执行器) && typeof j.好 === 'boolean') return { 好: j.好, 说明: String(j.说明 ?? ''), 码: Number(j.码 ?? 0) }
-  } catch (e) { 静默(e, '后台任务') }
-  return null
-}
-function 写缓存(沙, 果) {
-  try { writeFileSync(缓存路(), JSON.stringify({ 执行器: String(沙.执行器), ...果 }), 'utf8') } catch (e) { 静默(e, '后台任务') }
-}
 
 function 跑自检(沙, 壳名) {
   if (自检结果 !== null) return 自检结果
-  const 旧果 = 读缓存(沙)
-  if (旧果 !== null) { 自检结果 = 旧果; return 自检结果 }
-  try {
-    const 脚本 = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '工具', '沙箱自检.ps1')
-    const 参 = ['--模式', 'workspace-write', '--工作区', 地盘根]
-    for (const 根 of (Array.isArray(沙.额外根) ? 沙.额外根 : [])) 参.push('--额外根', 根)
-    参.push('--', 壳名, '-NoProfile', '-NonInteractive', '-File', 脚本, '-工作区', 地盘根)
-    const r = spawnSync(沙.执行器, 参, { encoding: 'utf8', timeout: 120000 })
-    自检结果 = { 好: r.status === 0, 说明: String((r.stdout || '') + (r.stderr || '')).trim().slice(0, 300), 码: r.status }
-    写缓存(沙, 自检结果)
-  } catch (e) {
-    自检结果 = { 好: false, 说明: String(e?.message ?? e), 码: -1 }
-  }
+  const 果 = 跑沙箱自检({ 沙, 壳: 壳名, 地盘: 地盘根 })
+  自检结果 = { 好: 果.好, 说明: 果.说明, 码: 果.码 }
   return 自检结果
 }
 
@@ -138,18 +116,20 @@ export function 起(命令, 选项 = {}) {
   let 模式记录 = '未套沙箱'
   let 额外记录 = []
   let 放宽记录 = false
+  let 降级记录 = ''
   try {
     // 沙箱（2026-12-06）：开了就走执行器，写只许工作区与白名单。
     const 沙 = 看沙箱()
     const 壳名 = String(看命令行程序() ?? 'pwsh')
     const 壳参 = ['-NoProfile', '-NonInteractive', '-Command', 带编码]
-    // 失败关闭（2026-12-06）：开着沙箱却找不到执行器，绝不悄悄退回不套沙箱
+    // 档位（2026-12-13，M4 沙箱收尾）：
+    //   「设施不在」（执行器没编出来/被删了）→ 降级跑，但必须**大声说**：
+    //     原因记进任务记录、控制台喊一句。不能静默退回不套沙箱。
+    //   「机制坏了」（授不上权、Win32 失败）→ 仍然 fail-closed，执行器自己报 127。
     if (沙.开 === true && (typeof 沙.执行器 !== 'string' || 沙.执行器 === '' || !existsSync(沙.执行器))) {
-      try { closeSync(fd出) } catch (e) { 静默(e, '后台任务') }
-      try { closeSync(fd错) } catch (e) { 静默(e, '后台任务') }
-      return { 错误: '沙箱开着，但执行器找不到：' + String(沙.执行器 ?? '（空）') + '。可改配置「沙箱开」为 false 临时退回。' }
+      降级记录 = '沙箱执行器不在：' + String(沙.执行器 ?? '（空）')
     }
-    const 走沙箱 = 沙.开 === true && typeof 沙.执行器 === 'string' && 沙.执行器 !== '' && existsSync(沙.执行器)
+    let 走沙箱 = 沙.开 === true && typeof 沙.执行器 === 'string' && 沙.执行器 !== '' && existsSync(沙.执行器) && 降级记录 === ''
     走沙箱记录 = 走沙箱
     模式记录 = 沙.模式 === 'read-only' ? 'read-only' : 'workspace-write'
     额外记录 = Array.isArray(选项.额外根) ? 选项.额外根 : []
@@ -157,10 +137,15 @@ export function 起(命令, 选项 = {}) {
     if (走沙箱) {
       const 检 = 跑自检(沙, 壳名)
       if (!检.好) {
-        try { closeSync(fd出) } catch (e) { 静默(e, '后台任务') }
-        try { closeSync(fd错) } catch (e) { 静默(e, '后台任务') }
-        return { 错误: '沙箱自检失败（码 ' + 检.码 + '）：' + (检.说明 || '没有说明') + '。可改配置「沙箱开」为 false 临时退回。' }
+        // 自检没过 = 沙箱不可信，降级跑并说清楚（2026-12-13）。
+        降级记录 = '沙箱自检没过（码 ' + 检.码 + '）：' + (检.说明 || '没有说明')
+        走沙箱 = false
+        走沙箱记录 = false
+        模式记录 = '未套沙箱（自检没过）'
       }
+    }
+    if (降级记录 !== '') console.log('[后台任务] 沙箱降级：' + 降级记录)
+    if (走沙箱) {
       // 每次调用解析一份策略（2026-12-06）：模式、根、额外根、临时区都从它来。
       // 本次额外根（审批放宽）优先，再并上默认白名单
       const 额外 = [...(Array.isArray(选项.额外根) ? 选项.额外根 : []), ...(沙.额外根 ?? [])]
@@ -187,7 +172,7 @@ export function 起(命令, 选项 = {}) {
     return { 错误: '起不来：' + (e?.message ?? e) }
   }
 
-  const 记录 = { 编号, 命令, 出文件, 错文件, 子, 起于: Date.now(), 状态: '跑着' }
+  const 记录 = { 编号, 命令, 出文件, 错文件, 子, 起于: Date.now(), 状态: '跑着', 降级: 降级记录 }
   内存表.set(编号, 记录)
   存一条(记录)   // 一起来就落盘：崩了也知道有哪些任务
 

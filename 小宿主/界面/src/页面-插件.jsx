@@ -52,6 +52,10 @@ export function 插件页({ 设框 }) {
               状态：<span style={{ color: 沙箱.开 ? 'var(--ok)' : 'var(--dim)' }}>{沙箱.开 ? '开着' : '关着'}</span>
               {' · '}模式：{沙箱.模式}
             </div>
+            <div>
+              档位：<span style={{ color: 沙箱.档位?.档 === '沙箱' ? 'var(--ok)' : 'var(--warn)' }}>{沙箱.档位?.档 ?? '未知'}</span>
+              {沙箱.档位?.原因 ? <span style={{ color: 'var(--dim)' }}>（{沙箱.档位.原因}）</span> : null}
+            </div>
             <div style={{ color: 'var(--dim)' }}>工作区：{沙箱.工作区}</div>
             <div style={{ color: 'var(--dim)' }}>额外可写：{(沙箱.额外根 ?? []).join('、') || '（无）'}</div>
             {(沙箱.审计 ?? []).length === 0 && <div style={{ color: 'var(--dim2)' }}>还没有审计记录</div>}
