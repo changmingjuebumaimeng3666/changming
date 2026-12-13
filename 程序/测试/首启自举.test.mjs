@@ -44,7 +44,7 @@ test('搬盘了：配置指的根没了，按当前目录重设，旧值留档',
     })
     assert.equal(报告.搬家, true, '该报搬家')
     assert.equal(位置.记忆根, join(程序根, '家', '记忆'), '新位置该指向程序旁边')
-    assert.match(报告.提示, /按当前目录重设路径/)
+    assert.match(报告.提示, /家跟着程序走/)
     assert.ok(existsSync(join(程序根, '家', '记忆', '茅房')), '茅房该建出来')
   } finally { rmSync(临, { recursive: true, force: true }) }
 })
@@ -105,6 +105,50 @@ test('在程序根底下：只建目录，不改配置', () => {
     })
     assert.equal(报告.搬家, false, '就在底下，不该报搬家')
     assert.equal(位置.记忆根, join(程序根, '家', '记忆'), '位置不该变')
+  } finally { rmSync(临, { recursive: true, force: true }) }
+})
+test('家跟定：老大手工把家放到程序外面，说一声就别动它', () => {
+  const { 临, 程序根 } = 临时根()
+  try {
+    const 外面 = join(临, '我的家', '记忆')
+    mkdirSync(外面, { recursive: true })
+    const { 报告, 位置 } = 首启整家({
+      位置: { 记忆根: 外面, 地盘: join(临, '我的家', '工作篮'), 家跟定: true },
+      程序根,
+      会话目录: join(程序根, '小宿主', 'sessions'),
+    })
+    assert.equal(报告.搬家, false, '说了跟定就不该动')
+    assert.equal(位置.记忆根, 外面, '位置不该变')
+    assert.ok(existsSync(join(外面, '茅房')), '照建不误')
+  } finally { rmSync(临, { recursive: true, force: true }) }
+})
+
+test('原路径有数据：搬家，但提示里要说清数据留在哪儿', () => {
+  const { 临, 程序根 } = 临时根()
+  try {
+    const 老记忆 = join(临, '老地方', '家', '记忆')
+    mkdirSync(join(老记忆, '茅房'), { recursive: true })
+    const { 报告 } = 首启整家({
+      位置: { 记忆根: 老记忆, 地盘: join(临, '老地方', '工作篮') },
+      程序根,
+      会话目录: join(程序根, '小宿主', 'sessions'),
+    })
+    assert.equal(报告.搬家, true, '该搬家')
+    assert.match(报告.提示, /原数据还留在/, '提示里要说数据在哪儿')
+    assert.match(报告.提示, /家跟定/, '提示里要给改回来的办法')
+  } finally { rmSync(临, { recursive: true, force: true }) }
+})
+
+test('同一个地方两种写法：不算搬家（E:/x 和 E:\\x 是同一个地方）', () => {
+  const { 临, 程序根 } = 临时根()
+  try {
+    const { 报告, 位置 } = 首启整家({
+      位置: { 记忆根: join(程序根, '家', '记忆').replace(/\\/g, '/'), 地盘: join(程序根, '工作篮') },
+      程序根,
+      会话目录: join(程序根, '小宿主', 'sessions'),
+    })
+    assert.equal(报告.搬家, false, '同一个地方不该晃')
+    assert.equal(位置.记忆根, join(程序根, '家', '记忆').replace(/\\/g, '/'), '位置不该变（原来怎么写还怎么写）')
   } finally { rmSync(临, { recursive: true, force: true }) }
 })
 test('按程序算根：六个键都对着程序所在目录', () => {
