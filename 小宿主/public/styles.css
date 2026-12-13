@@ -396,7 +396,7 @@ body, textarea { font-family: var(--font-chat); }
 .tool2body {
   border: none; background: transparent; border-radius: 0;
   margin: 2px 0 6px; padding: 2px 0 2px 20px;
-  font: 12.5px/1.7 var(--font-code); color: var(--ink-3);
+  font: 12px/1.7 var(--font-code); color: var(--ink-3);
   white-space: pre-wrap; word-break: break-word; max-height: 340px; overflow: auto;
 }
 .t2dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--dot-on); }
@@ -920,7 +920,7 @@ body, textarea { font-family: var(--font-chat); }
 .flitem:hover, .flitem.sel { background: var(--accent-soft); color: var(--accent); }
 .flname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pvbody { flex: 1; overflow: auto; padding: 14px 16px; background: var(--bg); }
-.pvpre { white-space: pre-wrap; font: 12.5px/1.7 var(--font-code); color: var(--ink-code); }
+.pvpre { white-space: pre-wrap; font: 12px/1.7 var(--font-code); color: var(--ink-code); }
 .deliver { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0 2px; }
 .filechip {
   border: 1px solid var(--line-chip); background: var(--bg-soft); color: var(--ink-chip);
@@ -1030,6 +1030,46 @@ body.zen .side { display: none; }
   .foot { padding: 8px 14px 10px; }
   .page { padding: 14px 14px 28px; }
 }
+
+/* ============================================================
+   状态右栏（2026-12-13 定调「素面」第 2 步）
+   ============================================================ */
+/* 数字用等宽 + 等距数字：计数跳动时不抖。 */
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+
+.rail {
+  width: 280px; flex: none; display: flex; flex-direction: column; gap: var(--sp-4);
+  padding: var(--sp-4); border-left: 1px solid var(--line); background: var(--bg);
+  overflow-y: auto;
+}
+.railtop { display: flex; align-items: center; gap: var(--sp-2); }
+.railstate { font-size: 13px; color: var(--dim); }
+.railh { margin-bottom: var(--sp-1); font-size: 11px; color: var(--dim2); letter-spacing: .04em; }
+.railkv { display: flex; justify-content: space-between; gap: var(--sp-2); padding: 3px 0; font-size: 12px; }
+.railkv .k { color: var(--dim2); flex: none; }
+.railkv .v { color: var(--text); text-align: right; }
+.railkv .v.weak { color: var(--warn); }
+.railstat { display: flex; align-items: baseline; gap: var(--sp-2); }
+.railstat .big { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.railstat .lab { font-size: 12px; color: var(--dim); }
+.railmeter { height: 4px; margin-top: var(--sp-1); border-radius: 999px; background: var(--panel2); overflow: hidden; }
+.railmeter i { display: block; height: 100%; background: var(--text); }
+.railtodo { padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+.railtodo .td-h { font-size: 13px; font-weight: 500; }
+.railtodo .td-w { margin-top: 2px; font-size: 12px; line-height: 1.5; color: var(--dim); }
+.railtodo .td-n { margin-top: 2px; font-size: 12px; line-height: 1.5; color: var(--dim2); }
+/* 「卡在哪」有的能写几百字，右栏是窄栏——限两行，超出省略。 */
+.railtodo .td-w, .railtodo .td-n {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.td-more { width: 100%; padding: 6px 0; border: 0; background: none; text-align: left; cursor: pointer; font: inherit; font-size: 12px; color: var(--accent); }
+.td-more:hover { text-decoration: underline; }
+.railtodo .td-d { margin-top: 4px; font-size: 11px; color: var(--dim2); }
+.railquote { display: flex; gap: var(--sp-2); padding: 4px 0; font-size: 12px; line-height: 1.5; }
+.railquote .qd { flex: none; color: var(--dim2); }
+.railquote .qt { color: var(--dim); }
+.railfoot { margin-top: auto; padding-top: var(--sp-2); font-size: 11px; color: var(--dim2); word-break: break-all; }
 
 /* ============================================================
    M5（2026-12-13）：错误卡、起手式、插件页总览

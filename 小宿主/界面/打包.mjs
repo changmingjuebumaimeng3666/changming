@@ -65,6 +65,8 @@ const 页面 = [
   // 2026-12-11 CSP（第三方审计 P0-2）：禁止内联脚本，只认自家脚本；
   // 样式留 unsafe-inline（React 的内联 style 要用），图片和音频放宽 data:/blob:。
   `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'" />`,
+  // 版本戳由宿主加：server.js 读 index.html 时，按 bundle.js 的 mtime 替换成
+  // './bundle.js?v=<mtime>'。这里保持干净的路径，别加第二层——那会变成双问号。
   '<link rel="stylesheet" href="./styles.css" />',
   '</head>',
   '<body>',

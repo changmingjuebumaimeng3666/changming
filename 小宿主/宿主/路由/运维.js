@@ -282,7 +282,81 @@ export function 注册运维(表, 依赖) {
     }
   })
 
- 表.登记('/sandbox', async (req, res) => {
+  // 状态右栏（2026-12-13 定调「素面」第 2 步）：常驻那条窄栏的数据，一次给全。
+  // 为什么要有：长命是常驻的本地程序，「它现在在干什么、跑在哪一档、今天花了多少」
+  // 这些事以前只写日志、只散在各页里——老大得自己去找。右栏把它们摆在一处。
+  表.登记('/rail', async (req, res) => {
+    const 记忆 = String(位置.记忆根 ?? '')
+    const 今日目录 = join(archiveRoot, dayStr())
+    const 读一个 = (名, 取默认) => {
+      try {
+        const 身 = readFileSync(join(记忆, 名), 'utf8')
+        return JSON.parse(身)
+      } catch (e) { 静默(e, '运维'); return 取默认 }
+    }
+    // 沙箱：跟 /sandbox 一样现读配置，别拿开机时那份。
+    let 开 = false
+    let 模式 = 'workspace-write'
+    let 工作区 = ''
+    try {
+      const { 读位置 } = await import('../../宿主/位置.js')
+      const 新 = 读位置()
+      开 = 新.沙箱开 === true
+      模式 = 新.沙箱模式 ?? 'workspace-write'
+      工作区 = String(新.地盘 ?? '')
+    } catch (e) { 静默(e, '运维') }
+    // 外来代码档位：跟 /plugin-tier 同源，快照有五分钟缓存，不要每次都探。
+    let 插件档 = ''
+    let 插件原因 = ''
+    try {
+      const { 档位快照 } = await import('../../../程序/插件/隔离档.js')
+      const 快照 = await 档位快照()
+      插件档 = String(快照?.档位 ?? '')
+      插件原因 = String(快照?.原因 ?? '')
+    } catch (e) { 静默(e, '运维') }
+    // 命令行档：M4-a 定的那一条轴——跑自己的命令现在落在哪一档。
+    // 降级不静默，这一行就是让降级在界面上看得见。
+    let 命令行档 = ''
+    let 命令行原因 = ''
+    try {
+      const { 看命令行档 } = await import('../../../程序/核心/工作台.js')
+      const 档 = 看命令行档()
+      命令行档 = String(档?.档 ?? '')
+      命令行原因 = String(档?.原因 ?? '')
+    } catch (e) { 静默(e, '运维') }
+    // 今日归档：今天那天目录里有多少个归档文件。
+    let 今日归档 = 0
+    try {
+      今日归档 = readdirSync(今日目录).filter((x) => x.endsWith('.jsonl')).length
+    } catch (e) { /* 今天还没归档 */ }
+    const 心情 = 读一个('心情.json', null)
+    const 看门 = 读一个('看门.json', null)
+    const 待办表 = 读一个('待办.json', null)
+    const 待办们 = (Array.isArray(待办表?.items) ? 待办表.items : []).slice(0, 8).map((x) => ({
+      标题: String(x?.标题 ?? ''),
+      卡在哪: String(x?.卡在哪 ?? ''),
+      下一步: String(x?.下一步 ?? ''),
+      截止: String(x?.截止 ?? ''),
+    }))
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+    res.end(JSON.stringify({
+      ok: true,
+      沙箱: { 开, 模式, 工作区 },
+      插件档, 插件原因,
+      命令行档, 命令行原因,
+      今日: {
+        归档: 今日归档,
+        心情档: String(心情?.档 ?? ''),
+        心情更新: String(心情?.updatedAt ?? ''),
+        心跳: String(看门?.status ?? ''),
+        心跳于: String(看门?.at ?? ''),
+        心跳差: Number(看门?.minutesAgo ?? -1),
+      },
+      待办们,
+    }))
+  })
+
+  表.登记('/sandbox', async (req, res) => {
     // 现读配置（2026-12-08）：以前回的是开机时读的那份 位置，运行时改了它不知道，
     // 界面上就会出现“配置是开的、显示是完全权限”。
     let 开 = 位置.沙箱开 === true

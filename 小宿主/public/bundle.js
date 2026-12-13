@@ -3673,7 +3673,369 @@ function 侧栏({
   });
 }// 请求口子（2026-12-01 从 App.jsx 抽出来）：所有请求都走这一个前缀。
 // 将来打包成 app，只要改 index.html 里的 window.__API_BASE__，代码一个字不用动。
-const 接口 = p => (window.__API_BASE__ ?? '') + p;function 模型面板() {
+const 接口 = p => (window.__API_BASE__ ?? '') + p;// 状态仓（2026-12-12）：全界面共用的数据只取一次。
+//
+// 为什么要有：原来 45 处 fetch 各取各的，/models、/ui-plugin 清单、/kernel、/sandbox
+// 这几份数据都被两三处重复取；余额、用量、模型徽标、切完页签的状态因此对不上。
+// 这里只做三件事：同一个键并发只发一个请求（去重）、拿到就广播（谁在看谁跟着变）、
+// 改完能作废重取（别人自动跟上）。
+//
+// 这个文件不依赖 React、也不碰浏览器全局，所以能直接进 node --test。
+
+/** 键 → { 快照, 承诺 }。快照每次写都换新对象，读的人靠引用判断变没变。 */
+const 仓 = new Map();
+const 订户 = new Set();
+
+/** 没取过的键统一回这个（引用稳定，读的人不会白渲染）。 */
+const 空快照 = Object.freeze({
+  数据: null,
+  错: null,
+  加载中: false,
+  时刻: 0
+});
+function 通知$1() {
+  for (const 回调 of 订户) 回调();
+}
+function 条(键) {
+  let t = 仓.get(键);
+  if (t === undefined) {
+    t = {
+      快照: 空快照,
+      承诺: null
+    };
+    仓.set(键, t);
+  }
+  return t;
+}
+
+/** 订阅：状态变了就回调（useSyncExternalStore 要的就是这个形状）。 */
+function 订阅(回调) {
+  订户.add(回调);
+  return () => {
+    订户.delete(回调);
+  };
+}
+
+/** 读：当前快照。 */
+function 读(键) {
+  return 仓.get(键)?.快照 ?? 空快照;
+}
+
+/** 写：合并补丁，换一个新快照，通知所有订户。 */
+function 写(键, 补丁) {
+  const t = 条(键);
+  t.快照 = {
+    ...t.快照,
+    ...补丁
+  };
+  通知$1();
+  return t.快照;
+}
+
+/**
+ * 载入：这个键的数据还没有、或者已经作废 / 过了保鲜期，就用 取数 去拿。
+ *
+ * 同一时刻同一个键只发一个请求，后来的搭同一班车——这就是「只取一次」。
+ *
+ * @param {string} 键
+ * @param {() => Promise<any>} 取数
+ * @param {{强制?: boolean, 保鲜?: number}} 选项 保鲜：多少毫秒内不重取；0 = 取过就不再自动重取
+ * @returns {Promise<any>} 这次拿到的数据
+ */
+function 载入(键, 取数, 选项 = {}) {
+  const t = 条(键);
+  const 强制 = 选项.强制 === true;
+  const 保鲜 = Number(选项.保鲜 ?? 0);
+  if (!强制) {
+    if (t.承诺 !== null) return t.承诺; // 有人正在取：搭车
+    if (t.快照.时刻 > 0) {
+      if (保鲜 === 0) return Promise.resolve(t.快照.数据); // 取过了：不自动重取
+      if (Date.now() - t.快照.时刻 < 保鲜) return Promise.resolve(t.快照.数据);
+    }
+  }
+  写(键, {
+    加载中: true
+  });
+  const 承诺 = (async () => {
+    try {
+      const 数据 = await 取数();
+      写(键, {
+        数据,
+        错: null,
+        时刻: Date.now()
+      });
+      return 数据;
+    } catch (e) {
+      写(键, {
+        错: e
+      });
+      throw e;
+    } finally {
+      if (t.承诺 === 承诺) t.承诺 = null;
+      写(键, {
+        加载中: false
+      });
+    }
+  })();
+  t.承诺 = 承诺;
+  return 承诺;
+}// 状态层（2026-12-12）：React 那边的口子。
+// 核心逻辑在 状态仓.js（不依赖 React，能单测）；这里只做三件事：
+//   · 把「键 + 地址」变成一个 hook；
+//   · 默认用 fetch 取 JSON；
+//   · 出错走 静默，不让一个取数失败把整块界面带走。
+
+
+/** 默认取数器：取 JSON；不 ok 就抛，让仓记下错。 */
+async function 取JSON(地址) {
+  const r = await fetch(接口(地址));
+  if (!r.ok) throw new Error(地址 + ' 回了 ' + r.status);
+  return r.json();
+}
+
+/** 取一次（不订阅）：给「我要马上拿到」的地方用，比如启动时、点刷新。 */
+function 取一次(键, 地址, 选项) {
+  return 载入(键, () => 取JSON(地址), 选项).catch(e => {
+    静默(e, '状态层-' + 键);
+    return null;
+  });
+}
+
+/**
+ * 用数据：同一个键全界面只取一次；谁改了作废一下，看着它的人自动跟着变。
+ *
+ * @param {string} 键 仓里的键，比如 '模型表'
+ * @param {string} 地址 相对接口地址，比如 '/models'
+ * @param {{保鲜?: number, 依赖?: any}} 选项 保鲜：多少毫秒内不重取；依赖：变了就重取
+ * @returns {{数据:any, 错:Error|null, 加载中:boolean, 时刻:number, 重取:() => Promise<any>}}
+ */
+function 用数据(键, 地址, 选项 = {}) {
+  const 快照 = reactExports.useSyncExternalStore(订阅, () => 读(键));
+  const 保鲜 = Number(选项.保鲜 ?? 0);
+  const 依赖 = 选项.依赖 ?? '';
+  reactExports.useEffect(() => {
+    取一次(键, 地址, {
+      保鲜
+    });
+  }, [键, 地址, 保鲜, 依赖]);
+  const 重取 = reactExports.useCallback(() => 取一次(键, 地址, {
+    强制: true
+  }), [键, 地址]);
+  return {
+    ...快照,
+    重取
+  };
+}
+
+/** 写数据：已经知道结果了（比如刚改完），直接放进仓里，别人立刻跟着变。 */
+function 写数据(键, 数据) {
+  return 写(键, {
+    数据,
+    错: null,
+    时刻: Date.now()
+  });
+}// 状态右栏（2026-12-13 定调「素面」第 2 步）
+// 常驻在对话页右边的一条窄栏。回答老大随时会问的那几件事：
+// 它现在在干什么、跑在哪一档、今天花了多少、还悬着什么。
+// 数据走 /rail 一次取全（后端那条路由跟 /sandbox、/plugin-tier 同源）。
+const 档名 = {
+  'read-only': '仅可查看',
+  'workspace-write': '工作区内修改',
+  full: '完全权限'
+};
+
+/** 一行「名 —— 值」。右栏里到处是这个。 */
+function 行({
+  名,
+  值,
+  弱
+}) {
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "railkv",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      className: "k",
+      children: 名
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      className: 'v' + (弱 ? ' weak' : ''),
+      children: 值
+    })]
+  });
+}
+
+/** 今日归档里新增了几条。 */
+function 今日块({
+  今日
+}) {
+  if (!今日) return null;
+  const 归档 = Number(今日.归档 ?? 0);
+  const 心情 = String(今日.心情档 ?? '');
+  const 心情新 = String(今日.心情更新 ?? '');
+  const 心跳 = String(今日.心跳 ?? '');
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "railh",
+      children: "今日"
+    }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+      名: "归档",
+      值: 归档 + ' 条'
+    }), 心情 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+      名: "心情",
+      值: 心情 + (心情新 ? ' · ' + 心情新 : '')
+    }), 心跳 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+      名: "心跳",
+      值: 心跳,
+      弱: 心跳 !== 'alive'
+    })]
+  });
+}
+
+/** 待办：不是打勾清单——字段是「标题 / 卡在哪 / 下一步 / 截止」。 */
+function 待办块({
+  待办们
+}) {
+  // 折叠状态放这儿，不放外头——外头那个函数看不到。
+  const [全开, 设全开] = reactExports.useState(false);
+  if (!Array.isArray(待办们) || 待办们.length === 0) return null;
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "railh",
+      children: ["待办 · ", 待办们.length]
+    }), 待办们.slice(0, 全开 ? 待办们.length : 3).map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "railtodo",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "td-h",
+        children: x.标题
+      }), x.卡在哪 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "td-w",
+        children: x.卡在哪
+      }), x.下一步 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "td-n",
+        children: x.下一步
+      }), x.截止 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "td-d",
+        children: x.截止
+      })]
+    }, i)), !全开 && 待办们.length > 3 && /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+      className: "td-more",
+      onClick: () => 设全开(true),
+      children: ["还有 ", 待办们.length - 3, " 条 · 展开"]
+    }), 全开 && 待办们.length > 3 && /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+      className: "td-more",
+      onClick: () => 设全开(false),
+      children: "收起"
+    })]
+  });
+}
+function 右栏({
+  忙,
+  状态,
+  用量,
+  页
+}) {
+  const {
+    数据
+  } = 用数据('右栏', '/rail', {
+    保鲜: 5000
+  });
+  // 上下文用量走共享状态（跟底部那颗气泡同一份，别自己再算一遍）。
+  const {
+    数据: 用量数
+  } = 用数据('上下文用量', '/usage');
+  const [近话, 设近话] = reactExports.useState([]);
+  // 最近说过的话：时间线里最近三条（这条线本来就是真内容）。
+  const 拉话 = reactExports.useCallback(async () => {
+    try {
+      const r = await fetch(接口('/memory/timeline'));
+      if (!r.ok) return;
+      const d = await r.json();
+      if (d.ok === true) 设近话((d.条 ?? []).slice(0, 3));
+    } catch (e) {
+      静默(e, '右栏');
+    }
+  }, []);
+  reactExports.useEffect(() => {
+    拉话();
+  }, [拉话]);
+  const 沙 = 数据?.沙箱 ?? null;
+  const 插件档 = String(数据?.插件档 ?? '');
+  const 命令行档 = String(数据?.命令行档 ?? '');
+  const 窗口 = Number(用量数?.窗口) || 1000000;
+  const 上下文 = Number(用量数?.已用) || Number(用量?.上下文) || 0;
+  const 占比 = 窗口 > 0 ? Math.min(100, Math.round(上下文 / 窗口 * 100)) : null;
+  const 档文字 = 沙 ? 沙.开 === false ? '完全权限' : 档名[沙.模式] ?? 沙.模式 : '';
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("aside", {
+    className: "rail",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "railtop",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: 'dot' + (忙 ? '' : ' off')
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "railstate",
+        children: 忙 ? 状态 || '在忙' : '空闲'
+      })]
+    }), 占比 !== null && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "railh",
+        children: "上下文"
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "railstat",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "big num",
+          children: 上下文 >= 10000 ? Math.round(上下文 / 10000) + ' 万' : 上下文
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          className: "lab",
+          children: [占比, "%"]
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "railmeter",
+        children: /*#__PURE__*/jsxRuntimeExports.jsx("i", {
+          style: {
+            width: 占比 + '%'
+          }
+        })
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "railh",
+        children: "档位"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+        名: "沙箱",
+        值: 档文字 || '读不到',
+        弱: 沙 ? 沙.开 === false : true
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+        名: "外来代码",
+        值: 插件档 || '没有外来插件'
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+        名: "命令行",
+        值: 命令行档 || '没探过',
+        弱: 命令行档 !== '' && 命令行档 !== '沙箱'
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx(今日块, {
+      今日: 数据?.今日
+    }), /*#__PURE__*/jsxRuntimeExports.jsx(待办块, {
+      待办们: 数据?.待办们
+    }), 近话.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "railh",
+        children: "最近说过"
+      }), 近话.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "railquote",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "qd num",
+          children: String(x.date ?? '').slice(5)
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          className: "qt",
+          children: [String(x.we ?? '').slice(0, 46), "…"]
+        })]
+      }, i))]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "railfoot",
+      children: 沙?.工作区 ? /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        children: ["工作区 ", 沙.工作区]
+      }) : null
+    })]
+  });
+}function 模型面板() {
   const [配置, 设配置] = reactExports.useState(null);
   const [话, 设话] = reactExports.useState("");
   const 拉 = reactExports.useCallback(async () => {
@@ -6948,7 +7310,7 @@ let 思考 = '';
 let 已取文 = 0;
 let 已取思 = 0;
 let 排了 = false;
-const 通知$1 = () => {
+const 通知 = () => {
   排了 = false;
   for (const f of 听们) {
     try {
@@ -6967,7 +7329,7 @@ const 排一次 = () => {
   if (排了) return;
   排了 = true;
   const 帧 = typeof requestAnimationFrame === 'function' ? fn => requestAnimationFrame(fn) : fn => setTimeout(fn, 16);
-  帧(() => 帧(() => 帧(() => 通知$1())));
+  帧(() => 帧(() => 帧(() => 通知())));
 };
 const 流 = {
   订阅(f) {
@@ -6999,7 +7361,7 @@ const 流 = {
     已取思 = 0;
     // 通知订阅者（2026-12-10 阶段 3C）：以前清空不通知，
     // 已经落进消息体的字会继续留在尾巴里再显示一遍，看着就是重复。
-    通知$1();
+    通知();
   },
   取走() {
     // 只返回「还没交给消息体的那一段」，全量留着给尾巴显示
@@ -7230,168 +7592,7 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
       }
     })]
   });
-});// 状态仓（2026-12-12）：全界面共用的数据只取一次。
-//
-// 为什么要有：原来 45 处 fetch 各取各的，/models、/ui-plugin 清单、/kernel、/sandbox
-// 这几份数据都被两三处重复取；余额、用量、模型徽标、切完页签的状态因此对不上。
-// 这里只做三件事：同一个键并发只发一个请求（去重）、拿到就广播（谁在看谁跟着变）、
-// 改完能作废重取（别人自动跟上）。
-//
-// 这个文件不依赖 React、也不碰浏览器全局，所以能直接进 node --test。
-
-/** 键 → { 快照, 承诺 }。快照每次写都换新对象，读的人靠引用判断变没变。 */
-const 仓 = new Map();
-const 订户 = new Set();
-
-/** 没取过的键统一回这个（引用稳定，读的人不会白渲染）。 */
-const 空快照 = Object.freeze({
-  数据: null,
-  错: null,
-  加载中: false,
-  时刻: 0
-});
-function 通知() {
-  for (const 回调 of 订户) 回调();
-}
-function 条(键) {
-  let t = 仓.get(键);
-  if (t === undefined) {
-    t = {
-      快照: 空快照,
-      承诺: null
-    };
-    仓.set(键, t);
-  }
-  return t;
-}
-
-/** 订阅：状态变了就回调（useSyncExternalStore 要的就是这个形状）。 */
-function 订阅(回调) {
-  订户.add(回调);
-  return () => {
-    订户.delete(回调);
-  };
-}
-
-/** 读：当前快照。 */
-function 读(键) {
-  return 仓.get(键)?.快照 ?? 空快照;
-}
-
-/** 写：合并补丁，换一个新快照，通知所有订户。 */
-function 写(键, 补丁) {
-  const t = 条(键);
-  t.快照 = {
-    ...t.快照,
-    ...补丁
-  };
-  通知();
-  return t.快照;
-}
-
-/**
- * 载入：这个键的数据还没有、或者已经作废 / 过了保鲜期，就用 取数 去拿。
- *
- * 同一时刻同一个键只发一个请求，后来的搭同一班车——这就是「只取一次」。
- *
- * @param {string} 键
- * @param {() => Promise<any>} 取数
- * @param {{强制?: boolean, 保鲜?: number}} 选项 保鲜：多少毫秒内不重取；0 = 取过就不再自动重取
- * @returns {Promise<any>} 这次拿到的数据
- */
-function 载入(键, 取数, 选项 = {}) {
-  const t = 条(键);
-  const 强制 = 选项.强制 === true;
-  const 保鲜 = Number(选项.保鲜 ?? 0);
-  if (!强制) {
-    if (t.承诺 !== null) return t.承诺; // 有人正在取：搭车
-    if (t.快照.时刻 > 0) {
-      if (保鲜 === 0) return Promise.resolve(t.快照.数据); // 取过了：不自动重取
-      if (Date.now() - t.快照.时刻 < 保鲜) return Promise.resolve(t.快照.数据);
-    }
-  }
-  写(键, {
-    加载中: true
-  });
-  const 承诺 = (async () => {
-    try {
-      const 数据 = await 取数();
-      写(键, {
-        数据,
-        错: null,
-        时刻: Date.now()
-      });
-      return 数据;
-    } catch (e) {
-      写(键, {
-        错: e
-      });
-      throw e;
-    } finally {
-      if (t.承诺 === 承诺) t.承诺 = null;
-      写(键, {
-        加载中: false
-      });
-    }
-  })();
-  t.承诺 = 承诺;
-  return 承诺;
-}// 状态层（2026-12-12）：React 那边的口子。
-// 核心逻辑在 状态仓.js（不依赖 React，能单测）；这里只做三件事：
-//   · 把「键 + 地址」变成一个 hook；
-//   · 默认用 fetch 取 JSON；
-//   · 出错走 静默，不让一个取数失败把整块界面带走。
-
-
-/** 默认取数器：取 JSON；不 ok 就抛，让仓记下错。 */
-async function 取JSON(地址) {
-  const r = await fetch(接口(地址));
-  if (!r.ok) throw new Error(地址 + ' 回了 ' + r.status);
-  return r.json();
-}
-
-/** 取一次（不订阅）：给「我要马上拿到」的地方用，比如启动时、点刷新。 */
-function 取一次(键, 地址, 选项) {
-  return 载入(键, () => 取JSON(地址), 选项).catch(e => {
-    静默(e, '状态层-' + 键);
-    return null;
-  });
-}
-
-/**
- * 用数据：同一个键全界面只取一次；谁改了作废一下，看着它的人自动跟着变。
- *
- * @param {string} 键 仓里的键，比如 '模型表'
- * @param {string} 地址 相对接口地址，比如 '/models'
- * @param {{保鲜?: number, 依赖?: any}} 选项 保鲜：多少毫秒内不重取；依赖：变了就重取
- * @returns {{数据:any, 错:Error|null, 加载中:boolean, 时刻:number, 重取:() => Promise<any>}}
- */
-function 用数据(键, 地址, 选项 = {}) {
-  const 快照 = reactExports.useSyncExternalStore(订阅, () => 读(键));
-  const 保鲜 = Number(选项.保鲜 ?? 0);
-  const 依赖 = 选项.依赖 ?? '';
-  reactExports.useEffect(() => {
-    取一次(键, 地址, {
-      保鲜
-    });
-  }, [键, 地址, 保鲜, 依赖]);
-  const 重取 = reactExports.useCallback(() => 取一次(键, 地址, {
-    强制: true
-  }), [键, 地址]);
-  return {
-    ...快照,
-    重取
-  };
-}
-
-/** 写数据：已经知道结果了（比如刚改完），直接放进仓里，别人立刻跟着变。 */
-function 写数据(键, 数据) {
-  return 写(键, {
-    数据,
-    错: null,
-    时刻: Date.now()
-  });
-}// 上下文占用气泡（2026-12-02 照 DSH 做的）：
+});// 上下文占用气泡（2026-12-02 照 DSH 做的）：
 // 点底部那个「上下文 xx k」弹出来——已用多少 / 窗口多少、一条分段进度条，
 // 下面三行：系统提示词、工具定义、对话消息各占多少。
 const 万 = n => n >= 10000 ? (n / 10000).toFixed(0) + '万' : String(Math.round(n));
@@ -11219,6 +11420,11 @@ function App() {
           }))]
         })
       })
+    }), /*#__PURE__*/jsxRuntimeExports.jsx(右栏, {
+      忙: 忙,
+      状态: 状态,
+      用量: 用量,
+      页: 页
     }), 最近异常 !== "" && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       className: "lasterr",
       onClick: () => 设最近异常(""),
