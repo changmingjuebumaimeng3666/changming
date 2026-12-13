@@ -11,6 +11,7 @@ export function 插件页({ 设框 }) {
   const { 数据: 清单, 重取: 拉界面 } = 用数据('界面插件清单', '/ui-plugin/清单.json')
   const { 数据: 插件态, 错: 插件错, 重取: 刷 } = 用数据('宿主服务', '/plugins', { 保鲜: 5000 })
   const { 数据: 档态 } = 用数据('插件档位', '/plugin-tier', { 保鲜: 3000 })
+  const { 数据: 准备 } = 用数据('机器准备', '/setup', { 保鲜: 10000 })
   const 插件档 = 档态?.档位 ?? null
   const 快照 = 档态?.快照 ?? null
   const 宿主插件们 = Array.isArray(内核?.插件们) ? 内核.插件们 : []
@@ -91,6 +92,24 @@ export function 插件页({ 设框 }) {
                 {x.档} → {x.结果}{x.原因 ? '（' + x.原因 + '）' : ''}
               </div>
             ))}
+          </div>
+        )}
+      </div>
+      <div className="card">
+        <div className="k">这台机器准备好了吗（外来插件要安全地跑，得先做一次管理员引导）</div>
+        {准备 === null && <div style={{ color: 'var(--dim2)', fontSize: 12.5 }}>（读不到）</div>}
+        {准备 !== null && (
+          <div style={{ fontSize: 12.5, lineHeight: 1.9 }}>
+            <div>
+              状态：<span style={{ color: 准备.齐 ? 'var(--ok)' : 'var(--warn)' }}>{准备.齐 ? '齐了' : ('还差 ' + (准备.缺们 ?? []).length + ' 件')}</span>
+              {' · '}当前进程{准备.管理员 ? '是' : '不是'}管理员
+            </div>
+            {(准备.件们 ?? []).map((x, i) => (
+              <div key={i} style={{ color: 'var(--dim)', fontSize: 12.5 }}>
+                {x.好 ? '✓' : '✗'} {x.名}：{x.详情}
+              </div>
+            ))}
+            {准备.怎么修 && <div style={{ color: 'var(--warn)', fontSize: 12.5 }}>{准备.怎么修}</div>}
           </div>
         )}
       </div>

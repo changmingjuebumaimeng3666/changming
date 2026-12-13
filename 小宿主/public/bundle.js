@@ -9581,6 +9581,11 @@ function 余额条() {
   } = 用数据('插件档位', '/plugin-tier', {
     保鲜: 3000
   });
+  const {
+    数据: 准备
+  } = 用数据('机器准备', '/setup', {
+    保鲜: 10000
+  });
   const 插件档 = 档态?.档位 ?? null;
   const 快照 = 档态?.快照 ?? null;
   const 宿主插件们 = Array.isArray(内核?.插件们) ? 内核.插件们 : [];
@@ -9749,6 +9754,43 @@ function 余额条() {
               },
               children: [x.档, " → ", x.结果, x.原因 ? '（' + x.原因 + '）' : '']
             }, i))]
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "card",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "k",
+            children: "这台机器准备好了吗（外来插件要安全地跑，得先做一次管理员引导）"
+          }), 准备 === null && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            style: {
+              color: 'var(--dim2)',
+              fontSize: 12.5
+            },
+            children: "（读不到）"
+          }), 准备 !== null && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            style: {
+              fontSize: 12.5,
+              lineHeight: 1.9
+            },
+            children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+              children: ["状态：", /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                style: {
+                  color: 准备.齐 ? 'var(--ok)' : 'var(--warn)'
+                },
+                children: 准备.齐 ? '齐了' : '还差 ' + (准备.缺们 ?? []).length + ' 件'
+              }), ' · ', "当前进程", 准备.管理员 ? '是' : '不是', "管理员"]
+            }), (准备.件们 ?? []).map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+              style: {
+                color: 'var(--dim)',
+                fontSize: 12.5
+              },
+              children: [x.好 ? '✓' : '✗', " ", x.名, "：", x.详情]
+            }, i)), 准备.怎么修 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              style: {
+                color: 'var(--warn)',
+                fontSize: 12.5
+              },
+              children: 准备.怎么修
+            })]
           })]
         }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
           className: "card",

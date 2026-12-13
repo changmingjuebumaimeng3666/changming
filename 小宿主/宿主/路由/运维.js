@@ -217,6 +217,19 @@ export function 注册运维(表, 依赖) {
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
     res.end(JSON.stringify({ ok: true, 档位: 档, 快照, 首启 }))
   })
+  // 机器准备情况（2026-12-13）：外来插件要安全地跑，得先做一次管理员引导——
+  // 插件专用 node 副本、防火墙规则、容器档案。缺哪几件，这里说了算。
+  表.登记('/setup', async (req, res) => {
+    try {
+      const { 查引导 } = await import('../../../程序/插件/引导.js')
+      const 引导 = await 查引导()
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: true, ...引导 }))
+    } catch (e) {
+      res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, 错误: String(e?.message ?? e) }))
+    }
+  })
  表.登记('/sandbox/token', async (req, res) => {
     // 一次性令牌（2026-12-08）：给界面切档用。工具碰不到管理端口，也就拿不到它。
     const 令牌 = randomUUID()
