@@ -1154,27 +1154,137 @@ body.zen .side { display: none; }
 
 
 /* 记忆页 v2：卡片式（2026-12-13） */
-.memgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-.memcard { position: relative; min-height: 88px; padding: var(--sp-4); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
-.memcard.click { cursor: pointer; }
-.memcard.click:hover { border-color: var(--line2); box-shadow: var(--shadow-card); transform: translateY(-1px); }
-.memcard.open { border-color: var(--accent); }
-.memcard.stat { display: flex; flex-direction: column; justify-content: flex-end; }
-.memstat { font-size: 22px; font-weight: 600; color: var(--text); line-height: 1.2; margin-bottom: 4px; }
-.memarrow { position: absolute; top: 10px; right: 12px; font-size: 13px; color: var(--dim2); }
 .membadge { display: inline-block; font-size: 12px; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 8px; margin-bottom: 6px; }
 .memhead { font-size: 13px; color: var(--dim2); margin-bottom: 4px; }
 .memtext { font-size: 14px; color: var(--text); line-height: 1.7; word-break: break-word; }
 .memhi { background: var(--accent-soft); color: var(--accent); border-radius: 3px; padding: 0 1px; }
 .memtail { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line2); font-size: 13px; color: var(--dim); }
 .hotrow { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-.hotword { font-size: 13px; color: var(--dim2); background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
-.hotword:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 .memdrawer-mask { position: fixed; inset: 0; background: var(--mask-modal); z-index: 60; }
 .memdrawer { position: absolute; right: 0; top: 0; bottom: 0; width: 420px; max-width: 90vw; background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; }
 .memdrawer-head { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .memdrawer-title { flex: 1; font-size: 16px; font-weight: 500; color: var(--text); }
 .memdrawer-body { flex: 1; overflow: auto; padding: 12px 16px 24px; }
-.memstar { position: relative; margin-top: 16px; height: 180px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-soft); overflow: hidden; display: flex; align-items: center; justify-content: center; }
-.memstar-dots { position: absolute; inset: 0; background-image: radial-gradient(var(--line2) 1px, transparent 1px); background-size: 22px 22px; opacity: .6; }
-.memstar-text { position: relative; font-size: 14px; color: var(--dim2); }
+
+/* ============================================================
+   记忆页（2026-12-13 按定调稿重画）
+   定调稿原话：「现在主次反了——检索框占第一屏，六张数字卡占一屏，
+   星图是占位。22 条时间线才是真内容。」
+   所以：标题 + 角落里的检索 → 一行数字 → 时间线当主轴。
+   ============================================================ */
+/* 记忆页比别的页宽：时间轴左一列日期、右边正文，窄了正文就挤成三两行。 */
+.mempage { padding: var(--sp-6) var(--sp-8) 48px; background: var(--shell); }
+.meminner { max-width: 1040px; margin: 0 auto; }
+
+/* 页头：大标题 + 检索（检索退到右上角） */
+.memhead {
+  display: flex; align-items: center; gap: var(--sp-4);
+  margin-bottom: var(--sp-6);
+}
+.memhead .pagetitle { margin: 0; }
+.memhead .sp { flex: 1; }
+
+/* 检索框：定调稿那种，260px 一个，挂在页头右边 */
+.memsearch {
+  display: flex; align-items: center; gap: var(--sp-2);
+  height: 34px; width: 280px; padding: 0 var(--sp-3);
+  border: 1px solid var(--line2); border-radius: 8px;
+  background: var(--panel); color: var(--dim2);
+  transition: border-color var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease);
+}
+.memsearch:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.memsearch-ico { flex: none; color: var(--dim2); }
+.memsearch-in {
+  flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+  font: inherit; font-size: 13px; color: var(--text);
+}
+.memsearch-in::placeholder { color: var(--dim2); }
+.memsearch-go {
+  flex: none; border: 0; background: none; cursor: pointer;
+  font: inherit; font-size: 12px; color: var(--accent); padding: 0;
+}
+.memsearch-go:disabled { color: var(--dim2); }
+
+/* 数字行：六个数横排一行，上下一条发丝线 */
+.numrow {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--sp-4);
+  padding: var(--sp-4) 0; margin-bottom: var(--sp-6);
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  position: relative;
+}
+/* 「家底」两个字浮在发丝线上方：标签在上，六格在下。 */
+.numrow-lab {
+  position: absolute; top: -9px; left: 0;
+  padding-right: var(--sp-2); background: var(--shell);
+  font-size: 12px; color: var(--dim2); letter-spacing: .04em;
+}
+.numcell { transition: opacity var(--dur-1) var(--ease); }
+.numcell.click { cursor: pointer; }
+.numcell.click:hover { opacity: .7; }
+.numbig {
+  font-size: 22px; font-weight: 600; letter-spacing: -.01em;
+  color: var(--text); line-height: 1.2;
+}
+.numlab { font-size: 13px; color: var(--dim); margin-top: 2px; }
+
+/* 时间线：主轴。日期一列 + 正文一列，中间一条发丝线 */
+.tl { display: flex; flex-direction: column; }
+.tlhead {
+  display: flex; align-items: center; gap: var(--sp-3);
+  font-size: 13px; color: var(--dim2); margin-bottom: var(--sp-2);
+}
+.tlhead .sp { flex: 1; }
+.tlrow {
+  display: grid; grid-template-columns: 88px 1fr; gap: var(--sp-4);
+  padding: var(--sp-4) 0; border-bottom: 1px solid var(--line);
+  cursor: pointer; transition: background var(--dur-1) var(--ease);
+}
+.tlrow:hover { background: var(--panel); }
+.tlrow.open { background: var(--panel); }
+.tlrow-day {
+  font-size: 13px; color: var(--dim2); padding-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.tlrow-body { min-width: 0; }
+.tlrow-title {
+  font-size: 15px; font-weight: 500; color: var(--text);
+  margin-bottom: 4px; line-height: 1.4;
+}
+.tlrow-txt { font-size: 15px; line-height: 1.6; color: var(--text); }
+.tlrow-meta {
+  display: flex; gap: var(--sp-2); flex-wrap: wrap;
+  font-size: 13px; color: var(--dim); margin-top: var(--sp-1);
+}
+.tlrow-detail {
+  margin-top: var(--sp-3); padding-top: var(--sp-3);
+  border-top: 1px dashed var(--line2);
+  font-size: 14px; line-height: 1.7; color: var(--ink-3);
+}
+.tlrow-detail p { margin: 0 0 var(--sp-2); }
+.tlrow-detail p:last-child { margin-bottom: 0; }
+.tlrow-feel { color: var(--ink-5); }
+
+/* 标签：定调稿那种描边小胶囊 */
+.chip {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 8px;
+  border: 1px solid var(--line2); border-radius: 999px;
+  font-size: 12px; color: var(--dim);
+}
+
+/* 纯文字按钮：不用框，只用一条虚线（跟「详情」那种一致） */
+.linkbtn {
+  border: 0; background: none; cursor: pointer; color: var(--accent);
+  font: inherit; font-size: 13px; padding: 0;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.linkbtn:hover { color: var(--text); }
+
+.memfoot { display: flex; justify-content: flex-end; margin-top: var(--sp-4); }
+
+/* 抽屉里的条列表 */
+.memlist { display: flex; flex-direction: column; }
+.memrow { padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
+.memrow:last-child { border-bottom: 0; }
+
+/* 搜索进行中：扫 3 万多条要一两秒，得给个话 */
+.memsearching { font-size: 12px; color: var(--dim2); white-space: nowrap; }

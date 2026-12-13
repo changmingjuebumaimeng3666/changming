@@ -2818,6 +2818,17 @@ const RefreshCw = createLucideIcon("RefreshCw", [
  */
 
 
+const Search = createLucideIcon("Search", [
+  ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }],
+  ["path", { d: "m21 21-4.3-4.3", key: "1qie3q" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
 const Square = createLucideIcon("Square", [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]
 ]);/**
@@ -10325,7 +10336,23 @@ function 余额条() {
       })]
     })
   });
-}var reactDomExports = requireReactDom();function 高亮(文, 问) {
+}var reactDomExports = requireReactDom();// 记忆页按定调稿重画（2026-12-13）。
+//
+// 定调稿的原话：「现在主次反了——检索框占第一屏，六张数字卡占一屏，星图是占位。
+// 22 条时间线才是真内容。」
+//
+// 新结构（照定调稿）：
+//   记忆                    [检索框在页头右侧角落]
+//   ─────────────────────────────────────
+//   311   392   22   240   2871   8974     ← 六个数横排一行，上下发丝线
+//   判断  关系史 时间线 归档 表层 账本
+//   ─────────────────────────────────────
+//   12-11  你在 16:45 教我一句：……
+//          [三级记忆] [读源码] [生分]
+//   12-10  你说我是档案柜……
+//
+// 交互逻辑照旧：点数字开抽屉、点时间线那行展开全文、检索搜完替换主轴。
+function 高亮(文, 问) {
   const s = String(文 ?? '');
   const q = String(问 ?? '').trim();
   if (q === '' || q.length < 1) return s;
@@ -10334,6 +10361,13 @@ function 余额条() {
     className: "memhi",
     children: 块
   }, k) : 块);
+}
+
+// 日期只留 MM-DD：时间线按日期倒排，左边一列短的最好认。
+function 短日(日期) {
+  const s = String(日期 ?? '');
+  const m = s.match(/(\d{4})-(\d{2})-(\d{2})/);
+  return m ? m[2] + '-' + m[3] : s.slice(0, 10);
 }
 
 // 记忆页的右侧抽屉（复用文件预览那种滑出感）
@@ -10374,27 +10408,21 @@ function 抽屉({
   });
 }
 
-// 抽屉里的一张大卡，能点开
-function 可展卡({
+// 抽屉里的一张条：徽 + 正文 + 尾巴。
+function 抽屉条({
   徽,
-  头,
   文,
   尾
 }) {
-  const [开, 设开] = reactExports.useState(false);
   return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-    className: 'memcard click' + (开 ? ' open' : ''),
-    onClick: () => 设开(v => !v),
+    className: "memrow",
     children: [徽 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
       className: "membadge",
       children: 徽
-    }) : null, 头 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      className: "memhead",
-      children: 头
-    }) : null, /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    }) : null, /*#__PURE__*/jsxRuntimeExports.jsx("div", {
       className: "memtext",
-      children: [开 ? 文 : String(文 ?? '').slice(0, 120), String(文 ?? '').length > 120 && !开 ? '…' : '']
-    }), 开 && 尾 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      children: 文
+    }), 尾 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
       className: "memtail",
       children: 尾
     }) : null]
@@ -10421,10 +10449,9 @@ function 时间线条() {
     children: "还没有时间线。"
   });
   return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-    className: "memgrid",
-    children: 条们.map((e, i) => /*#__PURE__*/jsxRuntimeExports.jsx(可展卡, {
+    className: "memlist",
+    children: 条们.map((e, i) => /*#__PURE__*/jsxRuntimeExports.jsx(抽屉条, {
       徽: e.date ?? '',
-      头: (e.topics ?? []).join('、'),
       文: e.we ?? '',
       尾: e.feel ? '当时：' + e.feel : ''
     }, i))
@@ -10451,10 +10478,9 @@ function 判断库条() {
     children: "还没有判断。"
   });
   return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-    className: "memgrid",
-    children: 条们.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsx(可展卡, {
+    className: "memlist",
+    children: 条们.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsx(抽屉条, {
       徽: x.kind ?? '判断',
-      头: '',
       文: x.content,
       尾: x.quote ? '「' + x.quote + '」' : ''
     }, i))
@@ -10481,10 +10507,9 @@ function 关系史条() {
     children: "还没有记录。"
   });
   return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-    className: "memgrid",
-    children: 条们.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsx(可展卡, {
+    className: "memlist",
+    children: 条们.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsx(抽屉条, {
       徽: x.mood ?? '关系',
-      头: '',
       文: x.event,
       尾: x.quote ? '「' + x.quote + '」' : ''
     }, i))
@@ -10497,8 +10522,9 @@ function 记忆() {
   const [结果, 设结果] = reactExports.useState(null);
   const [搜中, 设搜中] = reactExports.useState(false);
   const [搜错, 设搜错] = reactExports.useState('');
-  const [展开, 设展开] = reactExports.useState(-1);
+  const [开条, 设开条] = reactExports.useState(-1);
   const [当前抽屉, 设当前抽屉] = reactExports.useState(null);
+  const [时间线, 设时间线] = reactExports.useState(null);
   const 拉 = reactExports.useCallback(async () => {
     try {
       const r = await fetch(接口('/stats'));
@@ -10509,16 +10535,29 @@ function 记忆() {
       设错(String(e.message ?? e));
     }
   }, []);
+
+  // 时间线是主轴，一进来就读。
+  const 读时间线 = reactExports.useCallback(async () => {
+    try {
+      const r = await fetch(接口('/memory/timeline'));
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      设时间线(d.ok ? d.条 ?? [] : []);
+    } catch (e) {
+      设时间线([]);
+    }
+  }, []);
   reactExports.useEffect(() => {
     拉();
-  }, [拉]);
+    读时间线();
+  }, [拉, 读时间线]);
   const 搜 = async 覆盖 => {
-    const q = String(覆盖 ?? 问).trim();
+    const q = String(问).trim();
     if (q === '' || 搜中) return;
     设问(q);
     设搜中(true);
     设搜错('');
-    设展开(-1);
+    设开条(-1);
     try {
       const r = await fetch(接口('/memory/search?q=' + encodeURIComponent(q)));
       if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -10532,154 +10571,182 @@ function 记忆() {
   const 清空 = () => {
     设结果(null);
     设问('');
-    设展开(-1);
+    设开条(-1);
     设搜错('');
   };
-  const 牌们 = [['判断', 数?.判断, '判断', true], ['关系史', 数?.关系史, '关系史', true], ['时间线', 数?.时间线, '时间线', true], ['归档文件', 数?.归档, null, false], ['这一段表层', 数?.表层, null, false], ['账本', 数?.账本, null, false]];
+
+  // 数字行：六个数横排一行。定调稿里是这样一条。
+  const 牌们 = [['判断', 数?.判断, '判断', true], ['关系史', 数?.关系史, '关系史', true], ['时间线', 数?.时间线, null, false], ['归档文件', 数?.归档, null, false], ['表层', 数?.表层, null, false], ['账本', 数?.账本, null, false]];
+  const 在搜 = 结果 !== null && 结果.ok === true;
   return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-    className: "page",
+    className: "page mempage",
     children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "inner",
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("h1", {
-        className: "pagetitle",
-        children: "记忆"
-      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "card",
-        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "k",
-          style: {
-            marginBottom: 8
-          },
-          children: "检索茅房"
+      className: "meminner",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "memhead",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("h1", {
+          className: "pagetitle",
+          children: "记忆"
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "sp"
+        }), 搜中 && /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "memsearching",
+          children: "正在扫全部记忆，得等一会儿"
         }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          style: {
-            display: 'flex',
-            gap: 8
-          },
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("input", {
-            className: "cell",
-            style: {
-              flex: 1
-            },
-            placeholder: "搜一句，找以前说过的话……",
+          className: "memsearch",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx(Search, {
+            size: 15,
+            className: "memsearch-ico"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("input", {
+            className: "memsearch-in",
+            placeholder: "搜一句以前说过的话",
             value: 问,
             onChange: e => 设问(e.target.value),
             onKeyDown: e => {
               if (e.key === 'Enter') 搜();
             }
-          }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-            className: "iconbtn",
+          }), 问 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            className: "memsearch-go",
             onClick: () => 搜(),
             disabled: 搜中,
-            children: 搜中 ? '在搜…' : '搜'
-          })]
-        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "hotrow",
-          children: ['压缩', '搬家', '心跳'].map(w => /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-            className: "hotword",
-            onClick: () => 搜(w),
-            children: w
-          }, w))
-        }), 搜错 !== '' && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "note err",
-          children: ["搜不到：", 搜错]
-        }), 结果 !== null && 结果.ok !== true && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "note err",
-          children: 结果.说明 ?? '搜不到'
-        }), 结果 !== null && 结果.ok === true && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          style: {
-            marginTop: 12
-          },
-          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-            className: "k",
-            style: {
-              marginBottom: 8,
-              display: 'flex',
-              alignItems: 'center'
-            },
-            children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-              children: ["扫了 ", 结果.扫了 ?? 0, " 条，命中 ", (结果.命中 ?? []).length]
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              style: {
-                flex: 1
-              }
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-              className: "iconbtn",
-              onClick: 清空,
-              children: "清空"
-            })]
-          }), (结果.命中 ?? []).length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            className: "empty",
-            children: "没有对上的话。"
-          }), (结果.命中 ?? []).length > 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            className: "memgrid",
-            children: (结果.命中 ?? []).map((h, i) => {
-              const 文 = String(h.文 ?? '');
-              return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-                className: 'memcard click' + (展开 === i ? ' open' : ''),
-                onClick: () => 设展开(展开 === i ? -1 : i),
-                children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-                  className: "membadge",
-                  children: (h.天 ?? '') + (h.角色 ? ' · ' + h.角色 : '')
-                }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-                  className: "memtext",
-                  children: [展开 === i ? 高亮(文, 问) : 高亮(文.slice(0, 120), 问), 文.length > 120 && 展开 !== i ? '…' : '']
-                })]
-              }, i);
-            })
+            children: 搜中 ? '扫中…' : '搜'
           })]
         })]
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("h2", {
-        style: {
-          marginTop: 24
-        },
-        children: "家底"
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "memgrid",
-        children: 牌们.map(([标, 值, 抽屉名, 可点]) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: 'memcard stat' + (可点 ? ' click' : ''),
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "numrow",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "numrow-lab",
+          children: "家底"
+        }), 牌们.map(([标, 值, 抽屉名, 可点]) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: 'numcell' + (可点 ? ' click' : ''),
           onClick: 可点 ? () => 设当前抽屉(抽屉名) : undefined,
+          title: 可点 ? '点开看全部' : undefined,
           children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            className: "memstat",
+            className: "numbig num",
             children: 值 ?? '—'
           }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            className: "k",
+            className: "numlab",
             children: 标
-          }), 可点 ? /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "memarrow",
-            children: "↗"
-          }) : null]
-        }, 标))
+          })]
+        }, 标))]
       }), 错 !== '' && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
         className: "note err",
         children: ["读不到家底：", 错]
-      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "memstar",
-        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "memstar-dots"
-        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "memstar-text",
-          children: "记忆星图 · 等下一轮"
+      }), 搜错 !== '' && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "note err",
+        children: ["搜不到：", 搜错]
+      }), 结果 !== null && 结果.ok !== true && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "note err",
+        children: 结果.说明 ?? '搜不到'
+      }), 在搜 ? /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "tl",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "tlhead",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            children: ["扫了 ", 结果.扫了 ?? 0, " 条，命中 ", (结果.命中 ?? []).length]
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "sp"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            className: "linkbtn",
+            onClick: 清空,
+            children: "清空，回到时间线"
+          })]
+        }), (结果.命中 ?? []).length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "empty",
+          children: "没有对上的话。"
+        }), (结果.命中 ?? []).map((h, i) => {
+          const 文 = String(h.文 ?? '');
+          const 长 = 文.length > 160;
+          const 展 = 开条 === i;
+          return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: 'tlrow' + (展 ? ' open' : ''),
+            onClick: () => 设开条(展 ? -1 : i),
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "tlrow-day num",
+              children: 短日(h.天)
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+              className: "tlrow-body",
+              children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+                className: "tlrow-txt",
+                children: [展 ? 高亮(文, 问) : 高亮(文.slice(0, 160), 问), 长 && !展 ? '…' : '']
+              }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+                className: "tlrow-meta",
+                children: [h.角色 ? /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                  className: "chip",
+                  children: h.角色
+                }) : null, h.出处 ? /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                  className: "chip",
+                  children: String(h.出处).split(/[\\/]/).pop()
+                }) : null]
+              })]
+            })]
+          }, i);
         })]
+      }) : /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "tl",
+        children: [时间线 === null && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "empty",
+          children: "正在读……"
+        }), 时间线 !== null && 时间线.length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "empty",
+          children: "还没有时间线。"
+        }), (时间线 ?? []).map((e, i) => {
+          const 展 = 开条 === i;
+          const 题 = String(e.title ?? '').trim();
+          const 词 = Array.isArray(e.topics) ? e.topics : [];
+          return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: 'tlrow' + (展 ? ' open' : ''),
+            onClick: () => 设开条(展 ? -1 : i),
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "tlrow-day num",
+              children: 短日(e.date)
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+              className: "tlrow-body",
+              children: [题 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+                className: "tlrow-title",
+                children: 题
+              }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+                className: "tlrow-txt",
+                children: [展 ? String(e.we ?? '') : String(e.we ?? '').slice(0, 160), !展 && String(e.we ?? '').length > 160 ? '…' : '']
+              }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+                className: "tlrow-meta",
+                children: [词.slice(0, 6).map((t, j) => /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                  className: "chip",
+                  children: String(t)
+                }, j)), 展 && e.from ? /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+                  className: "chip",
+                  children: [String(e.from), "—", String(e.to ?? '')]
+                }) : null]
+              }), 展 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+                className: "tlrow-detail",
+                children: [e.what ? /*#__PURE__*/jsxRuntimeExports.jsx("p", {
+                  children: String(e.what)
+                }) : null, e.feel ? /*#__PURE__*/jsxRuntimeExports.jsxs("p", {
+                  className: "tlrow-feel",
+                  children: ["当时：", String(e.feel)]
+                }) : null]
+              })]
+            })]
+          }, i);
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "memfoot",
+        children: /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+          className: "linkbtn",
+          onClick: () => {
+            拉();
+            读时间线();
+          },
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx(RefreshCw, {
+            size: 15
+          }), "重读"]
+        })
       })]
     }), 当前抽屉 !== null && /*#__PURE__*/reactDomExports.createPortal(/*#__PURE__*/jsxRuntimeExports.jsxs(抽屉, {
       标题: 当前抽屉,
       关: () => 设当前抽屉(null),
       children: [当前抽屉 === '时间线' && /*#__PURE__*/jsxRuntimeExports.jsx(时间线条, {}), 当前抽屉 === '判断' && /*#__PURE__*/jsxRuntimeExports.jsx(判断库条, {}), 当前抽屉 === '关系史' && /*#__PURE__*/jsxRuntimeExports.jsx(关系史条, {})]
-    }), document.body), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      style: {
-        display: 'flex',
-        justifyContent: 'flex-end',
-        marginTop: 12
-      },
-      children: /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
-        className: "iconbtn",
-        onClick: 拉,
-        children: [/*#__PURE__*/jsxRuntimeExports.jsx(RefreshCw, {
-          size: 17
-        }), "重读"]
-      })
-    })]
+    }), document.body)]
   });
 }function 人格页({
   设框
