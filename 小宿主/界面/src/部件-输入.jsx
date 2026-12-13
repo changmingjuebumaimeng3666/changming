@@ -45,6 +45,12 @@ function 沙箱档位() {
   const [开菜单, 设开菜单] = useState(false)
   const [待确认, 设待确认] = useState(null)
   const 名字 = { 'read-only': '仅可查看', 'workspace-write': '工作区内修改', full: '完全权限' }
+  // 三档各是什么、能写到哪儿：开源出去以后，别人拿到手得自己看得懂、自己能选。
+  const 说明 = {
+    'read-only': '命令只能读。写、删一律拒绝——工作区和长命自己的目录都不给写。',
+    'workspace-write': '命令能写工作区，还能写长命自己的几个目录（家、日志、临时、小宿主）。别处一律拒绝。',
+    full: '写保护全拆：工作区以外的写、删也放行。只在非用不可时开，用完切回来。',
+  }
   useEffect(() => {
     // 假浏览器里没有 fetch，别为这个崩掉整个输入区
     if (typeof globalThis.fetch !== 'function') return
@@ -52,6 +58,13 @@ function 沙箱档位() {
     const 表 = setInterval(() => { 取一次('沙箱', '/sandbox', { 保鲜: 3000 }) }, 3000)
     return () => clearInterval(表)
   }, [])
+  // 点菜单外面就收起（2026-12-13）：菜单开了不走开，那颗标签还压在那儿。
+  useEffect(() => {
+    if (!开菜单) return
+    const 按 = (e) => { if (!e.target?.closest?.('.sandboxtagwrap')) 设开菜单(false) }
+    document.addEventListener('mousedown', 按)
+    return () => document.removeEventListener('mousedown', 按)
+  }, [开菜单])
   const 切 = async (要) => {
     设开菜单(false)
     // 切档要人点一下（2026-12-08）：换成自己的确认框；工具碰不到端口，拿不到令牌。
@@ -68,20 +81,27 @@ function 沙箱档位() {
   }
   const 当前 = 档 ?? 'workspace-write'
   return (
-    <span style={{ position: 'relative', display: 'inline-flex' }}>
-      <span
+    <span className="sandboxtagwrap">
+      <button
+        type="button"
         className={'sandboxtag' + (当前 === 'full' ? ' full' : '')}
-        title={'沙箱档位：' + (名字[当前] ?? 当前) + '（由长命自己管，不用你点）'}
+        onClick={() => 设开菜单((v) => !v)}
+        title={'文件沙箱：' + (名字[当前] ?? 当前) + '（点一下换档）'}
+        aria-haspopup="menu"
+        aria-expanded={开菜单}
       >
         {当前 === 'full' ? '⚠' : 当前 === 'read-only' ? '◇' : '▸'} {名字[当前]}
-      </span>
+      </button>
       {开菜单 && (
-        <span className="sandmenu">
+        <span className="sandmenu" role="menu">
+          <span className="sandmenu-h">文件沙箱 · 你的命令能写哪儿</span>
           {['read-only', 'workspace-write', 'full'].map((k) => (
-            <button key={k} onClick={() => 切(k)}>
-              {名字[k]}{当前 === k ? ' ✓' : ''}
+            <button key={k} role="menuitem" className={当前 === k ? 'on' : ''} onClick={() => 切(k)}>
+              <span className="nm">{名字[k]}{当前 === k ? ' ✓' : ''}</span>
+              <span className="ds">{说明[k]}</span>
             </button>
           ))}
+          <span className="sandmenu-w">工作区：{String(档数?.工作区 ?? '（读不到）')}</span>
         </span>
       )}
       {待确认 !== null && (
