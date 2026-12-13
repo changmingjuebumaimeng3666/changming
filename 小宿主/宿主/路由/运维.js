@@ -270,7 +270,9 @@ export function 注册运维(表, 依赖) {
         const 配置 = JSON.parse(readFileSync(路, 'utf8'))
         配置.沙箱开 = 开
         配置.沙箱模式 = 模式
-        writeFileSync(路, JSON.stringify(配置, null, 2), 'utf8')
+        // 末尾补换行（2026-12-13）：原来写回不带换行，切一次档就把配置文件末尾啃一口，
+        // git diff 天天报「No newline at end of file」。通行证插件写配置时是带换行的，照它来。
+        writeFileSync(路, JSON.stringify(配置, null, 2) + '\n', 'utf8')
       } catch (e) { 静默(e, '运维') }
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify({ ok: true, 开, 模式 }))
