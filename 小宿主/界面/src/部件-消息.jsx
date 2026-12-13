@@ -6,7 +6,6 @@ import { 渲染 } from './渲染.js'
 import { 槽位 } from './挂点.jsx'
 import { 思考块, 工具块, 注入块, 心跳块, 摘要块卡, 错误卡 } from './部件.jsx'
 import { 审批卡 } from './部件-审批.jsx'
-import { 头像 } from './部件-头像.jsx'
 import { 流尾巴 } from './部件-流式.jsx'
 
 /**
@@ -53,9 +52,11 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 })
   }
   return (
     <div className={'row ' + (是它 ? '' : 'me')}>
+      {/* 消息头（2026-12-13 定调「素面」）：纯文字「名字 · 时间」，不要头像。
+          头像那两块小方块在长会话里排成一片竖着的碎色，抢眼又占地方——
+          名字 + 时间已经够认人了。 */}
       <div className="who">
-        <头像 是它={是它} />
-        <span>{是它 ? '长命' : '老大'}</span>
+        <span className="who-name">{是它 ? '长命' : '老大'}</span>
         {条.时间 ? <span className="msgtime">{new Date(条.时间).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</span> : null}
         {条.改写 && <span className="editedmark" title="这条被老大改过">改过</span>}
         {是它 && <槽位 名="消息头" 外class="msg-slot" 传={{ 条 }} />}

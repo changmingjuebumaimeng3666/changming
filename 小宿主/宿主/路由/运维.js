@@ -10,7 +10,7 @@ import { 静默 } from '../../../程序/核心/日志.js'
 let 切档令牌 = null
 
 export function 注册运维(表, 依赖) {
-  const { 取会话, dayStr, 取根, 取上次清单, 取上次提示, 判模型, readBody, UI错误日志, 服务说明, 取选项, 位置, 取最近注入, 取假家根, 看预算, 看体检, archiveRoot, 读日志最近, 看首启 } = 依赖
+  const { 取会话, dayStr, 取根, 取上次清单, 取上次提示, 判模型, readBody, UI错误日志, 服务说明, 取选项, 位置, 取最近注入, 取假家根, 看预算, 看体检, archiveRoot, 读日志最近, 看首启, 取轮状态 } = 依赖
 
   表.登记('/health', async (req, res) => {
     const 会话 = 取会话()
@@ -338,14 +338,50 @@ export function 注册运维(表, 依赖) {
       下一步: String(x?.下一步 ?? ''),
       截止: String(x?.截止 ?? ''),
     }))
+    // 体检：这套机器缺了几件。全好就一条都不报。
+    let 缺口 = []
+    try {
+      const 体检 = 看体检()
+      缺口 = (Array.isArray(体检) ? 体检 : []).filter((x) => x.好了 !== true).map((x) => String(x.名 ?? ''))
+    } catch (e) { 静默(e, '运维') }
+    // 今日说了几句：从今天的账本里数（不是从归档数——归档是压缩时才写的）。
+    // 事件结构照账本真样：{ seq, type, data: { message: { content: [...] } }, time }。
+    let 今日句 = 0
+    let 今日心跳 = 0
+    try {
+      const 会话 = 取会话()
+      const 今天 = new Date().toDateString()
+      const 事件们 = 会话?.allEvents?.() ?? []
+      for (const e of 事件们) {
+        const 时 = Number(e?.time ?? 0)
+        if (!时 || new Date(时).toDateString() !== 今天) continue
+        // 说了 = 老大说的话（user/message）加长命回的话（assistant/message）。
+        if (e?.type === 'user/message' || e?.type === 'assistant/message') 今日句 += 1
+        // 心跳那一轮，user/message 里带「来源：心跳」。
+        if (String(e?.data?.来源 ?? e?.data?.message?.来源 ?? '') === '心跳') 今日心跳 += 1
+      }
+    } catch (e) { 静默(e, '运维') }
+    // 这一轮跑了多久：在跑就现算，跑完了就报最后一次开轮到现在。
+    let 本轮秒 = 0
+    let 在跑 = false
+    try {
+      const 轮 = 取轮状态?.()
+      在跑 = 轮?.有轮在跑 === true
+      const 开始于 = Number(轮?.开始于 ?? 0)
+      if (开始于 > 0) 本轮秒 = Math.max(0, Math.round((Date.now() - 开始于) / 1000))
+    } catch (e) { 静默(e, '运维') }
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
     res.end(JSON.stringify({
       ok: true,
       沙箱: { 开, 模式, 工作区 },
       插件档, 插件原因,
       命令行档, 命令行原因,
+      缺口,
+      本轮: { 在跑, 秒: 本轮秒 },
       今日: {
         归档: 今日归档,
+        说了: 今日句,
+        心跳次数: 今日心跳,
         心情档: String(心情?.档 ?? ''),
         心情更新: String(心情?.updatedAt ?? ''),
         心跳: String(看门?.status ?? ''),
@@ -354,6 +390,47 @@ export function 注册运维(表, 依赖) {
       },
       待办们,
     }))
+  })
+
+  // 侧栏计数（2026-12-13 定调「素面」）：每一页有多少条，摆在这个页签右边。
+  // 为什么要有：以前只有会话那条有数字，其余页签点进去才知道里面有多少。
+  // 数据都是现算的，不另存一份——存了就会跟真东西对不上。
+  表.登记('/counts', async (req, res) => {
+    const 数 = { 对话: 0, 记忆: 0, 人格: 0, 插件: 0, 内核: 0, 待办: 0 }
+    try {
+      // 对话：账本上一共记了多少条（跟 /health 的「账本」同源）。
+      // 不从会话列表数——当前会话还没落盘，那个列表里根本没有它。
+      // 记忆：表层上现在有多少条节点（/health 的「表层」）。
+      const 会话 = 取会话()
+      数.对话 = Number(会话?.allEvents?.().length ?? 0)
+      数.记忆 = Number(会话?.surface?.nodes?.length ?? 0)
+    } catch (e) { 静默(e, '运维') }
+    try {
+      // 人格：判断 + 关系史，两份都算
+      const 目 = join(位置.记忆根, '人格')
+      const 数行 = (名) => {
+        try { return readFileSync(join(目, 名), 'utf8').split('\n').filter((x) => x.trim() !== '').length } catch { return 0 }
+      }
+      数.人格 = 数行('判断.jsonl') + 数行('关系史.jsonl')
+    } catch (e) { 静默(e, '运维') }
+    try {
+      // 插件：根上挂了多少个
+      const 根 = 取根()
+      const 名单 = Array.isArray(根?.插件登记) ? 根.插件登记 : []
+      数.插件 = 名单.length
+    } catch (e) { 静默(e, '运维') }
+    try {
+      // 内核：装了几个服务（体检结果就是服务清单）
+      const 体检 = 看体检()
+      数.内核 = Array.isArray(体检) ? 体检.length : 0
+    } catch (e) { 静默(e, '运维') }
+    try {
+      // 待办：还悬着几件
+      const 身 = JSON.parse(readFileSync(join(位置.记忆根, '待办.json'), 'utf8'))
+      数.待办 = Array.isArray(身?.items) ? 身.items.length : 0
+    } catch (e) { 静默(e, '运维') }
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+    res.end(JSON.stringify({ ok: true, 数 }))
   })
 
   // 界面版本（2026-12-13）：宿主这边换了新包，界面自己好知道。

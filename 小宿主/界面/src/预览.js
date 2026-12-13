@@ -19,6 +19,17 @@ export function use预览(通知状态) {
     document.documentElement.style.setProperty('--pw', 开)
   }, [预览, 预览宽, 开面板])
 
+  // 预览开着的时候，右边那条状态栏收掉（2026-12-13 老大点名）。
+  // 为什么：预览是浮在右边的固定面板，右栏还占着 280——两块挤在一起，
+  // 谁也看不清，而且中间空出一条谁都不管的带子。收掉右栏，位置让给预览。
+  // 用根节点上的标记，不用往下传参——预览状态在对话页里，右栏在壳的外头。
+  useEffect(() => {
+    const 根 = document.documentElement
+    if (开面板 || 预览 !== null) 根.setAttribute('data-预览', '开')
+    else 根.removeAttribute('data-预览')
+    return () => { 根.removeAttribute('data-预览') }
+  }, [预览, 开面板])
+
   const 开预览 = useCallback(async (路径) => {
     try {
       const r = await fetch(接口('/preview?path=') + encodeURIComponent(路径))

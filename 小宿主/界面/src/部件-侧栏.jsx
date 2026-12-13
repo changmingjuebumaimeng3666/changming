@@ -1,12 +1,35 @@
 // 侧栏（2026-12-01 从 App.jsx 拆出来）：只管画，状态全由壳传进来。
 // 以后要往侧栏加东西，先看这儿有没有位置，没有再回壳里加槽位。
-import { Plus, Cpu, Database, Settings2, Pencil, Archive, Undo2, User, Circle, RefreshCw } from 'lucide-react'
+//
+// 2026-12-13 定调「素面」：照定调稿重排——
+//   品牌行 → 新会话 → 「日常」组（对话/记忆/人格/待办）→「系统」组（插件/内核/设置）
+//   每行右边一个数字（有多少条），选中的是白底，不是蓝底。
+// 老大原话：「我比较喜欢这个素面的侧栏」。
+// 排布原则：结构靠留白和发丝线承载，不靠框。
+import { Plus, Database, User, Settings2, Cpu, ListTodo, RefreshCw } from 'lucide-react'
+import { 用数据 } from './状态.js'
 import { 槽位 } from './挂点.jsx'
 import { 静默 } from './静默.js'
+
+/** 侧栏一行：图标 + 名字 + 右边的数字。 */
+function 一行({ 图标, 名, 数字, 在, 点 }) {
+  return (
+    <button className={'navitem' + (在 ? ' on' : '')} onClick={点} title={名}>
+      {图标}
+      <span className="grow">{名}</span>
+      {数字 !== null && 数字 !== undefined && 数字 !== '' ? <span className="n num">{数字}</span> : null}
+    </button>
+  )
+}
 
 export function 侧栏({
   忙, 版本, 开新会话, 页, 设页, 会话们, 当前号, 切到会话, 改名会话, 归档会话, 拖侧栏, 状态, 当前模型,
 }) {
+  const 未归档 = 会话们.filter((s) => !s.归档)
+  // 各页的条数：现算的，宿主那边一改就跟着变。
+  const { 数据: 计数 } = 用数据('侧栏计数', '/counts', { 保鲜: 5000 })
+  const 数 = 计数?.数 ?? {}
+
   return (
       <aside className="side">
         <div className="grip" onMouseDown={拖侧栏} title="拖动调宽" />
@@ -24,36 +47,38 @@ export function 侧栏({
           </button>
         </div>
         <button className="newbtn" onClick={开新会话}><Plus size={14} /><span>新会话</span></button>
-        <nav className="nav">
-          <button className={'navitem' + (页 === 'memory' ? ' on' : '')} onClick={() => 设页('memory')}>
-            <Database size={15} /><span className="grow">记忆</span>
-          </button>
-          <button className={"navitem" + (页 === "persona" ? " on" : "")} onClick={() => 设页("persona")}>
-            <User size={15} /><span className="grow">人格</span>
-          </button>
-          <button className={'navitem' + (页 === 'settings' ? ' on' : '')} onClick={() => 设页('settings')}>
-            <Settings2 size={15} /><span className="grow">设置</span>
-          </button>
-        </nav>
-        <div className="sect">会话</div>
-        <div className="nav" style={{ maxHeight: 240, overflowY: 'auto' }}>
-          {会话们.filter((s) => !s.归档).map((s) => (
-            <div key={s.号} className={'sess' + (s.号 === 当前号 ? ' on' : '')}>
-              <button className="sessbtn" onClick={() => 切到会话(s.号)} title={s.标题}>
-                <span className="grow">{s.标题}</span>
-                <span className="badge">{s.条}</span>
-              </button>
-              <span className="sessops">
-                <button title="改名" onClick={() => 改名会话(s)}><Pencil size={12} /></button>
-                <button title="归档" onClick={() => 归档会话(s, true)}><Archive size={12} /></button>
-              </span>
-            </div>
-          ))}
-          {会话们.filter((s) => !s.归档).length === 0 && <div className="badge" style={{ padding: '4px 10px' }}>（还没有）</div>}
+
+        {/* 「日常」组：老大天天点的几页 */}
+        <div className="sect">日常</div>
+        <div className="nav">
+          <一行 图标={<ListTodo size={15} />} 名="对话" 数字={数.对话} 在={页 === 'chat'} 点={() => 设页('chat')} />
+          <一行 图标={<Database size={15} />} 名="记忆" 数字={数.记忆} 在={页 === 'memory'} 点={() => 设页('memory')} />
+          <一行 图标={<User size={15} />} 名="人格" 数字={数.人格} 在={页 === 'persona'} 点={() => 设页('persona')} />
         </div>
+
+        {/* 会话列表：单独一段，因为在日常组下面太长 */}
+        {未归档.length > 0 && (
+          <>
+            <div className="sect">会话</div>
+            <div className="nav" style={{ maxHeight: 240, overflowY: 'auto' }}>
+              {未归档.map((s) => (
+                <div key={s.号} className={'sess' + (s.号 === 当前号 ? ' on' : '')}>
+                  <button className="sessbtn" onClick={() => 切到会话(s.号)} title={s.标题}>
+                    <span className="grow">{s.标题}</span>
+                    <span className="badge num">{s.条}</span>
+                  </button>
+                  <span className="sessops">
+                    <button title="改名" onClick={() => 改名会话(s)}><PencilIcon /></button>
+                    <button title="归档" onClick={() => 归档会话(s, true)}><ArchiveIcon /></button>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
         {会话们.some((s) => s.归档) && (
           <details className="arch">
-            <summary><Archive size={12} /><span>已归档 {会话们.filter((s) => s.归档).length}</span></summary>
+            <summary><span>已归档 {会话们.filter((s) => s.归档).length}</span></summary>
             <div className="nav" style={{ maxHeight: 200, overflowY: 'auto' }}>
               {会话们.filter((s) => s.归档).map((s) => (
                 <div key={s.号} className="sess">
@@ -61,31 +86,36 @@ export function 侧栏({
                     <span className="grow" style={{ color: 'var(--dim2)' }}>{s.标题}</span>
                   </button>
                   <span className="sessops">
-                    <button title="取回" onClick={() => 归档会话(s, false)}><Undo2 size={12} /></button>
+                    <button title="取回" onClick={() => 归档会话(s, false)}><UndoIcon /></button>
                   </span>
                 </div>
               ))}
             </div>
           </details>
         )}
+
+        {/* 「系统」组：少去的地方 */}
         <div className="sect">系统</div>
         <div className="nav">
-          <button className={"navitem" + (页 === "plugins" ? " on" : "")} onClick={() => 设页("plugins")}>
-            <Cpu size={15} /><span className="grow">插件</span>
-          </button>
-          <button className={"navitem" + (页 === "kernel" ? " on" : "")} onClick={() => 设页("kernel")}>
-            <Cpu size={14} style={{ opacity: .7 }} />
-            <span className="grow">内核</span>
-          </button>
+          <一行 图标={<Cpu size={15} />} 名="插件" 数字={数.插件} 在={页 === 'plugins'} 点={() => 设页('plugins')} />
+          <一行 图标={<Cpu size={14} style={{ opacity: .7 }} />} 名="内核" 数字={数.内核} 在={页 === 'kernel'} 点={() => 设页('kernel')} />
+          <一行 图标={<Settings2 size={15} />} 名="设置" 在={页 === 'settings'} 点={() => 设页('settings')} />
         </div>
-        <div className="navitem" style={{ cursor: 'default' }}>
-          <Circle size={9} /><span className="grow" style={{ fontSize: 12.5 }}>状态</span><span className="badge">{状态 || '空闲'}</span>
-        </div>
-        <div className="navitem" style={{ cursor: 'default' }}>
-          <Circle size={9} style={{ opacity: 0 }} /><span className="grow" style={{ fontSize: 12.5 }}>模型</span><span className="badge">{当前模型}</span>
-        </div>
+
+        {/* 状态和模型：定调稿里这两样在顶栏了，这里不重复 */}
         <槽位 名="侧栏底部" 外class="sidebar-slot" />
         <div className="bottom">本地跑着，家在这台机器上。</div>
       </aside>
   )
+}
+
+// 会话那几个小图标：直接用 lucide，但单独包一层，免得每次都写 import 一长串。
+function PencilIcon() {
+  return <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /></svg>
+}
+function ArchiveIcon() {
+  return <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>
+}
+function UndoIcon() {
+  return <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7v6h6" /><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" /></svg>
 }

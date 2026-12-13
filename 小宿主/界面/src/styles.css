@@ -215,34 +215,45 @@ body, textarea { font-family: var(--font-chat); }
   cursor: col-resize; z-index: 6; background: transparent;
 }
 .side .grip:hover, .side .grip.on { background: var(--accent-soft); }
+/* 品牌行（2026-12-13 定调「素面」）：一点绿 + 名字。定调稿里是这么画的。 */
 .side .brand {
   display: flex; align-items: center; gap: 8px; padding: 2px 6px 10px;
-  font-weight: 600; font-size: 14px;
+  font-weight: 600; font-size: 15px;
 }
+.side .brand .dot { background: var(--dot-ok); }
+.side .brand .dot.off { background: var(--line-dot); }
 .side .brand .ver {
-  margin-left: auto; font-size: 10px; color: var(--dim);
+  margin-left: auto; font-size: 10px; color: var(--dim2);
   font-family: var(--font-code); font-weight: 400;
 }
+/* 新会话：32px 一条，白底细边。 */
 .side .newbtn {
   display: flex; align-items: center; justify-content: center; gap: 6px;
-  width: 100%; padding: 7px 10px; margin-bottom: 10px; cursor: pointer;
-  background: var(--panel); border: 1px solid var(--line2); border-radius: 8px;
+  width: 100%; height: 32px; margin-bottom: 10px; cursor: pointer;
+  background: var(--white); border: 1px solid var(--line2); border-radius: 6px;
   color: var(--text); font: inherit; font-size: 13px;
+  transition: background var(--dur-1) var(--ease);
 }
 .side .newbtn:hover { background: var(--panel2); }
-.nav { display: flex; flex-direction: column; gap: 1px; }
+/* 侧栏一行（2026-12-13 定调「素面」）：32px 行高、图标 + 名字 + 右边一个数字。
+   选中态是白底加一点浮起的影子——不是蓝底。蓝底是「主色只三处」之外的东西。 */
+.nav { display: flex; flex-direction: column; gap: 2px; }
 .navitem {
-  display: flex; align-items: center; gap: 9px; width: 100%;
-  padding: 6px 8px; border: 0; border-radius: 7px; background: transparent;
+  display: flex; align-items: center; gap: 9px; width: 100%; height: 32px;
+  padding: 0 8px; border: 0; border-radius: 6px; background: transparent;
   color: var(--dim); font: inherit; font-size: 13px; cursor: pointer; text-align: left;
+  transition: background var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
 }
 .navitem:hover { background: var(--panel2); color: var(--text); }
-.navitem.on { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+.navitem.on { background: var(--white); color: var(--text); font-weight: 500; box-shadow: 0 1px 2px var(--shadow-1); }
 .navitem .grow { flex: 1; }
+/* 右边那个数字：等宽、次要色。定调稿里叫 .n。 */
+.navitem .n { margin-left: auto; font-size: 11px; color: var(--dim2); font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.navitem.on .n { color: var(--dim); }
 .navitem .badge { font-size: 11px; color: var(--dim); }
 /* 侧栏这几处在灰底上（--shell），颜色要比白底上的再深一档 */
-.side .sect { font-size: 11px; color: var(--dim); padding: 14px 8px 5px; letter-spacing: .04em; }
-.side .bottom { margin-top: auto; padding: 10px 8px 2px; font-size: 11px; color: var(--dim); line-height: 1.6; }
+.side .sect { font-size: 11px; color: var(--dim2); padding: 12px 8px 4px; letter-spacing: .04em; }
+.side .bottom { margin-top: auto; padding: 10px 8px 2px; font-size: 11px; color: var(--dim2); line-height: 1.6; }
 
 /* 会话列表 */
 .sess { position: relative; display: flex; align-items: center; border-radius: 7px; }
@@ -276,6 +287,33 @@ body, textarea { font-family: var(--font-chat); }
 .arch > summary::-webkit-details-marker { display: none; }
 
 /* ============================================================
+   顶栏（2026-12-13 定调「素面」）
+   44px 一条，模型和两档位常驻在这儿。
+   ============================================================ */
+.topbar {
+  height: 44px; flex: none;
+  border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: var(--sp-4);
+  padding: 0 var(--sp-6);
+  font-size: 12px; color: var(--dim);
+  background: var(--bg);
+}
+.topbar .k { color: var(--dim2); flex: none; }
+.topbar .v { color: var(--text); flex: none; }
+.topbar .sep { width: 1px; height: 12px; background: var(--line2); flex: none; }
+.topbar .sp { flex: 1; }
+/* 药丸：状态点 + 一句话。跟「主色只三处」不冲突——它是灰的，点是绿的。 */
+.toppill {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 22px; padding: 0 8px; border-radius: 999px;
+  border: 1px solid var(--line2); font-size: 11px; color: var(--dim);
+  white-space: nowrap;
+}
+.toppill .d { width: 5px; height: 5px; border-radius: 50%; background: var(--dot-ok); flex: none; }
+.toppill.weak { color: var(--warn); border-color: var(--line-warn); }
+.toppill.weak .d { background: var(--dot-pulse); }
+
+/* ============================================================
    对话流
    ============================================================ */
 .stream {
@@ -294,10 +332,14 @@ body, textarea { font-family: var(--font-chat); }
 
 /* 一条消息。长命在左、老大在右——两边都纯文字，靠位置和名字区分，不靠气泡。 */
 .row { display: flex; flex-direction: column; gap: 3px; }
+/* 消息头（2026-12-13 定调「素面」）：「名字 · 时间」。
+   头像删了以后，这行就是唯一的身份标记——所以名字给足，时间跟着走。 */
 .who {
   display: flex; align-items: center; gap: 7px;
   font-size: 11px; color: var(--dim2); letter-spacing: .02em;
 }
+.who-name { color: var(--dim); font-weight: 500; }
+.who-name::after { content: '·'; margin-left: 7px; color: var(--dim2); font-weight: 400; }
 .who .grow { flex: 1; }
 /* 老大那条整列靠右：.row.me 由 部件-消息.jsx 加（老大的话） */
 .row.me { align-items: flex-end; }
@@ -325,25 +367,6 @@ body, textarea { font-family: var(--font-chat); }
 .bubble.bare { padding: 0; }
 .bubble.bare .status { color: var(--dim2); }
 
-/* 头像：小圆角方块，22px 就够——原来 65px，比正文还抢眼 */
-.avatar {
-  width: 22px; height: 22px; border-radius: 6px; object-fit: cover;
-  border: 1px solid var(--line); flex: none;
-}
-.avatar.avlabel {
-  display: inline-flex; flex-direction: row; gap: 0; max-width: none; margin: 0;
-  cursor: pointer; border-radius: 6px;
-}
-.avatar.avlabel:hover { box-shadow: 0 0 0 2px var(--accent-soft); }
-.avatar.avlabel.busy { opacity: .6; }
-.avatar.blank {
-  display: grid; place-items: center; border-radius: 6px;
-  border: 1px dashed var(--line2); color: var(--dim2); font-size: 13px;
-  cursor: pointer; background: var(--panel);
-}
-.avatar.blank:hover { border-color: var(--accent); color: var(--accent); }
-.avatar.blank.busy { opacity: .6; }
-
 /* 每条消息的操作（改 / 删）：悬停才出 */
 .who .ops { display: none; gap: 2px; }
 .row:hover .ops { display: inline-flex; }
@@ -360,48 +383,59 @@ body, textarea { font-family: var(--font-chat); }
 }
 
 /* 思考块：就是一行字，点开看全文 */
+/* 思考块（2026-12-13 定调「素面」）：一条竖线做轴，左边 ✓，当中名字，右边淡掉的说明。
+   以前是「箭头 + Brain 图标 + 彩色圆点」三个图标挤一行，一眼过去全是图标。 */
 .think2 { border: none; background: none; margin: 2px 0; }
 .think2 > summary {
-  display: flex; align-items: center; gap: 6px; min-height: 22px;
-  cursor: pointer; list-style: none; padding: 2px 0;
-  background: none; border: none; border-radius: 0;
+  display: flex; align-items: center; gap: 7px; min-height: 24px;
+  cursor: pointer; list-style: none; padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--line);
+  background: none; border-radius: 0;
   font-size: 12px; color: var(--think); user-select: none;
 }
+.think2[open] > summary { border-left-color: var(--line2); }
 .think2 > summary::-webkit-details-marker { display: none; }
 .think2 > summary:hover { background: transparent; }
-.think2 > summary .t2word { font-weight: 500; color: var(--think); }
-.think2 > summary .t2num { font-size: 12px; color: var(--dim2); }
-.think2 > summary .t2peek { font-size: 12px; color: var(--dim2); line-height: 22px; }
 .think2body {
-  border: none; background: transparent; padding: 2px 0 4px 20px;
+  border: none; background: transparent; padding: 2px 0 4px 14px;
   font-size: 13px; line-height: 1.7; color: var(--ink-7); white-space: pre-wrap;
 }
 
-/* 工具块：一行「名字 + 参数」，点开看参数和结果 */
+/* 工具块（2026-12-13 定调「素面」）：跟思考块同一条轴——竖线 + ✓ + 名字 + 淡掉的说明。 */
 .tool2 { border: none; background: none; margin: 2px 0; }
 .tool2 > summary {
   display: flex; align-items: center; gap: 7px; cursor: pointer; list-style: none;
-  padding: 3px 0; background: none; border: none; border-radius: 0;
-  font-size: 13px; color: var(--think);
+  min-height: 24px; padding: 2px 0 2px 12px; border-left: 2px solid var(--line);
+  background: none; border-radius: 0;
+  font-size: 12px; color: var(--think);
 }
+.tool2[open] > summary { border-left-color: var(--line2); }
 .tool2 > summary::-webkit-details-marker { display: none; }
 .tool2 > summary:hover { background: transparent; }
-.tool2 .t2name { font-size: 13px; font-weight: 500; color: var(--ink-5); flex: none; }
-.tool2 .t2arg {
-  flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  color: var(--dim2); font-family: var(--font-code); font-size: 11px;
-}
 .tool2.running > summary, .tool2.failed > summary { background: none; border: none; }
+.tool2.running > summary { border-left-color: var(--dot-pulse); }
+.tool2.failed > summary { border-left-color: var(--dot-bad); }
 .tool2body {
   border: none; background: transparent; border-radius: 0;
-  margin: 2px 0 6px; padding: 2px 0 2px 20px;
+  margin: 2px 0 6px; padding: 2px 0 2px 14px;
   font: 12px/1.7 var(--font-code); color: var(--ink-3);
   white-space: pre-wrap; word-break: break-word; max-height: 340px; overflow: auto;
 }
-.t2dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--dot-on); }
-.t2dot.ok { background: var(--dot-ok); }
-.t2dot.bad { background: var(--dot-bad); }
-.t2dot.pulse { background: var(--dot-pulse); animation: t2pulse 1s ease-in-out infinite; }
+/* 折行三件套：轴、勾、名字、说明。定调稿里叫 .fold。 */
+/* 展开箭头平时不露（定调稿那一行是干净的），鼠标移上去才出来——
+   可点这件事得说得出口，但不用一直占着视觉。 */
+.foldcaret { color: var(--dim2); flex: none; opacity: 0; transition: opacity var(--dur-1) var(--ease); }
+.think2 > summary:hover .foldcaret, .tool2 > summary:hover .foldcaret,
+.think2[open] > summary .foldcaret, .tool2[open] > summary .foldcaret { opacity: 1; }
+.foldck { flex: none; font-size: 12px; line-height: 1; width: 12px; text-align: center; }
+.foldck.ok { color: var(--dot-ok); }
+.foldck.bad { color: var(--dot-bad); }
+.foldck.run { color: var(--dot-pulse); animation: t2pulse 1s ease-in-out infinite; }
+.foldname { font-size: 12px; font-weight: 500; color: var(--ink-5); flex: none; }
+.foldms {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--dim2); font-family: var(--font-num); font-size: 11px;
+}
 @keyframes t2pulse { 0%,100% { opacity: .35; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.15); } }
 .t2label { font: 600 11px/1.6 inherit; color: var(--ink-faint); margin: 6px 0 2px; letter-spacing: .03em; }
 .t2pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
@@ -885,6 +919,9 @@ body, textarea { font-family: var(--font-chat); }
   box-shadow: -6px 0 20px var(--shadow-drag);
   display: flex; flex-direction: column;
 }
+/* 预览开着，右栏收掉（2026-12-13 老大点名）。
+   两块挤在右边，中间空一条谁都不管的带子——收掉右栏，位置整个让给预览。 */
+:root[data-预览="开"] .rail { display: none; }
 /* 预览面板：文件列表用壳（灰），正文用白——两块分开 */
 .pvsplit > .filelist { background: var(--shell); }
 .pvsplit > .pvbody { background: var(--panel); }
@@ -1057,13 +1094,20 @@ body.zen .side { display: none; }
   padding: var(--sp-4); border-left: 1px solid var(--line); background: var(--bg);
   overflow-y: auto;
 }
-.railtop { display: flex; align-items: center; gap: var(--sp-2); }
-.railstate { font-size: 13px; color: var(--dim); }
-.railh { margin-bottom: var(--sp-1); font-size: 11px; color: var(--dim2); letter-spacing: .04em; }
+/* 右栏（2026-12-13 定调「素面」）：顶头一行「长命 · 空闲」，
+   底下每块之间一条发丝线，数字用大号等宽体。 */
+.railtop { display: flex; align-items: baseline; gap: 6px; }
+.railname { font-size: 13px; font-weight: 600; color: var(--text); }
+.railsep { color: var(--dim2); font-size: 12px; }
+.railstate { font-size: 12px; color: var(--dim); }
+.railh { margin-bottom: var(--sp-1); font-size: 11px; color: var(--dim2); letter-spacing: .04em; font-weight: 500; }
+/* 发丝线：块与块之间。定调稿里叫 .hr。 */
+.railhr { height: 1px; background: var(--line); }
 .railkv { display: flex; justify-content: space-between; gap: var(--sp-2); padding: 3px 0; font-size: 12px; }
 .railkv .k { color: var(--dim2); flex: none; }
 .railkv .v { color: var(--text); text-align: right; }
 .railkv .v.weak { color: var(--warn); }
+.railkv .v.ok { color: var(--ink-ok); }
 .railstat { display: flex; align-items: baseline; gap: var(--sp-2); }
 .railstat .big { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
 .railstat .lab { font-size: 12px; color: var(--dim); }

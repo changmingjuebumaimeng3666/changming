@@ -2,6 +2,9 @@
 // 常驻在对话页右边的一条窄栏。回答老大随时会问的那几件事：
 // 它现在在干什么、跑在哪一档、今天花了多少、还悬着什么。
 // 数据走 /rail 一次取全（后端那条路由跟 /sandbox、/plugin-tier 同源）。
+//
+// 排版照定调稿：每块上面一条发丝线，块标题小而淡，
+// 数字用大号等宽体摆在那儿，一眼扫得下去。
 import { useState, useEffect, useCallback } from 'react'
 import { 接口 } from './接口.js'
 import { 用数据 } from './状态.js'
@@ -9,14 +12,32 @@ import { 静默 } from './静默.js'
 
 const 档名 = { 'read-only': '仅可查看', 'workspace-write': '工作区内修改', full: '完全权限' }
 
+/** 秒数摆成 m:ss（定调稿里是「1:12」）。 */
+function 时长(秒) {
+  const n = Math.max(0, Math.round(Number(秒) || 0))
+  const 分 = Math.floor(n / 60)
+  const 余 = n % 60
+  return 分 + ':' + String(余).padStart(2, '0')
+}
+
 /** 一行「名 —— 值」。右栏里到处是这个。 */
-function 行({ 名, 值, 弱 }) {
+function 行({ 名, 值, 弱, 好 }) {
   return (
     <div className="railkv">
       <span className="k">{名}</span>
-      <span className={'v' + (弱 ? ' weak' : '')}>{值}</span>
+      <span className={'v' + (弱 ? ' weak' : 好 ? ' ok' : '')}>{值}</span>
     </div>
   )
+}
+
+/** 块标题。定调稿里是 11px 的淡字。 */
+function 头({ 文 }) {
+  return <div className="railh">{文}</div>
+}
+
+/** 发丝线。定调稿里每一块之间都有一条。 */
+function 线() {
+  return <div className="railhr" />
 }
 
 /** 今日归档里新增了几条。 */
@@ -26,12 +47,16 @@ function 今日块({ 今日 }) {
   const 心情 = String(今日.心情档 ?? '')
   const 心情新 = String(今日.心情更新 ?? '')
   const 心跳 = String(今日.心跳 ?? '')
+  const 说了 = Number(今日.说了 ?? 0)
+  const 心跳次数 = Number(今日.心跳次数 ?? 0)
   return (
     <div>
-      <div className="railh">今日</div>
+      <头 文="今日" />
+      <行 名="说了" 值={说了 + ' 句'} />
+      <行 名="心跳" 值={心跳次数 + ' 次'} />
       <行 名="归档" 值={归档 + ' 条'} />
       {心情 !== '' && <行 名="心情" 值={心情 + (心情新 ? ' · ' + 心情新 : '')} />}
-      {心跳 !== '' && <行 名="心跳" 值={心跳} 弱={心跳 !== 'alive'} />}
+      {心跳 !== '' && <行 名="看门" 值={心跳} 弱={心跳 !== 'alive'} />}
     </div>
   )
 }
@@ -43,7 +68,7 @@ function 待办块({ 待办们 }) {
   if (!Array.isArray(待办们) || 待办们.length === 0) return null
   return (
     <div>
-      <div className="railh">待办 · {待办们.length}</div>
+      <头 文={'待办 · ' + 待办们.length} />
       {待办们.slice(0, 全开 ? 待办们.length : 3).map((x, i) => (
         <div className="railtodo" key={i}>
           <div className="td-h">{x.标题}</div>
@@ -81,6 +106,8 @@ export function 右栏({ 忙, 状态, 用量, 页 }) {
   const 沙 = 数据?.沙箱 ?? null
   const 插件档 = String(数据?.插件档 ?? '')
   const 命令行档 = String(数据?.命令行档 ?? '')
+  const 缺口们 = Array.isArray(数据?.缺口) ? 数据.缺口 : []
+  const 本轮 = 数据?.本轮 ?? { 在跑: false, 秒: 0 }
   const 窗口 = Number(用量数?.窗口) || 1000000
   const 上下文 = Number(用量数?.已用) || Number(用量?.上下文) || 0
   const 占比 = 窗口 > 0 ? Math.min(100, Math.round((上下文 / 窗口) * 100)) : null
@@ -88,14 +115,26 @@ export function 右栏({ 忙, 状态, 用量, 页 }) {
 
   return (
     <aside className="rail">
+      {/* 顶头：它是谁，现在什么状态（定调稿里是「长命 · 空闲」） */}
       <div className="railtop">
-        <span className={'dot' + (忙 ? '' : ' off')} />
+        <span className="railname">长命</span>
+        <span className="railsep">·</span>
         <span className="railstate">{忙 ? (状态 || '在忙') : '空闲'}</span>
       </div>
 
+      {/* 这一轮跑了多久 */}
+      <div>
+        <div className="railstat">
+          <span className="big num">{时长(本轮.秒)}</span>
+          <span className="lab">这一轮</span>
+        </div>
+      </div>
+
+      <线 />
+
       {占比 !== null && (
         <div>
-          <div className="railh">上下文</div>
+          <头 文="上下文" />
           <div className="railstat">
             <span className="big num">{上下文 >= 10000 ? Math.round(上下文 / 10000) + ' 万' : 上下文}</span>
             <span className="lab">{占比}%</span>
@@ -104,27 +143,37 @@ export function 右栏({ 忙, 状态, 用量, 页 }) {
         </div>
       )}
 
+      <线 />
+
       <div>
-        <div className="railh">档位</div>
-        <行 名="沙箱" 值={档文字 || '读不到'} 弱={沙 ? (沙.开 === false) : true} />
-        <行 名="外来代码" 值={插件档 || '没有外来插件'} />
-        <行 名="命令行" 值={命令行档 || '没探过'} 弱={命令行档 !== '' && 命令行档 !== '沙箱'} />
+        <头 文="档位" />
+        <行 名="沙箱" 值={档文字 || '读不到'} 好={!!沙 && 沙.开 !== false} 弱={!沙 || 沙.开 === false} />
+        <行 名="外来代码" 值={插件档 || '无外来插件'} />
+        <行 名="命令行" 值={命令行档 || '没探过'} 好={命令行档 === '沙箱'} 弱={命令行档 !== '' && 命令行档 !== '沙箱'} />
+        <行 名="这台机器" 值={缺口们.length === 0 ? '全好' : '还差 ' + 缺口们.length + ' 件'} 弱={缺口们.length > 0} />
       </div>
 
+      <线 />
+
       <今日块 今日={数据?.今日} />
+
+      <线 />
 
       <待办块 待办们={数据?.待办们} />
 
       {近话.length > 0 && (
-        <div>
-          <div className="railh">最近说过</div>
-          {近话.map((x, i) => (
-            <div className="railquote" key={i}>
-              <span className="qd num">{String(x.date ?? '').slice(5)}</span>
-              <span className="qt">{String(x.we ?? '').slice(0, 46)}…</span>
-            </div>
-          ))}
-        </div>
+        <>
+          <线 />
+          <div>
+            <头 文="最近说过" />
+            {近话.map((x, i) => (
+              <div className="railquote" key={i}>
+                <span className="qd num">{String(x.date ?? '').slice(5)}</span>
+                <span className="qt">{String(x.we ?? '').slice(0, 46)}…</span>
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
       <div className="railfoot">

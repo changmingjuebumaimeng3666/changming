@@ -11,6 +11,7 @@ import { use外观 } from './外观.js'
 import { 槽位 } from './挂点.jsx'
 import { 侧栏 } from './部件-侧栏.jsx'
 import { 右栏 } from './部件-右栏.jsx'
+import { 顶栏 } from './部件-顶栏.jsx'
 import { 新版本条 } from './部件-新版本.jsx'
 import { 设置 } from './部件-设置.jsx'
 import { 对话 } from './部件-对话.jsx'
@@ -329,6 +330,8 @@ export default function App() {
         拖侧栏={拖侧栏} 状态={状态} 当前模型={当前模型}
       />
       <div className="main">
+        {/* 顶栏（2026-12-13 定调「素面」）：模型和两档位常驻在这儿，一眼看见跑在哪。 */}
+        <顶栏 当前模型={当前模型} />
         <兜错>
         {!就绪 ? (
           <div className="page"><div className="inner"><div className="empty">正在启动……</div></div></div>
