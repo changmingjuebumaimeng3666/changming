@@ -1,0 +1,115 @@
+# Changming (长命)
+
+> **An AI partner that runs on your own machine — it remembers, it can act, and it asks before it acts.**
+
+A local AI host: a Node service plus a browser UI, with an App Container sandbox, approval gates, and auditable memory compression. Conversations, memories, and keys stay on your machine — nothing is uploaded.
+
+> "Changming" is the name of the persona, not the product codename.
+
+---
+
+## In three lines
+
+- **Runs on your machine**: the server listens on `127.0.0.1` only; memories and the ledger live in local folders.
+- **Remembers**: conversations are compressed into auditable summaries; memories are archived by day and can be browsed, searched, and edited.
+- **Asks before acting**: out-of-bounds writes, deletes, and commands raise an approval card — you approve that one action.
+
+## Run it in five minutes
+
+Prerequisites: **Windows 10/11** and **Node 22 or newer** (the sandbox uses Windows App Container; this is a hard requirement).
+
+```powershell
+git clone <repo-url>
+cd changming
+npm run setup     # install dependencies (~90 packages, about a minute)
+npm run init      # first-run wizard: check env, fix paths, create folders, prepare key slot
+npm start         # start the service
+```
+
+Open <http://127.0.0.1:8123> in a browser.
+
+**API key** (model access) — either way:
+
+- Enter it in the UI under Settings — it is written to `小宿主\.env` and takes effect immediately;
+- Or edit `DEEPSEEK_API_KEY` in `小宿主\.env` (the wizard copies an empty template from `.env.example`).
+
+**One more step** (optional but recommended): let **external plugins** run safely. This needs admin rights and shows one UAC prompt.
+
+```powershell
+程序\工具\引导.cmd
+```
+
+It does three things: prepares a plugin-only node copy, adds a firewall rule blocking its outbound traffic, and creates the container profile. Skip it and **external plugins simply won't load** — by design: better not to load than to load without network isolation. The Plugins page has a "Is this machine ready?" card that shows what is missing.
+
+## What it can do
+
+| Capability | Where | Notes |
+|---|---|---|
+| Chat | Chat page | Streaming replies, collapsible reasoning, visible tool calls |
+| Memory | Memory page | Timeline archived by day, relationship history, judgments; compressed text is always recoverable |
+| Daily digest | Memory page | One summary per day, merging what happened that day |
+| Action | Tools | File read/write, commands, background jobs, web fetch, document reading — all behind the gates |
+| Approval | Approval cards in chat | Out-of-bounds writes, deletes, and outbound commands ask first |
+| Sandbox | Mode tag in the top bar | Three modes: read-only / workspace-write / full |
+| Custom alarm | Background heartbeat | Wakes itself on schedule and continues working |
+| Backup/restore | CLI | One-command backup and restore; restore snapshots first |
+| Plugins | Plugins page | UI plugins, voice, background jobs, containers; external plugins go through the isolation chain |
+
+## What it can't do / boundaries
+
+- **Windows 10/11 only**. The sandbox uses App Container; the launchers are Windows binaries.
+- **Single machine, single user**. No multi-tenancy, no cloud sync, no accounts.
+- **Does not upload your conversations or memories**; only the current turn is sent to the model API.
+- **Model calls cost money** — from your own key's quota.
+- **External plugins need the admin bootstrap first**, otherwise they don't load (see above).
+- **The "passport" plugin is off by default**: it would let the model temporarily disable its own sandbox. Enable it yourself if you need it (see `docs/安装与使用.md`).
+- **Local voice is optional**: `npm run setup:full` downloads binaries; without it there is no offline speech recognition or synthesis.
+- **Semantic retrieval is optional**: install with `npm --prefix 程序\dsh-metabolism install` (~470MB), plus a local model (~770MB) on first use. Without it, retrieval falls back to keyword matching. The repo itself is 3.7MB; with dependencies about 15MB.
+- **Don't put it under any sandbox extra root** (those directories get a low integrity label and the launcher will fail). A normal folder is fine.
+
+## Security model
+
+Four gates, none optional:
+
+1. **Allowed roots** govern reads.
+2. **Writable roots** govern writes — only configured directories; anything outside asks.
+3. **The constitution** (`docs/宪法.md`) is a hard gate.
+4. **Approval fails closed** — no answer means no.
+
+The sandbox uses App Container: zero capabilities, network denied by default. External plugins go through a downgrade chain: container → restricted token → allow; it falls to the next tier only if the stronger one can't run, and the UI says which tier and why.
+
+Four invariants (don't break them when changing code):
+
+- **Append-only ledger**: the source text is never lost.
+- **Compression is recoverable**: compressed text is archived with sequence pointers.
+- **Approval fails closed**.
+- **Failures leave a signal**: no silent empty catches, errors carry the underlying cause, health checks watch the rest.
+
+Details: `docs/架构.md` and `docs/宪法.md`.
+
+## Development
+
+```powershell
+npm run setup     # install dependencies
+npm run lint      # static checks (eslint)
+npm test          # regression (node --test)
+npm run ui        # three UI acceptance checks
+npm run check     # all of the above
+```
+
+Rebuild the UI after changing its source:
+
+```powershell
+cd 小宿主\界面
+node 打包.mjs
+```
+
+## Docs
+
+English is limited to this README for now. The full documentation is in Chinese under `docs/` (installation, architecture, constitution, development, antivirus notes) and `SECURITY.md`.
+
+## License
+
+Apache License 2.0 — see [LICENSE](LICENSE).
+
+Your own memory library, persona, and conversation ledger are not covered by the license — they are your data and are not in the repository.
