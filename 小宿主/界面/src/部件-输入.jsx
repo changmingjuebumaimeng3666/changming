@@ -10,6 +10,32 @@ import { 上下文占用 } from './部件-上下文.jsx'
 import { 模型切换 } from './部件-模型.jsx'
 import { 静默 } from './静默.js'
 
+/**
+ * 插件档位（2026-12-13）：外来代码现在跑在哪一档。
+ * 跟沙箱档位不是一回事——沙箱管「命令能写哪儿」，这个管「外来代码整段关在哪」，
+ * 所以另起一个只读控件，不跟沙箱开关混在一起。
+ */
+function 插件档位() {
+  const { 数据 } = 用数据('插件档位', '/插件档位', { 保鲜: 3000 })
+  useEffect(() => {
+    if (typeof globalThis.fetch !== 'function') return
+    const 表 = setInterval(() => { 取一次('插件档位', '/插件档位', { 保鲜: 3000 }) }, 3000)
+    return () => clearInterval(表)
+  }, [])
+  const 档 = 数据?.档位 ?? null
+  if (档 === null) return null
+  const 名 = String(档.档位 ?? '未知')
+  const 弱 = 名 === '放行' || 名 === '混合'
+  return (
+    <span
+      className={'plugintag' + (弱 ? ' plain' : '')}
+      title={'插件档位：' + 名 + (档.原因 ? '（' + 档.原因 + '）' : '') + '。外来代码整段关在哪一档。'}
+    >
+      插件 {名}
+    </span>
+  )
+}
+
 /** 沙箱档位（2026-12-06）：跟 DSH 一样三档，点了立刻生效。 */
 function 沙箱档位() {
   const { 数据: 档数 } = 用数据('沙箱', '/sandbox', { 保鲜: 3000 })
@@ -143,7 +169,7 @@ export function 输入区({
               title={在听 ? '说完点一下' : '点一下开始说'}
             >
               <Mic size={16} />
-            </button><沙箱档位 /></span>
+            </button><沙箱档位 /><插件档位 /></span>
             <button
               className="sendbtn"
               onClick={忙 ? 叫停 : 发}

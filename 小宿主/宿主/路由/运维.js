@@ -202,6 +202,12 @@ export function 注册运维(表, 依赖) {
       res.end(JSON.stringify({ ok: false, 错误: String(e?.message ?? e) }))
     }
   })
+  表.登记('/插件档位', async (req, res) => {
+    // 当前档位（2026-12-13）：外来代码现在跑在哪一档，退档原因是哪句。
+    const 档 = 取根()?.插件档位 ?? null
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+    res.end(JSON.stringify({ ok: true, 档位: 档 }))
+  })
  表.登记('/sandbox/token', async (req, res) => {
     // 一次性令牌（2026-12-08）：给界面切档用。工具碰不到管理端口，也就拿不到它。
     const 令牌 = randomUUID()

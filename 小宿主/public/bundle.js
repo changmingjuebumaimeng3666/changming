@@ -15207,6 +15207,33 @@ function 模型切换() {
   });
 }// 输入区（2026-12-01 从 App.jsx 拆出来）：输入框、麦克风、发送、待发附件、底部数字。
 // 只管画和收事件；发消息、录音这些动作都由壳传进来。
+function 插件档位() {
+  const {
+    数据
+  } = 用数据('插件档位', '/插件档位', {
+    保鲜: 3000
+  });
+  reactExports.useEffect(() => {
+    if (typeof globalThis.fetch !== 'function') return;
+    const 表 = setInterval(() => {
+      取一次('插件档位', '/插件档位', {
+        保鲜: 3000
+      });
+    }, 3000);
+    return () => clearInterval(表);
+  }, []);
+  const 档 = 数据?.档位 ?? null;
+  if (档 === null) return null;
+  const 名 = String(档.档位 ?? '未知');
+  const 弱 = 名 === '放行' || 名 === '混合';
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+    className: 'plugintag' + (弱 ? ' plain' : ''),
+    title: '插件档位：' + 名 + (档.原因 ? '（' + 档.原因 + '）' : '') + '。外来代码整段关在哪一档。',
+    children: ["插件 ", 名]
+  });
+}
+
+/** 沙箱档位（2026-12-06）：跟 DSH 一样三档，点了立刻生效。 */
 function 沙箱档位() {
   const {
     数据: 档数
@@ -15402,7 +15429,7 @@ function 输入区({
               children: /*#__PURE__*/jsxRuntimeExports.jsx(Mic, {
                 size: 16
               })
-            }), /*#__PURE__*/jsxRuntimeExports.jsx(沙箱档位, {})]
+            }), /*#__PURE__*/jsxRuntimeExports.jsx(沙箱档位, {}), /*#__PURE__*/jsxRuntimeExports.jsx(插件档位, {})]
           }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
             className: "sendbtn",
             onClick: 忙 ? 叫停 : 发,
@@ -17116,6 +17143,11 @@ function 余额条() {
   } = 用数据('宿主服务', '/plugins', {
     保鲜: 5000
   });
+  const {
+    数据: 插件档
+  } = 用数据('插件档位', '/插件档位', {
+    保鲜: 3000
+  });
   const 宿主插件们 = Array.isArray(内核?.插件们) ? 内核.插件们 : [];
   const 界面插件们 = Array.isArray(清单) ? 清单 : [];
   const 服务们 = 插件态?.服务们 ?? [];
@@ -17214,6 +17246,43 @@ function 余额条() {
                 fontSize: 11.5
               },
               children: [a.本地 ?? String(a.时间 ?? '').slice(11, 19), " ", a.放宽 ? '放宽·' : '', a.模式, " 退出", a.退出码, " ", a.耗时毫秒, "ms · ", String(a.命令 ?? '').slice(0, 40)]
+            }, i))]
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "card",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "k",
+            children: "外来代码档位（退档链：容器 → 受限令牌 → 放行，起不来退下一档）"
+          }), 插件档 === null && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            style: {
+              color: 'var(--dim2)',
+              fontSize: 12.5
+            },
+            children: "（现在没有外来插件，链空着）"
+          }), 插件档 !== null && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            style: {
+              fontSize: 12.5,
+              lineHeight: 1.9
+            },
+            children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+              children: ["当前档位：", /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                style: {
+                  fontFamily: 'var(--font-mono)'
+                },
+                children: 插件档.档位
+              }), ' · ', "外来插件 ", 插件档.插件数 ?? 0, " 个"]
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              style: {
+                color: 'var(--dim)'
+              },
+              children: 插件档.原因 || '（没写原因）'
+            }), (插件档.走过 ?? []).map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+              style: {
+                color: 'var(--dim2)',
+                fontFamily: 'var(--font-mono)',
+                fontSize: 11.5
+              },
+              children: [x.档, " → ", x.结果, x.原因 ? '（' + x.原因 + '）' : '']
             }, i))]
           })]
         }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {

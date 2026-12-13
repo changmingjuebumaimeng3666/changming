@@ -10,6 +10,7 @@ export function 插件页({ 设框 }) {
   const { 数据: 内核 } = 用数据('内核', '/kernel', { 保鲜: 5000 })
   const { 数据: 清单, 重取: 拉界面 } = 用数据('界面插件清单', '/ui-plugin/清单.json')
   const { 数据: 插件态, 错: 插件错, 重取: 刷 } = 用数据('宿主服务', '/plugins', { 保鲜: 5000 })
+  const { 数据: 插件档 } = 用数据('插件档位', '/插件档位', { 保鲜: 3000 })
   const 宿主插件们 = Array.isArray(内核?.插件们) ? 内核.插件们 : []
   const 界面插件们 = Array.isArray(清单) ? 清单 : []
   const 服务们 = 插件态?.服务们 ?? []
@@ -54,6 +55,24 @@ export function 插件页({ 设框 }) {
             {(沙箱.审计 ?? []).map((a, i) => (
               <div key={i} style={{ color: 'var(--dim2)', fontFamily: 'var(--font-mono)', fontSize: 11.5 }}>
                 {a.本地 ?? String(a.时间 ?? '').slice(11, 19)} {a.放宽 ? '放宽·' : ''}{a.模式} 退出{a.退出码} {a.耗时毫秒}ms · {String(a.命令 ?? '').slice(0, 40)}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="card">
+        <div className="k">外来代码档位（退档链：容器 → 受限令牌 → 放行，起不来退下一档）</div>
+        {插件档 === null && <div style={{ color: 'var(--dim2)', fontSize: 12.5 }}>（现在没有外来插件，链空着）</div>}
+        {插件档 !== null && (
+          <div style={{ fontSize: 12.5, lineHeight: 1.9 }}>
+            <div>
+              当前档位：<span style={{ fontFamily: 'var(--font-mono)' }}>{插件档.档位}</span>
+              {' · '}外来插件 {插件档.插件数 ?? 0} 个
+            </div>
+            <div style={{ color: 'var(--dim)' }}>{插件档.原因 || '（没写原因）'}</div>
+            {(插件档.走过 ?? []).map((x, i) => (
+              <div key={i} style={{ color: 'var(--dim2)', fontFamily: 'var(--font-mono)', fontSize: 11.5 }}>
+                {x.档} → {x.结果}{x.原因 ? '（' + x.原因 + '）' : ''}
               </div>
             ))}
           </div>
