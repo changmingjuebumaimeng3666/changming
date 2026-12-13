@@ -40,12 +40,14 @@ if (existsSync(cordis)) {
 } else {
   const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
   说('· 正在装依赖（npm --prefix 小宿主 install），第一次会有点慢……')
-  const r = spawnSync(npm, ['--prefix', 小宿主根, 'install'], { stdio: 'inherit', shell: process.platform === 'win32' })
+  // --omit=optional：默认不装本地语音那套大件（sherpa-onnx 要下二进制，慢且容易卡）。
+  // 想要离线语音的人再跑一次 npm run setup:full。
+  const r = spawnSync(npm, ['--prefix', 小宿主根, 'install', '--omit=optional'], { stdio: 'inherit', shell: process.platform === 'win32' })
   if (r.status !== 0) {
     说('[停] 依赖没装上。把网络通好再跑一次。')
     process.exit(1)
   }
-  说('· 依赖装好了 ✓')
+  说('· 依赖装好了 ✓（没装本地语音那套大件；想要离线语音再跑 npm run setup:full）')
 }
 
 头('三 · 位置')
