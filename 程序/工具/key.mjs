@@ -16,9 +16,9 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { spawn } from 'node:child_process'
 
-const ROOT = 'D:\\deepseek工作区'
+const ROOT = process.env.DSH_ROOT ?? join(process.env.USERPROFILE || '.', '.dsh')
 // 默认读真库（只读）。评测或演练时用 MEM_KEY_DB_DIR 指向副本库，一个字节都不碰真库。
-const DSH = process.env.MEM_KEY_DB_DIR || join(process.env.USERPROFILE || 'C:\\Users\\孙逸涛', '.dsh', 'engram')
+const DSH = process.env.MEM_KEY_DB_DIR || join(process.env.USERPROFILE || process.env.HOME || '.', '.dsh', 'engram')
 
 const args = process.argv.slice(2)
 function opt(name, dflt) {
@@ -346,6 +346,6 @@ function main() {
 }
 
 // 只在直接运行时进 main；被评测脚本 import 时不自动跑
-// 经目录联接（D:\dshtools\tools）调用时 Node 会把 argv[1] 解析成符号链接前的路径，
+// 经目录联接（工具联接目录）调用时 Node 会把 argv[1] 解析成符号链接前的路径，
 // 与 import.meta.url 不等，所以再按文件名兜一层，保证双击入口照样能跑。
 if (process.argv[1] && (pathToFileURL(process.argv[1]).href === import.meta.url || /(^|[\\/])key\.mjs$/i.test(process.argv[1]))) main()
