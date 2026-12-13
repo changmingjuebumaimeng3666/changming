@@ -15,14 +15,10 @@ import { join, dirname } from 'node:path'
 import { existsSync, mkdirSync, copyFileSync, cpSync, readFileSync, appendFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { 静默 } from '../核心/日志.js'
+// 退档链（2026-12-13）：档位探测 + 一档一档往下退。
+import { 档位们, 走退档链, 探缓存, 容器备料 } from './隔离档.js'
 
 const 这里 = dirname(fileURLToPath(import.meta.url))
-
-/** 容器自己的包目录：容器只有这里能自由读写。 */
-function 容器包目录() {
-  const 基 = process.env.LOCALAPPDATA ?? join(process.env.USERPROFILE ?? 'C:\\Users\\Public', 'AppData', 'Local')
-  return join(基, 'Packages', 'changming.plugin.box', 'LocalState')
-}
 
 export class 子进程插件 {
   #子 = null
@@ -36,6 +32,7 @@ export class 子进程插件 {
   #发 = null
   #服务 = null
   #中转 = null
+  #走链中 = false
 
   constructor({ 入口, 名, 裁决, log = () => {}, 超时毫秒, 模式 = '普通' }) {
     this.入口 = 入口
@@ -44,6 +41,10 @@ export class 子进程插件 {
     this.log = log
     if (Number(超时毫秒) > 0) this.#超时毫秒 = Number(超时毫秒)
     this.模式 = 模式
+    // 退档链（2026-12-13）：实际跑起来的那一档、为什么退到它、走过了哪几档。
+    this.档位 = null
+    this.档位原因 = ''
+    this.退档走过 = []
     // 资源上限与审计（2026-12-05）
     this.限额 = { 内存MB: 512, 作业内存MB: 1024, 进程数: 8, cpu秒: 120 }
   }
@@ -61,9 +62,46 @@ export class 子进程插件 {
 
   async 启动() {
     this.#要停 = false
+    if (this.模式 === '链') return await this.#走链()
     if (this.模式 === '容器') return await this.#开容器()
     if (this.模式 === '受限令牌') return await this.#开受限()
     return await this.#开普通()
+  }
+
+  /**
+   * 退档链（2026-12-13）：从强到弱一档一档试。
+   * 先探事实（这一档在这台机器上到底能不能用），再起；起不来就退下一档。
+   * 走过的每一档都记下来，界面上才说得清「为什么退到这一档」。
+   *
+   * 规矩：容器这一档必须由宿主直起（房本第十一节铁律 1）——
+   * 本方法就长在宿主进程里，不在 run_command 里面套两层。
+   */
+  async #走链() {
+    this.#走链中 = true
+    try {
+      const 果 = await 走退档链({
+        档们: 档位们,
+        探: async (档) => await 探缓存(档),
+        起: async (档) => {
+          if (档 === '容器') return await this.#开容器()
+          if (档 === '受限令牌') return await this.#开受限()
+          return await this.#开普通()
+        },
+      })
+      this.退档走过 = 果.走过
+      this.档位原因 = 果.原因
+      if (果.失败 === true) {
+        this.档位 = null
+        this.log('warn', '[进程桥] ' + this.名 + ' 退档链走完，没有一档成得了：' + 果.原因)
+        return false
+      }
+      this.档位 = 果.档
+      this.#审('退档', { 档位: 果.档, 原因: 果.原因, 走过: 果.走过 })
+      this.log('info', '[进程桥] ' + this.名 + ' 跑在「' + 果.档 + '」档：' + 果.原因)
+      return true
+    } finally {
+      this.#走链中 = false
+    }
   }
 
   async #接消息(m, 发) {
@@ -233,15 +271,9 @@ export class 子进程插件 {
    *  所以宿主把子进程的输入输出当管道用：写 JSON 行进去，读 JSON 行回来。 */
   async #开容器() {
     try {
-      const 根 = 容器包目录()
-      mkdirSync(根, { recursive: true })
-      let node副本 = join(根, 'node.exe')
-      try {
-        if (!existsSync(node副本)) copyFileSync(process.execPath, node副本)
-      } catch {
-        node副本 = process.execPath
-      }
-      this.容器文件 = { 根, node副本 }
+      // 备料（2026-12-13）：跟探测用同一套——建目录、授权、降 Low、复制 node。
+      const 料 = 容器备料()
+      this.容器文件 = { 根: 料.根, node副本: 料.node副本 }
     } catch (e) {
       this.log('warn', '[进程桥] ' + this.名 + ' 备料失败：' + (e?.message ?? e))
       return false
@@ -257,12 +289,11 @@ export class 子进程插件 {
       const 地址 = 'data:text/javascript;base64,' + Buffer.from(子入口源码, 'utf8').toString('base64')
       const 引导 = 'globalThis.CM_STDIO=true; await import(' + JSON.stringify(地址) + ')'
 
-      const 限 = this.限额
+      // 启动器只认 --sid / --cwd / --（2026-12-13 实测：多传 --内存MB 这些，
+      // 它会把头一个参数当成「要执行的程序」去创建进程 → 报「创建进程失败 2」，
+      // 容器档一开就废，链只能退到受限令牌）。
+      // 资源上限由启动器自己写死（单进程 1GB、最多 16 个进程、启动器一死全收）。
       const 子 = spawn(join(这里, '启动器-容器.exe'), [
-        '--内存MB', String(限.内存MB),
-        '--作业内存MB', String(限.作业内存MB),
-        '--进程数', String(限.进程数),
-        '--cpu秒', String(限.cpu秒),
         '--cwd', this.容器文件.根, '--',
         this.容器文件.node副本, '--input-type=module', '-e', 引导,
       ], { stdio: ['pipe', 'pipe', 'inherit'] })
@@ -310,6 +341,7 @@ export class 子进程插件 {
   #看门狗() {
     try { this.#服务?.close() } catch (e) { 静默(e, '进程桥') }
     if (this.#要停) return
+    if (this.#走链中) return   // 链正在往下退，别同时拉起第二个
     if (this.#重试 >= this.#重试上限) {
       this.log('warn', '[进程桥] ' + this.名 + ' 重试 ' + this.#重试上限 + ' 次仍失败，不再拉起')
       return
