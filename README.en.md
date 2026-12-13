@@ -90,7 +90,7 @@ Details: `docs/架构.md` and `docs/宪法.md`.
 ## Development
 
 ```powershell
-npm run setup     # install dependencies
+npm run setup:dev # install dependencies (host + UI dev deps)
 npm run lint      # static checks (eslint)
 npm test          # regression (node --test)
 npm run ui        # three UI acceptance checks

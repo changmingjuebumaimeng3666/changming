@@ -9,8 +9,10 @@
   "scripts": {
     "setup": "npm --prefix 小宿主 install --omit=optional",
     "setup:full": "npm --prefix 小宿主 install",
+    "setup:dev": "npm --prefix 小宿主 install --omit=optional && npm --prefix 小宿主/界面 install --legacy-peer-deps",
     "init": "程序\\工具\\首次运行.cmd",
     "start": "node 小宿主/server.js",
+    "build:ui": "npm --prefix 小宿主/界面 run build",
     "test": "node --test \"程序/测试/*.test.mjs\"",
     "lint": "node \"小宿主/node_modules/eslint/bin/eslint.js\" --no-config-lookup -c eslint.config.mjs 程序 小宿主",
     "ui": "node 小宿主/界面/验链路.mjs && node 小宿主/界面/验思考折叠.mjs && node 小宿主/界面/验页签.mjs",

@@ -13,8 +13,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: 装依赖
-        run: npm run setup
+      - name: 装依赖（含界面开发依赖）
+        run: npm run setup:dev
+      - name: 打包界面（clone 出来的产物 mtime 比源码旧，先重打一遍）
+        run: npm run build:ui
       - name: 静态检查 + 回归 + 界面三条
         run: npm run check
         env:

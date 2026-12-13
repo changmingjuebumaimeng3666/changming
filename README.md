@@ -116,7 +116,7 @@ npm start         # 起服务
 ## 开发
 
 ```powershell
-npm run setup     # 装依赖
+npm run setup:dev # 装依赖（小宿主 + 界面开发依赖）
 npm run lint     # 静态检查（eslint）
 npm test         # 回归（node --test）
 npm run ui       # 界面三条验收
