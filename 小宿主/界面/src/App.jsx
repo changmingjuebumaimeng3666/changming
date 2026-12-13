@@ -132,7 +132,7 @@ function 弹框({ 配置, 关 }) {
         ))}
         <div className="actions">
           <button onClick={取消}>{配置.取消 ?? '取消'}</button>
-          <button className="main" onClick={定}>{配置.确定 ?? '确定'}</button>
+          <button className="pri" onClick={定}>{配置.确定 ?? '确定'}</button>
         </div>
       </div>
     </div>

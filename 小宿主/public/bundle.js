@@ -8037,6 +8037,9 @@ function 沙箱档位() {
           children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
             className: "title",
             children: ["切到「", 名字[待确认], "」"]
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "from",
+            children: ["当前 · ", 名字[当前]]
           }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
             className: "desc",
             children: 待确认 === 'full' ? '这一档等于把写保护拆了：工作区外的写、删都会放行。只在非用不可时开，用完切回来。' : 待确认 === 'read-only' ? '切完立刻生效。这一档命令只能读；要动别处的写、删会先问你，你点头才放行那一次。' : '切完立刻生效。这一档能写工作区和长命自己的几个目录；要动别处会先问你。'
@@ -8047,7 +8050,7 @@ function 沙箱档位() {
             onClick: () => 设待确认(null),
             children: "取消"
           }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-            className: 待确认 === 'full' ? 'danger' : 'main',
+            className: 待确认 === 'full' ? 'danger' : 'pri',
             onClick: () => 真切(待确认),
             children: 待确认 === 'full' ? '确认切换' : '确定'
           })]
@@ -11218,7 +11221,7 @@ function 弹框({
           onClick: 取消,
           children: 配置.取消 ?? '取消'
         }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-          className: "main",
+          className: "pri",
           onClick: 定,
           children: 配置.确定 ?? '确定'
         })]

@@ -111,6 +111,7 @@ function 沙箱档位() {
               <div className="title">
                 切到「{名字[待确认]}」
               </div>
+              <div className="from">当前 · {名字[当前]}</div>
               <div className="desc">
                 {待确认 === 'full'
                   ? '这一档等于把写保护拆了：工作区外的写、删都会放行。只在非用不可时开，用完切回来。'
@@ -121,7 +122,7 @@ function 沙箱档位() {
             </div>
             <div className="acts">
               <button onClick={() => 设待确认(null)}>取消</button>
-              <button className={待确认 === 'full' ? 'danger' : 'main'} onClick={() => 真切(待确认)}>
+              <button className={待确认 === 'full' ? 'danger' : 'pri'} onClick={() => 真切(待确认)}>
                 {待确认 === 'full' ? '确认切换' : '确定'}
               </button>
             </div>

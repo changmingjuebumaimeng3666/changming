@@ -197,7 +197,9 @@ body, textarea { font-family: var(--font-chat); }
    骨架
    ============================================================ */
 .shell { display: flex; height: 100%; overflow: hidden; }
-.main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding-right: var(--pw, 0px); transition: padding-right .12s ease; }
+/* 只认布局列这一层（2026-12-13）：以前是全局 .main，
+   弹窗里那个 className="main" 的主按钮也吃到了 flex:1，被撑成整条色块。 */
+.shell > .main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding-right: var(--pw, 0px); transition: padding-right .12s ease; }
 .workspace { display: flex; flex: 1; min-height: 0; min-width: 0; position: relative; }
 .workspace > .stream { flex: 1; min-width: 0; }
 
@@ -709,27 +711,37 @@ body, textarea { font-family: var(--font-chat); }
 .sandmenu button.on { background: var(--accent-soft); }
 .sandmenu button .nm { display: block; font-weight: 500; }
 .sandmenu button .ds { display: block; margin-top: 2px; font-size: 12px; line-height: 1.5; color: var(--dim2); }
+/* 沙箱切档确认框（2026-12-13 按定调稿「素面」重画）
+   冷灰底、细边、发丝线、32px 的小按钮——不再是那种大圆角重卡片。 */
 .sandboxmask {
   position: fixed; inset: 0; background: var(--mask-modal); z-index: 999;
   display: flex; align-items: center; justify-content: center; backdrop-filter: blur(2px);
+  padding: 24px;
 }
 .sandboxmodal {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
-  width: 420px; max-width: calc(100vw - 48px); overflow: hidden;
-  box-shadow: 0 18px 60px var(--shadow-2);
+  background: var(--panel); border: 1px solid var(--line2); border-radius: 12px;
+  width: 380px; max-width: calc(100vw - 48px); overflow: hidden;
+  box-shadow: var(--shadow-drawer);
 }
-.sandboxmodal .head { padding: 18px 20px 12px; }
-.sandboxmodal .title { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
-.sandboxmodal .desc { font-size: 13px; color: var(--dim); line-height: 1.75; }
-.sandboxmodal .acts { display: flex; gap: 10px; padding: 0 20px 18px; justify-content: flex-end; }
+.sandboxmodal .head { padding: 20px 22px 18px; }
+.sandboxmodal .title { font-size: 15px; font-weight: 600; letter-spacing: -.01em; margin-bottom: 8px; }
+.sandboxmodal .from { font-size: 12px; color: var(--dim2); margin-bottom: 10px; }
+.sandboxmodal .desc { font-size: 13px; color: var(--dim); line-height: 1.8; }
+.sandboxmodal .acts {
+  display: flex; gap: 8px; justify-content: flex-end;
+  padding: 12px 22px 16px; border-top: 1px solid var(--line); background: var(--bg-soft);
+}
 .sandboxmodal button {
-  padding: 7px 16px; border-radius: 8px; border: 1px solid var(--line2);
-  background: var(--panel); color: var(--text); font: inherit; font-size: 14px;
-  cursor: pointer; white-space: nowrap;
+  height: 32px; padding: 0 14px; border-radius: 6px;
+  border: 1px solid var(--line2); background: var(--panel); color: var(--text);
+  font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap;
+  transition: background .12s cubic-bezier(.2, 0, 0, 1);
 }
 .sandboxmodal button:hover { background: var(--panel2); }
-.sandboxmodal button.main { border: none; background: var(--accent); color: var(--white); font-weight: 500; }
-.sandboxmodal button.danger { border: none; background: var(--err); color: var(--white); font-weight: 500; }
+.sandboxmodal button.pri { background: var(--accent); border-color: var(--accent); color: var(--white); }
+.sandboxmodal button.pri:hover { background: var(--accent-hover); }
+.sandboxmodal button.danger { background: var(--err); border-color: var(--err); color: var(--white); }
+.sandboxmodal button.danger:hover { filter: brightness(.94); }
 
 /* 模型切换胶囊 */
 .modelwrap { position: relative; display: inline-flex; }
@@ -867,13 +879,13 @@ body, textarea { font-family: var(--font-chat); }
 .modal .finput:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .modal .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .modal button {
-  flex: 0 0 auto; min-width: 76px; padding: 6px 14px; border-radius: 8px;
+  flex: 0 0 auto; height: 32px; min-width: 72px; padding: 0 14px; border-radius: 6px;
   font: inherit; font-size: 14px; cursor: pointer;
   border: 1px solid var(--line2); background: var(--panel); color: var(--text);
 }
 .modal button:hover { background: var(--panel2); }
-.modal button.main { background: var(--accent); border-color: var(--accent); color: var(--white); }
-.modal button.main:hover { background: var(--accent-hover); }
+.modal button.pri { background: var(--accent); border-color: var(--accent); color: var(--white); }
+.modal button.pri:hover { background: var(--accent-hover); }
 .modal .choices { display: flex; flex-direction: column; gap: 6px; margin-bottom: 11px; }
 .modal .choice {
   text-align: left; padding: 8px 11px; border-radius: 8px;
