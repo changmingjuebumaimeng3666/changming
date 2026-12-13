@@ -131,3 +131,16 @@ export function 摘要块卡({ 件 }) {
     </details>
   )
 }
+
+export function 错误卡({ 件, 重发 }) {
+  const 文 = String(件?.text ?? '')
+  const 原话 = String(件?.原话 ?? '')
+  return (
+    <div className="errcard">
+      <div className="errcard-body">{文}</div>
+      {原话 !== '' && typeof 重发 === 'function' && (
+        <button className="errcard-retry" onClick={() => 重发(原话)}>重试</button>
+      )}
+    </div>
+  )
+}

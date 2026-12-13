@@ -4,7 +4,7 @@ import { Pencil, Trash2 } from 'lucide-react'
 import { 接口 } from './接口.js'
 import { 渲染 } from './渲染.js'
 import { 槽位 } from './挂点.jsx'
-import { 思考块, 工具块, 注入块, 心跳块, 摘要块卡 } from './部件.jsx'
+import { 思考块, 工具块, 注入块, 心跳块, 摘要块卡, 错误卡 } from './部件.jsx'
 import { 审批卡 } from './部件-审批.jsx'
 import { 头像 } from './部件-头像.jsx'
 import { 流尾巴 } from './部件-流式.jsx'
@@ -14,13 +14,13 @@ import { 流尾巴 } from './部件-流式.jsx'
  * 早先那些长的、工具多的消息，默认只占一行，点开才渲染整条。
  * 目的是让长会话的 DOM 别一直堆着，滚动才跟手。
  */
-export const 折叠条 = memo(function 折叠条({ 条, 删, 改, 开预览 }) {
+export const 折叠条 = memo(function 折叠条({ 条, 删, 改, 开预览, 重发 }) {
   const [开, 设开] = useState(false)
   if (开) {
     return (
       <div>
         <button className="iconbtn foldbar" onClick={() => 设开(false)}>收起这一段</button>
-        <一条 条={条} 删={删} 改={改} 开预览={开预览} />
+        <一条 条={条} 删={删} 改={改} 开预览={开预览} 重发={重发} />
       </div>
     )
   }
@@ -38,7 +38,7 @@ export const 折叠条 = memo(function 折叠条({ 条, 删, 改, 开预览 }) {
   )
 })
 
-export const 一条 = memo(function 一条({ 条, 删, 改, 开预览 }) {
+export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 }) {
   const 是它 = 条.role === 'you'
   const 走流 = 条.流式 === true && 是它
   // 系统消息（心跳、定时）：不挂谁的名，画一条浅灰提示（2026-12-01）
@@ -76,6 +76,7 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览 }) {
           if (p.type === 'think') return <思考块 key={i} 文本={p.text} />
           if (p.type === 'tool') return <工具块 key={i} 件={p} 开预览={开预览} />
           if (p.type === 'note') return <div key={i} className={'note ' + (p.级 ?? 'cut')}>{p.text}</div>
+          if (p.type === 'error') return <错误卡 key={i} 件={p} 重发={重发} />
           if (p.type === 'approval') return <审批卡 key={i} 件={p} />
           if (p.type === 'summary') return <摘要块卡 key={i} 件={p} />
           if (p.type === 'heartbeat') return <心跳块 key={i} 件={p} />

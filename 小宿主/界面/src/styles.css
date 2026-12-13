@@ -128,6 +128,7 @@
   /* —— 遮罩与影 —— */
   --mask-modal: rgba(16, 20, 24, .32);
   --mask-drop: rgba(247, 248, 250, .86);
+  --shadow-card: 0 2px 8px rgba(16, 20, 24, .08);
   --shadow-1: rgba(16, 24, 40, .04);
   --shadow-2: rgba(16, 24, 40, .18);
   --shadow-pop: rgba(60, 50, 30, .10);
@@ -976,3 +977,57 @@ body.zen .side { display: none; }
   .foot { padding: 8px 14px 10px; }
   .page { padding: 14px 14px 28px; }
 }
+
+/* ============================================================
+   M5（2026-12-13）：错误卡、起手式、插件页总览
+   ============================================================ */
+.errcard { display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; margin: 6px 0; background: var(--err-soft); border: 1px solid var(--line-err); border-radius: 8px; }
+.errcard-body { flex: 1; font-size: 13px; color: var(--err); line-height: 1.6; }
+.errcard-retry { flex: none; font-size: 12px; color: var(--err); background: var(--white); border: 1px solid var(--line-err); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+.errcard-retry:hover { background: var(--line-err); }
+.starts { padding: 40px 0 24px; }
+.starts-hi { font-size: 14px; color: var(--dim); margin-bottom: 14px; }
+.starts-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.startchip { font-size: 13px; color: var(--dim); background: var(--panel); border: 1px solid var(--line2); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.startchip:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.overview .ovrow { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.overview .ovrow:last-child { border-bottom: 0; }
+
+/* 记忆页：检索命中、时间线（2026-12-13） */
+.memhit { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.memhit:last-child { border-bottom: 0; }
+.memhit-meta { font-size: 11px; color: var(--dim2); margin-bottom: 3px; }
+.memhit-text { font-size: 13px; color: var(--text); line-height: 1.7; }
+.tline { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.tline:last-child { border-bottom: 0; }
+.tline > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+.tline-day { font-size: 13px; font-weight: 500; color: var(--text); }
+.tline-topics { font-size: 12px; color: var(--dim2); }
+.tline-body { margin-top: 8px; }
+.tline-we { font-size: 13px; color: var(--text); line-height: 1.7; }
+
+/* 记忆页 v2：卡片式（2026-12-13） */
+.memgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.memcard { position: relative; min-height: 88px; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.memcard.click { cursor: pointer; }
+.memcard.click:hover { border-color: var(--line2); box-shadow: var(--shadow-card); transform: translateY(-1px); }
+.memcard.open { border-color: var(--accent); }
+.memcard.stat { display: flex; flex-direction: column; justify-content: flex-end; }
+.memstat { font-size: 20px; font-weight: 600; color: var(--text); line-height: 1.2; margin-bottom: 4px; }
+.memarrow { position: absolute; top: 10px; right: 12px; font-size: 12px; color: var(--dim2); }
+.membadge { display: inline-block; font-size: 11px; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 8px; margin-bottom: 6px; }
+.memhead { font-size: 12px; color: var(--dim2); margin-bottom: 4px; }
+.memtext { font-size: 13px; color: var(--text); line-height: 1.7; word-break: break-word; }
+.memhi { background: var(--accent-soft); color: var(--accent); border-radius: 3px; padding: 0 1px; }
+.memtail { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line2); font-size: 12px; color: var(--dim); }
+.hotrow { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.hotword { font-size: 12px; color: var(--dim2); background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+.hotword:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.memdrawer-mask { position: fixed; inset: 0; background: var(--mask-modal); z-index: 60; }
+.memdrawer { position: absolute; right: 0; top: 0; bottom: 0; width: 420px; max-width: 90vw; background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; }
+.memdrawer-head { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.memdrawer-title { flex: 1; font-size: 15px; font-weight: 500; color: var(--text); }
+.memdrawer-body { flex: 1; overflow: auto; padding: 12px 16px 24px; }
+.memstar { position: relative; margin-top: 16px; height: 180px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-soft); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.memstar-dots { position: absolute; inset: 0; background-image: radial-gradient(var(--line2) 1px, transparent 1px); background-size: 22px 22px; opacity: .6; }
+.memstar-text { position: relative; font-size: 13px; color: var(--dim2); }

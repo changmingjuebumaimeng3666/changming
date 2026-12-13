@@ -17,7 +17,7 @@ import { use预览 } from './预览.js'
 import { use收件 } from './收件.js'
 import { 静默 } from './静默.js'
 
-export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, 设用量, 提醒, 设提醒, 清提醒, 刷新, 设框, 可见 = true }) {
+export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, 设用量, 提醒, 设提醒, 清提醒, 刷新, 设框, 有框 = false, 可见 = true }) {
   // 一次只画这么多条，多的收在上面：三百多条全画一遍，打字会卡（2026-12-01）
   const [显示条数, 设显示条数] = useState(40)
   useEffect(() => { 设报语音错((m) => 通知状态(m + "（点一下页面再试）")) }, [通知状态])
@@ -217,6 +217,18 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
     }
   }, [通知状态])
 
+  // Esc 停（2026-12-13 M5）：没弹框、不在专注模式时，Esc = 叫停
+  useEffect(() => {
+    const 按 = (e) => {
+      if (e.key !== 'Escape') return
+      if (专注 >= 1) return   // 专注模式自己的 Esc 管退出
+      if (有框) return        // 弹框自己的 Esc 管关
+      if (忙) 叫停()
+    }
+    window.addEventListener('keydown', 按)
+    return () => window.removeEventListener('keydown', 按)
+  }, [忙, 有框, 专注, 叫停])
+
   // 耳朵：按住说话，松手转成字塞进输入框（2026-12-01）
   const [在听, 设在听] = useState(false)
   const 录音器 = useRef(null)
@@ -265,6 +277,11 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
     条们, 设条们, 忙, 设忙, 输入, 设输入, 图片们, 设图片们, 文件们, 设文件们,
     通知状态, 刷新, 自动念, 排队念, 切句, 设用量, 设框, 设提醒,
   })
+  // 重发（2026-12-13 M5）：错误卡、起手句要「原样再发一次」，走一个稳定壳指向最新的 发，
+  // 否则把会变的 发 直接传下去，消息列表的 memo 就废了。
+  const 发Ref = useRef(发)
+  useEffect(() => { 发Ref.current = 发 }, [发])
+  const 重发 = useCallback((文) => { 发Ref.current(文) }, [])
 
   return (
     <>
@@ -294,10 +311,20 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
       <div className="workspace">
       <div className="stream" onScroll={滚动时} style={{ visibility: 就绪 ? 'visible' : 'hidden' }}>
         <div className="msgcol">
-          {条们.length === 0 && (
+          {条们.length === 0 && !忙 && (
+            <div className="starts">
+              <div className="starts-hi">今天还没说话，想聊点什么？</div>
+              <div className="starts-row">
+                {['今天想弄点什么？', '把最近在忙的事理一理', '帮我记一件小事'].map((句) => (
+                  <button key={句} className="startchip" onClick={() => 发(句)}>{句}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          {条们.length === 0 && 忙 && (
             <div className="row">
               <div className="who">长命</div>
-              <div className="bubble you"><div className="md" dangerouslySetInnerHTML={渲染('（今天还没说话。说什么都行。）')} /></div>
+              <div className="bubble you"><div className="md" dangerouslySetInnerHTML={渲染('（在想……）')} /></div>
             </div>
           )}
           {条们.length > 显示条数 && (
@@ -312,8 +339,8 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
             const 旧 = i < 列.length - 6
             const 长 = (条.parts ?? []).length >= 4 || (条.parts ?? []).some((p) => p.type === 'text' && String(p.text ?? '').length > 400)
             return 旧 && 长
-              ? <折叠条 key={条.id} 条={条} 删={删条} 改={改条} 开预览={开预览} />
-              : <一条 key={条.id} 条={条} 删={删条} 改={改条} 开预览={开预览} />
+              ? <折叠条 key={条.id} 条={条} 删={删条} 改={改条} 开预览={开预览} 重发={重发} />
+              : <一条 key={条.id} 条={条} 删={删条} 改={改条} 开预览={开预览} 重发={重发} />
           })}
           <div ref={底} />
         </div>

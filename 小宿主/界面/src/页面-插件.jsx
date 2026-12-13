@@ -43,6 +43,11 @@ export function 插件页({ 设框 }) {
 
   return (
     <div className="page"><div className="inner"><div className="cards">
+      <div className="card overview">
+        <div className="ovrow"><span className="k">沙箱</span><span style={{ flex: 1 }} /><span style={{ color: 沙箱?.开 ? 'var(--ink-ok)' : 'var(--dim2)' }}>{沙箱 === null ? '读不到' : (沙箱.开 ? '开着 · ' + (沙箱.模式 ?? '') : '关着')}</span></div>
+        <div className="ovrow"><span className="k">外来代码档位</span><span style={{ flex: 1 }} /><span style={{ color: 插件档 === '放行' || 插件档 === '混合' ? 'var(--warn)' : (插件档 ? 'var(--ink-ok)' : 'var(--dim2)') }}>{插件档 ?? '没有外来插件'}</span></div>
+        <div className="ovrow"><span className="k">这台机器</span><span style={{ flex: 1 }} /><span style={{ color: 准备?.齐 ? 'var(--ink-ok)' : 'var(--warn)' }}>{准备 === null ? '读不到' : (准备.齐 ? '准备好了' : '还差 ' + (准备.缺们 ?? []).length + ' 件')}</span></div>
+      </div>
       <div className="card">
         <div className="k">沙箱（跑命令走它：写只许下面这些地方，别处拒绝）</div>
         {沙箱 === null && <div style={{ color: 'var(--dim2)', fontSize: 12.5 }}>（读不到）</div>}

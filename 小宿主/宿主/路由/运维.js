@@ -330,6 +330,41 @@ export function 注册运维(表, 依赖) {
     }))
   })
 
+  表.登记('/memory/search', async (req, res, url) => {
+    const 问 = String(url?.searchParams?.get('q') ?? '').trim()
+    if (问 === '') {
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, 说明: '搜点什么？' }))
+      return
+    }
+    try {
+      const { searchArchive } = await import('../../../程序/dsh-metabolism/recall.js')
+      const 果 = searchArchive(archiveRoot, 问, { limit: 20 })
+      const 命中 = (果.hits ?? []).map((h) => ({
+        文: String(h.text ?? ''), 天: String(h.day ?? ''), 时: Number(h.time ?? 0),
+        角色: String(h.role ?? ''), 分: Number(h.score ?? 0), 出处: String(h.file ?? ''),
+      }))
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: true, 问, 扫了: 果.scanned, 词: 果.terms, 命中 }))
+    } catch (e) {
+      res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, 错误: String(e?.message ?? e) }))
+    }
+  })
+  表.登记('/memory/timeline', async (req, res) => {
+    try {
+      const 记忆 = join(archiveRoot, '..')
+      const 行 = readFileSync(join(记忆, '时间线.jsonl'), 'utf8').split('\n').filter((l) => l.trim() !== '')
+      const 条 = 行.map((x) => { try { return JSON.parse(x) } catch { return null } }).filter(Boolean)
+      // 时间线按日期倒排（新在前），不依赖文件本身的顺序（2026-12-13）
+      条.sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')))
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: true, 条数: 条.length, 条 }))
+    } catch (e) {
+      res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, 错误: String(e?.message ?? e) }))
+    }
+  })
   表.登记('/logs', async (req, res, url) => {
     const 条 = Math.max(1, Math.min(200, Number(url?.searchParams?.get('n')) || 30))
     const 行们 = 读日志最近(条)

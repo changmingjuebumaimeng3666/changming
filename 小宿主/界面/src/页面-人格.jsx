@@ -76,6 +76,7 @@ export function 人格页({ 设框 }) {
           <div style={{ fontSize: 12.5, color: "var(--dim)" }}>判断 {数.判断条数} 条 · 关系史 {数.关系条数} 条</div>
           <div style={{ fontSize: 11.5, color: "var(--dim2)", marginTop: 4 }}>{数.目录}</div>
         </div>
+
       </div>
     </div>
   )

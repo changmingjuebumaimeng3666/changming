@@ -104,4 +104,31 @@ export function 注册人格(表, 依赖) {
       res.end(JSON.stringify({ ok: false, 错误: String(e?.message ?? e) }))
     }
   })
+
+  表.登记('/persona/judgments', async (req, res, url) => {
+    try {
+      const 目 = 取人格目录()
+      const 行 = readFileSync(join(目, '判断.jsonl'), 'utf8').split('\n').filter((x) => x.trim() !== '')
+      const 条 = 行.map((x) => { try { return JSON.parse(x) } catch { return null } }).filter(Boolean).reverse()
+      const n = Math.max(1, Math.min(200, Number(url?.searchParams?.get('n')) || 50))
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: true, 总数: 条.length, 条: 条.slice(0, n) }))
+    } catch (e) {
+      res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, 错误: String(e?.message ?? e) }))
+    }
+  })
+  表.登记('/persona/relations', async (req, res, url) => {
+    try {
+      const 目 = 取人格目录()
+      const 行 = readFileSync(join(目, '关系史.jsonl'), 'utf8').split('\n').filter((x) => x.trim() !== '')
+      const 条 = 行.map((x) => { try { return JSON.parse(x) } catch { return null } }).filter(Boolean).reverse()
+      const n = Math.max(1, Math.min(200, Number(url?.searchParams?.get('n')) || 50))
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: true, 总数: 条.length, 条: 条.slice(0, n) }))
+    } catch (e) {
+      res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, 错误: String(e?.message ?? e) }))
+    }
+  })
 }

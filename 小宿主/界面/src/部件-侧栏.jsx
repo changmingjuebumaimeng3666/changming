@@ -25,11 +25,11 @@ export function 侧栏({
         </div>
         <button className="newbtn" onClick={开新会话}><Plus size={14} /><span>新会话</span></button>
         <nav className="nav">
-          <button className={"navitem" + (页 === "plugins" ? " on" : "")} onClick={() => 设页("plugins")}>
-            <Cpu size={15} /><span className="grow">插件</span>
-          </button>
           <button className={'navitem' + (页 === 'memory' ? ' on' : '')} onClick={() => 设页('memory')}>
             <Database size={15} /><span className="grow">记忆</span>
+          </button>
+          <button className={"navitem" + (页 === "persona" ? " on" : "")} onClick={() => 设页("persona")}>
+            <User size={15} /><span className="grow">人格</span>
           </button>
           <button className={'navitem' + (页 === 'settings' ? ' on' : '')} onClick={() => 设页('settings')}>
             <Settings2 size={15} /><span className="grow">设置</span>
@@ -68,11 +68,10 @@ export function 侧栏({
             </div>
           </details>
         )}
-        <div className="sect">现在</div>
+        <div className="sect">系统</div>
         <div className="nav">
-          <button className={"navitem" + (页 === "persona" ? " on" : "")} onClick={() => 设页("persona")}>
-            <User size={14} style={{ opacity: .7 }} />
-            <span className="grow">人格</span>
+          <button className={"navitem" + (页 === "plugins" ? " on" : "")} onClick={() => 设页("plugins")}>
+            <Cpu size={15} /><span className="grow">插件</span>
           </button>
           <button className={"navitem" + (页 === "kernel" ? " on" : "")} onClick={() => 设页("kernel")}>
             <Cpu size={14} style={{ opacity: .7 }} />

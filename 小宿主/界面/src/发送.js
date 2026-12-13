@@ -27,8 +27,8 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
   条们, 设条们, 忙, 设忙, 输入, 设输入, 图片们, 设图片们, 文件们, 设文件们, 通知状态, 刷新, 自动念, 排队念, 切句,
 }) {
 
-  const 发 = useCallback(async () => {
-    const 文 = 输入.trim()
+  const 发 = useCallback(async (覆盖文) => {
+    const 文 = String(覆盖文 ?? 输入 ?? '').trim()
     const 有附件 = 图片们.length > 0 || 文件们.length > 0
     if ((文 === '' && !有附件) || 忙) return
     // 先把图留住：气泡要立刻带上它，不然要等这一轮结束、刷新历史才看得到（2026-12-02）
@@ -122,7 +122,7 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
             if (体 && typeof 体.错误 === 'string' && 体.错误 !== '') 话 = 体.错误
           } catch { /* 读不出就用默认那句 */ }
         }
-        改末条(它id, (条) => { 条.流式 = false; 条.parts.push({ type: 'note', 级: 'err', text: 话 }) })
+        改末条(它id, (条) => { 条.流式 = false; 条.parts.push({ type: 'error', text: 话, 原话: 文 }) })
         return
       }
       const 读 = res.body.getReader()
@@ -142,7 +142,7 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
           let obj
           try { obj = JSON.parse(载) } catch { continue }
           if (obj.kind === 'error') {
-            改末条(它id, (条) => { 条.流式 = false; 条.parts.push({ type: 'note', 级: 'err', text: '出错了：' + obj.delta }) })
+            改末条(它id, (条) => { 条.流式 = false; 条.parts.push({ type: 'error', text: '出错了：' + obj.delta, 原话: 文 }) })
           } else if (obj.kind === 'reason') {
             报状态('在想')
             流.写思(obj.delta)
@@ -238,7 +238,7 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
       if (e?.name === 'AbortError') {
         改末条(它id, (条) => { 条.流式 = false; 条.parts.push({ type: 'note', 级: 'cut', text: '（你叫停了，这一轮停在这儿）' }) })
       } else {
-        改末条(它id, (条) => { 条.流式 = false; 条.parts.push({ type: 'note', 级: 'err', text: '断了：' + (e?.message ?? e) }) })
+        改末条(它id, (条) => { 条.流式 = false; 条.parts.push({ type: 'error', text: '断了：' + (e?.message ?? e), 原话: 文 }) })
       }
     } finally {
       本轮控 = null

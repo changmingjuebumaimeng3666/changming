@@ -3,53 +3,7 @@ import { RefreshCw, Trash2 } from 'lucide-react'
 import { useState, useEffect, useCallback } from 'react'
 import { 接口 } from './接口.js'
 import { 静默 } from './静默.js'
-// 界面插件清单走共享状态（2026-12-12）：App 装载插件、插件页读的都是同一份。
-import { 用数据 } from './状态.js'
 
-
-/** 界面插件区（2026-12-01）：列出手上有哪些插件，能一个个开关。 */
-function 界面插件区() {
-  const { 数据: 清单数, 错, 重取: 拉 } = 用数据('界面插件清单', '/ui-plugin/清单.json')
-  const 清单 = 清单数 === null ? (错 ? [] : null) : (Array.isArray(清单数) ? 清单数 : [])
-  const 切 = async (名) => {
-    try {
-      const r = await fetch(接口('/ui-plugin/toggle'), {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ 名 }),
-      })
-      const d = await r.json()
-      if (!d.ok) return
-      await 拉()
-      try { window.__重装插件?.() } catch (e) { 静默(e, '部件-设置') }
-    } catch (e) { 静默(e, '部件-设置') }
-  }
-  return (
-    <>
-      <h2 style={{ marginTop: 18, display: 'flex', alignItems: 'center', gap: 8 }}>
-        界面插件
-        <button className="iconbtn" onClick={拉}><RefreshCw size={13} />刷新</button>
-      </h2>
-      <div className="card">
-        {清单 === null ? (
-          <div className="k">正在读……</div>
-        ) : 清单.length === 0 ? (
-          <div className="k">还没有插件。把 .jsx 放进「界面插件源」，跑一次打包插件就有了。</div>
-        ) : (
-          清单.map((x) => (
-            <div key={x.名} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0' }}>
-              <span style={{ flex: 1 }}>{x.名}</span>
-              <span className="k" style={{ marginRight: 6 }}>{x.启用 === false ? '已关' : '在开'}</span>
-              <button className="iconbtn" onClick={() => 切(x.名)}>
-                {x.启用 === false ? '打开' : '关掉'}
-              </button>
-            </div>
-          ))
-        )}
-      </div>
-    </>
-  )
-}
 
 function 模型面板() {
   const [配置, 设配置] = useState(null)
@@ -182,7 +136,6 @@ export function 设置({ 模型们, 当前模型, 换模型, 清屏, 字号, 设
           </div>
         </div>
 
-        <界面插件区 />
 
         <h2 style={{ marginTop: 18, display: 'flex', alignItems: 'center', gap: 8 }}>
           日志

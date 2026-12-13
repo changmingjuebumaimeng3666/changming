@@ -174,7 +174,7 @@ export function 输入区({
             </button><沙箱档位 /><插件档位 /></span>
             <button
               className="sendbtn"
-              onClick={忙 ? 叫停 : 发}
+              onClick={忙 ? 叫停 : () => 发()}
               disabled={!忙 && 输入.trim() === '' && 图片们.length === 0 && 文件们.length === 0}
               title={忙 ? '按一下让它停' : '回车发送'}
             >
