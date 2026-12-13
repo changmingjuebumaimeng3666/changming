@@ -33,14 +33,14 @@ foreach ($相 in @('家\记忆\茅房', '小宿主\sessions')) {
   if (Test-Path $源) { $要保 += $源 }
 }
 if ($要保.Count -gt 0) {
-  $暂存 = Join-Path ([System.IO.Path]::GetTempPath()) ('长命-快照-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+  $暂存 = Join-Path ([System.IO.Path]::GetTempPath()) ('长命-快照-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff'))
   New-Item -ItemType Directory -Force -Path $暂存 | Out-Null
   try {
     foreach ($源 in $要保) {
       $名 = Split-Path $源 -Leaf
       Copy-Item -Path $源 -Destination (Join-Path $暂存 $名) -Recurse -Force
     }
-    $快照名 = '恢复前-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.zip'
+    $快照名 = '恢复前-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff') + '.zip'
     $快照 = Join-Path (Split-Path $包 -Parent) $快照名
     [System.IO.Compression.ZipFile]::CreateFromDirectory($暂存, $快照)
     Write-Output ('恢复前快照: ' + $快照)
@@ -50,7 +50,7 @@ if ($要保.Count -gt 0) {
 }
 
 # 2) 解到暂存，再逐个搬过去
-$暂存 = Join-Path ([System.IO.Path]::GetTempPath()) ('长命-恢复-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+$暂存 = Join-Path ([System.IO.Path]::GetTempPath()) ('长命-恢复-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff'))
 New-Item -ItemType Directory -Force -Path $暂存 | Out-Null
 try {
   [System.IO.Compression.ZipFile]::ExtractToDirectory($包, $暂存)
