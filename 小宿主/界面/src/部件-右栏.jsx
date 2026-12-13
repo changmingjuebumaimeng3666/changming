@@ -52,6 +52,22 @@ function 醒文本(毫秒) {
   return p(d.getHours()) + ':' + p(d.getMinutes()) + ' 醒'
 }
 
+/** 刚才那句话是什么时候说的。
+ * 右栏每五秒拉一次，所以这个「几分钟前」自己会走。
+ */
+function 相对时间(毫秒) {
+  const n = Number(毫秒 ?? 0)
+  if (!n) return '不知何时'
+  const 差 = Date.now() - n
+  if (差 < 60000) return '刚刚'
+  const 分 = Math.floor(差 / 60000)
+  if (分 < 60) return 分 + ' 分钟前'
+  const 时 = Math.floor(分 / 60)
+  if (时 < 24) return 时 + ' 小时前'
+  const d = new Date(n)
+  return (d.getMonth() + 1) + '-' + String(d.getDate()).padStart(2, '0')
+}
+
 /** 今日归档里新增了几条。 */
 function 今日块({ 今日 }) {
   if (!今日) return null
@@ -121,13 +137,14 @@ export function 右栏({ 忙, 状态, 用量, 页 }) {
   // 上下文用量走共享状态（跟底部那颗气泡同一份，别自己再算一遍）。
   const { 数据: 用量数 } = 用数据('上下文用量', '/usage')
   const [近话, 设近话] = useState([])
-  // 最近说过的话：时间线里最近三条（这条线本来就是真内容）。
+  // 最近说过的话：真·对话记录最近三句（2026-12-13）。
+  // 以前读的是记忆时间线，停在 12-07 不动——那是「记忆」，不是「刚才说过的话」。
   const 拉话 = useCallback(async () => {
     try {
-      const r = await fetch(接口('/memory/timeline'))
+      const r = await fetch(接口('/recent-sayings'))
       if (!r.ok) return
       const d = await r.json()
-      if (d.ok === true) 设近话((d.条 ?? []).slice(0, 3))
+      if (d.ok === true) 设近话(d.条 ?? [])
     } catch (e) { 静默(e, '右栏') }
   }, [])
   // 最近说过：以前只拉一次，等于死的（2026-12-13）。跟右栏一个节奏，五秒一次。
@@ -206,8 +223,11 @@ export function 右栏({ 忙, 状态, 用量, 页 }) {
             <头 文="最近说过" />
             {近话.map((x, i) => (
               <div className="railquote" key={i}>
-                <span className="qd num">{String(x.date ?? '').slice(5)}</span>
-                <span className="qt">{String(x.we ?? '').slice(0, 46)}…</span>
+                <span className="qd num">{相对时间(x.时间)}</span>
+                <span className="qt">
+                  <span className="qw">{x.谁}</span>
+                  {String(x.文 ?? '').slice(0, 44)}
+                </span>
               </div>
             ))}
           </div>

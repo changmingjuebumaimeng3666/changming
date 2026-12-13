@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { 投影历史 } from '../历史投影.js'
+import { 最近说的 } from '../最近说的.js'
 import { 静默 } from '../../../程序/核心/日志.js'
 
 export function 注册会话(表, 依赖) {
@@ -58,6 +59,19 @@ export function 注册会话(表, 依赖) {
     const 果 = 投影历史(会话, dayStr)
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
     res.end(JSON.stringify(果))
+  })
+  表.登记('/recent-sayings', async (req, res) => {
+    // 右栏「最近说过」（2026-12-13）：真·对话记录，带时间戳，界面自己算「几分钟前」。
+    // 以前那块读记忆时间线，停在 12-07 不动，看着像死的。
+    try {
+      const 会话 = 取会话()
+      const 条 = 最近说的(会话, 3)
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: true, 条 }))
+    } catch (e) {
+      res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, 错误: String(e?.message ?? e) }))
+    }
   })
   表.登记('/new', async (req, res) => {
     const 号 = 'c-' + Date.now().toString(36)
