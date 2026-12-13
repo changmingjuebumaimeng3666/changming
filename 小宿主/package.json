@@ -8,7 +8,9 @@
     "start": "node server.js"
   },
   "dependencies": {
-    "@deepseek-ai/cordis": "^4.1.0",
+    "@deepseek-ai/cordis": "^4.1.0"
+  },
+  "optionalDependencies": {
     "sherpa-onnx": "^1.13.8"
   },
   "devDependencies": {
