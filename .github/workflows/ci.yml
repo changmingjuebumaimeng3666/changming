@@ -6,7 +6,7 @@ on:
   pull_request:
 
 jobs:
-  验:
+  check:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
