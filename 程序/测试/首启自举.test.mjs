@@ -78,6 +78,35 @@ test('已经有的：不重复建，只记「保持」', () => {
   } finally { rmSync(临, { recursive: true, force: true }) }
 })
 
+test('clone 到别处：老地方的父目录碰巧还在，也照样重设（2026-12-13 修的洞）', () => {
+  const { 临, 程序根 } = 临时根()
+  try {
+    // 造一台「别人机器」：E:\长命\家 在（父目录在），但 E:\长命\家\记忆 没建
+    const 老地方 = join(临, '老机器', '长命', '家')
+    mkdirSync(老地方, { recursive: true })
+    const { 报告, 位置 } = 首启整家({
+      位置: { 记忆根: join(老地方, '记忆'), 地盘: join(临, '老机器', '长命', '工作篮') },
+      程序根,
+      会话目录: join(程序根, '小宿主', 'sessions'),
+    })
+    assert.equal(报告.搬家, true, '不在程序根底下就该重设')
+    assert.equal(位置.记忆根, join(程序根, '家', '记忆'), '该指向 clone 目录旁边的家')
+    assert.ok(existsSync(join(程序根, '家', '记忆', '茅房')), '茅房该建出来')
+  } finally { rmSync(临, { recursive: true, force: true }) }
+})
+
+test('在程序根底下：只建目录，不改配置', () => {
+  const { 临, 程序根 } = 临时根()
+  try {
+    const { 报告, 位置 } = 首启整家({
+      位置: { 记忆根: join(程序根, '家', '记忆'), 地盘: join(程序根, '工作篮') },
+      程序根,
+      会话目录: join(程序根, '小宿主', 'sessions'),
+    })
+    assert.equal(报告.搬家, false, '就在底下，不该报搬家')
+    assert.equal(位置.记忆根, join(程序根, '家', '记忆'), '位置不该变')
+  } finally { rmSync(临, { recursive: true, force: true }) }
+})
 test('按程序算根：六个键都对着程序所在目录', () => {
   const 根 = resolve('D:/长命')
   const 算的 = 按程序算根(根)
