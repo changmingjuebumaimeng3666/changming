@@ -44,6 +44,17 @@ echo === 编译 %~2 ===
 "%CSC%" /nologo /out:"%OUT%" "%SRC%"
 if errorlevel 1 ( echo [错] 编译失败，%~2 的二进制没动 & exit /b 1 )
 echo === 完整性设回 Medium ===
+rem 已经是 Medium 就不用动：有些盘不给文件默认标签，硬设会被拒（Access is denied），
+rem 硬失败会把整台机器挡在门外——那台机器上没人能改标签。
+icacls "%OUT%" | findstr /i /c:"Mandatory Label\Medium" >nul
+if not errorlevel 1 (
+  echo   已经是 Medium，跳过。
+  exit /b 0
+)
 icacls "%OUT%" /setintegritylevel Medium
-if errorlevel 1 ( echo [错] 设完整性失败，%~2 会起不来 & exit /b 1 )
+if errorlevel 1 (
+  echo [注意] 这台机器不给改完整性标签（Access is denied）。不中止。
+  echo        标签不对时容器档会退到下一档，插件页会写明退到哪一档、为什么。
+  exit /b 0
+)
 exit /b 0
