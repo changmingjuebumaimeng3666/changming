@@ -2746,37 +2746,6 @@ const ChevronRight = createLucideIcon("ChevronRight", [
  */
 
 
-const Cpu = createLucideIcon("Cpu", [
-  ["rect", { width: "16", height: "16", x: "4", y: "4", rx: "2", key: "14l7u7" }],
-  ["rect", { width: "6", height: "6", x: "9", y: "9", rx: "1", key: "5aljv4" }],
-  ["path", { d: "M15 2v2", key: "13l42r" }],
-  ["path", { d: "M15 20v2", key: "15mkzm" }],
-  ["path", { d: "M2 15h2", key: "1gxd5l" }],
-  ["path", { d: "M2 9h2", key: "1bbxkp" }],
-  ["path", { d: "M20 15h2", key: "19e6y8" }],
-  ["path", { d: "M20 9h2", key: "19tzq7" }],
-  ["path", { d: "M9 2v2", key: "165o2o" }],
-  ["path", { d: "M9 20v2", key: "i2bqo8" }]
-]);/**
- * @license lucide-react v0.469.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-const Database = createLucideIcon("Database", [
-  ["ellipse", { cx: "12", cy: "5", rx: "9", ry: "3", key: "msslwz" }],
-  ["path", { d: "M3 5V19A9 3 0 0 0 21 19V5", key: "1wlel7" }],
-  ["path", { d: "M3 12A9 3 0 0 0 21 12", key: "mv7ke4" }]
-]);/**
- * @license lucide-react v0.469.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
 const FileText = createLucideIcon("FileText", [
   ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
@@ -2799,20 +2768,6 @@ const Folder = createLucideIcon("Folder", [
       key: "1kt360"
     }
   ]
-]);/**
- * @license lucide-react v0.469.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-const ListTodo = createLucideIcon("ListTodo", [
-  ["rect", { x: "3", y: "5", width: "6", height: "6", rx: "1", key: "1defrl" }],
-  ["path", { d: "m3 17 2 2 4-4", key: "1jhpwq" }],
-  ["path", { d: "M13 6h8", key: "15sg57" }],
-  ["path", { d: "M13 12h8", key: "h98zly" }],
-  ["path", { d: "M13 18h8", key: "oe0vm4" }]
 ]);/**
  * @license lucide-react v0.469.0 - ISC
  *
@@ -2850,35 +2805,11 @@ const Pencil = createLucideIcon("Pencil", [
  */
 
 
-const Plus = createLucideIcon("Plus", [
-  ["path", { d: "M5 12h14", key: "1ays0h" }],
-  ["path", { d: "M12 5v14", key: "s699le" }]
-]);/**
- * @license lucide-react v0.469.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
 const RefreshCw = createLucideIcon("RefreshCw", [
   ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
   ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
   ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
   ["path", { d: "M8 16H3v5", key: "1cv678" }]
-]);/**
- * @license lucide-react v0.469.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-const Settings2 = createLucideIcon("Settings2", [
-  ["path", { d: "M20 7h-9", key: "3s1dr2" }],
-  ["path", { d: "M14 17H5", key: "gfn3mx" }],
-  ["circle", { cx: "17", cy: "17", r: "3", key: "18b49y" }],
-  ["circle", { cx: "7", cy: "7", r: "3", key: "dfmy0x" }]
 ]);/**
  * @license lucide-react v0.469.0 - ISC
  *
@@ -2903,17 +2834,6 @@ const Trash2 = createLucideIcon("Trash2", [
   ["path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2", key: "v07s0e" }],
   ["line", { x1: "10", x2: "10", y1: "11", y2: "17", key: "1uufr5" }],
   ["line", { x1: "14", x2: "14", y1: "11", y2: "17", key: "xtxkd" }]
-]);/**
- * @license lucide-react v0.469.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-const User = createLucideIcon("User", [
-  ["path", { d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2", key: "975kel" }],
-  ["circle", { cx: "12", cy: "7", r: "4", key: "17ys0d" }]
 ]);var jsxRuntime = {exports: {}};var reactJsxRuntime_production_min = {};/**
  * @license React
  * react-jsx-runtime.production.min.js
@@ -3030,10 +2950,10 @@ const 思考块 = /*#__PURE__*/reactExports.memo(function 思考块({
     onToggle: e => 设开(e.currentTarget.open),
     children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
       children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
-        size: 12,
+        size: 15,
         className: "foldcaret"
       }) : /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
-        size: 12,
+        size: 15,
         className: "foldcaret"
       }), /*#__PURE__*/jsxRuntimeExports.jsx(勾, {
         态: 开 ? '好' : '好'
@@ -3126,11 +3046,11 @@ function 注入块({
     onToggle: e => 设开(e.currentTarget.open),
     children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
       children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
-        size: 12
+        size: 15
       }) : /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
-        size: 12
+        size: 15
       }), /*#__PURE__*/jsxRuntimeExports.jsx(FileText, {
-        size: 12
+        size: 15
       }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
         children: "上下文注入"
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
@@ -3145,7 +3065,7 @@ function 注入块({
         className: "inject-item",
         children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
           children: [/*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
-            size: 11
+            size: 14
           }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
             className: "tag",
             children: x.类
@@ -3183,7 +3103,7 @@ function 心跳块({
         className: "hbarg",
         children: ["第 ", 件.第几次, " 次 · ", 时]
       }), /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
-        size: 13,
+        size: 16,
         className: "chev"
       })]
     }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
@@ -3241,7 +3161,7 @@ function 错误卡({
 }// 外观（2026-12-05 从 App 抽出来的钩子）
 // 侧栏宽度、字号、字体三样，都记在浏览器里，改完立刻生效（写 CSS 变量，不动结构）。
 const 字体表 = {
-  system: '-apple-system, "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif',
+  system: '"HarmonyOS Sans SC", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif',
   黑体: '"Microsoft YaHei", "PingFang SC", sans-serif',
   宋体: '"SimSun", "Songti SC", serif',
   楷体: '"KaiTi", "Kaiti SC", serif',
@@ -3251,12 +3171,13 @@ function use外观() {
   // 侧边栏宽度：可拖，记在浏览器里
   // 2026-12-12：默认从 268 收到 232（紧凑档）。老用户浏览器里存着旧的 268，
   // 用版本标记盖掉——不然样式表改了宽度，他那边看着没变。
+  // 2026-12-13：232 → 240（字号放大后侧栏跟着放宽一档）。
   const [侧宽, 设侧宽] = reactExports.useState(() => {
     const 旧的 = Number(localStorage.getItem('侧宽')) || 268;
-    if (localStorage.getItem('侧宽档') !== 'v2') {
-      localStorage.setItem('侧宽档', 'v2');
-      localStorage.setItem('侧宽', '232'); // 要写回新值：删了不写，下次加载又弹回 268
-      return 232;
+    if (localStorage.getItem('侧宽档') !== 'v3') {
+      localStorage.setItem('侧宽档', 'v3');
+      localStorage.setItem('侧宽', '240'); // 要写回新值：删了不写，下次加载又弹回 268
+      return 240;
     }
     return 旧的;
   });
@@ -3281,12 +3202,13 @@ function use外观() {
   // 字号、字体
   // 2026-12-12：默认从 15 收到 14（老大定的「紧凑」档）。
   // 老用户浏览器里存着旧的 15，这里用一个版本标记把它盖掉——不然改了他那边看着没变。
+  // 2026-12-13：14 → 15（老大说「每一个字都太小了」，整体放大一档）。
   const [字号, 设字号] = reactExports.useState(() => {
-    const 旧的 = Number(localStorage.getItem('字号')) || 15;
-    if (localStorage.getItem('字号档') !== 'v2') {
-      localStorage.setItem('字号档', 'v2');
-      localStorage.setItem('字号', '14'); // 同样：要写回新值
-      return 14;
+    const 旧的 = Number(localStorage.getItem('字号')) || 16;
+    if (localStorage.getItem('字号档') !== 'v3') {
+      localStorage.setItem('字号档', 'v3');
+      localStorage.setItem('字号', '15'); // 同样：要写回新值
+      return 15;
     }
     return 旧的;
   });
@@ -3583,7 +3505,6 @@ function 写数据(键, 数据) {
 // 老大原话：「我比较喜欢这个素面的侧栏」。
 // 排布原则：结构靠留白和发丝线承载，不靠框。
 function 一行({
-  图标,
   名,
   数字,
   在,
@@ -3593,7 +3514,10 @@ function 一行({
     className: 'navitem' + (在 ? ' on' : ''),
     onClick: 点,
     title: 名,
-    children: [图标, /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      className: "ico",
+      "aria-hidden": "true"
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
       className: "grow",
       children: 名
     }), 数字 !== null && 数字 !== undefined && 数字 !== '' ? /*#__PURE__*/jsxRuntimeExports.jsx("span", {
@@ -3654,42 +3578,31 @@ function 侧栏({
           }
         },
         children: /*#__PURE__*/jsxRuntimeExports.jsx(RefreshCw, {
-          size: 13
+          size: 16
         })
       })]
-    }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
       className: "newbtn",
       onClick: 开新会话,
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx(Plus, {
-        size: 14
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        children: "新会话"
-      })]
+      children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        children: "＋ 新会话"
+      })
     }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
       className: "sect",
       children: "日常"
     }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       className: "nav",
       children: [/*#__PURE__*/jsxRuntimeExports.jsx(一行, {
-        图标: /*#__PURE__*/jsxRuntimeExports.jsx(ListTodo, {
-          size: 15
-        }),
         名: "对话",
         数字: 数.对话,
         在: 页 === 'chat',
         点: () => 设页('chat')
       }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
-        图标: /*#__PURE__*/jsxRuntimeExports.jsx(Database, {
-          size: 15
-        }),
         名: "记忆",
         数字: 数.记忆,
         在: 页 === 'memory',
         点: () => 设页('memory')
       }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
-        图标: /*#__PURE__*/jsxRuntimeExports.jsx(User, {
-          size: 15
-        }),
         名: "人格",
         数字: 数.人格,
         在: 页 === 'persona',
@@ -3773,28 +3686,16 @@ function 侧栏({
     }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       className: "nav",
       children: [/*#__PURE__*/jsxRuntimeExports.jsx(一行, {
-        图标: /*#__PURE__*/jsxRuntimeExports.jsx(Cpu, {
-          size: 15
-        }),
         名: "插件",
         数字: 数.插件,
         在: 页 === 'plugins',
         点: () => 设页('plugins')
       }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
-        图标: /*#__PURE__*/jsxRuntimeExports.jsx(Cpu, {
-          size: 14,
-          style: {
-            opacity: .7
-          }
-        }),
         名: "内核",
         数字: 数.内核,
         在: 页 === 'kernel',
         点: () => 设页('kernel')
       }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
-        图标: /*#__PURE__*/jsxRuntimeExports.jsx(Settings2, {
-          size: 15
-        }),
         名: "设置",
         在: 页 === 'settings',
         点: () => 设页('settings')
@@ -4555,8 +4456,8 @@ function 设置({
               children: ["字号（", 字号, "px）"]
             }), /*#__PURE__*/jsxRuntimeExports.jsx("input", {
               type: "range",
-              min: "13",
-              max: "20",
+              min: "14",
+              max: "22",
               step: "1",
               value: 字号,
               onChange: e => 设字号(Number(e.target.value)),
@@ -4598,7 +4499,7 @@ function 设置({
                 marginTop: 4
               },
               children: [/*#__PURE__*/jsxRuntimeExports.jsx(Trash2, {
-                size: 14
+                size: 17
               }), "清屏（只清页面）"]
             })]
           })]
@@ -4614,7 +4515,7 @@ function 设置({
           className: "iconbtn",
           onClick: 拉日志,
           children: [/*#__PURE__*/jsxRuntimeExports.jsx(RefreshCw, {
-            size: 13
+            size: 16
           }), "刷新"]
         })]
       }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
@@ -7697,13 +7598,13 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
           title: "改这条并重发",
           onClick: () => 改?.(条),
           children: /*#__PURE__*/jsxRuntimeExports.jsx(Pencil, {
-            size: 11
+            size: 14
           })
         }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
           title: "删这条",
           onClick: () => 删?.(条),
           children: /*#__PURE__*/jsxRuntimeExports.jsx(Trash2, {
-            size: 11
+            size: 14
           })
         })]
       })]
@@ -8167,7 +8068,7 @@ function 输入区({
           className: "pathchip",
           title: x,
           children: [/*#__PURE__*/jsxRuntimeExports.jsx(FileText, {
-            size: 13
+            size: 15
           }), " ", x.split(/[\\/]/).pop()]
         }, i))
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
@@ -8201,7 +8102,7 @@ function 输入区({
               onClick: () => 在听 ? 停下听() : 开始听(),
               title: 在听 ? '说完点一下' : '点一下开始说',
               children: /*#__PURE__*/jsxRuntimeExports.jsx(Mic, {
-                size: 16
+                size: 19
               })
             }), /*#__PURE__*/jsxRuntimeExports.jsx(沙箱档位, {}), /*#__PURE__*/jsxRuntimeExports.jsx(插件档位, {})]
           }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
@@ -8210,9 +8111,9 @@ function 输入区({
             disabled: !忙 && 输入.trim() === '' && 图片们.length === 0 && 文件们.length === 0,
             title: 忙 ? '按一下让它停' : '回车发送',
             children: 忙 ? /*#__PURE__*/jsxRuntimeExports.jsx(Square, {
-              size: 13
-            }) : /*#__PURE__*/jsxRuntimeExports.jsx(ArrowUp, {
               size: 16
+            }) : /*#__PURE__*/jsxRuntimeExports.jsx(ArrowUp, {
+              size: 19
             })
           })]
         })]
@@ -8383,7 +8284,7 @@ function 预览面板({
               className: "iconbtn",
               onClick: () => 列(目录.上),
               children: [/*#__PURE__*/jsxRuntimeExports.jsx(ChevronLeft, {
-                size: 12
+                size: 15
               }), "上一级"]
             }) : null, /*#__PURE__*/jsxRuntimeExports.jsx("span", {
               className: "flpath",
@@ -8394,9 +8295,9 @@ function 预览面板({
             className: "flitem",
             onClick: () => x.目录 ? 列(目录.路径 + '\\' + x.名) : 开预览?.(目录.路径 + '\\' + x.名),
             children: [x.目录 ? /*#__PURE__*/jsxRuntimeExports.jsx(Folder, {
-              size: 13
+              size: 16
             }) : /*#__PURE__*/jsxRuntimeExports.jsx(FileText, {
-              size: 13
+              size: 16
             }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
               className: "flname",
               children: x.名
@@ -10775,7 +10676,7 @@ function 记忆() {
         className: "iconbtn",
         onClick: 拉,
         children: [/*#__PURE__*/jsxRuntimeExports.jsx(RefreshCw, {
-          size: 14
+          size: 17
         }), "重读"]
       })
     })]

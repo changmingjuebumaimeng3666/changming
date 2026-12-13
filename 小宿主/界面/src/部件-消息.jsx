@@ -62,8 +62,8 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 })
         {是它 && <槽位 名="消息头" 外class="msg-slot" 传={{ 条 }} />}
         {条.seq !== undefined && 条.seq !== null && (
           <span className="ops">
-            <button title="改这条并重发" onClick={() => 改?.(条)}><Pencil size={11} /></button>
-            <button title="删这条" onClick={() => 删?.(条)}><Trash2 size={11} /></button>
+            <button title="改这条并重发" onClick={() => 改?.(条)}><Pencil size={14} /></button>
+            <button title="删这条" onClick={() => 删?.(条)}><Trash2 size={14} /></button>
           </span>
         )}
       </div>

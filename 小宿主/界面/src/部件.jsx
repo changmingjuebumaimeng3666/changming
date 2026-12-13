@@ -63,7 +63,7 @@ export const 思考块 = memo(function 思考块({ 文本, 自动开 = false }) 
   return (
     <details className="think2" open={开} onToggle={(e) => 设开(e.currentTarget.open)}>
       <summary>
-        {开 ? <ChevronDown size={12} className="foldcaret" /> : <ChevronRight size={12} className="foldcaret" />}
+        {开 ? <ChevronDown size={15} className="foldcaret" /> : <ChevronRight size={15} className="foldcaret" />}
         <勾 态={开 ? '好' : '好'} />
         <span className="foldname">思考</span>
         <说明 文={开 ? 长 + ' 字' : 摘要} />
@@ -125,8 +125,8 @@ export function 注入块({ 清单 }) {
   return (
     <details className="inject" open={开} onToggle={(e) => 设开(e.currentTarget.open)}>
       <summary>
-        {开 ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-        <FileText size={12} />
+        {开 ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+        <FileText size={15} />
         <span>上下文注入</span>
         <span style={{ color: 'var(--dim2)' }}>{清单.length} 段 · {总字} 字</span>
       </summary>
@@ -134,7 +134,7 @@ export function 注入块({ 清单 }) {
         {清单.map((x, i) => (
           <details key={i} className="inject-item">
             <summary>
-              <ChevronRight size={11} />
+              <ChevronRight size={14} />
               <span className="tag">{x.类}</span>
               <span className="nm">{x.名}</span>
               <span className="ct">{x.字} 字</span>
@@ -155,7 +155,7 @@ export function 心跳块({ 件 }) {
         <span className="hbicon">♥</span>
         <span className="hbname">心跳</span>
         <span className="hbarg">第 {件.第几次} 次 · {时}</span>
-        <ChevronRight size={13} className="chev" />
+        <ChevronRight size={16} className="chev" />
       </summary>
       <div className="hbout">
         <div>这是它自己到点醒的一轮，不是老大叫的。</div>

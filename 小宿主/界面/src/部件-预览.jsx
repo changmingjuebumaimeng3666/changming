@@ -62,7 +62,7 @@ export function 预览面板({ 件, 宽, 设宽, 关, 开预览, 浏览默认 = 
                   <input value={搜} placeholder="搜文件……" onChange={(e) => 设搜(e.target.value)} />
                 </div>
                 <div className="flbar">
-                  {目录.上 ? <button className="iconbtn" onClick={() => 列(目录.上)}><ChevronLeft size={12} />上一级</button> : null}
+                  {目录.上 ? <button className="iconbtn" onClick={() => 列(目录.上)}><ChevronLeft size={15} />上一级</button> : null}
                   <span className="flpath" title={目录.路径}>{目录.路径}</span>
                 </div>
                 {过滤后.map((x) => (
@@ -71,7 +71,7 @@ export function 预览面板({ 件, 宽, 设宽, 关, 开预览, 浏览默认 = 
                     className="flitem"
                     onClick={() => (x.目录 ? 列(目录.路径 + '\\' + x.名) : 开预览?.(目录.路径 + '\\' + x.名))}
                   >
-                    {x.目录 ? <Folder size={13} /> : <FileText size={13} />}
+                    {x.目录 ? <Folder size={16} /> : <FileText size={16} />}
                     <span className="flname">{x.名}</span>
                   </button>
                 ))}

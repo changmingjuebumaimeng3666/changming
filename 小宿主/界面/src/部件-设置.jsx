@@ -113,7 +113,7 @@ export function 设置({ 模型们, 当前模型, 换模型, 清屏, 字号, 设
             <div>
               <div className="k">字号（{字号}px）</div>
               <input
-                type="range" min="13" max="20" step="1"
+                type="range" min="14" max="22" step="1"
                 value={字号}
                 onChange={(e) => 设字号(Number(e.target.value))}
                 style={{ width: 180, marginTop: 8 }}
@@ -131,7 +131,7 @@ export function 设置({ 模型们, 当前模型, 换模型, 清屏, 字号, 设
             </div>
             <div>
               <div className="k">对话</div>
-              <button className="iconbtn" onClick={清屏} style={{ marginTop: 4 }}><Trash2 size={14} />清屏（只清页面）</button>
+              <button className="iconbtn" onClick={清屏} style={{ marginTop: 4 }}><Trash2 size={17} />清屏（只清页面）</button>
             </div>
           </div>
         </div>
@@ -139,7 +139,7 @@ export function 设置({ 模型们, 当前模型, 换模型, 清屏, 字号, 设
 
         <h2 style={{ marginTop: 18, display: 'flex', alignItems: 'center', gap: 8 }}>
           日志
-          <button className="iconbtn" onClick={拉日志}><RefreshCw size={13} />刷新</button>
+          <button className="iconbtn" onClick={拉日志}><RefreshCw size={16} />刷新</button>
         </h2>
         <div className="card">
           <div className="logbox">{日志 === null ? '正在读……' : 日志}</div>

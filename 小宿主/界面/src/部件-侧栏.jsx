@@ -6,16 +6,19 @@
 //   每行右边一个数字（有多少条），选中的是白底，不是蓝底。
 // 老大原话：「我比较喜欢这个素面的侧栏」。
 // 排布原则：结构靠留白和发丝线承载，不靠框。
-import { Plus, Database, User, Settings2, Cpu, ListTodo, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { 用数据 } from './状态.js'
 import { 槽位 } from './挂点.jsx'
 import { 静默 } from './静默.js'
 
-/** 侧栏一行：图标 + 名字 + 右边的数字。 */
-function 一行({ 图标, 名, 数字, 在, 点 }) {
+/** 侧栏一行：白方框 + 名字 + 右边的数字。
+ *  2026-12-13：老大原话「左侧侧边栏不要挂图标了，太土，直接跟这个素面渲染图里面一样。
+ *  就来个白方框就行」——所以这里不再挂 lucide 图标，只留一个白方框。
+ */
+function 一行({ 名, 数字, 在, 点 }) {
   return (
     <button className={'navitem' + (在 ? ' on' : '')} onClick={点} title={名}>
-      {图标}
+      <span className="ico" aria-hidden="true" />
       <span className="grow">{名}</span>
       {数字 !== null && 数字 !== undefined && 数字 !== '' ? <span className="n num">{数字}</span> : null}
     </button>
@@ -43,17 +46,17 @@ export function 侧栏({
             title="重新加载页面（F5 在壳里不管用）"
             onClick={() => { try { location.reload() } catch (e) { 静默(e, '部件-侧栏') } }}
           >
-            <RefreshCw size={13} />
+            <RefreshCw size={16} />
           </button>
         </div>
-        <button className="newbtn" onClick={开新会话}><Plus size={14} /><span>新会话</span></button>
+        <button className="newbtn" onClick={开新会话}><span>＋ 新会话</span></button>
 
         {/* 「日常」组：老大天天点的几页 */}
         <div className="sect">日常</div>
         <div className="nav">
-          <一行 图标={<ListTodo size={15} />} 名="对话" 数字={数.对话} 在={页 === 'chat'} 点={() => 设页('chat')} />
-          <一行 图标={<Database size={15} />} 名="记忆" 数字={数.记忆} 在={页 === 'memory'} 点={() => 设页('memory')} />
-          <一行 图标={<User size={15} />} 名="人格" 数字={数.人格} 在={页 === 'persona'} 点={() => 设页('persona')} />
+          <一行 名="对话" 数字={数.对话} 在={页 === 'chat'} 点={() => 设页('chat')} />
+          <一行 名="记忆" 数字={数.记忆} 在={页 === 'memory'} 点={() => 设页('memory')} />
+          <一行 名="人格" 数字={数.人格} 在={页 === 'persona'} 点={() => 设页('persona')} />
         </div>
 
         {/* 会话列表：单独一段，因为在日常组下面太长 */}
@@ -97,9 +100,9 @@ export function 侧栏({
         {/* 「系统」组：少去的地方 */}
         <div className="sect">系统</div>
         <div className="nav">
-          <一行 图标={<Cpu size={15} />} 名="插件" 数字={数.插件} 在={页 === 'plugins'} 点={() => 设页('plugins')} />
-          <一行 图标={<Cpu size={14} style={{ opacity: .7 }} />} 名="内核" 数字={数.内核} 在={页 === 'kernel'} 点={() => 设页('kernel')} />
-          <一行 图标={<Settings2 size={15} />} 名="设置" 在={页 === 'settings'} 点={() => 设页('settings')} />
+          <一行 名="插件" 数字={数.插件} 在={页 === 'plugins'} 点={() => 设页('plugins')} />
+          <一行 名="内核" 数字={数.内核} 在={页 === 'kernel'} 点={() => 设页('kernel')} />
+          <一行 名="设置" 在={页 === 'settings'} 点={() => 设页('settings')} />
         </div>
 
         {/* 状态和模型：定调稿里这两样在顶栏了，这里不重复 */}

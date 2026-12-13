@@ -237,7 +237,7 @@ export function 记忆() {
       )}
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
-        <button className="iconbtn" onClick={拉}><RefreshCw size={14} />重读</button>
+        <button className="iconbtn" onClick={拉}><RefreshCw size={17} />重读</button>
       </div>
     </div>
   )

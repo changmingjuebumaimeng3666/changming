@@ -166,7 +166,7 @@ export function 输入区({
           <div className="pathchips">
             {路径们.map((x, i) => (
               <span key={i} className="pathchip" title={x}>
-                <FileText size={13} /> {x.split(/[\\/]/).pop()}
+                <FileText size={15} /> {x.split(/[\\/]/).pop()}
               </span>
             ))}
           </div>
@@ -190,7 +190,7 @@ export function 输入区({
               onClick={() => (在听 ? 停下听() : 开始听())}
               title={在听 ? '说完点一下' : '点一下开始说'}
             >
-              <Mic size={16} />
+              <Mic size={19} />
             </button><沙箱档位 /><插件档位 /></span>
             <button
               className="sendbtn"
@@ -198,7 +198,7 @@ export function 输入区({
               disabled={!忙 && 输入.trim() === '' && 图片们.length === 0 && 文件们.length === 0}
               title={忙 ? '按一下让它停' : '回车发送'}
             >
-              {忙 ? <Square size={13} /> : <ArrowUp size={16} />}
+              {忙 ? <Square size={16} /> : <ArrowUp size={19} />}
             </button>
           </div>
         </div>
