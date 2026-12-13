@@ -22,16 +22,18 @@ function 插件档位() {
     const 表 = setInterval(() => { 取一次('插件档位', '/plugin-tier', { 保鲜: 3000 }) }, 3000)
     return () => clearInterval(表)
   }, [])
+  const 首启 = 数据?.首启 ?? null
   const 档 = 数据?.档位 ?? null
-  if (档 === null) return null
-  const 名 = String(档.档位 ?? '未知')
+  if (档 === null && 首启?.搬家 !== true) return null
+  const 名 = String(档?.档位 ?? '未知')
   const 弱 = 名 === '放行' || 名 === '混合'
+  const 搬 = 首启?.搬家 === true
   return (
     <span
       className={'plugintag' + (弱 ? ' plain' : '')}
-      title={'插件档位：' + 名 + (档.原因 ? '（' + 档.原因 + '）' : '') + '。外来代码整段关在哪一档。'}
+      title={'插件档位：' + 名 + (档?.原因 ? '（' + 档?.原因 + '）' : '') + '。外来代码整段关在哪一档。'}
     >
-      插件 {名}
+      {搬 ? '路径已重设' : ('插件 ' + 名)}
     </span>
   )
 }

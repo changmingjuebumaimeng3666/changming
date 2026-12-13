@@ -4,15 +4,15 @@
 // 如果家目录不存在就直接崩，那第一眼就劝退。
 //
 // 2026-12-13 实测（红）：宿主能起来（/health 200），但**不会把缺失的家目录建出来**。
-// 按老大那张单子，这条本来就预估是红的。功能补上之前先用 todo 标着，
-// 免得把闸门弄成常红；补完之后把 todo 去掉即可。
+// 当天补上了首启自举（宿主/首启.js）：目录缺了就自己建，配置里的根没了就按当前目录重设。
+// 这条测试从 todo 变成真的了——补完就把 todo 去掉了。
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { 用宿主 } from './端到端-公共.mjs'
 
-test('端到端：家目录不存在也能起，自己把目录建出来', { todo: '首启不会自建家目录（功能缺口，见交接档）' }, async () => {
+test('端到端：家目录不存在也能起，自己把目录建出来', async () => {
   // 建目录: false —— 夹具只建临时根，家、工作篮、sessions、logs 一个都不建。
   await 用宿主([{ 正文: '起来了。' }], async (宿主) => {
     const 健 = await 宿主.取('/health')

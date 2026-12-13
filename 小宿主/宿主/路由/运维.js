@@ -10,7 +10,7 @@ import { 静默 } from '../../../程序/核心/日志.js'
 let 切档令牌 = null
 
 export function 注册运维(表, 依赖) {
-  const { 取会话, dayStr, 取根, 取上次清单, 取上次提示, 判模型, readBody, UI错误日志, 服务说明, 取选项, 位置, 取最近注入, 取假家根, 看预算, 看体检, archiveRoot, 读日志最近 } = 依赖
+  const { 取会话, dayStr, 取根, 取上次清单, 取上次提示, 判模型, readBody, UI错误日志, 服务说明, 取选项, 位置, 取最近注入, 取假家根, 看预算, 看体检, archiveRoot, 读日志最近, 看首启 } = 依赖
 
   表.登记('/health', async (req, res) => {
     const 会话 = 取会话()
@@ -207,6 +207,7 @@ export function 注册运维(表, 依赖) {
   表.登记('/plugin-tier', async (req, res) => {
     // 当前档位（2026-12-13）：外来代码现在跑在哪一档，退档原因是哪句。
     const 档 = 取根()?.插件档位 ?? null
+    const 首启 = typeof 看首启 === 'function' ? 看首启() : null
     // 三档在这台机器上能不能用——后台探，不阻塞界面。
     let 快照 = null
     try {
@@ -214,7 +215,7 @@ export function 注册运维(表, 依赖) {
       快照 = await 档位快照()
     } catch (e) { 静默(e, '运维') }
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
-    res.end(JSON.stringify({ ok: true, 档位: 档, 快照 }))
+    res.end(JSON.stringify({ ok: true, 档位: 档, 快照, 首启 }))
   })
  表.登记('/sandbox/token', async (req, res) => {
     // 一次性令牌（2026-12-08）：给界面切档用。工具碰不到管理端口，也就拿不到它。

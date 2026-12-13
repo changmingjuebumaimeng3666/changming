@@ -42,10 +42,14 @@ export function 读位置() {
 function 加环境覆盖(位置) {
   const 出 = { ...位置 }
   const 覆盖们 = { 记忆根: 'DSH_MEM_ROOT', 地盘: 'DSH_WORK_ROOT', 允许根: 'DSH_ALLOW_ROOT' }
+  const 管着的 = []
   for (const [键, 名] of Object.entries(覆盖们)) {
     const 值 = process.env[名]
-    if (typeof 值 === 'string' && 值 !== '') 出[键] = 值
+    if (typeof 值 === 'string' && 值 !== '') { 出[键] = 值; 管着的.push(键) }
   }
+  // 2026-12-13：记下哪些键是环境变量管的。首启自举不能重设这些键——
+  // 那是测试和演练的根，自动重设会把演练写进真家。
+  出.__环境覆盖 = 管着的
   if (process.env.DSH_HEARTBEAT === '0') 出.心跳开关 = false
   if (process.env.DSH_SANDBOX === '0') 出.沙箱开 = false
   return 出
