@@ -4,6 +4,7 @@ import { useCallback } from 'react'
 import { 接口 } from './接口.js'
 import { 流 } from './流缓冲.js'
 import { 建装配器 } from './流装配.js'
+import { 流块类, 换流块 } from './消息块.js'
 import { 静默 } from './静默.js'
 
 /** 这一轮念到第几个字了（边写边念用）。只在这条流程里用。 */
@@ -77,7 +78,7 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
     // 2026-12-11 修（复审 P0-1）：只换「从流里来的」三类块——正文、思考、工具。
     // 其余块（note 提示、approval 审批卡、heartbeat 心跳标记）是别处塞进来的，
     // 这里整份替换会把它们抹掉：出错提示闪一下就没、审批卡还没点就自己消失。
-    const 流块类 = new Set(['text', 'think', 'tool'])
+    // 2026-12-13 修：换的时候只就地换流里来的三类，别处的留在原位（见 ./消息块.js）。
     const 收流 = () => {
       const 块们 = 装配.快照().map((x) => {
         if (x.kind === 'tool') {
@@ -86,14 +87,11 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
         return { type: x.kind === 'think' ? 'think' : 'text', text: x.text }
       })
       改末条(它id, (条) => {
-        const 旧的 = Array.isArray(条.parts) ? 条.parts : []
-        const 留下 = 旧的.filter((x) => !流块类.has(x?.type))
-        // 心跳标记是插在开头的，其余提示和审批卡是追加在末尾的——保持各自原来的位置
-        条.parts = [
-          ...留下.filter((x) => x?.type === 'heartbeat'),
-          ...块们,
-          ...留下.filter((x) => x?.type !== 'heartbeat'),
-        ]
+        // 就地替换（2026-12-13）：流里来的三类块按顺序换成新的，
+        // 别处塞进来的（审批卡、提示、心跳标记）留在原来的位置。
+        // 以前是把它们全推到末尾重排——审批卡会随着长命继续说话被挤到最后，
+        // 老大看着就像「卡飘走了、还多了一张」（老大 20:08 重启后实测）。
+        条.parts = 换流块(条.parts, 块们)
       })
     }
     // 冲刷节拍已停（2026-12-10 阶段 3C）：以前每三帧收流一次，每次都换掉整页 state，

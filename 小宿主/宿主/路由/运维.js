@@ -5,31 +5,10 @@ import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { 查家, 查盘, 汇总, 看模型结果 } from '../../../程序/核心/探活.js'
 import { 静默 } from '../../../程序/核心/日志.js'
-import { 时间线文件, 日志目录 } from '../../../程序/核心/路径.js'
+import { 日志目录 } from '../../../程序/核心/路径.js'
 
 /** 切档的一次性令牌（2026-12-08）：60 秒有效，用一次就作废。 */
 let 切档令牌 = null
-
-/**
- * 今天那条天摘要的「当时什么味」（2026-12-13）。
- * 为什么不用 心情.json：那是 DSH 时代留下的，停在 2026-12-02，一行都不动——
- * 摆一个不动的数在界面上等于骗人。天摘要的 feel 是真写的，会变。
- */
-function 读今天心情(时间线路径) {
-  try {
-    if (!existsSync(时间线路径)) return { 档: '', 日期: '' }
-    const 行 = readFileSync(时间线路径, 'utf8').split('\n').filter((l) => l.trim())
-    for (let i = 行.length - 1; i >= 0; i -= 1) {
-      let e = null
-      try { e = JSON.parse(行[i]) } catch { continue }
-      if (String(e?.['来源'] ?? '') !== '天摘要') continue
-      const 味 = String(e?.feel ?? '').trim()
-      if (味 === '') continue
-      return { 档: 味, 日期: String(e?.date ?? '') }
-    }
-    return { 档: '', 日期: '' }
-  } catch (e) { 静默(e, '运维'); return { 档: '', 日期: '' } }
-}
 
 /**
  * 心跳自己写的状态（2026-12-13）：家\记忆\代谢日志\心跳状态.json。
@@ -367,8 +346,6 @@ export function 注册运维(表, 依赖) {
     try {
       今日归档 = readdirSync(今日目录).filter((x) => x.endsWith('.jsonl')).length
     } catch (e) { /* 今天还没归档 */ }
-    // 心情：接当天那条天摘要的「当时什么味」（活的，会变）。
-    const 心情 = 读今天心情(时间线文件(archiveRoot))
     // 心跳：心跳自己写的账（活的）。DSH 的 看门.json 不用了——它停在 12-02，是死的。
     const 心跳状态 = 读心跳状态(join(日志目录(archiveRoot), '心跳状态.json'))
     const 待办表 = 读一个('待办.json', null)
@@ -422,8 +399,6 @@ export function 注册运维(表, 依赖) {
         归档: 今日归档,
         说了: 今日句,
         心跳次数: Number(心跳状态?.今日次数 ?? 0),
-        心情档: String(心情?.档 ?? ''),
-        心情更新: String(心情?.日期 ?? ''),
         下次醒: Number(心跳状态?.下次醒 ?? 0),
         心跳来源: String(心跳状态?.来源 ?? ''),
       },
