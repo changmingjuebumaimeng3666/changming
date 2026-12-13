@@ -4206,8 +4206,11 @@ function 新版本条() {
     拉();
   }, [拉]);
   if (配置 === null) return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-    className: "card",
-    children: "在读配置……"
+    className: "sblock",
+    children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "sdesc",
+      children: "在读配置……"
+    })
   });
   const 接口们 = 配置.接口们 ?? [];
   const 改一条 = (i, 键, 值) => {
@@ -4241,23 +4244,38 @@ function 新版本条() {
       设话("存不上：" + e.message);
     }
   };
+  const 测一条 = async x => {
+    设话("在测……");
+    try {
+      const r = await fetch(接口('/modelcfg/test'), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          名: x.名,
+          地址: x.地址,
+          模型: x.模型,
+          钥匙: x.钥匙 ?? ''
+        })
+      });
+      const d = await r.json();
+      设话((d.ok ? "通了：" : "不通：") + (d.说明 ?? "") + (d.毫秒 ? `（${d.毫秒}ms）` : ""));
+    } catch (e) {
+      设话("测不了：" + e.message);
+    }
+  };
   return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-    className: "card",
+    className: "sblock",
     children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      style: {
-        display: "flex",
-        alignItems: "center",
-        marginBottom: 10
-      },
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "k",
+      className: "shead",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "shead-t",
         children: "模型接口"
       }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        style: {
-          flex: 1
-        }
+        className: "sp"
       }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-        className: "iconbtn",
+        className: "linkbtn",
         onClick: () => 设配置({
           ...配置,
           接口们: [...接口们, {
@@ -4267,100 +4285,52 @@ function 新版本条() {
             钥匙: ""
           }]
         }),
-        children: "+ 加一条"
+        children: "＋ 加一条"
       }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-        className: "iconbtn",
+        className: "linkbtn",
         onClick: 存,
         children: "保存"
       })]
     }), 接口们.length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      style: {
-        color: "var(--dim2)",
-        fontSize: 12.5
-      },
+      className: "sdesc",
       children: "还没有接口。点「加一条」，填名字、地址、模型名、钥匙。"
     }), 接口们.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      style: {
-        border: "1px solid var(--line)",
-        borderRadius: 10,
-        padding: 10,
-        marginBottom: 8
-      },
+      className: "sitem",
       children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        style: {
-          display: "flex",
-          gap: 8,
-          flexWrap: "wrap"
-        },
+        className: "sfields",
         children: [/*#__PURE__*/jsxRuntimeExports.jsx("input", {
-          className: "cell",
-          style: {
-            width: 110
-          },
+          className: "sinput w1",
           placeholder: "名字",
           value: x.名 ?? "",
           onChange: e => 改一条(i, "名", e.target.value)
         }), /*#__PURE__*/jsxRuntimeExports.jsx("input", {
-          className: "cell",
-          style: {
-            flex: 1,
-            minWidth: 200
-          },
+          className: "sinput",
           placeholder: "地址，例如 https://api.deepseek.com/v1",
           value: x.地址 ?? "",
           onChange: e => 改一条(i, "地址", e.target.value)
         }), /*#__PURE__*/jsxRuntimeExports.jsx("input", {
-          className: "cell",
-          style: {
-            width: 170
-          },
+          className: "sinput w2",
           placeholder: "模型名",
           value: x.模型 ?? "",
           onChange: e => 改一条(i, "模型", e.target.value)
         })]
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sfields",
         style: {
-          display: "flex",
-          gap: 8,
-          marginTop: 8,
-          alignItems: "center"
+          marginTop: 'var(--sp-2)'
         },
         children: [/*#__PURE__*/jsxRuntimeExports.jsx("input", {
-          className: "cell",
-          style: {
-            flex: 1,
-            minWidth: 200
-          },
+          className: "sinput",
           type: "password",
           placeholder: x.有钥匙 ? `钥匙已存（尾号 ${x.钥匙尾巴}），要换就填新的` : "填钥匙",
           value: x.钥匙 ?? "",
           onChange: e => 改一条(i, "钥匙", e.target.value)
         }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-          className: "iconbtn",
-          onClick: async () => {
-            设话("在测……");
-            try {
-              const r = await fetch(接口('/modelcfg/test'), {
-                method: 'POST',
-                headers: {
-                  'content-type': 'application/json'
-                },
-                body: JSON.stringify({
-                  名: x.名,
-                  地址: x.地址,
-                  模型: x.模型,
-                  钥匙: x.钥匙 ?? ''
-                })
-              });
-              const d = await r.json();
-              设话((d.ok ? "通了：" : "不通：") + (d.说明 ?? "") + (d.毫秒 ? `（${d.毫秒}ms）` : ""));
-            } catch (e) {
-              设话("测不了：" + e.message);
-            }
-          },
+          className: "stoggle",
+          onClick: () => 测一条(x),
           children: "测"
         }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-          className: "iconbtn",
+          className: "stoggle",
           onClick: () => {
             const 新 = 接口们.filter((_, j) => j !== i);
             设配置({
@@ -4372,18 +4342,13 @@ function 新版本条() {
         })]
       })]
     }, i)), 话 !== "" && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "sdesc",
       style: {
-        fontSize: 12.5,
-        color: "var(--dim)",
-        marginTop: 6
+        marginTop: 'var(--sp-3)'
       },
       children: 话
     }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      style: {
-        fontSize: 11.5,
-        color: "var(--dim2)",
-        marginTop: 8
-      },
+      className: "shint",
       children: "钥匙只存在本地文件里，不进账本、不进上下文。"
     })]
   });
@@ -4417,33 +4382,31 @@ function 设置({
     拉日志();
   }, [拉日志]);
   return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-    className: "page",
+    className: "page spage",
     children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "inner",
+      className: "sinner",
       children: [/*#__PURE__*/jsxRuntimeExports.jsx("h1", {
         className: "pagetitle",
         children: "设置"
       }), /*#__PURE__*/jsxRuntimeExports.jsx(模型面板, {}), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "card",
+        className: "sblock",
         children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "k",
-          style: {
-            marginBottom: 10
-          },
-          children: "外观"
+          className: "shead",
+          children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "外观"
+          })
         }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "kv",
-          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-            children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-              className: "k",
-              children: "字体"
-            }), /*#__PURE__*/jsxRuntimeExports.jsxs("select", {
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-k",
+            children: "字体"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-v",
+            children: /*#__PURE__*/jsxRuntimeExports.jsxs("select", {
               className: "sel",
               value: 字体,
               onChange: e => 设字体(e.target.value),
-              style: {
-                marginTop: 4
-              },
               children: [/*#__PURE__*/jsxRuntimeExports.jsx("option", {
                 value: "system",
                 children: "系统默认"
@@ -4460,81 +4423,93 @@ function 设置({
                 value: "等宽",
                 children: "等宽"
               })]
-            })]
-          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-            children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-              className: "k",
-              children: ["字号（", 字号, "px）"]
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("input", {
+            })
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-k",
+            children: "字号"
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "srow-v",
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("input", {
+              className: "srange",
               type: "range",
               min: "14",
               max: "22",
               step: "1",
               value: 字号,
-              onChange: e => 设字号(Number(e.target.value)),
+              onChange: e => 设字号(Number(e.target.value))
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              className: "srow-v num",
               style: {
-                width: 180,
-                marginTop: 8
-              }
+                marginLeft: 'var(--sp-3)'
+              },
+              children: [字号, "px"]
             })]
           })]
         })]
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "card",
-        children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "kv",
-          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-            children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-              className: "k",
-              children: "模型"
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("select", {
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sblock",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "shead",
+          children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "模型"
+          })
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-k",
+            children: "默认模型"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-v",
+            children: /*#__PURE__*/jsxRuntimeExports.jsx("select", {
               className: "sel",
               value: 当前模型,
               onChange: e => 换模型(e.target.value),
-              style: {
-                marginTop: 4
-              },
               children: (模型们.length ? 模型们 : [当前模型]).filter(Boolean).map(m => /*#__PURE__*/jsxRuntimeExports.jsx("option", {
                 value: m,
                 children: m
               }, m))
-            })]
-          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-            children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-              className: "k",
-              children: "对话"
-            }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
-              className: "iconbtn",
-              onClick: 清屏,
-              style: {
-                marginTop: 4
-              },
-              children: [/*#__PURE__*/jsxRuntimeExports.jsx(Trash2, {
-                size: 17
-              }), "清屏（只清页面）"]
-            })]
+            })
           })]
-        })
-      }), /*#__PURE__*/jsxRuntimeExports.jsxs("h2", {
-        style: {
-          marginTop: 18,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8
-        },
-        children: ["日志", /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
-          className: "iconbtn",
-          onClick: 拉日志,
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx(RefreshCw, {
-            size: 16
-          }), "刷新"]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-k",
+            children: "对话"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-v",
+            children: /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+              className: "linkbtn",
+              onClick: 清屏,
+              children: [/*#__PURE__*/jsxRuntimeExports.jsx(Trash2, {
+                size: 15
+              }), "清屏（只清页面）"]
+            })
+          })]
         })]
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "card",
-        children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sblock",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "shead",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "日志"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "sp"
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+            className: "linkbtn",
+            onClick: 拉日志,
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx(RefreshCw, {
+              size: 15
+            }), "刷新"]
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
           className: "logbox",
           children: 日志 === null ? '正在读……' : 日志
-        })
+        })]
       })]
     })
   });
@@ -9604,9 +9579,9 @@ function 对话({
     保鲜: 5000
   });
   if (数 === null) return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-    className: "page",
+    className: "page spage",
     children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      className: "inner",
+      className: "sinner",
       children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
         className: "empty",
         children: 错 ? '读不到内核状态' : '在读……'
@@ -9614,9 +9589,9 @@ function 对话({
     })
   });
   if (数.ok !== true) return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-    className: "page",
+    className: "page spage",
     children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      className: "inner",
+      className: "sinner",
       children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
         className: "empty",
         children: "读不到内核状态"
@@ -9624,162 +9599,154 @@ function 对话({
     })
   });
   return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-    className: "page",
+    className: "page spage",
     children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "inner",
+      className: "sinner",
       children: [/*#__PURE__*/jsxRuntimeExports.jsx("h1", {
         className: "pagetitle",
         children: "核心根服务器"
       }), /*#__PURE__*/jsxRuntimeExports.jsx(余额条, {}), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "card",
-        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "k",
-          style: {
-            marginBottom: 6
-          },
-          children: "今日花费（自留地的唯一限制）"
+        className: "sblock",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "shead",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "今日花费"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-n",
+            children: "自留地的唯一限制"
+          })]
         }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          style: {
-            fontSize: 13,
-            color: "var(--text)"
-          },
-          children: ["花了 ", Number(数.花费?.已花 ?? 0).toFixed(2), " 元 / 上限 ", 数.花费?.上限 ?? 8, " 元，还剩 ", Number(数.花费?.剩 ?? 0).toFixed(2), " 元"]
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-k",
+            children: "已花"
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "srow-v num",
+            children: [Number(数.花费?.已花 ?? 0).toFixed(2), " 元"]
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-k",
+            children: "上限"
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "srow-v num",
+            children: [数.花费?.上限 ?? 8, " 元"]
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-k",
+            children: "还剩"
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "srow-v num",
+            children: [Number(数.花费?.剩 ?? 0).toFixed(2), " 元"]
+          })]
         }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          style: {
-            fontSize: 11.5,
-            color: "var(--dim2)",
-            marginTop: 4
-          },
+          className: "shint",
           children: "估价，不是账单；单价写在代码里，可以改。"
         })]
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "card",
+        className: "sblock",
         children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "k",
-          style: {
-            marginBottom: 8
-          },
-          children: "根上挂着的服务"
+          className: "shead",
+          children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "根上挂着的服务"
+          })
         }), (数.服务们 ?? []).map(x => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          style: {
-            padding: "7px 0",
-            borderTop: "1px solid var(--line)"
-          },
+          className: "sitem",
           children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-            style: {
-              display: "flex",
-              alignItems: "center",
-              gap: 8
-            },
+            className: "sitem-h",
             children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              className: x.活着 ? "dot on" : "dot"
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("code", {
-              style: {
-                fontSize: 12.5,
-                color: "var(--accent)"
-              },
+              className: 'dot' + (x.活着 ? ' on' : '')
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "code",
               children: x.名
             }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              style: {
-                fontSize: 12.5,
-                color: "var(--dim2)"
-              },
+              className: "t",
               children: x.短
             }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              style: {
-                flex: 1
-              }
+              className: "sp"
             }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              style: {
-                fontSize: 11.5,
-                color: x.活着 ? "var(--accent)" : "var(--err)"
-              },
-              children: x.活着 ? "在" : "缺"
+              className: 't ' + (x.活着 ? 'ok' : 'err'),
+              children: x.活着 ? '在' : '缺'
             })]
           }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            style: {
-              fontSize: 12,
-              color: "var(--dim)",
-              marginTop: 2
-            },
+            className: "sitem-d",
             children: x.说明
           })]
         }, x.名))]
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "card",
+        className: "sblock",
         children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "k",
-          style: {
-            marginBottom: 8
-          },
-          children: "最近一轮注了什么"
+          className: "shead",
+          children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "最近一轮注了什么"
+          })
         }), (数.注入们 ?? []).length === 0 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          style: {
-            fontSize: 12.5,
-            color: "var(--dim2)"
-          },
+          className: "sdesc",
           children: "还没跑过一轮，或者这一轮什么都没注"
         }) : (数.注入们 ?? []).map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          style: {
-            display: "flex",
-            fontSize: 12.5,
-            padding: "4px 0"
-          },
+          className: "srow",
           children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-k",
+            style: {
+              width: 'auto'
+            },
             children: x.名
           }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "sp",
             style: {
               flex: 1
             }
           }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-            style: {
-              color: "var(--dim2)"
-            },
+            className: "srow-v mute num",
             children: [x.字, " 字"]
           })]
         }, i))]
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "card",
-        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "k",
-          style: {
-            marginBottom: 8
-          },
-          children: "阈值（只读；要改，说一声我改）"
-        }), Object.entries(数.阈值 ?? {}).map(([k, v]) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          style: {
-            display: "flex",
-            fontSize: 12.5,
-            padding: "4px 0"
-          },
+        className: "sblock",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "shead",
           children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "阈值"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-n",
+            children: "只读；要改，说一声我改"
+          })]
+        }), Object.entries(数.阈值 ?? {}).map(([k, v]) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-k",
             children: k
           }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "sp",
             style: {
               flex: 1
             }
           }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            style: {
-              color: "var(--dim2)"
-            },
+            className: "srow-v num",
             children: Number(v).toLocaleString()
           })]
         }, k))]
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "card",
+        className: "sblock",
         children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "k",
-          style: {
-            marginBottom: 8
-          },
-          children: ["工具（", (数.工具们 ?? []).length, " 个）"]
+          className: "shead",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "工具"
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "shead-n",
+            children: [(数.工具们 ?? []).length, " 个"]
+          })]
         }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          style: {
-            fontSize: 12.5,
-            color: "var(--dim)",
-            lineHeight: 1.9
-          },
-          children: (数.工具们 ?? []).join("、")
+          className: "sdesc",
+          children: (数.工具们 ?? []).join('、')
         })]
       })]
     })
@@ -9794,64 +9761,40 @@ function 余额条() {
     保鲜: 30000
   });
   return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-    className: "card",
+    className: "sblock",
     children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      style: {
-        display: "flex",
-        alignItems: "center"
-      },
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "k",
+      className: "shead",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "shead-t",
         children: "账户余额"
       }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        style: {
-          flex: 1
-        }
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-        className: "iconbtn",
+        className: "sp"
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+        className: "linkbtn",
         onClick: 重取,
-        children: "刷新"
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx(RefreshCw, {
+          size: 15
+        }), "刷新"]
       }), /*#__PURE__*/jsxRuntimeExports.jsx("a", {
-        className: "iconbtn",
+        className: "linkbtn",
         href: 额?.充值页 ?? "https://platform.deepseek.com/top_up",
         target: "_blank",
         rel: "noreferrer",
-        style: {
-          textDecoration: "none"
-        },
         children: "去充值 ↗"
       })]
     }), 额 === null ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      style: {
-        fontSize: 12.5,
-        color: 错 ? "var(--err)" : "var(--dim2)",
-        marginTop: 6
-      },
+      className: 'sdesc' + (错 ? ' err' : ''),
       children: 错 ? '查不到' : '在查……'
     }) : 额.ok ? /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      style: {
-        marginTop: 6
-      },
       children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        style: {
-          fontSize: 22,
-          fontWeight: 600
-        },
+        className: "sbig",
         children: ["¥", Number(额.余额).toFixed(2)]
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        style: {
-          fontSize: 11.5,
-          color: "var(--dim2)",
-          marginTop: 2
-        },
-        children: ["充值 ", Number(额.充值).toFixed(2), " · 赠送 ", Number(额.赠送).toFixed(2), " · ", 额.能用 ? "账号可用" : "账号不可用"]
+        className: "sbig-lab",
+        children: ["充值 ", Number(额.充值).toFixed(2), " · 赠送 ", Number(额.赠送).toFixed(2), " · ", 额.能用 ? '账号可用' : '账号不可用']
       })]
     }) : /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      style: {
-        fontSize: 12.5,
-        color: "var(--err)",
-        marginTop: 6
-      },
+      className: "sdesc err",
       children: 额.说明 ?? "查不到"
     })]
   });
@@ -9939,400 +9882,374 @@ function 余额条() {
     }
   };
   return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-    className: "page",
+    className: "page spage",
     children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "inner",
+      className: "sinner",
       children: [/*#__PURE__*/jsxRuntimeExports.jsx("h1", {
         className: "pagetitle",
         children: "插件"
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "cards",
-        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "card overview",
-          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-            className: "ovrow",
-            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              className: "k",
-              children: "沙箱"
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              style: {
-                flex: 1
-              }
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              style: {
-                color: 沙箱?.开 ? 'var(--ink-ok)' : 'var(--dim2)'
-              },
-              children: 沙箱 === null ? '读不到' : 沙箱.开 ? '开着 · ' + (沙箱.模式 ?? '') : '关着'
-            })]
-          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-            className: "ovrow",
-            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              className: "k",
-              children: "外来代码档位"
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              style: {
-                flex: 1
-              }
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              style: {
-                color: 插件档 === '放行' || 插件档 === '混合' ? 'var(--warn)' : 插件档 ? 'var(--ink-ok)' : 'var(--dim2)'
-              },
-              children: 插件档 ?? '没有外来插件'
-            })]
-          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-            className: "ovrow",
-            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              className: "k",
-              children: "这台机器"
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              style: {
-                flex: 1
-              }
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              style: {
-                color: 准备?.齐 ? 'var(--ink-ok)' : 'var(--warn)'
-              },
-              children: 准备 === null ? '读不到' : 准备.齐 ? '准备好了' : '还差 ' + (准备.缺们 ?? []).length + ' 件'
-            })]
+        className: "sblock",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "shead",
+          children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "这台机器现在什么样"
+          })
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-k",
+            children: "沙箱"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: 'srow-v ' + (沙箱?.开 ? 'ok' : 'mute'),
+            children: 沙箱 === null ? '读不到' : 沙箱.开 ? '开着 · ' + (沙箱.模式 ?? '') : '关着'
           })]
         }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "card",
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            className: "k",
-            children: "沙箱（跑命令走它：写只许下面这些地方，别处拒绝）"
-          }), 沙箱 === null && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            style: {
-              color: 'var(--dim2)',
-              fontSize: 12.5
-            },
-            children: "（读不到）"
-          }), 沙箱 !== null && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-            style: {
-              fontSize: 12.5,
-              lineHeight: 1.9
-            },
-            children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-              children: ["状态：", /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-                style: {
-                  color: 沙箱.开 ? 'var(--ok)' : 'var(--dim)'
-                },
-                children: 沙箱.开 ? '开着' : '关着'
-              }), ' · ', "模式：", 沙箱.模式]
-            }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-              children: ["档位：", /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-                style: {
-                  color: 沙箱.档位?.档 === '沙箱' ? 'var(--ok)' : 'var(--warn)'
-                },
-                children: 沙箱.档位?.档 ?? '未知'
-              }), 沙箱.档位?.原因 ? /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-                style: {
-                  color: 'var(--dim)'
-                },
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-k",
+            children: "外来代码档位"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: 'srow-v ' + (插件档 === '放行' || 插件档 === '混合' ? 'warn' : 插件档 ? 'ok' : 'mute'),
+            children: 插件档 ?? '没有外来插件'
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-k",
+            children: "这台机器"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: 'srow-v ' + (准备?.齐 ? 'ok' : 'warn'),
+            children: 准备 === null ? '读不到' : 准备.齐 ? '准备好了' : '还差 ' + (准备.缺们 ?? []).length + ' 件'
+          })]
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sblock",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "shead",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "沙箱"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-n",
+            children: "跑命令走它：写只许下面这些地方，别处拒绝"
+          })]
+        }), 沙箱 === null && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "sdesc",
+          children: "（读不到）"
+        }), 沙箱 !== null && /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "srow",
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "srow-k",
+              children: "状态"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: 'srow-v ' + (沙箱.开 ? 'ok' : 'dim'),
+              children: 沙箱.开 ? '开着' : '关着'
+            })]
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "srow",
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "srow-k",
+              children: "模式"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "srow-v",
+              children: 沙箱.模式
+            })]
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "srow",
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "srow-k",
+              children: "档位"
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              className: 'srow-v ' + (沙箱.档位?.档 === '沙箱' ? 'ok' : 'warn'),
+              children: [沙箱.档位?.档 ?? '未知', 沙箱.档位?.原因 ? /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+                className: "srow-v dim",
                 children: ["（", 沙箱.档位.原因, "）"]
               }) : null]
-            }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-              style: {
-                color: 'var(--dim)'
-              },
-              children: ["工作区：", 沙箱.工作区]
-            }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-              style: {
-                color: 'var(--dim)'
-              },
-              children: ["额外可写：", (沙箱.额外根 ?? []).join('、') || '（无）']
-            }), (沙箱.审计 ?? []).length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-              style: {
-                color: 'var(--dim2)'
-              },
-              children: "还没有审计记录"
-            }), (沙箱.审计 ?? []).map((a, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-              style: {
-                color: 'var(--dim2)',
-                fontFamily: 'var(--font-mono)',
-                fontSize: 11.5
-              },
-              children: [a.本地 ?? String(a.时间 ?? '').slice(11, 19), " ", a.放宽 ? '放宽·' : '', a.模式, " 退出", a.退出码, " ", a.耗时毫秒, "ms · ", String(a.命令 ?? '').slice(0, 40)]
-            }, i))]
-          })]
-        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "card",
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            className: "k",
-            children: "外来代码档位（退档链：容器 → 受限令牌 → 放行，起不来退下一档）"
+            })]
           }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-            style: {
-              marginTop: 8,
-              paddingTop: 8,
-              borderTop: '1px solid var(--line)'
-            },
-            children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-              style: {
-                color: 'var(--dim2)',
-                fontSize: 12
-              },
-              children: "这三档在这台机器上能不能用"
-            }), 快照?.探测中 === true && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-              style: {
-                color: 'var(--dim2)',
-                fontSize: 12.5
-              },
-              children: "正在探…（几秒后自己刷新）"
-            }), (快照?.探们 ?? []).map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-              style: {
-                color: 'var(--dim)',
-                fontSize: 12.5
-              },
-              children: [x.可用 ? '✓' : '✗', " ", x.档, "：", x.原因]
-            }, i))]
-          }), 插件档 === null && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-            style: {
-              color: 'var(--dim2)',
-              fontSize: 12.5,
-              lineHeight: 1.9
-            },
-            children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-              children: "链已挂着，但现在没有外来插件，所以还没有档位。"
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-              children: "外来插件一挂上，这里就写它跑在哪一档、为什么退到那一档。"
-            })]
-          }), 插件档 !== null && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-            style: {
-              fontSize: 12.5,
-              lineHeight: 1.9
-            },
-            children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-              children: ["当前档位：", /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-                style: {
-                  fontFamily: 'var(--font-mono)'
-                },
-                children: 插件档.档位
-              }), ' · ', "外来插件 ", 插件档.插件数 ?? 0, " 个"]
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-              style: {
-                color: 'var(--dim)'
-              },
-              children: 插件档.原因 || '（没写原因）'
-            }), (插件档.走过 ?? []).map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-              style: {
-                color: 'var(--dim2)',
-                fontFamily: 'var(--font-mono)',
-                fontSize: 11.5
-              },
-              children: [x.档, " → ", x.结果, x.原因 ? '（' + x.原因 + '）' : '']
-            }, i))]
-          })]
-        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "card",
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            className: "k",
-            children: "这台机器准备好了吗（外来插件要安全地跑，得先做一次管理员引导）"
-          }), 准备 === null && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            style: {
-              color: 'var(--dim2)',
-              fontSize: 12.5
-            },
-            children: "（读不到）"
-          }), 准备 !== null && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-            style: {
-              fontSize: 12.5,
-              lineHeight: 1.9
-            },
-            children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-              children: ["状态：", /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-                style: {
-                  color: 准备.齐 ? 'var(--ok)' : 'var(--warn)'
-                },
-                children: 准备.齐 ? '齐了' : '还差 ' + (准备.缺们 ?? []).length + ' 件'
-              }), ' · ', "当前进程", 准备.管理员 ? '是' : '不是', "管理员"]
-            }), (准备.件们 ?? []).map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-              style: {
-                color: 'var(--dim)',
-                fontSize: 12.5
-              },
-              children: [x.好 ? '✓' : '✗', " ", x.名, "：", x.详情]
-            }, i)), 准备.怎么修 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-              style: {
-                color: 'var(--warn)',
-                fontSize: 12.5
-              },
-              children: 准备.怎么修
-            })]
-          })]
-        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "card",
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            className: "k",
-            children: "内核服务（直接 import，焊死在根上，坏了影响这一轮）"
-          }), 服务们.length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            style: {
-              color: "var(--dim2)",
-              fontSize: 12.5
-            },
-            children: "（读不到）"
-          }), 服务们.map(s => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-            style: {
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "7px 0",
-              borderBottom: "1px solid var(--line)"
-            },
+            className: "srow",
             children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              style: {
-                width: 8,
-                height: 8,
-                borderRadius: 4,
-                background: s.好了 ? "var(--ok)" : "var(--warn)"
-              }
+              className: "srow-k",
+              children: "工作区"
             }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              style: {
-                fontFamily: "var(--font-mono)",
-                fontSize: 12.5
-              },
-              children: s.名
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              style: {
-                flex: 1,
-                color: "var(--dim)",
-                fontSize: 12.5
-              },
-              children: s.好了 ? "在" : s.错误 ?? "没起来"
+              className: "srow-v code",
+              children: 沙箱.工作区
             })]
-          }, s.名))]
-        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "card",
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            className: "k",
-            children: "宿主插件（挂 Cordis，单挂单卸；挂了只丢这一样）"
-          }), (宿主插件们 ?? []).length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            style: {
-              color: 'var(--dim2)',
-              fontSize: 12.5
-            },
-            children: "（没有挂宿主插件）"
-          }), (宿主插件们 ?? []).map(x => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-            style: {
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '7px 0',
-              borderBottom: '1px solid var(--line)'
-            },
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "srow",
             children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              style: {
-                fontFamily: 'var(--font-mono)',
-                fontSize: 12.5,
-                width: 110
-              },
-              children: x.名
-            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-              style: {
-                flex: 1,
-                color: 'var(--dim)',
-                fontSize: 12.5
-              },
-              children: [x.来源 === 'self' ? '自己的' : x.来源 === 'external' ? '外来的' : '没登记来源', ' · ', x.隔离 ?? (x.来源 === 'self' ? '主进程' : '独立进程'), (x.能力 ?? []).length > 0 ? ' · 能 ' + x.能力.join('、') : '']
+              className: "srow-k",
+              children: "额外可写"
             }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              style: {
-                color: x.来源 === 'self' ? 'var(--accent)' : 'var(--warn)',
-                fontSize: 11.5
-              },
-              children: "已挂"
+              className: "srow-v",
+              children: (沙箱.额外根 ?? []).join('、') || '（无）'
             })]
-          }, x.名))]
-        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "card",
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            className: "k",
-            children: "界面插件（浏览器侧，按清单加载；关掉就没了）"
-          }), (界面插件们 ?? []).length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            style: {
-              color: 'var(--dim2)',
-              fontSize: 12.5
-            },
-            children: "（还没有登记界面插件）"
-          }), (界面插件们 ?? []).map(x => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-            style: {
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '8px 0',
-              borderBottom: '1px solid var(--line)'
-            },
-            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              style: {
-                fontFamily: 'var(--font-mono)',
-                fontSize: 12.5,
-                width: 110
-              },
-              children: x.名
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              style: {
-                flex: 1,
-                color: 'var(--dim)',
-                fontSize: 12.5
-              },
-              children: x.说明 ?? x.文件
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-              className: 'autospeak' + (x.启用 ? ' on' : ''),
-              onClick: () => 拨界面插件(x.名, !x.启用),
-              children: x.启用 ? '开' : '关'
-            })]
-          }, x.名))]
-        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "card",
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            className: "k",
-            children: "内置能力（直接 import 进内核，可开关）"
-          }), 能力们.length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            style: {
-              color: "var(--dim2)",
-              fontSize: 12.5
-            },
-            children: "（还没有登记的）"
-          }), 能力们.map(c => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-            style: {
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "8px 0",
-              borderBottom: "1px solid var(--line)"
-            },
-            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              style: {
-                fontFamily: "var(--font-mono)",
-                fontSize: 12.5,
-                width: 80
-              },
-              children: c.名
-            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-              style: {
-                flex: 1,
-                color: "var(--dim)",
-                fontSize: 12.5
-              },
-              children: [c.说明, c.出错 > 0 && /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-                style: {
-                  color: "var(--warn)"
-                },
-                children: ["\u3000出错 ", c.出错, " 次，最后：", String(c.最后错 ?? "").slice(0, 40)]
-              })]
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-              className: "autospeak" + (c.开 ? " on" : ""),
-              onClick: () => 拨(c.名, !c.开),
-              children: c.开 ? "开" : "关"
-            })]
-          }, c.名))]
-        }), (话 !== "" || 插件态?.ok === false || 插件错) && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "card",
-          children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            style: {
-              color: "var(--warn)",
-              fontSize: 12.5
-            },
-            children: 话 !== "" ? 话 : 插件态?.ok === false ? 插件态.错误 ?? "读不到" : "读不到：" + String(插件错?.message ?? 插件错)
-          })
+          }), (沙箱.审计 ?? []).length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "shint",
+            children: "还没有审计记录"
+          }), (沙箱.审计 ?? []).map((a, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "smono",
+            children: [a.本地 ?? String(a.时间 ?? '').slice(11, 19), " ", a.放宽 ? '放宽·' : '', a.模式, " 退出", a.退出码, " ", a.耗时毫秒, "ms · ", String(a.命令 ?? '').slice(0, 40)]
+          }, i))]
         })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sblock",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "shead",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "外来代码档位"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-n",
+            children: "退档链：容器 → 受限令牌 → 放行，起不来退下一档"
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "shead",
+          style: {
+            marginBottom: 'var(--sp-2)'
+          },
+          children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "sdesc",
+            children: "这三档在这台机器上能不能用"
+          })
+        }), 快照?.探测中 === true && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "sdesc",
+          children: "正在探…（几秒后自己刷新）"
+        }), (快照?.探们 ?? []).map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "srow-k",
+            children: [x.可用 ? '✓' : '✗', " ", x.档]
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-v dim",
+            children: x.原因
+          })]
+        }, i)), 插件档 === null && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "shint",
+          children: ["链已挂着，但现在没有外来插件，所以还没有档位。", /*#__PURE__*/jsxRuntimeExports.jsx("br", {}), "外来插件一挂上，这里就写它跑在哪一档、为什么退到那一档。"]
+        }), 插件档 !== null && /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "srow",
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "srow-k",
+              children: "当前档位"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "srow-v code",
+              children: 插件档.档位
+            })]
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "srow",
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "srow-k",
+              children: "外来插件"
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              className: "srow-v num",
+              children: [插件档.插件数 ?? 0, " 个"]
+            })]
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "sdesc",
+            children: 插件档.原因 || '（没写原因）'
+          }), (插件档.走过 ?? []).map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "smono",
+            children: [x.档, " → ", x.结果, x.原因 ? `（${x.原因}）` : '']
+          }, i))]
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sblock",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "shead",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "这台机器准备好了吗"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-n",
+            children: "外来插件要安全地跑，得先做一次管理员引导"
+          })]
+        }), 准备 === null && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "sdesc",
+          children: "（读不到）"
+        }), 准备 !== null && /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "srow",
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "srow-k",
+              children: "状态"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: 'srow-v ' + (准备.齐 ? 'ok' : 'warn'),
+              children: 准备.齐 ? '齐了' : '还差 ' + (准备.缺们 ?? []).length + ' 件'
+            })]
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "srow",
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "srow-k",
+              children: "当前进程"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "srow-v",
+              children: 准备.管理员 ? '是管理员' : '不是管理员'
+            })]
+          }), (准备.件们 ?? []).map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "srow",
+            children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              className: "srow-k",
+              children: [x.好 ? '✓' : '✗', " ", x.名]
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "srow-v dim",
+              children: x.详情
+            })]
+          }, i)), 准备.怎么修 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "sdesc warn",
+            children: 准备.怎么修
+          })]
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sblock",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "shead",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "内核服务"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-n",
+            children: "直接 import，焊死在根上，坏了影响这一轮"
+          })]
+        }), 服务们.length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "sdesc",
+          children: "（读不到）"
+        }), 服务们.map(s => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: 'dot' + (s.好了 ? ' on' : '')
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-v code",
+            children: s.名
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "sp",
+            style: {
+              flex: 1
+            }
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: 'srow-v ' + (s.好了 ? 'ok' : 'warn'),
+            children: s.好了 ? '在' : s.错误 ?? '没起来'
+          })]
+        }, s.名))]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sblock",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "shead",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "宿主插件"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-n",
+            children: "挂 Cordis，单挂单卸；挂了只丢这一样"
+          })]
+        }), (宿主插件们 ?? []).length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "sdesc",
+          children: "（没有挂宿主插件）"
+        }), (宿主插件们 ?? []).map(x => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "sitem",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "sitem-h",
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "code",
+              children: x.名
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "sp"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: 't ' + (x.来源 === 'self' ? 'ok' : 'err'),
+              children: x.来源 === 'self' ? '已挂（自己的）' : '已挂（外来的）'
+            })]
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "sitem-d",
+            children: [x.来源 === 'self' ? '自己的' : x.来源 === 'external' ? '外来的' : '没登记来源', ' · ', x.隔离 ?? (x.来源 === 'self' ? '主进程' : '独立进程'), (x.能力 ?? []).length > 0 ? ' · 能 ' + x.能力.join('、') : '']
+          })]
+        }, x.名))]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sblock",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "shead",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "界面插件"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-n",
+            children: "浏览器侧，按清单加载；关掉就没了"
+          })]
+        }), (界面插件们 ?? []).length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "sdesc",
+          children: "（还没有登记界面插件）"
+        }), (界面插件们 ?? []).map(x => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-v code",
+            style: {
+              width: 132,
+              flex: 'none'
+            },
+            children: x.名
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-v dim",
+            children: x.说明 ?? x.文件
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "sp",
+            style: {
+              flex: 1
+            }
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            className: 'stoggle' + (x.启用 ? ' on' : ''),
+            onClick: () => 拨界面插件(x.名, !x.启用),
+            children: x.启用 ? '开' : '关'
+          })]
+        }, x.名))]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sblock",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "shead",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "内置能力"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-n",
+            children: "直接 import 进内核，可开关"
+          })]
+        }), 能力们.length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "sdesc",
+          children: "（还没有登记的）"
+        }), 能力们.map(c => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-v code",
+            style: {
+              width: 132,
+              flex: 'none'
+            },
+            children: c.名
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "srow-v dim",
+            children: [c.说明, c.出错 > 0 && /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              className: "srow-v warn",
+              children: ["\u3000出错 ", c.出错, " 次，最后：", String(c.最后错 ?? "").slice(0, 40)]
+            })]
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "sp",
+            style: {
+              flex: 1
+            }
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            className: 'stoggle' + (c.开 ? ' on' : ''),
+            onClick: () => 拨(c.名, !c.开),
+            children: c.开 ? '开' : '关'
+          })]
+        }, c.名))]
+      }), (话 !== "" || 插件态?.ok === false || 插件错) && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "sblock",
+        children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "sdesc warn",
+          children: 话 !== "" ? 话 : 插件态?.ok === false ? 插件态.错误 ?? "读不到" : "读不到：" + String(插件错?.message ?? 插件错)
+        })
       })]
     })
   });
@@ -10768,9 +10685,9 @@ function 记忆() {
     拉();
   }, [拉]);
   if (数 === null) return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-    className: "page",
+    className: "page spage",
     children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      className: "inner",
+      className: "sinner",
       children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
         className: "empty",
         children: "在读……"
@@ -10778,9 +10695,9 @@ function 记忆() {
     })
   });
   if (数.ok !== true) return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-    className: "page",
+    className: "page spage",
     children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      className: "inner",
+      className: "sinner",
       children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
         className: "empty",
         children: "读不到人格档"
@@ -10826,98 +10743,48 @@ function 记忆() {
       }
     });
   };
-  const 只读块 = (标, 项) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-    className: "card",
-    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      style: {
-        display: "flex",
-        alignItems: "center",
-        marginBottom: 6
-      },
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "k",
-        children: 标
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        style: {
-          flex: 1
-        }
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        style: {
-          fontSize: 11.5,
-          color: "var(--dim2)"
-        },
-        children: 项.在 ? `${项.字} 字` : "没有这份"
-      })]
-    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      style: {
-        fontSize: 12.5,
-        color: "var(--dim)",
-        whiteSpace: "pre-wrap",
-        maxHeight: 160,
-        overflow: "auto",
-        lineHeight: 1.7
-      },
-      children: 项.在 ? String(项.文本 ?? "").slice(0, 1200) : "（空）"
-    })]
-  }, 标);
   return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-    className: "page",
+    className: "page spage",
     children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "inner",
+      className: "sinner",
       children: [/*#__PURE__*/jsxRuntimeExports.jsx("h1", {
         className: "pagetitle",
         children: "人格"
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "card",
+        className: "sblock",
         children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          style: {
-            display: "flex",
-            alignItems: "center",
-            marginBottom: 8
-          },
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            className: "k",
-            children: "宪法 · 硬闸（只有你能改）"
+          className: "shead",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "宪法 · 硬闸"
           }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            style: {
-              flex: 1
-            }
+            className: "shead-n",
+            children: "只有你能改"
           }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            style: {
-              fontSize: 11.5,
-              color: 改了 ? "var(--warn)" : "var(--dim2)"
-            },
-            children: 改了 ? "改过了，还没存" : `${稿.length} 字`
+            className: "sp"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: 'shead-n' + (改了 ? ' warn' : ''),
+            children: 改了 ? '改过了，还没存' : `${稿.length} 字`
           }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-            className: "iconbtn",
-            style: {
-              marginLeft: 8
-            },
+            className: "linkbtn",
             onClick: 存,
             disabled: !改了,
             children: "保存"
           }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-            className: "iconbtn",
+            className: "linkbtn",
             onClick: () => 设稿(数.宪法?.文本 ?? ""),
             disabled: !改了,
             children: "撤销"
           })]
         }), /*#__PURE__*/jsxRuntimeExports.jsx("textarea", {
-          className: "finput tall",
+          className: "sarea",
           style: {
-            minHeight: 260,
-            width: "100%",
-            fontFamily: "var(--font-chat)",
-            lineHeight: 1.75
+            minHeight: 260
           },
           value: 稿,
           onChange: e => 设稿(e.target.value)
         }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          style: {
-            fontSize: 11.5,
-            color: "var(--dim2)",
-            marginTop: 6
-          },
+          className: "shint",
           children: "存之前会自动备份一份带时间戳的旧的。"
         })]
       }), /*#__PURE__*/jsxRuntimeExports.jsx(可改块, {
@@ -10935,26 +10802,56 @@ function 记忆() {
         名: "签名.txt",
         项: 数.签名,
         说明: "短，一两百字，每次开场挂在最后。"
-      }), 只读块("关系卡", 数.关系), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "card",
-        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "k",
-          style: {
-            marginBottom: 6
-          },
-          children: "库"
-        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          style: {
-            fontSize: 12.5,
-            color: "var(--dim)"
-          },
-          children: ["判断 ", 数.判断条数, " 条 · 关系史 ", 数.关系条数, " 条"]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sblock",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "shead",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "关系卡"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "sp"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-n",
+            children: 数.关系?.在 ? `${数.关系.字} 字` : '没有这份'
+          })]
         }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "sdesc",
           style: {
-            fontSize: 11.5,
-            color: "var(--dim2)",
-            marginTop: 4
+            whiteSpace: 'pre-wrap',
+            maxHeight: 200,
+            overflow: 'auto'
           },
+          children: 数.关系?.在 ? String(数.关系.文本 ?? "").slice(0, 1200) : '（空）'
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sblock",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "shead",
+          children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "库"
+          })
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-k",
+            children: "判断"
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "srow-v num",
+            children: [数.判断条数, " 条"]
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-k",
+            children: "关系史"
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "srow-v num",
+            children: [数.关系条数, " 条"]
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "shint",
           children: 数.目录
         })]
       })]
@@ -10962,7 +10859,7 @@ function 记忆() {
   });
 }
 
-// ---- 从壳里搬来的两个小块（2026-12-01） ----
+// ---- 一块能改的小节（我 / 相处 / 签名）----
 
 function 可改块({
   标,
@@ -10999,61 +10896,42 @@ function 可改块({
     }
   };
   return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-    className: "card",
+    className: "sblock",
     children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      style: {
-        display: "flex",
-        alignItems: "center",
-        marginBottom: 6
-      },
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "k",
+      className: "shead",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "shead-t",
         children: 标
       }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        style: {
-          flex: 1
-        }
+        className: "sp"
       }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        style: {
-          fontSize: 11.5,
-          color: 改了 ? "var(--warn)" : "var(--dim2)"
-        },
-        children: 改了 ? "改过了，还没存" : `${现在.length} 字`
+        className: 'shead-n' + (改了 ? ' warn' : ''),
+        children: 改了 ? '改过了，还没存' : `${现在.length} 字`
       }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-        className: "iconbtn",
-        style: {
-          marginLeft: 8
-        },
+        className: "linkbtn",
         onClick: 存,
         disabled: !改了,
         children: "保存"
       }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-        className: "iconbtn",
+        className: "linkbtn",
         onClick: () => 设稿(null),
         disabled: !改了,
         children: "撤销"
       })]
     }), /*#__PURE__*/jsxRuntimeExports.jsx("textarea", {
+      className: "sarea",
       style: {
-        minHeight: 150,
-        width: "100%",
-        fontFamily: "var(--font-chat)",
-        lineHeight: 1.75
+        minHeight: 150
       },
       value: 现在,
       onChange: e => 设稿(e.target.value)
     }), 说明 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      style: {
-        fontSize: 11.5,
-        color: "var(--dim2)",
-        marginTop: 6
-      },
+      className: "shint",
       children: 说明
     }), 话 !== "" && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "sdesc",
       style: {
-        fontSize: 12,
-        color: "var(--dim)",
-        marginTop: 4
+        marginTop: 'var(--sp-2)'
       },
       children: 话
     })]

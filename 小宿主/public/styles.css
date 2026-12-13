@@ -817,14 +817,7 @@ body, textarea { font-family: var(--font-chat); }
   font-size: var(--fs-xl); font-weight: 600; line-height: 1.25;
   letter-spacing: -.01em; color: var(--text); margin: 0 0 var(--sp-6);
 }
-.cards { display: flex; flex-direction: column; }
-.card {
-  background: var(--panel); border: 1px solid var(--line);
-  border-radius: 8px; padding: var(--sp-4); margin-bottom: var(--sp-3);
-}
 .k { font-size: 13px; color: var(--dim2); }
-.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px 16px; }
-.kv .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .logbox { font-family: var(--font-code); font-size: 13px; color: var(--ink-2); white-space: pre-wrap; max-height: 400px; overflow: auto; }
 .empty { color: var(--dim2); font-size: 14px; }
 .cell {
@@ -1149,8 +1142,6 @@ body.zen .side { display: none; }
 .starts-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .startchip { font-size: 14px; color: var(--dim); background: var(--panel); border: 1px solid var(--line2); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
 .startchip:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
-.overview .ovrow { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
-.overview .ovrow:last-child { border-bottom: 0; }
 
 
 /* 记忆页 v2：卡片式（2026-12-13） */
@@ -1288,3 +1279,77 @@ body.zen .side { display: none; }
 
 /* 搜索进行中：扫 3 万多条要一两秒，得给个话 */
 .memsearching { font-size: 12px; color: var(--dim2); white-space: nowrap; }
+
+/* ============================================================
+   系统四页（设置 / 人格 / 内核 / 插件）· 素面重画 2026-12-13
+   定调稿原话：「结构靠留白和发丝线承载，不靠框。」
+   这四页原来全是白卡片堆（.card），层级靠框不靠字；现在跟记忆页、
+   右栏一个路数：块与块之间一条发丝线，块头小而淡，块内靠行距和字号分层。
+   ============================================================ */
+/* 外壳：跟记忆页同一个容器 */
+.spage { padding: var(--sp-6) var(--sp-8) 48px; background: var(--shell); }
+.sinner { max-width: 1040px; margin: 0 auto; }
+
+/* 一块：块间一条发丝线，块内不画框 */
+.sblock { padding: var(--sp-6) 0; border-top: 1px solid var(--line); }
+.sblock:first-child { border-top: 0; padding-top: 0; }
+
+/* 块头：小而淡，跟右栏 .railh 一个规格 */
+.shead { display: flex; align-items: baseline; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.shead-t { font-size: 12px; color: var(--dim2); letter-spacing: .04em; font-weight: 500; }
+.shead .sp { flex: 1; }
+.shead-n { font-size: 12px; color: var(--dim2); }
+.shead-n.warn { color: var(--warn); }
+
+/* 行：名 —— 值 */
+.srow { display: flex; align-items: baseline; gap: var(--sp-4); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.srow:last-child { border-bottom: 0; }
+.srow-k { flex: none; width: 132px; color: var(--dim2); font-size: 13px; }
+.srow-v { color: var(--text); min-width: 0; }
+.srow-v.ok { color: var(--ink-ok); }
+.srow-v.warn { color: var(--warn); }
+.srow-v.err { color: var(--err); }
+.srow-v.dim { color: var(--dim); }
+.srow-v.mute { color: var(--dim2); }
+.srow-v.code { font-family: var(--font-code); font-size: 13px; }
+.srow-v.num { font-variant-numeric: tabular-nums; }
+
+/* 条目：上面一行主信息，下面一行说明 */
+.sitem { padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
+.sitem:last-child { border-bottom: 0; }
+.sitem-h { display: flex; align-items: baseline; gap: var(--sp-3); font-size: 14px; }
+.sitem-h .sp { flex: 1; }
+.sitem-h .code { font-family: var(--font-code); font-size: 13px; color: var(--text); }
+.sitem-h .t { font-size: 13px; color: var(--dim2); }
+.sitem-h .t.ok { color: var(--ink-ok); }
+.sitem-h .t.err { color: var(--err); }
+.sitem-d { margin-top: 2px; padding-left: 15px; font-size: 13px; color: var(--dim); line-height: 1.6; }
+
+/* 说明字和辅助字 */
+.sdesc { font-size: 13px; color: var(--dim); line-height: 1.7; }
+.sdesc.err { color: var(--err); }
+.sdesc.warn { color: var(--warn); }
+.shint { font-size: 12px; color: var(--dim2); margin-top: var(--sp-2); line-height: 1.6; }
+.smono { font-family: var(--font-mono); font-size: 12px; color: var(--dim2); line-height: 1.8; }
+
+/* 大数字（余额那种） */
+.sbig { font-size: 22px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.sbig-lab { font-size: 13px; color: var(--dim); margin-top: 2px; }
+
+/* 输入区：唯一允许有框的地方（要放东西进去，得有个边界） */
+.sinput { width: 100%; background: var(--panel); color: var(--text); border: 1px solid var(--line2); border-radius: 7px; padding: 7px 10px; font: inherit; font-size: 14px; outline: none; }
+.sinput:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.sarea { width: 100%; background: var(--panel); color: var(--text); border: 1px solid var(--line2); border-radius: 8px; padding: 12px 14px; font: inherit; font-size: 15px; line-height: 1.75; outline: none; resize: vertical; }
+.sarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.sfields { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.sfields .sinput { flex: 1; min-width: 180px; }
+.sfields .w1 { flex: none; width: 120px; }
+.sfields .w2 { flex: none; width: 180px; }
+.srange { width: 180px; accent-color: var(--accent); }
+
+/* 开关按钮：跟右栏那个小方钮一个规格 */
+.stoggle { flex: none; border: 1px solid var(--line2); background: var(--panel); color: var(--dim2); border-radius: 6px; padding: 2px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.stoggle.on { color: var(--accent); border-color: var(--me-line); background: var(--accent-soft); }
+
+/* 纯文字按钮按下去的样子 */
+.linkbtn:disabled { color: var(--dim2); cursor: default; }
