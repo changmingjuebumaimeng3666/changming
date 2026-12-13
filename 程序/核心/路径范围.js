@@ -33,3 +33,22 @@ export function 在任一根内(路径, 根们) {
   if (!Array.isArray(根们)) return false
   return 根们.some((根) => 在根内(路径, 根))
 }
+
+/** 两个路径是不是同一条（大小写、末尾斜杠都算同一条）。 */
+export function 同路径(a, b) {
+  const x = 规范化(a)
+  const y = 规范化(b)
+  return x !== '' && x === y
+}
+
+/**
+ * 从「要问的路径」里挑出「还没被批准过」的。
+ * 为什么有它：守门已经批过一次的动作，下一层不该再问第二遍——
+ * 同一条命令弹两张卡，老大要点两次，就是这么来的（2026-12-13）。
+ */
+export function 筛未批(路径们, 批过) {
+  const 们 = Array.isArray(路径们) ? [...路径们] : []
+  const 批 = Array.isArray(批过) ? 批过.filter((x) => typeof x === 'string' && x !== '') : []
+  if (批.length === 0) return 们
+  return 们.filter((p) => !批.some((b) => 同路径(b, p)))
+}

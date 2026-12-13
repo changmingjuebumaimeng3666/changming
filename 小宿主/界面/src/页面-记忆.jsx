@@ -269,9 +269,14 @@ export function 记忆() {
               const 展 = 开条 === i
               const 题 = String(e.title ?? '').trim()
               const 词 = Array.isArray(e.topics) ? e.topics : []
+              // 跨天的那一段：日期底下补一句「→哪天」，免得看岔了。
+              // 只在跨了多天（≥2 天）时才标：每天最后一块压到凌晨是常事，标了反而吵。
+              const 跨到 = String(e.dateTo ?? '') !== '' && String(e.dateTo) !== String(e.date) ? String(e.dateTo) : ''
+              const 跨差 = 跨到 === '' ? 0 : Math.round((Date.parse(跨到) - Date.parse(String(e.date))) / 86400000)
+              const 标跨 = 跨差 >= 2 ? 跨到 : ''
               return (
                 <div key={i} className={'tlrow' + (展 ? ' open' : '')} onClick={() => 设开条(展 ? -1 : i)}>
-                  <div className="tlrow-day num">{短日(e.date)}</div>
+                  <div className="tlrow-day num">{短日(e.date)}{标跨 !== '' ? <span className="cross">→{短日(标跨)}</span> : null}</div>
                   <div className="tlrow-body">
                     {题 !== '' && <div className="tlrow-title">{题}</div>}
                     <div className="tlrow-txt">{展 ? String(e.we ?? '') : String(e.we ?? '').slice(0, 160)}{!展 && String(e.we ?? '').length > 160 ? '…' : ''}</div>

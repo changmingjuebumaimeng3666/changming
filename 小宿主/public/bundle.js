@@ -7976,7 +7976,7 @@ function 沙箱档位() {
             children: ["切到「", 名字[待确认], "」"]
           }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
             className: "desc",
-            children: 待确认 === 'full' ? '这一档等于把写保护拆了：工作区外的写、删都会放行。只在非用不可时开，用完切回来。' : '切完刷新一次生效；这一档下越界的写、删仍然会先问你。'
+            children: 待确认 === 'full' ? '这一档等于把写保护拆了：工作区外的写、删都会放行。只在非用不可时开，用完切回来。' : 待确认 === 'read-only' ? '切完立刻生效。这一档命令只能读；要动别处的写、删会先问你，你点头才放行那一次。' : '切完立刻生效。这一档能写工作区和长命自己的几个目录；要动别处会先问你。'
           })]
         }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
           className: "acts",
@@ -10611,12 +10611,20 @@ function 记忆() {
           const 展 = 开条 === i;
           const 题 = String(e.title ?? '').trim();
           const 词 = Array.isArray(e.topics) ? e.topics : [];
+          // 跨天的那一段：日期底下补一句「→哪天」，免得看岔了。
+          // 只在跨了多天（≥2 天）时才标：每天最后一块压到凌晨是常事，标了反而吵。
+          const 跨到 = String(e.dateTo ?? '') !== '' && String(e.dateTo) !== String(e.date) ? String(e.dateTo) : '';
+          const 跨差 = 跨到 === '' ? 0 : Math.round((Date.parse(跨到) - Date.parse(String(e.date))) / 86400000);
+          const 标跨 = 跨差 >= 2 ? 跨到 : '';
           return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
             className: 'tlrow' + (展 ? ' open' : ''),
             onClick: () => 设开条(展 ? -1 : i),
-            children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
               className: "tlrow-day num",
-              children: 短日(e.date)
+              children: [短日(e.date), 标跨 !== '' ? /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+                className: "cross",
+                children: ["→", 短日(标跨)]
+              }) : null]
             }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
               className: "tlrow-body",
               children: [题 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx("div", {

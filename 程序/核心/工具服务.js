@@ -234,10 +234,17 @@ export class ToolService {
     try {
       this.#记('info', '工具调用', { 工具: 名, 参数: JSON.stringify(参数对象).slice(0, 120) })
       // 超时：对异步工具真能杀；同步工具阻塞时计时器跑不了，靠它们自带的上限兜着。
-      const 限时 = new Promise((_, 拒) => setTimeout(() => 拒(new Error('超时')), 项.超时))
+      // 定时器用完就撤（2026-12-13）：以前撒手不管，run_command 的超时是 620 秒——
+      // 每调一次工具就留一个挂十分钟的定时器，进程退不出去（回归测试会挂住）。
+      let 闹钟 = null
+      const 限时 = new Promise((_, 拒) => { 闹钟 = setTimeout(() => 拒(new Error('超时')), 项.超时) })
       限时.catch(() => {})
-      const 果 = String(await Promise.race([项.执行(参数对象, { 已批准 }), 限时]))
-      return this.#收口(名, 果)
+      try {
+        const 果 = String(await Promise.race([项.执行(参数对象, { 已批准 }), 限时]))
+        return this.#收口(名, 果)
+      } finally {
+        if (闹钟 !== null) clearTimeout(闹钟)
+      }
     } catch (error) {
       if (String(error?.message) === '超时') {
         this.#记('warn', '工具超时', { 工具: 名, 毫秒: 项.超时 })

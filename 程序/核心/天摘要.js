@@ -230,8 +230,13 @@ export async function 合成一天(天, 块们, callModel) {
     : []
   const 起 = 块们[0]
   const 止 = 块们[块们.length - 1]
+  // 这一段压出来的东西横跨了几天（2026-12-13）：最晚那天记下来。
+  // 时间线上标一句「→12-05」，免得老大看见 12-03 那条，以为那天写到了 12-05。
+  const 到们 = 块们.map((b) => String(b?.dateTo ?? '')).filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s)).sort()
+  const 最晚 = 到们.length > 0 ? 到们[到们.length - 1] : 天
   return {
     date: 天,
+    dateTo: 最晚 === 天 ? undefined : 最晚,
     title: 标题,
     we: 我们,
     what: 干了,
