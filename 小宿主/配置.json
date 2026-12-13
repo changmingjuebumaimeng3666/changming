@@ -35,5 +35,25 @@
     "E:\\长命\\logs",
     "E:\\长命\\临时",
     "E:\\长命\\小宿主"
-  ]
+  ],
+  "模型": "deepseek-flash",
+  "模型接口": {
+    "接口们": [
+      {
+        "名": "deepseek",
+        "地址": "https://api.deepseek.com/v1",
+        "模型": "deepseek-flash",
+        "名字": "deepseek-flash",
+        "用途": "主对话",
+        "默认": true,
+        "钥匙环境变量": "DEEPSEEK_API_KEY"
+      }
+    ],
+    "默认": "deepseek",
+    "用途": {
+      "主对话": "deepseek",
+      "判模型": "deepseek",
+      "摘要": "deepseek"
+    }
+  }
 }

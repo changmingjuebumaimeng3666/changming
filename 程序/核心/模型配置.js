@@ -1,7 +1,12 @@
-// 模型接口配置（2026-11-30）
+// 模型接口配置（2026-11-30；2026-12-13 M3 配置合一）
 //
 // 管的是什么：几个模型接口（名字、地址、钥匙、模型名、用途），以及「哪个当默认」。
 // 钥匙只待在本地文件里，**绝不进账本、绝不进上下文**——这是底线。
+//
+// 2026-12-13：清单搬进 配置.json（原来在 模型.json）。四份配置收成两份：
+//   配置.json  结构与开关（含接口清单，但**不含钥匙**）
+//   .env        钥匙（唯一的钥匙所在地）
+// 钥匙在 配置.json 里只留一个变量名（钥匙环境变量），值去 .env 取。
 //
 // 核心不依赖框架；宿主把它包成根上的服务。
 
@@ -11,36 +16,85 @@ import { dirname, join } from 'node:path'
 /** 用途：主对话 / 判模型（水合挑段、打标）/ 摘要（压缩、折叠）。 */
 export const 用途们 = Object.freeze(['主对话', '判模型', '摘要'])
 
-/** 文件在哪：跟配置.json 放一起。 */
+/** 清单住在哪儿：跟位置配置同一份文件。 */
 function 文件(根) {
-  return join(根, '模型.json')
+  return join(根, '配置.json')
 }
 
-/** 读。没有就给一份默认（只有 DeepSeek 那一条）。 */
-export function 读模型配置(根) {
+/** 读整份 配置.json（写回时要保住别的键：路径、开关都在里面）。 */
+function 读整份(根) {
+  try { return JSON.parse(readFileSync(文件(根), 'utf8').replace(/^\uFEFF/, '')) } catch { return {} }
+}
+
+function 写整份(根, 整份) {
+  mkdirSync(dirname(文件(根)), { recursive: true })
+  writeFileSync(文件(根), JSON.stringify(整份, null, 2) + '\n', 'utf8')
+}
+
+/**
+ * 钥匙放哪个环境变量。
+ * 默认接口用 DEEPSEEK_API_KEY（运行时只认这三个：KEY / BASE_URL / MODEL），
+ * 其它接口按序号排 CHANGMING_KEY_N。
+ */
+export function 钥匙变量名(接口们 = [], 名 = '', 默认名 = '') {
+  const 序 = 接口们.findIndex((x) => String(x?.名 ?? '') === String(名 ?? ''))
+  if (String(名 ?? '') === String(默认名 ?? '') || 序 <= 0) return 'DEEPSEEK_API_KEY'
+  return 'CHANGMING_KEY_' + (序 + 1)
+}
+
+/** 读 .env 成一表 { 变量名: 值 }。读不到就空表。 */
+function 读环境(根) {
+  const 表 = {}
   try {
-    const j = JSON.parse(readFileSync(文件(根), 'utf8'))
-    if (Array.isArray(j?.接口们)) return {
-      接口们: j.接口们,
-      默认: String(j.默认 ?? j.接口们[0]?.名 ?? ''),
-      用途: j.用途 && typeof j.用途 === 'object' ? j.用途 : {},
+    for (const 行 of readFileSync(join(String(根 ?? ''), '.env'), 'utf8').split(/\r?\n/)) {
+      const m = 行.match(/^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*)\s*$/)
+      if (m) 表[m[1]] = m[2]
     }
-  } catch {
-    // 落到默认
-  }
+  } catch { /* 没有 .env 就空表 */ }
+  return 表
+}
+
+/**
+ * 读接口清单。
+ * 钥匙从 .env 现取（清单里只留变量名），所以外面看到的形状跟以前一模一样。
+ */
+export function 读模型配置(根) {
+  const 表 = 读整份(根)?.模型接口
+  if (!表 || !Array.isArray(表.接口们)) return { 接口们: [], 默认: '', 用途: {} }
+  const 环境 = 读环境(根)
+  const 接口们 = 表.接口们.map((x) => {
+    const 变量 = String(x?.钥匙环境变量 ?? '')
+    const 钥匙 = (变量 !== '' ? String(环境[变量] ?? '') : '') || String(x?.钥匙 ?? '')
+    return { ...x, 钥匙环境变量: 变量, 钥匙 }
+  })
   return {
-    接口们: [],
-    默认: '',
-    用途: {},
+    接口们,
+    默认: String(表.默认 ?? 接口们[0]?.名 ?? ''),
+    用途: 表.用途 && typeof 表.用途 === 'object' ? 表.用途 : {},
   }
 }
 
-/** 写。 */
+/**
+ * 写接口清单。
+ * 清单进 配置.json（**钥匙剥掉**，只留变量名）；钥匙同步进 .env。
+ */
 export function 写模型配置(根, 配置) {
   try {
-    mkdirSync(dirname(文件(根)), { recursive: true })
-    writeFileSync(文件(根), JSON.stringify(配置, null, 2) + '\n', 'utf8')
-    // 钥匙还得同步进 .env（2026-12-11）：运行时只认 process.env，不认这份 json。
+    const 接口们 = Array.isArray(配置?.接口们) ? 配置.接口们 : []
+    const 默认名 = String(配置?.默认 ?? '')
+    const 整份 = 读整份(根)
+    整份.模型接口 = {
+      接口们: 接口们.map((x) => {
+        const 出 = { ...x }
+        出.钥匙环境变量 = String(出.钥匙环境变量 ?? '') || 钥匙变量名(接口们, 出.名, 默认名)
+        delete 出.钥匙   // 钥匙不进 配置.json（那份要进版本库）
+        return 出
+      }),
+      默认: 默认名,
+      用途: (配置?.用途 && typeof 配置.用途 === 'object') ? 配置.用途 : {},
+    }
+    写整份(根, 整份)
+    // 钥匙还得同步进 .env（2026-12-11）：运行时只认 process.env，不认清单里的变量名。
     同步环境(根, 配置)
     return true
   } catch {
@@ -49,10 +103,10 @@ export function 写模型配置(根, 配置) {
 }
 
 /**
- * 把「默认接口」的钥匙、地址、模型名同步进 .env，同时改进当前进程的环境变量。
+ * 把接口的钥匙、地址、模型名同步进 .env，同时改进当前进程的环境变量。
  *
- * 为什么要有：模型调用只认 process.env.DEEPSEEK_API_KEY，从来不读 模型.json。
- * 以前设置页改完只写这份 json，等于改了不生效——钥匙换了几轮，运行时用的还是旧的，
+ * 为什么要有：模型调用只认 process.env.DEEPSEEK_API_KEY，从来不读清单。
+ * 以前设置页改完只写清单，等于改了不生效——钥匙换了几轮，运行时用的还是旧的，
  * 而且页面上看着是「已经改好了」。2026-12-11 补上这条。
  *
  * @returns {boolean} 同步了没有
@@ -60,13 +114,23 @@ export function 写模型配置(根, 配置) {
 export function 同步环境(根, 配置) {
   try {
     const 接口们 = Array.isArray(配置?.接口们) ? 配置.接口们 : []
-    const 默认 = 接口们.find((x) => x?.名 === 配置?.默认) ?? 接口们[0]
-    if (!默认 || typeof 默认 !== 'object') return false
+    const 默认名 = String(配置?.默认 ?? '')
+    const 默认 = 接口们.find((x) => x?.名 === 默认名) ?? 接口们[0]
 
     const 要 = {}
-    if (typeof 默认.钥匙 === 'string' && 默认.钥匙 !== '') 要.DEEPSEEK_API_KEY = 默认.钥匙
-    if (typeof 默认.地址 === 'string' && 默认.地址 !== '') 要.DEEPSEEK_BASE_URL = 默认.地址
-    if (typeof 默认.模型 === 'string' && 默认.模型 !== '') 要.DEEPSEEK_MODEL = 默认.模型
+    if (默认 && typeof 默认 === 'object') {
+      if (typeof 默认.钥匙 === 'string' && 默认.钥匙 !== '') 要.DEEPSEEK_API_KEY = 默认.钥匙
+      if (typeof 默认.地址 === 'string' && 默认.地址 !== '') 要.DEEPSEEK_BASE_URL = 默认.地址
+      if (typeof 默认.模型 === 'string' && 默认.模型 !== '') 要.DEEPSEEK_MODEL = 默认.模型
+    }
+    // 其它接口的钥匙：按自己的变量名存（2026-12-13：清单里只留变量名，值都在 .env）。
+    接口们.forEach((x) => {
+      if (x === 默认) return
+      if (typeof x?.钥匙 !== 'string' || x.钥匙 === '') return
+      const 变量 = String(x?.钥匙环境变量 ?? '') || 钥匙变量名(接口们, x?.名, 默认名)
+      if (变量 === 'DEEPSEEK_API_KEY') return
+      要[变量] = x.钥匙
+    })
     if (Object.keys(要).length === 0) return false
 
     // 进程里立刻生效：模型调用每次都现读 env，改完不用重启
@@ -142,7 +206,7 @@ export async function 测接口(接口, 超时毫秒 = 20000) {
     } catch {
       return { ok: false, 说明: '回来的不是 JSON：' + 文.slice(0, 120), 毫秒: Date.now() - 起 }
     }
-    return { ok: true, 说明: `通了，它回了「${回.slice(0, 40)}」`, 毫秒: Date.now() - 起 }
+    return { ok: true, 说明: '通了，它回了「' + 回.slice(0, 40) + '」', 毫秒: Date.now() - 起 }
   } catch (e) {
     return { ok: false, 说明: String(e?.message ?? e), 毫秒: Date.now() - 起 }
   }

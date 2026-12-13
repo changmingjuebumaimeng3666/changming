@@ -1,5 +1,8 @@
-// 配置（2026-12-10 从 server.js 拆出来）
-// 管三份配置的读写和审计：配置.json（位置/授权）、config.json（模型+思考）、.env（钥匙）。
+// 配置（2026-12-10 从 server.js 拆出来；2026-12-13 M3 配置合一）
+//
+// 现在只管两份：配置.json（位置/授权/模型/思考/接口清单）、.env（钥匙）。
+// 原来的 config.json（模型+思考）和 模型.json（接口清单）在 2026-12-13 合并进 配置.json，
+// 旧文件由 配置迁移.js 读到就迁移、迁移完归档。
 
 import { readFileSync, writeFileSync, watch } from 'node:fs'
 import { join } from 'node:path'
@@ -17,29 +20,27 @@ export function 看模型们() { return MODELS }
 
 export function 造配置(ROOT) {
   const 配置路 = join(ROOT, '配置.json')
-  const CONFIG_FILE = join(ROOT, 'config.json')
 
   /** 读配置.json（位置/授权）。 */
   function 读配置() { try { return JSON.parse(readFileSync(配置路, 'utf8')) } catch (e) { if (e?.code !== 'ENOENT') 报一次(e, '配置-读配置.json'); return {} } }
   function 写配置(新) { try { writeFileSync(配置路, JSON.stringify(新, null, 2), 'utf8') } catch (e) { console.log('[审批] 配置写不进去：' + e.message) } }
 
-  /** 读 config.json（模型 + 思考开关）。 */
+  /** 读模型与思考开关（2026-12-13：原来在 config.json，现在在 配置.json 里）。 */
   function readConfig() {
-    try {
-      const raw = JSON.parse(readFileSync(CONFIG_FILE, 'utf8'))
-      return { model: MODELS.includes(raw.model) ? raw.model : 默认模型, 思考: raw.思考 !== false }
-    } catch (e) {
-      // 2026-12-11（复审）：读不出来就按默认跑，最像撒谎的一处——非「文件不存在」必须喊一声。
-      if (e?.code !== 'ENOENT') 报一次(e, '配置-读config.json')
-      return { model: 默认模型, 思考: true }
-    }
+    const 配 = 读配置()
+    const 模 = String(配.模型 ?? '')
+    return { model: MODELS.includes(模) ? 模 : 默认模型, 思考: 配.思考 !== false }
   }
 
   function writeConfig(next) {
     const cur = readConfig()
     const merged = { ...cur, ...next }
     if (!MODELS.includes(merged.model)) merged.model = 默认模型
-    writeFileSync(CONFIG_FILE, JSON.stringify(merged, null, 2) + '\n', 'utf8')
+    // 写回整份配置.json——路径、开关都在里面，不能只写两个键把别的抹掉。
+    const 配 = 读配置()
+    配.模型 = merged.model
+    配.思考 = merged.思考 !== false
+    写配置(配)
     return merged
   }
 
@@ -54,18 +55,29 @@ export function 造配置(ROOT) {
     } catch (e) { 静默(e, '配置') }
   }
 
-  /** 挂 config.json 的审计 watcher：谁改的查不出来，至少记下什么时候改了什么。 */
+  /** 挂 配置.json 的审计 watcher：谁改的查不出来，至少记下什么时候改了什么。 */
   function 挂配置审计() {
+    // 2026-12-13：盯的键缩到「模型 / 思考 / 接口清单」——位置路径改了不算开关变了，
+    // 全量比对会把一大坨路径刷屏，反而看不见真正改了什么。
+    const 盯的 = ['模型', '思考', '模型接口']
     let 上次配置快照 = null
-    try { 上次配置快照 = JSON.parse(readFileSync(CONFIG_FILE, 'utf8')) } catch (e) { 静默(e, '配置') }
+    const 取快照 = () => {
+      try {
+        const 全 = JSON.parse(readFileSync(配置路, 'utf8'))
+        const 出 = {}
+        for (const k of 盯的) 出[k] = 全?.[k]
+        return 出
+      } catch (e) { 静默(e, '配置'); return null }
+    }
+    上次配置快照 = 取快照()
     try {
-      watch(CONFIG_FILE, { persistent: false }, () => {
+      watch(配置路, { persistent: false }, () => {
         setTimeout(() => {
           try {
-            const 现 = JSON.parse(readFileSync(CONFIG_FILE, 'utf8'))
-            const 键们 = new Set([...Object.keys(上次配置快照 ?? {}), ...Object.keys(现)])
+            const 现 = 取快照()
+            if (现 === null) return
             const 变 = []
-            for (const k of 键们) {
+            for (const k of 盯的) {
               if (JSON.stringify(上次配置快照?.[k]) !== JSON.stringify(现[k])) {
                 变.push(k + ' ' + JSON.stringify(上次配置快照?.[k]) + ' → ' + JSON.stringify(现[k]))
               }
