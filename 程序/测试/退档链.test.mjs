@@ -3,7 +3,7 @@
 // 真容器的探测是事实探测（隔离档.js），跑一次要起真容器，慢且依赖机器状态，放手测。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { 判档, 走退档链, 档位们, 档位说明 } from '../插件/隔离档.js'
+import { 判档, 走退档链, 档位们, 链档们, 档位说明 } from '../插件/隔离档.js'
 
 test('容器档：四项事实齐了才算过', () => {
   const 好 = { 写工作区: true, 写外部: false, 读外部: false, 能网: false }
@@ -61,7 +61,26 @@ test('退档链：全都不成就说全都不成，不装作成功', async () =>
   })
   assert.equal(果.失败, true)
   assert.equal(果.档, null)
-  assert.equal(果.走过.length, 3, '三档都该记进走过')
+  assert.equal(果.走过.length, 链档们.length, '走过的每一档都该记下来')
+})
+
+test('受限令牌档：外网通着就是没禁住网，这一档不能算可用', () => {
+  // 2026-12-13 堵的洞：这一档承诺「挡写 + 禁网」。禁网靠防火墙挡专用 node 副本，
+  // 副本不在或规则没建，禁网就没做——插件却照样跑起来了。
+  const 判 = 判档('受限令牌', { 写工作区: false, 写外部: false, 读外部: true, 能网: true })
+  assert.equal(判.可用, false)
+  assert.match(判.缺口们.join('；'), /外网通着/)
+})
+
+test('受限令牌档：禁网做到了才算过', () => {
+  const 判 = 判档('受限令牌', { 写工作区: false, 写外部: false, 读外部: true, 能网: false })
+  assert.equal(判.可用, true)
+})
+
+test('放行档不自动兜底：自动链只有容器和受限令牌', () => {
+  assert.deepEqual(链档们, ['容器', '受限令牌'])
+  assert.ok(!链档们.includes('放行'), '放行是「什么都不挡」，不能当成自动降档的落点')
+  assert.deepEqual(档位们, ['容器', '受限令牌', '放行'], '放行档本身还在——要人显式指定')
 })
 
 test('档位从强到弱，三档都有说明', () => {

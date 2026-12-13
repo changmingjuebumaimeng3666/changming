@@ -16,7 +16,7 @@ import { existsSync, mkdirSync, copyFileSync, cpSync, readFileSync, appendFileSy
 import { fileURLToPath } from 'node:url'
 import { 静默 } from '../核心/日志.js'
 // 退档链（2026-12-13）：档位探测 + 一档一档往下退。
-import { 档位们, 走退档链, 探缓存, 容器备料 } from './隔离档.js'
+import { 链档们, 走退档链, 探缓存, 容器备料, 专用node路径 } from './隔离档.js'
 
 const 这里 = dirname(fileURLToPath(import.meta.url))
 
@@ -80,7 +80,7 @@ export class 子进程插件 {
     this.#走链中 = true
     try {
       const 果 = await 走退档链({
-        档们: 档位们,
+        档们: 链档们,
         探: async (档) => await 探缓存(档),
         起: async (档) => {
           if (档 === '容器') return await this.#开容器()
@@ -92,7 +92,7 @@ export class 子进程插件 {
       this.档位原因 = 果.原因
       if (果.失败 === true) {
         this.档位 = null
-        this.log('warn', '[进程桥] ' + this.名 + ' 退档链走完，没有一档成得了：' + 果.原因)
+        this.log('warn', '[进程桥] ' + this.名 + ' 退档链走完，没有一档成得了：' + 果.原因 + '（容器和受限令牌都不行。先跑一次管理员引导：程序\\工具\\引导.cmd）')
         return false
       }
       this.档位 = 果.档
@@ -213,6 +213,16 @@ export class 子进程插件 {
     return new Promise((好) => {
       let 成了 = false
       const 令牌 = randomUUID()
+      // 受限模式用专用 node（2026-12-05）：插件用自己那份，防火墙只禁它，不影响宿主自己的 node。
+      // 2026-12-13 堵洞：原来缺副本就退回宿主自己的 node——防火墙只挡那个副本，退回去等于没挡，
+      // 禁网当场失效而且没人会知道。现在缺副本就不起这一档，让链退下一档；
+      // 两档都不行就失败关闭（外来插件不加载），不悄悄落到「放行」去假装没事。
+      const 插件node = 专用node路径()
+      if (!existsSync(插件node)) {
+        this.log('warn', '[进程桥] ' + this.名 + ' 插件专用 node 副本不在，受限令牌档挡不住网（防火墙只挡那个 exe），这一档不起了')
+        好(false)
+        return
+      }
       const 服务 = createServer((套接字) => {
         套接字.setEncoding('utf8')
         const 发 = (x) => { try { 套接字.write(JSON.stringify(x) + '\n') } catch (e) { 静默(e, '进程桥') } }
@@ -241,10 +251,6 @@ export class 子进程插件 {
       this.#服务 = 服务
       服务.listen(0, '127.0.0.1', () => {
         const 端口 = 服务.address().port
-                // 受限模式用专用 node（2026-12-05）：插件用自己那份，防火墙只禁它，不影响宿主自己的 node。
-        const 插件node = existsSync(join(这里, '..', '..', '工作篮', '插件运行时', '插件node.exe'))
-          ? join(这里, '..', '..', '工作篮', '插件运行时', '插件node.exe')
-          : process.execPath
         const 子 = spawn(join(这里, '启动器-受限令牌.exe'), ['--cwd', dirname(this.入口), '--', 插件node, join(这里, '子入口.mjs'), '--桥', '127.0.0.1:' + 端口, '--令', 令牌], { stdio: ['ignore', 'inherit', 'inherit'] })
         this.#子 = 子
         子.on('exit', (码) => {
