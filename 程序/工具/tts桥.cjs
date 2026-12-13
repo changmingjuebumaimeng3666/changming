@@ -271,4 +271,15 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+// 端口被占（2026-12-13）：说明已经有另一个桥在服务了——
+// 壳和宿主里的语音宿主插件都可能拉它。两个同时起，第二个会 EADDRINUSE 崩掉。
+// 这里改成安静退掉：已经在服务就够了，别把日志糊成一片红。
+server.on('error', (e) => {
+  if (e && e.code === 'EADDRINUSE') {
+    log('bridge port busy, another instance is serving', BRIDGE_PORT)
+    process.exit(0)
+  }
+  log('bridge error', e && e.message)
+  process.exit(1)
+})
 server.listen(BRIDGE_PORT, '127.0.0.1', () => log('bridge listening', BRIDGE_PORT));
