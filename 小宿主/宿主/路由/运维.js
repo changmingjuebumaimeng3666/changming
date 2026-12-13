@@ -1,13 +1,51 @@
 // 宿主 · 路由 · 运维（2026-12-04）
 // 这一域只管“屋子本身还好吗”：健康检查、用量、日志。不碰对话，不碰记忆。
-import { appendFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { appendFileSync, readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { 查家, 查盘, 汇总, 看模型结果 } from '../../../程序/核心/探活.js'
 import { 静默 } from '../../../程序/核心/日志.js'
+import { 时间线文件, 日志目录 } from '../../../程序/核心/路径.js'
 
 /** 切档的一次性令牌（2026-12-08）：60 秒有效，用一次就作废。 */
 let 切档令牌 = null
+
+/**
+ * 今天那条天摘要的「当时什么味」（2026-12-13）。
+ * 为什么不用 心情.json：那是 DSH 时代留下的，停在 2026-12-02，一行都不动——
+ * 摆一个不动的数在界面上等于骗人。天摘要的 feel 是真写的，会变。
+ */
+function 读今天心情(时间线路径) {
+  try {
+    if (!existsSync(时间线路径)) return { 档: '', 日期: '' }
+    const 行 = readFileSync(时间线路径, 'utf8').split('\n').filter((l) => l.trim())
+    for (let i = 行.length - 1; i >= 0; i -= 1) {
+      let e = null
+      try { e = JSON.parse(行[i]) } catch { continue }
+      if (String(e?.['来源'] ?? '') !== '天摘要') continue
+      const 味 = String(e?.feel ?? '').trim()
+      if (味 === '') continue
+      return { 档: 味, 日期: String(e?.date ?? '') }
+    }
+    return { 档: '', 日期: '' }
+  } catch (e) { 静默(e, '运维'); return { 档: '', 日期: '' } }
+}
+
+/**
+ * 心跳自己写的状态（2026-12-13）：家\记忆\代谢日志\心跳状态.json。
+ * 心跳是活的，这个文件也是活的。以前右栏那行「看门」读的是 DSH 的看门狗，停在 12-02。
+ */
+function 读心跳状态(路径) {
+  try {
+    const j = JSON.parse(readFileSync(路径, 'utf8'))
+    return {
+      今日次数: Number(j?.今日次数) || 0,
+      下次醒: Number(j?.下次醒) || 0,
+      来源: String(j?.来源 ?? ''),
+      原因: String(j?.原因 ?? ''),
+    }
+  } catch (e) { return { 今日次数: 0, 下次醒: 0, 来源: '', 原因: '' } }
+}
 
 export function 注册运维(表, 依赖) {
   const { 取会话, dayStr, 取根, 取上次清单, 取上次提示, 判模型, readBody, UI错误日志, 服务说明, 取选项, 位置, 取最近注入, 取假家根, 看预算, 看体检, archiveRoot, 读日志最近, 看首启, 取轮状态 } = 依赖
@@ -329,8 +367,10 @@ export function 注册运维(表, 依赖) {
     try {
       今日归档 = readdirSync(今日目录).filter((x) => x.endsWith('.jsonl')).length
     } catch (e) { /* 今天还没归档 */ }
-    const 心情 = 读一个('心情.json', null)
-    const 看门 = 读一个('看门.json', null)
+    // 心情：接当天那条天摘要的「当时什么味」（活的，会变）。
+    const 心情 = 读今天心情(时间线文件(archiveRoot))
+    // 心跳：心跳自己写的账（活的）。DSH 的 看门.json 不用了——它停在 12-02，是死的。
+    const 心跳状态 = 读心跳状态(join(日志目录(archiveRoot), '心跳状态.json'))
     const 待办表 = 读一个('待办.json', null)
     const 待办们 = (Array.isArray(待办表?.items) ? 待办表.items : []).slice(0, 8).map((x) => ({
       标题: String(x?.标题 ?? ''),
@@ -347,7 +387,6 @@ export function 注册运维(表, 依赖) {
     // 今日说了几句：从今天的账本里数（不是从归档数——归档是压缩时才写的）。
     // 事件结构照账本真样：{ seq, type, data: { message: { content: [...] } }, time }。
     let 今日句 = 0
-    let 今日心跳 = 0
     try {
       const 会话 = 取会话()
       const 今天 = new Date().toDateString()
@@ -357,18 +396,19 @@ export function 注册运维(表, 依赖) {
         if (!时 || new Date(时).toDateString() !== 今天) continue
         // 说了 = 老大说的话（user/message）加长命回的话（assistant/message）。
         if (e?.type === 'user/message' || e?.type === 'assistant/message') 今日句 += 1
-        // 心跳那一轮，user/message 里带「来源：心跳」。
-        if (String(e?.data?.来源 ?? e?.data?.message?.来源 ?? '') === '心跳') 今日心跳 += 1
       }
     } catch (e) { 静默(e, '运维') }
     // 这一轮跑了多久：在跑就现算，跑完了就报最后一次开轮到现在。
     let 本轮秒 = 0
     let 在跑 = false
+    let 上一轮秒 = 0
     try {
       const 轮 = 取轮状态?.()
       在跑 = 轮?.有轮在跑 === true
+      上一轮秒 = Number(轮?.上一轮秒 ?? 0)
       const 开始于 = Number(轮?.开始于 ?? 0)
-      if (开始于 > 0) 本轮秒 = Math.max(0, Math.round((Date.now() - 开始于) / 1000))
+      // 只在跑的时候算这一轮。空闲时那个「开始于」是上一轮的，算下去会一直涨。
+      if (在跑 && 开始于 > 0) 本轮秒 = Math.max(0, Math.round((Date.now() - 开始于) / 1000))
     } catch (e) { 静默(e, '运维') }
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
     res.end(JSON.stringify({
@@ -377,16 +417,15 @@ export function 注册运维(表, 依赖) {
       插件档, 插件原因,
       命令行档, 命令行原因,
       缺口,
-      本轮: { 在跑, 秒: 本轮秒 },
+      本轮: { 在跑, 秒: 本轮秒, 上一轮秒 },
       今日: {
         归档: 今日归档,
         说了: 今日句,
-        心跳次数: 今日心跳,
+        心跳次数: Number(心跳状态?.今日次数 ?? 0),
         心情档: String(心情?.档 ?? ''),
-        心情更新: String(心情?.updatedAt ?? ''),
-        心跳: String(看门?.status ?? ''),
-        心跳于: String(看门?.at ?? ''),
-        心跳差: Number(看门?.minutesAgo ?? -1),
+        心情更新: String(心情?.日期 ?? ''),
+        下次醒: Number(心跳状态?.下次醒 ?? 0),
+        心跳来源: String(心跳状态?.来源 ?? ''),
       },
       待办们,
     }))

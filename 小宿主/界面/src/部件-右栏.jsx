@@ -7,7 +7,7 @@
 // 数字用大号等宽体摆在那儿，一眼扫得下去。
 import { useState, useEffect, useCallback } from 'react'
 import { 接口 } from './接口.js'
-import { 用数据 } from './状态.js'
+import { 用数据, 取一次 } from './状态.js'
 import { 静默 } from './静默.js'
 
 const 档名 = { 'read-only': '仅可查看', 'workspace-write': '工作区内修改', full: '完全权限' }
@@ -40,23 +40,39 @@ function 线() {
   return <div className="railhr" />
 }
 
+/** 下次醒还有多久（心跳自己定的时刻，活的）。 */
+function 醒文本(毫秒) {
+  const n = Number(毫秒 ?? 0)
+  if (!n) return '没定'
+  const 差 = Math.round((n - Date.now()) / 60000)
+  if (差 <= 0) return '该醒了'
+  if (差 < 60) return '还有 ' + 差 + ' 分钟'
+  const d = new Date(n)
+  const p = (v) => String(v).padStart(2, '0')
+  return p(d.getHours()) + ':' + p(d.getMinutes()) + ' 醒'
+}
+
 /** 今日归档里新增了几条。 */
 function 今日块({ 今日 }) {
   if (!今日) return null
   const 归档 = Number(今日.归档 ?? 0)
   const 心情 = String(今日.心情档 ?? '')
   const 心情新 = String(今日.心情更新 ?? '')
-  const 心跳 = String(今日.心跳 ?? '')
   const 说了 = Number(今日.说了 ?? 0)
   const 心跳次数 = Number(今日.心跳次数 ?? 0)
+  const 下次醒 = Number(今日.下次醒 ?? 0)
+  // 天摘要的 feel 是一整段（能有一百多字），右栏这一行放不下，掐个短。
+  const 心情短 = 心情.length > 12 ? 心情.slice(0, 12) + '…' : 心情
   return (
     <div>
       <头 文="今日" />
       <行 名="说了" 值={说了 + ' 句'} />
       <行 名="心跳" 值={心跳次数 + ' 次'} />
       <行 名="归档" 值={归档 + ' 条'} />
-      {心情 !== '' && <行 名="心情" 值={心情 + (心情新 ? ' · ' + 心情新 : '')} />}
-      {心跳 !== '' && <行 名="看门" 值={心跳} 弱={心跳 !== 'alive'} />}
+      {/* 心情接的是当天那条天摘要的「当时什么味」（2026-12-13）：
+          以前那行读的是 DSH 留下的 心情.json，停在 12-02，一动不动的数摆着等于骗人。 */}
+      <行 名="心情" 值={心情 !== '' ? 心情短 + (心情新 ? ' · ' + 心情新 : '') : '还没写'} 弱={心情 === ''} />
+      <行 名="下次醒" 值={醒文本(下次醒)} />
     </div>
   )
 }
@@ -89,6 +105,23 @@ function 待办块({ 待办们 }) {
 
 export function 右栏({ 忙, 状态, 用量, 页 }) {
   const { 数据 } = 用数据('右栏', '/rail', { 保鲜: 5000 })
+  // 右栏得自己会动（2026-12-13）：以前只在进页面时取一次，数字全是死的——
+  // 「0:00 这一轮」永远停在那儿。每 5 秒取一次，这一轮秒数、说了几句、归档几条都会跟着变。
+  useEffect(() => {
+    if (typeof globalThis.fetch !== 'function') return
+    const 表 = setInterval(() => { 取一次('右栏', '/rail', { 保鲜: 0 }) }, 5000)
+    return () => clearInterval(表)
+  }, [])
+  // 朗读状态（2026-12-13）：语音插件在 Electron 的渲染进程里，把状态挂在 window 上。
+  const [念着, 设念着] = useState(false)
+  useEffect(() => {
+    const 看 = () => {
+      try { 设念着(globalThis.__念状态?.()?.在念 === true) } catch (e) { 设念着(false) }
+    }
+    看()
+    const 表 = setInterval(看, 1000)
+    return () => clearInterval(表)
+  }, [])
   // 上下文用量走共享状态（跟底部那颗气泡同一份，别自己再算一遍）。
   const { 数据: 用量数 } = 用数据('上下文用量', '/usage')
   const [近话, 设近话] = useState([])
@@ -107,7 +140,10 @@ export function 右栏({ 忙, 状态, 用量, 页 }) {
   const 插件档 = String(数据?.插件档 ?? '')
   const 命令行档 = String(数据?.命令行档 ?? '')
   const 缺口们 = Array.isArray(数据?.缺口) ? 数据.缺口 : []
-  const 本轮 = 数据?.本轮 ?? { 在跑: false, 秒: 0 }
+  const 本轮 = 数据?.本轮 ?? { 在跑: false, 秒: 0, 上一轮秒: 0 }
+  // 跑着就显示这一轮（秒数会动），闲着就显示上一轮跑了多久——
+  // 不再显示一个永远不动的 0:00。
+  const 本轮秒 = 本轮.在跑 === true ? Number(本轮.秒 ?? 0) : Number(本轮.上一轮秒 ?? 0)
   const 窗口 = Number(用量数?.窗口) || 1000000
   const 上下文 = Number(用量数?.已用) || Number(用量?.上下文) || 0
   const 占比 = 窗口 > 0 ? Math.min(100, Math.round((上下文 / 窗口) * 100)) : null
@@ -125,8 +161,8 @@ export function 右栏({ 忙, 状态, 用量, 页 }) {
       {/* 这一轮跑了多久 */}
       <div>
         <div className="railstat">
-          <span className="big num">{时长(本轮.秒)}</span>
-          <span className="lab">这一轮</span>
+          <span className="big num">{时长(本轮秒)}</span>
+          <span className="lab">{本轮.在跑 === true ? '这一轮' : '上一轮'}</span>
         </div>
       </div>
 
@@ -151,6 +187,7 @@ export function 右栏({ 忙, 状态, 用量, 页 }) {
         <行 名="外来代码" 值={插件档 || '无外来插件'} />
         <行 名="命令行" 值={命令行档 || '没探过'} 好={命令行档 === '沙箱'} 弱={命令行档 !== '' && 命令行档 !== '沙箱'} />
         <行 名="这台机器" 值={缺口们.length === 0 ? '全好' : '还差 ' + 缺口们.length + ' 件'} 弱={缺口们.length > 0} />
+        <行 名="朗读" 值={念着 ? '正在念' : '闲着'} 好={念着} />
       </div>
 
       <线 />

@@ -183,11 +183,15 @@ function 喇叭({ 条 }) {
 export function 装(sdk) {
   if (R === undefined || 挂 === undefined) throw new Error('SDK 没准备好')
   报语音错 = () => {}
+  // 状态给右栏看（2026-12-13）：右栏有一行「朗读」，得知道现在是在念还是闲着。
+  // 这个插件跑在 Electron 的渲染进程里，宿主够不着，所以挂到 window 上。
+  window.__念状态 = () => ({ 在念, 队列: 念表.length })
   const 卸1 = 注册服务?.('念', { 切句, 排队念, 停播放, 设报语音错: (f) => { 报语音错 = f }, 探针 })
   const 卸2 = 挂('消息头', 喇叭)
   return () => {
     try { 卸1?.() } catch (e) { 静默(e, '语音') }
     try { 卸2?.() } catch (e) { 静默(e, '语音') }
     try { 卸服务?.('念') } catch (e) { 静默(e, '语音') }
+    try { delete window.__念状态 } catch (e) { /* 卸了就算了 */ }
   }
 }
