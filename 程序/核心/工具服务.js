@@ -211,6 +211,9 @@ export class ToolService {
     }
 
     // 守门：越界要点头。拒了就当场退，不进工具实现。
+    // 2026-12-13：批准之后守门会交回「已批准哪几条路径」；这份凭据跟着这次调用走进工具，
+    // 免得下层（工作台）不知道刚批过、又拦一次、再问一遍。
+    let 已批准 = []
     if (this.#守 !== null) {
       let 判
       try {
@@ -219,8 +222,12 @@ export class ToolService {
         return '守门出错了：' + String(e?.message ?? e)
       }
       if (判 !== true) {
-        this.#记('warn', '工具被拦', { 工具: 名, 理由: String(判).slice(0, 120) })
-        return String(判)
+        if (判 !== null && typeof 判 === 'object' && 判.放行 === true) {
+          已批准 = Array.isArray(判.已批准) ? 判.已批准.filter((项) => typeof 项 === 'string' && 项 !== '') : []
+        } else {
+          this.#记('warn', '工具被拦', { 工具: 名, 理由: String(判).slice(0, 120) })
+          return String(判)
+        }
       }
     }
 
@@ -229,7 +236,7 @@ export class ToolService {
       // 超时：对异步工具真能杀；同步工具阻塞时计时器跑不了，靠它们自带的上限兜着。
       const 限时 = new Promise((_, 拒) => setTimeout(() => 拒(new Error('超时')), 项.超时))
       限时.catch(() => {})
-      const 果 = String(await Promise.race([项.执行(参数对象), 限时]))
+      const 果 = String(await Promise.race([项.执行(参数对象, { 已批准 }), 限时]))
       return this.#收口(名, 果)
     } catch (error) {
       if (String(error?.message) === '超时') {

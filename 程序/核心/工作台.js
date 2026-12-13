@@ -4,13 +4,28 @@
 
 import { spawn } from 'node:child_process'
 import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs'
-import { join, dirname } from 'node:path'
+import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { 解析策略 } from './沙箱策略.js'
 import { 静默 } from './日志.js'
 
 const 本目录 = dirname(fileURLToPath(import.meta.url))
 const 执行进程 = join(本目录, '工作台-进程.mjs')
+
+/** 两条路径是不是同一条：都归一成绝对路径、忽略大小写。 */
+function 同一条(a, b) {
+  try {
+    return resolve(String(a)).toLowerCase() === resolve(String(b)).toLowerCase()
+  } catch {
+    return false
+  }
+}
+
+/** 刚被批过的那条路径，在不在这次调用带的凭据里。 */
+function 已批准含(名单, 路径) {
+  if (!Array.isArray(名单) || 名单.length === 0) return false
+  return 名单.some((项) => typeof 项 === 'string' && 项 !== '' && 同一条(项, 路径))
+}
 
 /** 地盘：干活的地方。不在外面动。 */
 let 地盘根 = process.env.搬家地盘 || join(本目录, '..', '..', '工作篮')
@@ -135,12 +150,23 @@ export async function 干活(请求, 选项 = {}) {
   const 一次 = await 干活一次(请求, 选项)
   const 错 = String(一次?.错误 ?? '')
   if (!错.startsWith('越界：')) return 一次
-  if (typeof 问审批 !== 'function') return 一次
 
   const 越界路径 = 错.slice('越界：'.length).trim()
   // 放宽到它所在的目录，不动更高层。
   const 目录 = 越界路径.replace(/[\\/][^\\/]*$/, '')
   if (目录 === '' || 目录 === 越界路径) return 一次
+
+  // 显式批准（2026-12-13）：这次调用是带着审批凭据下来的，直接放宽重跑，不再问第二遍。
+  // 凭据只认这一条路径、这一次调用；同目录下的别的文件不算。
+  if (已批准含(请求?.已批准, 越界路径)) {
+    return await 干活一次({
+      ...请求,
+      放宽: true,
+      额外根: [...(Array.isArray(请求.额外根) ? 请求.额外根 : (额外根们 ?? [])), 目录],
+    }, 选项)
+  }
+
+  if (typeof 问审批 !== 'function') return 一次
 
   let 答 = null
   try {

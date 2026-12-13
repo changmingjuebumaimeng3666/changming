@@ -56,10 +56,13 @@ test('做守门：地盘内写文件直接放行', async () => {
   assert.equal(await 守('write_file', { path: 'E:\\长命\\工作篮\\a.txt' }), true)
 })
 
-test('做守门：越界路径批准后放行一次', async () => {
+test('做守门：越界路径批准后放行一次，并把已批准的路径交回来', async () => {
   清放行()
   const 守 = 做守门({ 地盘, 允许根, 审批: { 问: async () => 结果.允许一次 } })
-  assert.equal(await 守('write_file', { path: 'C:\\x.txt' }), true)
+  const 判 = await 守('write_file', { path: 'C:\\x.txt' })
+  // 2026-12-13：批准之后不再只回 true，要交回凭据——下层工作台靠它免得再问一遍。
+  assert.equal(判?.放行, true, '批准之后应该回「放行」')
+  assert.ok(Array.isArray(判?.已批准) && 判.已批准.includes('C:\\x.txt'), '凭据里要带上刚批的那条路径')
 })
 
 test('做守门：越界路径被拒就拦住，返回理由', async () => {

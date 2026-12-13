@@ -180,9 +180,9 @@ export function 注册(服务) {
       required: ['path', 'content'],
     },
   },
-  async ({ path: 路径, content: 内容 }) => {
+  async ({ path: 路径, content: 内容 }, 上下文 = {}) => {
     挡宪法(路径)
-    const r = await 干活({ 做: 'write', 路径, 内容 })
+    const r = await 干活({ 做: 'write', 路径, 内容, 已批准: 上下文?.已批准 ?? [] })
     return r.错误 ? `写失败：${r.错误}` : r.结果
   },
   { 用法: '整份重写用 write_file（写在地盘，不是工作区）。', 超时: 15000 },

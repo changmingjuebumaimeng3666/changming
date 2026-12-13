@@ -109,7 +109,10 @@ test('run_background 同样守写闸', async () => {
 test('批准之后放行一次', async () => {
   清通行证(); 设可写根(可写)
   const { 守, 记 } = 造(结果.允许一次)
-  assert.equal(await 守('write_file', { path: 'E:\\长命\\程序\\核心\\压缩.js', content: 'x' }), true)
+  const 判 = await 守('write_file', { path: 'E:\\长命\\程序\\核心\\压缩.js', content: 'x' })
+  // 2026-12-13：批准之后回的不再是裸 true，而是带凭据的「放行」——
+  // 下层工作台靠这份凭据免得再问一遍（以前一次写弹两张卡）。
+  assert.equal(判?.放行, true, '批准之后应该放行')
   assert.equal(记.问了几次, 1)
 })
 
