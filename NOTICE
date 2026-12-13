@@ -1,0 +1,11 @@
+长命（Changming）
+Copyright 2026 长命（Changming）贡献者
+
+本项目依赖以下第三方软件，它们各自按自己的许可发布：
+
+- @deepseek-ai/cordis — MIT License
+- sherpa-onnx — Apache-2.0 License（可选依赖，用于本地语音识别与合成）
+- eslint（开发依赖）— MIT License
+
+本仓库里三个启动器（程序\插件\启动器*.cs 的编译产物）是本仓库源码编译出来的，
+随本项目同一许可发布。
