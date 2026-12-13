@@ -207,13 +207,23 @@ export function 插件页({ 设框 }) {
               <div className="sitem-h">
                 <span className="code">{x.名}</span>
                 <span className="sp" />
-                <span className={'t ' + (x.来源 === 'self' ? 'ok' : 'err')}>{x.来源 === 'self' ? '已挂（自己的）' : '已挂（外来的）'}</span>
+                {/* 默认关、没开的插件（2026-12-13）：也得让人看见它在、为什么没开、怎么开。 */}
+                <span className={'t ' + (x.未启用 === true ? '' : (x.来源 === 'self' ? 'ok' : 'err'))}>
+                  {x.未启用 === true ? '默认关·没开' : (x.来源 === 'self' ? '已挂（自己的）' : '已挂（外来的）')}
+                </span>
               </div>
               <div className="sitem-d">
-                {x.来源 === 'self' ? '自己的' : (x.来源 === 'external' ? '外来的' : '没登记来源')}
-                {' · '}
-                {x.隔离 ?? (x.来源 === 'self' ? '主进程' : '独立进程')}
-                {(x.能力 ?? []).length > 0 ? ' · 能 ' + x.能力.join('、') : ''}
+                {x.未启用 === true
+                  ? '默认关：' + (x.怎么开 ?? '要开就在插件目录里放一个 本地配置.json')
+                  : (x.来源 === 'self' ? '自己的' : (x.来源 === 'external' ? '外来的' : '没登记来源'))
+                }
+                {x.未启用 === true ? '' : (
+                  <>
+                    {' · '}
+                    {x.隔离 ?? (x.来源 === 'self' ? '主进程' : '独立进程')}
+                    {(x.能力 ?? []).length > 0 ? ' · 能 ' + x.能力.join('、') : ''}
+                  </>
+                )}
               </div>
             </div>
           ))}

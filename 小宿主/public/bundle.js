@@ -10258,12 +10258,14 @@ function 余额条() {
             }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
               className: "sp"
             }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              className: 't ' + (x.来源 === 'self' ? 'ok' : 'err'),
-              children: x.来源 === 'self' ? '已挂（自己的）' : '已挂（外来的）'
+              className: 't ' + (x.未启用 === true ? '' : x.来源 === 'self' ? 'ok' : 'err'),
+              children: x.未启用 === true ? '默认关·没开' : x.来源 === 'self' ? '已挂（自己的）' : '已挂（外来的）'
             })]
           }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
             className: "sitem-d",
-            children: [x.来源 === 'self' ? '自己的' : x.来源 === 'external' ? '外来的' : '没登记来源', ' · ', x.隔离 ?? (x.来源 === 'self' ? '主进程' : '独立进程'), (x.能力 ?? []).length > 0 ? ' · 能 ' + x.能力.join('、') : '']
+            children: [x.未启用 === true ? '默认关：' + (x.怎么开 ?? '要开就在插件目录里放一个 本地配置.json') : x.来源 === 'self' ? '自己的' : x.来源 === 'external' ? '外来的' : '没登记来源', x.未启用 === true ? '' : /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+              children: [' · ', x.隔离 ?? (x.来源 === 'self' ? '主进程' : '独立进程'), (x.能力 ?? []).length > 0 ? ' · 能 ' + x.能力.join('、') : '']
+            })]
           })]
         }, x.名))]
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
