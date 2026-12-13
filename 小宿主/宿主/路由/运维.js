@@ -356,6 +356,23 @@ export function 注册运维(表, 依赖) {
     }))
   })
 
+  // 界面版本（2026-12-13）：宿主这边换了新包，界面自己好知道。
+  // 为什么要有：壳里的窗口不会自动刷新，老大看到的还是旧界面，还以为改动没生效。
+  // 这条路由回当前 bundle.js 的时间戳，界面拿它跟自己载入时的那份比——不一样就是有新包。
+  表.登记('/build', async (req, res) => {
+    let 版本 = 0
+    let 时刻 = ''
+    try {
+      const { ROOT } = await import('../../宿主/位置.js')
+      const { statSync } = await import('node:fs')
+      const 包 = join(ROOT, 'public', 'bundle.js')
+      版本 = Math.round(statSync(包).mtimeMs)
+      时刻 = new Date(版本).toISOString()
+    } catch (e) { 静默(e, '运维') }
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+    res.end(JSON.stringify({ ok: true, 版本, 时刻 }))
+  })
+
   表.登记('/sandbox', async (req, res) => {
     // 现读配置（2026-12-08）：以前回的是开机时读的那份 位置，运行时改了它不知道，
     // 界面上就会出现“配置是开的、显示是完全权限”。

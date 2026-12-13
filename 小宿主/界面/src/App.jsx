@@ -11,6 +11,7 @@ import { use外观 } from './外观.js'
 import { 槽位 } from './挂点.jsx'
 import { 侧栏 } from './部件-侧栏.jsx'
 import { 右栏 } from './部件-右栏.jsx'
+import { 新版本条 } from './部件-新版本.jsx'
 import { 设置 } from './部件-设置.jsx'
 import { 对话 } from './部件-对话.jsx'
 import { 预览面板 } from './部件-预览.jsx'
@@ -356,6 +357,8 @@ export default function App() {
       {/* 状态右栏（2026-12-13 定调「素面」第 2 步）：常驻在右边一条窄栏。
           它现在在干什么、跑在哪一档、今天花了多少、还悬着什么——摆在一处，不用去找。 */}
       <右栏 忙={忙} 状态={状态} 用量={用量} 页={页} />
+      {/* 宿主那边换了新包就提示一句（2026-12-13）：壳里的窗口不会自己刷新。 */}
+      <新版本条 />
       {最近异常 !== "" && (
         <div className="lasterr" onClick={() => 设最近异常("")} title="点一下关掉">
           最近一条异常：{最近异常}
