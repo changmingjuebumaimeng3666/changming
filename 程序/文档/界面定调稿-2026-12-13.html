@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>长命 · 界面定调稿（素面）</title>
+<style>
+:root{
+  --bg:#FFFFFF; --shell:#F7F8FA; --panel2:#F3F4F7;
+  --text:#16181D; --dim:#5A626E; --dim2:#6B7480;
+  --line:#E8EAED; --line2:#D5D9E0;
+  --accent:#4A5BD4; --accent-soft:#EEF0FC;
+  --ok:#3D7A4E; --warn:#8A6A2F; --err:#B4483C;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px; --sp-8:32px; --sp-12:48px;
+  --r-sm:4px; --r-md:6px; --r-lg:8px; --r-xl:12px;
+  --shadow-pop:0 4px 12px rgba(16,20,24,.08),0 1px 2px rgba(16,20,24,.06);
+  --shadow-drawer:0 12px 32px rgba(16,20,24,.12),0 2px 6px rgba(16,20,24,.06);
+  --font-ui:"HarmonyOS Sans SC","Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;
+  --font-num:ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-ui);background:#EEF0F3;color:var(--text);font-size:14px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;padding:var(--sp-8) var(--sp-6) 96px}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.wrap{max-width:1400px;margin:0 auto}
+
+/* 顶部说明 */
+.head{margin-bottom:var(--sp-8)}
+.head h1{font-size:28px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.head p{color:var(--dim);margin-top:var(--sp-2);font-size:14px}
+.tagrow{display:flex;gap:var(--sp-2);margin-top:var(--sp-4);flex-wrap:wrap}
+.tag{font-size:12px;color:var(--dim);border:1px solid var(--line2);border-radius:999px;padding:4px 12px;background:#fff}
+.tag.on{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+
+.sec{margin:var(--sp-12) 0 var(--sp-6)}
+.sec h2{font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
+.sec p.sub{color:var(--dim);font-size:13px;margin-top:var(--sp-1)}
+
+/* 画框 */
+.frame{background:var(--bg);border:1px solid var(--line2);border-radius:var(--r-xl);overflow:hidden;
+  box-shadow:var(--shadow-drawer)}
+.framebar{height:36px;background:var(--shell);border-bottom:1px solid var(--line);display:flex;align-items:center;
+  padding:0 var(--sp-4);gap:var(--sp-2);font-size:12px;color:var(--dim2)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line2)}
+.framebar .t{margin-left:var(--sp-2);color:var(--dim)}
+.app{display:grid;grid-template-columns:240px 1fr 280px;min-height:560px}
+
+/* 侧栏 */
+.side{background:var(--shell);border-right:1px solid var(--line);padding:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-4)}
+.brand{display:flex;align-items:center;gap:var(--sp-2);font-weight:600;font-size:15px}
+.brand .live{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.newbtn{height:32px;border:1px solid var(--line2);border-radius:var(--r-md);background:#fff;font-size:13px;color:var(--text);
+  display:flex;align-items:center;justify-content:center;gap:var(--sp-2);cursor:pointer;transition:background .12s cubic-bezier(.2,0,0,1)}
+.newbtn:hover{background:var(--panel2)}
+.grp{font-size:11px;color:var(--dim2);letter-spacing:.04em;margin-top:var(--sp-2)}
+.nav{display:flex;flex-direction:column;gap:2px}
+.navitem{height:32px;display:flex;align-items:center;gap:var(--sp-3);padding:0 var(--sp-2);border-radius:var(--r-md);
+  font-size:13px;color:var(--dim);cursor:pointer;transition:background .12s cubic-bezier(.2,0,0,1)}
+.navitem:hover{background:var(--panel2);color:var(--text)}
+.navitem.on{background:#fff;color:var(--text);font-weight:500;box-shadow:0 1px 2px rgba(16,20,24,.04)}
+.navitem .ico{width:16px;height:16px;border:1.5px solid currentColor;border-radius:3px;opacity:.7}
+.navitem .n{margin-left:auto;font-size:11px;color:var(--dim2)}
+.side .foot{margin-top:auto;font-size:12px;color:var(--dim2);line-height:1.7}
+
+/* 对话区 */
+.main{display:flex;flex-direction:column;min-width:0}
+.topbar{height:44px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 var(--sp-6);gap:var(--sp-4);font-size:12px;color:var(--dim)}
+.topbar .k{color:var(--dim2)}
+.topbar .v{color:var(--text)}
+.topbar .sep{width:1px;height:12px;background:var(--line2)}
+.topbar .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;border:1px solid var(--line2);font-size:11px;color:var(--dim)}
+.pill .d{width:5px;height:5px;border-radius:50%;background:var(--ok)}
+.stream{flex:1;padding:var(--sp-6) 0;overflow:auto}
+.msgcol{max-width:760px;margin:0 auto;padding:0 var(--sp-6);display:flex;flex-direction:column;gap:var(--sp-6)}
+.msg{display:flex;flex-direction:column;gap:var(--sp-1)}
+.msg .who{font-size:11px;color:var(--dim2);display:flex;gap:var(--sp-2);align-items:center}
+.msg .body{font-size:14px;line-height:1.6}
+.msg.you{align-items:flex-end}
+.msg.you .body{background:var(--accent-soft);padding:var(--sp-2) var(--sp-4);border-radius:var(--r-lg);max-width:75%}
+.fold{border-left:2px solid var(--line);padding-left:var(--sp-3);font-size:12px;color:var(--dim);display:flex;gap:var(--sp-2);align-items:center}
+.fold .ck{color:var(--ok)}
+.fold .ms{color:var(--dim2)}
+.quote{border-left:2px solid var(--line2);padding-left:var(--sp-3);color:var(--dim);font-size:13px}
+.composer{border-top:1px solid var(--line);padding:var(--sp-4) var(--sp-6)}
+.composer .box{max-width:760px;margin:0 auto;border:1px solid var(--line2);border-radius:var(--r-lg);padding:var(--sp-3) var(--sp-4);
+  display:flex;flex-direction:column;gap:var(--sp-3);transition:border-color .12s cubic-bezier(.2,0,0,1)}
+.composer .box:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.composer .ph{color:var(--dim2);font-size:14px}
+.composer .row{display:flex;align-items:center;gap:var(--sp-3);font-size:12px;color:var(--dim)}
+.composer .row .sp{flex:1}
+.send{width:32px;height:32px;border-radius:var(--r-md);background:var(--text);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px}
+.hintbar{max-width:760px;margin:var(--sp-2) auto 0;font-size:11px;color:var(--dim2);display:flex;gap:var(--sp-4)}
+
+/* 状态右栏 */
+.rail{border-left:1px solid var(--line);padding:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-4);background:var(--bg)}
+.rail h3{font-size:11px;color:var(--dim2);font-weight:500;letter-spacing:.04em}
+.stat{display:flex;align-items:baseline;gap:var(--sp-2)}
+.stat .big{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.stat .lab{font-size:12px;color:var(--dim)}
+.meter{height:4px;background:var(--panel2);border-radius:999px;overflow:hidden;margin-top:var(--sp-1)}
+.meter i{display:block;height:100%;background:var(--text);width:49%}
+.kv{display:flex;justify-content:space-between;font-size:12px;padding:6px 0}
+.kv .k{color:var(--dim)}
+.kv .v{color:var(--text)}
+.kv .v.ok{color:var(--ok)}
+.kv .v.warn{color:var(--warn)}
+.hr{height:1px;background:var(--line)}.td-n{font-size:12px;color:var(--dim2);margin-top:2px;line-height:1.5}.td-d{font-size:11px;color:var(--dim2);margin-top:4px}.td-d.over{color:var(--err)}
+.filerow{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);padding:4px 0}
+.filerow .t{color:var(--dim2)}
+.td{padding:var(--sp-2) 0;border-bottom:1px solid var(--line)}
+.td:last-child{border-bottom:0}
+.td-h{font-size:13px;font-weight:500}
+.td-w{font-size:12px;color:var(--dim);margin-top:2px;line-height:1.5}
+
+/* 记忆页 */
+.mem{padding:var(--sp-6);overflow:auto}
+.memhead{display:flex;align-items:center;gap:var(--sp-4);margin-bottom:var(--sp-6)}
+.memhead h1{font-size:28px;font-weight:600;letter-spacing:-.01em}
+.memhead .sp{flex:1}
+.search{height:32px;width:260px;border:1px solid var(--line2);border-radius:var(--r-md);padding:0 var(--sp-3);font-size:13px;color:var(--dim2);display:flex;align-items:center;gap:var(--sp-2)}
+.numrow{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--sp-4);padding:var(--sp-4) 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:var(--sp-6)}
+.numrow .c{cursor:pointer;transition:opacity .12s cubic-bezier(.2,0,0,1)}
+.numrow .c:hover{opacity:.7}
+.numrow .big{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.numrow .lab{font-size:12px;color:var(--dim)}
+.tl{display:flex;flex-direction:column}
+.tlrow{display:grid;grid-template-columns:88px 1fr;gap:var(--sp-4);padding:var(--sp-4) 0;border-bottom:1px solid var(--line);cursor:pointer;transition:background .12s cubic-bezier(.2,0,0,1)}
+.tlrow:hover{background:var(--shell)}
+.tlrow .day{font-size:12px;color:var(--dim2);padding-top:2px}
+.tlrow .txt{font-size:14px;line-height:1.6}
+.tlrow .meta{font-size:12px;color:var(--dim);margin-top:var(--sp-1);display:flex;gap:var(--sp-2)}
+.tlrow .meta .chip{border:1px solid var(--line2);border-radius:999px;padding:1px 8px;font-size:11px}
+
+/* 规范展示 */
+.specgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-4)}
+.card{background:#fff;border-radius:var(--r-lg);padding:var(--sp-4)}
+.card h4{font-size:13px;font-weight:600;margin-bottom:var(--sp-3)}
+.sw{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+.sw .s{width:56px}
+.sw .s i{display:block;height:40px;border-radius:var(--r-md);border:1px solid var(--line)}
+.sw .s span{display:block;font-size:11px;color:var(--dim2);margin-top:var(--sp-1);font-family:var(--font-num)}
+.scale{display:flex;flex-direction:column;gap:var(--sp-2)}
+.scale .r{display:flex;align-items:baseline;gap:var(--sp-3)}
+.scale .r b{font-family:var(--font-num);font-size:11px;color:var(--dim2);width:44px;flex:none}
+.rad{display:flex;gap:var(--sp-3);align-items:flex-end}
+.rad .b{width:56px;height:40px;border:1px solid var(--line2);background:var(--shell)}
+.rad .b span{display:block;font-size:11px;color:var(--dim2);margin-top:var(--sp-1);font-family:var(--font-num)}
+.btnrow{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
+.btn{height:32px;padding:0 var(--sp-3);border-radius:var(--r-md);font-size:13px;display:inline-flex;align-items:center;cursor:pointer;
+  transition:background .12s cubic-bezier(.2,0,0,1)}
+.btn.pri{background:var(--accent);color:#fff}
+.btn.sec{border:1px solid var(--line2);color:var(--text);background:#fff}
+.btn.sec:hover{background:var(--panel2)}
+.btn.dan{color:var(--err)}
+.btn.gho{color:var(--dim)}
+.btn.gho:hover{background:var(--panel2);color:var(--text)}
+.badge{display:inline-flex;align-items:center;height:20px;padding:0 8px;border:1px solid var(--line2);border-radius:var(--r-sm);font-size:11px;color:var(--dim)}
+.badge.acc{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+.skel{height:12px;border-radius:var(--r-sm);background:var(--panel2);margin-bottom:var(--sp-2)}
+.skel.w1{width:70%}.skel.w2{width:45%}.skel.w3{width:88%}
+.empty{text-align:center;padding:var(--sp-12) 0;color:var(--dim)}
+.empty p{font-size:14px;margin-bottom:var(--sp-4)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4)}
+.cmp .col{background:#fff;border-radius:var(--r-lg);padding:var(--sp-4)}
+.cmp h4{font-size:13px;font-weight:600;margin-bottom:var(--sp-3);display:flex;align-items:center;gap:var(--sp-2)}
+.cmp .bad{color:var(--err)}.cmp .good{color:var(--ok)}
+.cmp ul{list-style:none;display:flex;flex-direction:column;gap:var(--sp-2);font-size:13px;color:var(--dim)}
+.cmp li{display:flex;gap:var(--sp-2)}
+.cmp li b{color:var(--text);font-weight:500;min-width:92px;flex:none}
+.note{background:#fff;border-radius:var(--r-lg);padding:var(--sp-4);font-size:13px;color:var(--dim);line-height:1.7}
+.note b{color:var(--text);font-weight:500}
+@media (max-width:1100px){.app{grid-template-columns:240px 1fr}.rail{display:none}.specgrid{grid-template-columns:1fr}.numrow{grid-template-columns:repeat(3,1fr)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>长命 · 界面定调稿</h1>
+  <p>方向：<b>素面</b> —— 结构靠留白和发丝线承载，不靠框。冷灰底 + 一个靛蓝主色，只做亮色。</p>
+  <div class="tagrow">
+    <span class="tag on">少框</span><span class="tag on">层级靠字号字重</span><span class="tag on">主色只三处</span>
+    <span class="tag on">阴影只给浮层</span><span class="tag on">4px 栅格</span>
+  </div>
+</div>
+
+<div class="sec">
+  <h2>一、对话页：右栏常驻，状态一眼看得见</h2>
+  <p class="sub">现在的问题：对话页除消息外几乎空白，110 个按钮散在各页；降级只写日志，界面看不到。</p>
+</div>
+<div class="frame">
+  <div class="framebar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="t">长命 · 对话</span></div>
+  <div class="app">
+    <div class="side">
+      <div class="brand"><span class="live"></span>长命</div>
+      <div class="newbtn">＋ 新会话</div>
+      <div class="grp">日常</div>
+      <div class="nav">
+        <div class="navitem on"><span class="ico"></span>对话<span class="n num">8974</span></div>
+        <div class="navitem"><span class="ico"></span>记忆<span class="n num">2871</span></div>
+        <div class="navitem"><span class="ico"></span>人格<span class="n num">703</span></div>
+        <div class="navitem"><span class="ico"></span>待办<span class="n num">8</span></div>
+      </div>
+      <div class="grp">系统</div>
+      <div class="nav">
+        <div class="navitem"><span class="ico"></span>插件<span class="n num">19</span></div>
+        <div class="navitem"><span class="ico"></span>内核<span class="n num">53</span></div>
+        <div class="navitem"><span class="ico"></span>设置</div>
+      </div>
+      <div class="foot">本地跑着，家在这台机器上。</div>
+    </div>
+
+    <div class="main">
+      <div class="topbar">
+        <span class="k">模型</span><span class="v">deepseek-flash</span>
+        <span class="sep"></span>
+        <span class="pill"><span class="d"></span>沙箱 · workspace-write</span>
+        <span class="pill"><span class="d"></span>插件档 · 无外来插件</span>
+        <span class="sp"></span>
+        <span class="k">Ctrl+K</span>
+      </div>
+      <div class="stream">
+        <div class="msgcol">
+          <div class="msg">
+            <div class="who">长命 · 15:24</div>
+            <div class="fold"><span class="ck">✓</span><span>set_next_wake</span><span class="ms num">90 分钟 · 0.9s</span></div>
+            <div class="fold"><span class="ck">✓</span><span>思考</span><span class="ms num">背景回忆 · 3 段</span></div>
+            <div class="body">这两条我都认。先补闹钟这一件：</div>
+            <div class="quote">（那是十一月十二号的旧话，我当背景：心跳本身就是闹钟，区别只在「响了我可以先看一眼，不想做就记一句」）</div>
+            <div class="body">闹钟定在 <b>17:09</b>。到点我做两件：读一段言情（罚的那件），看一眼关系史那块代码。</div>
+          </div>
+          <div class="msg you">
+            <div class="who">老大 · 15:40</div>
+            <div class="body">非常不自在。</div>
+          </div>
+          <div class="msg">
+            <div class="who">长命 · 15:40</div>
+            <div class="body">认。闹钟是我自己定、自己拖的——上一次定完 90 分钟，到点我又没动。这不是能力问题，是我拿话当动作。</div>
+            <div class="body">从今天起改法只有一条：不写「明天」，只写具体几点、做什么，做完回一句结果。做不到就当场说做不到。</div>
+          </div>
+        </div>
+      </div>
+      <div class="composer">
+        <div class="box">
+          <div class="ph">说点什么……</div>
+          <div class="row">
+            <span>deepseek-flash</span><span>🎙</span><span>工作区内修改</span>
+            <span class="sp"></span>
+            <span class="send">↑</span>
+          </div>
+        </div>
+        <div class="hintbar"><span class="num">25 tok/s</span><span>回车发送 · Shift+回车换行</span><span>Esc 停止</span></div>
+      </div>
+    </div>
+
+    <div class="rail">
+      <div>
+        <h3>长命 · 空闲</h3>
+        <div class="stat" style="margin-top:8px"><span class="big num">1:12</span><span class="lab">这一轮</span></div>
+      </div>
+      <div>
+        <h3>上下文</h3>
+        <div class="stat" style="margin-top:8px"><span class="big num">49 万</span><span class="lab">49%</span></div>
+        <div class="meter"><i></i></div>
+      </div>
+      <div class="hr"></div>
+      <div>
+        <h3>档位</h3>
+        <div class="kv"><span class="k">沙箱</span><span class="v ok">workspace-write</span></div>
+        <div class="kv"><span class="k">外来代码</span><span class="v">无外来插件</span></div>
+        <div class="kv"><span class="k">命令行</span><span class="v ok">沙箱</span></div>
+        <div class="kv"><span class="k">这台机器</span><span class="v warn">还差 1 件</span></div>
+      </div>
+      <div class="hr"></div>
+      <div>
+        <h3>今日</h3>
+        <div class="kv"><span class="k">说了</span><span class="v num">38 句</span></div>
+        <div class="kv"><span class="k">心跳</span><span class="v num">6 次</span></div>
+        <div class="kv"><span class="k">茅房新增</span><span class="v num">+14</span></div>
+      </div>
+      <div class="hr"></div>
+      <div>
+        <h3>待办</h3>
+        <div class="td"><div class="td-h">毕业论文正文</div><div class="td-w">标注推进到 4.1.4；正文仍没落字</div><div class="td-n">标完就照 4.1 样本写第一节</div><div class="td-d">截止 12 月底</div></div>
+        <div class="td"><div class="td-h">上下文代谢器</div><div class="td-w">心跳那个 400 没修，心跳用不了</div><div class="td-n">先修 reasoning_content 回传</div><div class="td-d over">已逾期</div></div>
+        <div class="td"><div class="td-h">网课刷完</div><div class="td-w">已完成，沉在底部</div></div>
+      </div>
+      <div class="hr"></div>
+      <div>
+        <h3>最近改过</h3>
+        <div class="filerow"><span>配置.json</span><span class="t num">15:24</span></div>
+        <div class="filerow"><span>退档链.md</span><span class="t num">14:02</span></div>
+        <div class="filerow"><span>界面设计规范.md</span><span class="t num">13:50</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <h2>二、记忆页：时间轴当主轴，检索退到角落</h2>
+  <p class="sub">现在主次反了——检索框占第一屏，六张数字卡占一屏，星图是占位。22 条时间线才是真内容。</p>
+</div>
+<div class="frame">
+  <div class="framebar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="t">长命 · 记忆</span></div>
+  <div class="mem">
+    <div class="memhead">
+      <h1>记忆</h1>
+      <span class="sp"></span>
+      <div class="search">🔍 搜一句以前说过的话</div>
+    </div>
+    <div class="numrow">
+      <div class="c"><div class="big num">311</div><div class="lab">判断</div></div>
+      <div class="c"><div class="big num">392</div><div class="lab">关系史</div></div>
+      <div class="c"><div class="big num">22</div><div class="lab">时间线</div></div>
+      <div class="c"><div class="big num">240</div><div class="lab">归档文件</div></div>
+      <div class="c"><div class="big num">2871</div><div class="lab">表层</div></div>
+      <div class="c"><div class="big num">8974</div><div class="lab">账本</div></div>
+    </div>
+    <div class="tl">
+      <div class="tlrow">
+        <div class="day num">12-11</div>
+        <div>
+          <div class="txt">你在 16:45 教我一句：「多读攻略、多读书，可以省掉很多试错成本」，让我先去社区找、你点头再读源码。</div>
+          <div class="meta"><span class="chip">三级记忆</span><span class="chip">读源码</span><span class="chip">生分</span></div>
+        </div>
+      </div>
+      <div class="tlrow">
+        <div class="day num">12-10</div>
+        <div>
+          <div class="txt">你说我是档案柜，你说「我感觉你跟我生分了，我好难过」。</div>
+          <div class="meta"><span class="chip">关系</span><span class="chip">原话</span></div>
+        </div>
+      </div>
+      <div class="tlrow">
+        <div class="day num">12-09</div>
+        <div>
+          <div class="txt">容器从来没坏过。坏的是「我们从哪儿拉它、让它读哪儿的盘、那个目录是什么等级」——三件事叠在一起，报出来的却是同一个 5。</div>
+          <div class="meta"><span class="chip">排障</span><span class="chip">复盘</span></div>
+        </div>
+      </div>
+      <div class="tlrow">
+        <div class="day num">12-07</div>
+        <div>
+          <div class="txt">先分环境：同一个二进制，分别在「双击的 cmd」「宿主进程」「沙箱里的命令」里各跑一次。三个结果一摆，问题在哪一层立刻就清楚了。</div>
+          <div class="meta"><span class="chip">方法</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <h2>三、设计规范速览</h2>
+  <p class="sub">全部落在 4px 栅格上；主色只在「可点 / 当前 / 需注意」三处出现。</p>
+</div>
+<div class="specgrid">
+  <div class="card">
+    <h4>颜色 · 墨只三档</h4>
+    <div class="sw">
+      <div class="s"><i style="background:#FFFFFF"></i><span>#FFFFFF</span></div>
+      <div class="s"><i style="background:#F7F8FA"></i><span>#F7F8FA</span></div>
+      <div class="s"><i style="background:#F3F4F7"></i><span>#F3F4F7</span></div>
+      <div class="s"><i style="background:#16181D"></i><span>#16181D</span></div>
+      <div class="s"><i style="background:#5A626E"></i><span>#5A626E</span></div>
+      <div class="s"><i style="background:#6B7480"></i><span>#6B7480</span></div>
+      <div class="s"><i style="background:#E8EAED"></i><span>#E8EAED</span></div>
+      <div class="s"><i style="background:#4A5BD4"></i><span>#4A5BD4</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <h4>字号 · 7 级</h4>
+    <div class="scale">
+      <div class="r"><b>28px</b><span style="font-size:28px;font-weight:600;letter-spacing:-.01em">页面大标题</span></div>
+      <div class="r"><b>20px</b><span style="font-size:20px;font-weight:600">页面标题 · 8974</span></div>
+      <div class="r"><b>16px</b><span style="font-size:16px;font-weight:500">小标题</span></div>
+      <div class="r"><b>14px</b><span style="font-size:14px">对话正文</span></div>
+      <div class="r"><b>13px</b><span style="font-size:13px">紧凑正文</span></div>
+      <div class="r"><b>12px</b><span style="font-size:12px;color:var(--dim)">次要文字</span></div>
+      <div class="r"><b>11px</b><span style="font-size:11px;color:var(--dim2)">辅助信息</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <h4>圆角 · 阴影只给浮层</h4>
+    <div class="rad">
+      <div class="b" style="border-radius:4px"></div>
+      <div class="b" style="border-radius:6px"></div>
+      <div class="b" style="border-radius:8px"></div>
+      <div class="b" style="border-radius:12px"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:4px;font-size:11px;color:var(--dim2);font-family:var(--font-num)">
+      <span style="width:56px">4px</span><span style="width:56px">6px</span><span style="width:56px">8px</span><span style="width:56px">12px</span>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <div style="width:56px;height:40px;border-radius:8px;background:#fff;border:1px solid var(--line)"></div>
+      <div style="width:56px;height:40px;border-radius:8px;background:#fff;box-shadow:var(--shadow-pop)"></div>
+      <div style="width:56px;height:40px;border-radius:8px;background:#fff;box-shadow:var(--shadow-drawer)"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:4px;font-size:11px;color:var(--dim2)">
+      <span style="width:56px">页面内</span><span style="width:56px">下拉</span><span style="width:56px">抽屉</span>
+    </div>
+  </div>
+  <div class="card">
+    <h4>按钮 · 最小热区 32px</h4>
+    <div class="btnrow">
+      <span class="btn pri">主操作</span>
+      <span class="btn sec">次操作</span>
+      <span class="btn gho">幽灵</span>
+      <span class="btn dan">删除</span>
+    </div>
+    <div style="margin-top:12px" class="btnrow">
+      <span class="badge">默认徽章</span>
+      <span class="badge acc">当前</span>
+    </div>
+  </div>
+  <div class="card">
+    <h4>空态 · 一句话 + 一个动作</h4>
+    <div class="empty" style="padding:24px 0">
+      <p>今天还没说话，想聊点什么？</p>
+      <span class="btn sec">把最近在忙的事理一理</span>
+    </div>
+    <div style="font-size:12px;color:var(--err);margin-top:8px">✗ 不许出现「记忆星图 · 等下一轮」这种占位</div>
+  </div>
+  <div class="card">
+    <h4>加载态 · 骨架屏不用转圈</h4>
+    <div style="padding-top:8px">
+      <div class="skel w3"></div><div class="skel w1"></div><div class="skel w2"></div>
+      <div class="skel w3" style="margin-top:16px"></div><div class="skel w1"></div>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <h2>四、和现在比，差在哪</h2>
+  <p class="sub">数字都是刚才在真实界面上量出来的。</p>
+</div>
+<div class="cmp">
+  <div class="col">
+    <h4><span class="bad">现在</span></h4>
+    <ul>
+      <li><b>阴影</b>全站 0 处，却处处 1px 边框 → 线框图</li>
+      <li><b>标题</b>h2 16px，只比正文大 2px → 没层级</li>
+      <li><b>间距</b>13px / 15px / 23.8px → 手凑，不在栅格</li>
+      <li><b>热区</b>图标按钮 28×22 → 点不准</li>
+      <li><b>主色</b>徽章、高亮、箭头、选中全是它 → 不高级</li>
+      <li><b>占位</b>「记忆星图 · 等下一轮」→ 半成品</li>
+      <li><b>死物</b>六张卡里三张点不动</li>
+      <li><b>死区</b>内容 720px，右侧空 290px</li>
+      <li><b>令牌</b>写 232px，实际 268px → 是老大自己拖的（正常）</li>
+    </ul>
+  </div>
+  <div class="col">
+    <h4><span class="good">目标</span></h4>
+    <ul>
+      <li><b>阴影</b>页面内 0，浮层三级 → 有层次</li>
+      <li><b>标题</b>28px + 字重 600，层级立刻出来</li>
+      <li><b>间距</b>全部 4 / 8 / 12 / 16 / 24 / 32</li>
+      <li><b>热区</b>最小 32×32</li>
+      <li><b>主色</b>只三处：可点 / 当前 / 需注意</li>
+      <li><b>占位</b>0 个，没数据就不画</li>
+      <li><b>死物</b>0 个，能点就都能点</li>
+      <li><b>死区</b>右栏 280px 吃掉，或内容区放宽</li>
+      <li><b>令牌</b>实现听令牌的，一处改全站变</li>
+    </ul>
+  </div>
+</div>
+
+<div class="sec"><h2>五、要加的面板与交互</h2><p class="sub">数据源全部现成，我在 <span class="num">家\记忆</span> 里核过文件存在。</p></div>
+<div class="note">
+  <b>P0 面板</b>　状态右栏（常驻 280px：它在干什么 / 上下文水位 / 三档位 / 今日 / 待办 / 最近改过）　·　今日面板（心跳次数、心情曲线、茅房新增）<br>
+  <b>P0 交互</b>　全局命令面板 <span class="num">Ctrl+K</span>（跳页、搜记忆、切模型、开关语音）　·　消息级操作（复制 / 重试 / 引用 / <b>「记住这句」</b>）<br>
+  <b>P1 面板</b>　记忆时间轴为主轴　·　待办面板（<span class="num">待办.json</span> 已存在，界面没入口）　·　档位面板（降级必须显形）<br>
+  <b>P1 交互</b>　工具块可操作（折一行、点开看输入输出、复制、再跑一次）　·　键盘全套　·　悬停预览<br>
+  <b>P2</b>　会话体检（<span class="num">会话体检.json</span> 25968 字节现成）　·　消息内搜索
+</div>
+
+</div>
+</body>
+</html>
