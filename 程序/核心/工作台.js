@@ -61,9 +61,9 @@ export function 看命令行档() {
 }
 
 /** 探一次：执行器在不在 + 自检过没过。探过了不重复探，除非有人要求。 */
-export function 探命令行档({ 重探 = false } = {}) {
+export async function 探命令行档({ 重探 = false } = {}) {
   if (!重探 && 命令行档态.档 !== '未知') return 命令行档态
-  const 果 = 查命令行档({ 沙: 沙箱, 壳: 命令行程序, 地盘: 地盘根, 审计路 })
+  const 果 = await 查命令行档({ 沙: 沙箱 })
   命令行档态 = { ...果, 于: new Date().toISOString() }
   return 命令行档态
 }
@@ -131,7 +131,7 @@ function 干活一次(请求, 选项 = {}) {
       const 这次额外 = [...(Array.isArray(请求.额外根) ? 请求.额外根 : []), ...(额外根们 ?? [])]
       const 策略 = 解析策略({ 根: 地盘根, 额外根: 这次额外, 会话: 选项.会话 ?? 'kernel' })
       // 档位（2026-12-13，M4）：子进程看不到父进程的模块状态，结论得带过去。
-      const 档 = 探命令行档()
+      const 档 = 选项.命令行档 ?? 看命令行档()
       writeFileSync(请求文件, JSON.stringify({ ...请求, 地盘: 地盘根, 额外根: 这次额外, 命令行程序, 沙箱, 策略, 审计路, 命令行档: 档 }), 'utf8')
 
       const 超时 = Math.min(Math.max(Number(选项.超时) || 60000, 1000), 300000)
@@ -184,7 +184,11 @@ export function 设问审批(函数) {
 }
 
 export async function 干活(请求, 选项 = {}) {
-  const 一次 = await 干活一次(请求, 选项)
+  // 档位（2026-12-13，M4）：先探一次，结论带进子进程。
+  // 自检在独立进程里跑（核心/命令行档.js），不会把宿主堵死。
+  const 档 = await 探命令行档()
+  const 这次选项 = { ...选项, 命令行档: 档 }
+  const 一次 = await 干活一次(请求, 这次选项)
   const 错 = String(一次?.错误 ?? '')
   if (!错.startsWith('越界：')) return 一次
 
@@ -200,7 +204,7 @@ export async function 干活(请求, 选项 = {}) {
       ...请求,
       放宽: true,
       额外根: [...(Array.isArray(请求.额外根) ? 请求.额外根 : (额外根们 ?? [])), 目录],
-    }, 选项)
+    }, 这次选项)
   }
 
   if (typeof 问审批 !== 'function') return 一次
@@ -219,7 +223,7 @@ export async function 干活(请求, 选项 = {}) {
     放宽: true, // 这一趟是审批放行的：不许动标签、不许递归改子项
     额外根: [...(Array.isArray(请求.额外根) ? 请求.额外根 : (额外根们 ?? [])), 目录],
   }
-  return await 干活一次(更宽, 选项)
+  return await 干活一次(更宽, 这次选项)
 }
 /** 给别的模块用：拿当前的审批回调（没有就 null）。 */
 export function 看问审批() {

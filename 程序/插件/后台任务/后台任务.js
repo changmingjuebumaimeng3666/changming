@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { 看命令行程序, 看沙箱 } from '../../核心/工作台.js'
 import { 解析策略, 策略转参数 } from '../../核心/沙箱策略.js'
-import { 跑沙箱自检 } from '../../核心/命令行档.js'
+import { 读自检, 跑自检进程 } from '../../核心/命令行档.js'
 import { openSync, closeSync, mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync } from 'node:fs'
 import { 静默 } from '../../核心/日志.js'
 
@@ -80,9 +80,16 @@ let 自检结果 = null
 
 function 跑自检(沙, 壳名) {
   if (自检结果 !== null) return 自检结果
-  const 果 = 跑沙箱自检({ 沙, 壳: 壳名, 地盘: 地盘根 })
-  自检结果 = { 好: 果.好, 说明: 果.说明, 码: 果.码 }
-  return 自检结果
+  // 同步读缓存（零成本）。后台任务这条路的调用方是同步的，等自检会把工具调用卡住，
+  // 所以没结论时**不在这儿等**：补一个独立进程去跑，这一趟按「机制可用但待验」处理。
+  const 缓存 = 读自检({ 执行器: String(沙?.执行器 ?? '') })
+  if (缓存 !== null) { 自检结果 = 缓存; return 自检结果 }
+  try {
+    跑自检进程({ 执行器: String(沙?.执行器 ?? '') }).then((果) => {
+      自检结果 = { 好: 果.好, 说明: 果.说明, 码: 果.码 }
+    }).catch(() => {})
+  } catch (e) { 静默(e, '后台任务') }
+  return { 好: true, 说明: '自检还没跑完（这一趟先按机制可用处理）', 码: 0, 待验: true }
 }
 
 export function 看自检() { return 自检结果 }

@@ -1,42 +1,46 @@
 // 命令行档位测试（2026-12-13，M4 沙箱收尾）
 //
 // 规矩：设施不在可以降级，但降级必须说清楚；机制坏了不行。
-// 全部在临时目录里跑，真工作区一个都不碰。
+// 自检跑在独立进程里（核心/命令行档.js）——宿主里同步跑会把事件循环堵死。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, existsSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { tmpdir } from 'node:os'
-import { 查命令行档, 命令行档们, 档位说明 } from '../核心/命令行档.js'
+import { 查命令行档, 跑自检进程, 读自检, 命令行档们, 档位说明 } from '../核心/命令行档.js'
 import { 记命令行档, 看命令行档 } from '../核心/工作台.js'
 
-test('沙箱被人关了：判无隔离，但说清这不是故障', () => {
-  const 果 = 查命令行档({ 沙: { 开: false, 执行器: '' } })
+const 执行器 = join('E:\\长命', '程序', '插件', '启动器-沙箱.exe')
+
+test('沙箱被人关了：判无隔离，但说清这不是故障', async () => {
+  const 果 = await 查命令行档({ 沙: { 开: false, 执行器: '' } })
   assert.equal(果.档, '无隔离')
   assert.match(果.原因, /沙箱开=false/)
   assert.match(果.原因, /不是故障/)
   assert.deepEqual(果.缺口们, [], '人自己关的不算缺口')
 })
 
-test('执行器不在：判无隔离，缺口说清是执行器没了', () => {
-  const 果 = 查命令行档({ 沙: { 开: true, 执行器: 'E:\\根本没有这个.exe' } })
+test('执行器不在：判无隔离，缺口说清是执行器没了', async () => {
+  const 果 = await 查命令行档({ 沙: { 开: true, 执行器: 'E:\\根本没有这个.exe' } })
   assert.equal(果.档, '无隔离')
   assert.match(果.原因, /执行器不在/)
   assert.deepEqual(果.缺口们, ['执行器不在'])
   assert.equal(果.自检, null, '执行器都没有，自检没必要跑')
 })
 
-test('执行器在：自检过 → 沙箱档', () => {
-  const 根 = mkdtempSync(join(tmpdir(), '长命-命令行档-'))
-  const 执行器 = join('E:\\长命', '程序', '插件', '启动器-沙箱.exe')
-  if (!existsSync(执行器)) {
-    rmSync(根, { recursive: true, force: true })
-    return   // 这台机器没编出执行器，跳过（不编就不该有执行器可测）
-  }
-  const 果 = 查命令行档({ 沙: { 开: true, 执行器 }, 地盘: 根 })
-  assert.equal(果.档, '沙箱', '自检过了就该是沙箱档：' + 果.原因)
-  assert.equal(果.缺口们.length, 0)
-  rmSync(根, { recursive: true, force: true })
+test('执行器在且自检过：沙箱档', async () => {
+  if (!existsSync(执行器)) return   // 这台机器没编出执行器，跳过
+  // 先真跑一次自检（独立进程），让它把结论落盘。
+  const 果 = await 跑自检进程({ 执行器 })
+  assert.equal(果.好, true, '自检没过：' + 果.说明)
+  assert.equal(读自检({ 执行器 })?.好, true, '结论该落盘，宿主只读它')
+  const 档 = await 查命令行档({ 沙: { 开: true, 执行器 } })
+  assert.equal(档.档, '沙箱')
+  assert.equal(档.缺口们.length, 0)
+})
+
+test('自检跑在独立进程里，不占着宿主', () => {
+  // 这个测试本身要能跑完，就说明自检没有把宿主堵死。
+  assert.equal(typeof 跑自检进程({ 执行器 }).then, 'function')
 })
 
 test('档位就两个，说的都写清楚', () => {
