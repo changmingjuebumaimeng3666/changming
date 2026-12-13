@@ -3258,7 +3258,7 @@ function 错误卡({
 }// 外观（2026-12-05 从 App 抽出来的钩子）
 // 侧栏宽度、字号、字体三样，都记在浏览器里，改完立刻生效（写 CSS 变量，不动结构）。
 const 字体表 = {
-  system: '-apple-system, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif',
+  system: '-apple-system, "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif',
   黑体: '"Microsoft YaHei", "PingFang SC", sans-serif',
   宋体: '"SimSun", "Songti SC", serif',
   楷体: '"KaiTi", "Kaiti SC", serif',
@@ -3902,7 +3902,8 @@ function 设置({
     className: "page",
     children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       className: "inner",
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("h2", {
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("h1", {
+        className: "pagetitle",
         children: "设置"
       }), /*#__PURE__*/jsxRuntimeExports.jsx(模型面板, {}), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
         className: "card",
@@ -9335,7 +9336,8 @@ function 对话({
     className: "page",
     children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       className: "inner",
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("h2", {
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("h1", {
+        className: "pagetitle",
         children: "核心根服务器"
       }), /*#__PURE__*/jsxRuntimeExports.jsx(余额条, {}), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
         className: "card",
@@ -9647,9 +9649,12 @@ function 余额条() {
   };
   return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
     className: "page",
-    children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       className: "inner",
-      children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("h1", {
+        className: "pagetitle",
+        children: "插件"
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
         className: "cards",
         children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
           className: "card overview",
@@ -10037,7 +10042,7 @@ function 余额条() {
             children: 话 !== "" ? 话 : 插件态?.ok === false ? 插件态.错误 ?? "读不到" : "读不到：" + String(插件错?.message ?? 插件错)
           })
         })]
-      })
+      })]
     })
   });
 }var reactDomExports = requireReactDom();function 高亮(文, 问) {
@@ -10255,7 +10260,8 @@ function 记忆() {
     className: "page",
     children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       className: "inner",
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("h2", {
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("h1", {
+        className: "pagetitle",
         children: "记忆"
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
         className: "card",
@@ -10345,7 +10351,7 @@ function 记忆() {
         })]
       }), /*#__PURE__*/jsxRuntimeExports.jsx("h2", {
         style: {
-          marginTop: 18
+          marginTop: 24
         },
         children: "家底"
       }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
@@ -10511,7 +10517,8 @@ function 记忆() {
     className: "page",
     children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       className: "inner",
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("h2", {
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("h1", {
+        className: "pagetitle",
         children: "人格"
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
         className: "card",

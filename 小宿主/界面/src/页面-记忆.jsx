@@ -158,7 +158,7 @@ export function 记忆() {
   return (
     <div className="page">
       <div className="inner">
-        <h2>记忆</h2>
+        <h1 className="pagetitle">记忆</h1>
 
         <div className="card">
           <div className="k" style={{ marginBottom: 8 }}>检索茅房</div>
@@ -205,7 +205,7 @@ export function 记忆() {
           )}
         </div>
 
-        <h2 style={{ marginTop: 18 }}>家底</h2>
+        <h2 style={{ marginTop: 24 }}>家底</h2>
         <div className="memgrid">
           {牌们.map(([标, 值, 抽屉名, 可点]) => (
             <div

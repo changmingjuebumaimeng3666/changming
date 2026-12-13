@@ -50,7 +50,7 @@ export function 人格页({ 设框 }) {
   return (
     <div className="page">
       <div className="inner">
-        <h2>人格</h2>
+        <h1 className="pagetitle">人格</h1>
         <div className="card">
           <div style={{ display: "flex", alignItems: "center", marginBottom: 8 }}>
             <div className="k">宪法 · 硬闸（只有你能改）</div>

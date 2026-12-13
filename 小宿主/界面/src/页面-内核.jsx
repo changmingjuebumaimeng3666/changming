@@ -9,7 +9,7 @@ export function 内核页() {
   return (
     <div className="page">
       <div className="inner">
-        <h2>核心根服务器</h2>
+        <h1 className="pagetitle">核心根服务器</h1>
         <余额条 />
         <div className="card">
           <div className="k" style={{ marginBottom: 6 }}>今日花费（自留地的唯一限制）</div>

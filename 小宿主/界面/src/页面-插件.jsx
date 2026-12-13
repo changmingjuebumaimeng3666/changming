@@ -42,7 +42,7 @@ export function 插件页({ 设框 }) {
   }
 
   return (
-    <div className="page"><div className="inner"><div className="cards">
+    <div className="page"><div className="inner"><h1 className="pagetitle">插件</h1><div className="cards">
       <div className="card overview">
         <div className="ovrow"><span className="k">沙箱</span><span style={{ flex: 1 }} /><span style={{ color: 沙箱?.开 ? 'var(--ink-ok)' : 'var(--dim2)' }}>{沙箱 === null ? '读不到' : (沙箱.开 ? '开着 · ' + (沙箱.模式 ?? '') : '关着')}</span></div>
         <div className="ovrow"><span className="k">外来代码档位</span><span style={{ flex: 1 }} /><span style={{ color: 插件档 === '放行' || 插件档 === '混合' ? 'var(--warn)' : (插件档 ? 'var(--ink-ok)' : 'var(--dim2)') }}>{插件档 ?? '没有外来插件'}</span></div>

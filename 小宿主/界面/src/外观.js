@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 
 const 字体表 = {
-  system: '-apple-system, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif',
+  system: '-apple-system, "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif',
   黑体: '"Microsoft YaHei", "PingFang SC", sans-serif',
   宋体: '"SimSun", "Songti SC", serif',
   楷体: '"KaiTi", "Kaiti SC", serif',

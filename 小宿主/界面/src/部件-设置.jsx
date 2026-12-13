@@ -95,7 +95,7 @@ export function 设置({ 模型们, 当前模型, 换模型, 清屏, 字号, 设
   return (
     <div className="page">
       <div className="inner">
-        <h2>设置</h2>
+        <h1 className="pagetitle">设置</h1>
         <模型面板 />
         <div className="card">
           <div className="k" style={{ marginBottom: 10 }}>外观</div>
