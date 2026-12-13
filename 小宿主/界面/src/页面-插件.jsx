@@ -10,7 +10,9 @@ export function 插件页({ 设框 }) {
   const { 数据: 内核 } = 用数据('内核', '/kernel', { 保鲜: 5000 })
   const { 数据: 清单, 重取: 拉界面 } = 用数据('界面插件清单', '/ui-plugin/清单.json')
   const { 数据: 插件态, 错: 插件错, 重取: 刷 } = 用数据('宿主服务', '/plugins', { 保鲜: 5000 })
-  const { 数据: 插件档 } = 用数据('插件档位', '/plugin-tier', { 保鲜: 3000 })
+  const { 数据: 档态 } = 用数据('插件档位', '/plugin-tier', { 保鲜: 3000 })
+  const 插件档 = 档态?.档位 ?? null
+  const 快照 = 档态?.快照 ?? null
   const 宿主插件们 = Array.isArray(内核?.插件们) ? 内核.插件们 : []
   const 界面插件们 = Array.isArray(清单) ? 清单 : []
   const 服务们 = 插件态?.服务们 ?? []
@@ -62,6 +64,15 @@ export function 插件页({ 设框 }) {
       </div>
       <div className="card">
         <div className="k">外来代码档位（退档链：容器 → 受限令牌 → 放行，起不来退下一档）</div>
+        <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--line)' }}>
+          <div style={{ color: 'var(--dim2)', fontSize: 12 }}>这三档在这台机器上能不能用</div>
+          {快照?.探测中 === true && <div style={{ color: 'var(--dim2)', fontSize: 12.5 }}>正在探…（几秒后自己刷新）</div>}
+          {(快照?.探们 ?? []).map((x, i) => (
+            <div key={i} style={{ color: 'var(--dim)', fontSize: 12.5 }}>
+              {x.可用 ? '✓' : '✗'} {x.档}：{x.原因}
+            </div>
+          ))}
+        </div>
         {插件档 === null && (
           <div style={{ color: 'var(--dim2)', fontSize: 12.5, lineHeight: 1.9 }}>
             <div>链已挂着，但现在没有外来插件，所以还没有档位。</div>

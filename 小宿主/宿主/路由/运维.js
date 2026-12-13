@@ -207,8 +207,14 @@ export function 注册运维(表, 依赖) {
   表.登记('/plugin-tier', async (req, res) => {
     // 当前档位（2026-12-13）：外来代码现在跑在哪一档，退档原因是哪句。
     const 档 = 取根()?.插件档位 ?? null
+    // 三档在这台机器上能不能用——后台探，不阻塞界面。
+    let 快照 = null
+    try {
+      const { 档位快照 } = await import('../../../程序/插件/隔离档.js')
+      快照 = await 档位快照()
+    } catch (e) { 静默(e, '运维') }
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
-    res.end(JSON.stringify({ ok: true, 档位: 档 }))
+    res.end(JSON.stringify({ ok: true, 档位: 档, 快照 }))
   })
  表.登记('/sandbox/token', async (req, res) => {
     // 一次性令牌（2026-12-08）：给界面切档用。工具碰不到管理端口，也就拿不到它。

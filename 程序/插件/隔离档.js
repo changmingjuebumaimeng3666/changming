@@ -304,6 +304,39 @@ export async function 走退档链({ 档们 = 档位们, 探, 起 } = {}) {
 }
 
 /**
+ * 三档可用性快照（2026-12-13）：界面要能回答「这台机器上哪几档能用」。
+ * 不阻塞：第一次调用时后台去探，界面先看到「探测中」，几秒后刷新成真结果。
+ */
+let 快照缓存 = null
+let 快照于 = 0
+let 快照活 = null
+
+export async function 档位快照({ 等 = false } = {}) {
+  if (快照缓存 !== null && Date.now() - 快照于 < 5 * 60 * 1000) return 快照缓存
+  if (快照活 === null) {
+    快照活 = (async () => {
+      const 探们 = []
+      for (const 档 of 档位们) {
+        const 果 = await 探缓存(档)
+        探们.push({
+          档,
+          可用: 果?.可用 === true,
+          原因: String(果?.原因 ?? ''),
+          缺口们: Array.isArray(果?.缺口们) ? 果.缺口们 : [],
+        })
+      }
+      快照缓存 = { 探们, 于: Date.now() }
+      快照于 = Date.now()
+      快照活 = null
+      return 快照缓存
+    })()
+    快照活.catch(() => { 快照活 = null })
+  }
+  if (等 === true) return await 快照活
+  return { 探们: [], 探测中: true }
+}
+
+/**
  * 选档：从强到弱探，第一个可用的就是它。
  * 每一档都探过了，所以「为什么退到这一档」有据可查。
  */

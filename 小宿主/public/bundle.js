@@ -17144,10 +17144,12 @@ function 余额条() {
     保鲜: 5000
   });
   const {
-    数据: 插件档
+    数据: 档态
   } = 用数据('插件档位', '/plugin-tier', {
     保鲜: 3000
   });
+  const 插件档 = 档态?.档位 ?? null;
+  const 快照 = 档态?.快照 ?? null;
   const 宿主插件们 = Array.isArray(内核?.插件们) ? 内核.插件们 : [];
   const 界面插件们 = Array.isArray(清单) ? 清单 : [];
   const 服务们 = 插件态?.服务们 ?? [];
@@ -17253,6 +17255,31 @@ function 余额条() {
           children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
             className: "k",
             children: "外来代码档位（退档链：容器 → 受限令牌 → 放行，起不来退下一档）"
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            style: {
+              marginTop: 8,
+              paddingTop: 8,
+              borderTop: '1px solid var(--line)'
+            },
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              style: {
+                color: 'var(--dim2)',
+                fontSize: 12
+              },
+              children: "这三档在这台机器上能不能用"
+            }), 快照?.探测中 === true && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              style: {
+                color: 'var(--dim2)',
+                fontSize: 12.5
+              },
+              children: "正在探…（几秒后自己刷新）"
+            }), (快照?.探们 ?? []).map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+              style: {
+                color: 'var(--dim)',
+                fontSize: 12.5
+              },
+              children: [x.可用 ? '✓' : '✗', " ", x.档, "：", x.原因]
+            }, i))]
           }), 插件档 === null && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
             style: {
               color: 'var(--dim2)',
