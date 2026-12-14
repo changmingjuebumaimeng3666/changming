@@ -92,9 +92,9 @@ export function 造请求(会话, 稳定, 带用法, 补块 = '') {
     if (e.type === 'user/message') {
       const 块们 = e.data?.content ?? e.data?.message?.content ?? []
       const 文 = 块们.map((b) => b?.text ?? '').join('')
-      // 心跳、自检这类不是老大说的，得标出来（2026-11-30）
+      // 心跳、自检这类不是用户说的，得标出来（2026-11-30）
       const 自检 = typeof e.data?.来源 === 'string' && e.data.来源 !== ''
-      const 带源 = 自检 ? `【${e.data.来源}·不是老大说的，是你自己到点了】\n` + 文 : 文
+      const 带源 = 自检 ? `【${e.data.来源}·不是用户说的，是你自己到点了】\n` + 文 : 文
       // 带图的：把图读成 base64 塞进 content 数组（2026-11-30）
       const 图们 = 块们.filter((b) => b?.type === 'image' && typeof b?.path === 'string')
       const 文件们 = 块们.filter((b) => b?.type === 'file' && typeof b?.path === 'string')
@@ -121,7 +121,7 @@ export function 造请求(会话, 稳定, 带用法, 补块 = '') {
     } else if (e.type === 'assistant/message') {
       const 文本 = (e.data?.content ?? e.data?.message?.content ?? []).map((b) => b?.text ?? '').join('')
       const 调用 = e.data?.message?.tool_calls ?? e.data?.tool_calls
-      const 带标 = e.data?.改写 ? '〔这条被老大改过〕' + 文本 : 文本
+      const 带标 = e.data?.改写 ? '〔这条被用户改过〕' + 文本 : 文本
       const m = { role: 'assistant', content: 带标 === '' ? null : 带标 }
       // 思考回传（2026-12-03）：DSH 和官方文档都要求把上一步 reasoning_content 带回去。
       // 不带，模型看不到自己想过什么，每步只能重想一遍——「复述」就是这么来的；

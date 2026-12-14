@@ -301,7 +301,7 @@ export function 注册运维(表, 依赖) {
 
   // 状态右栏（2026-12-13 定调「素面」第 2 步）：常驻那条窄栏的数据，一次给全。
   // 为什么要有：长命是常驻的本地程序，「它现在在干什么、跑在哪一档、今天花了多少」
-  // 这些事以前只写日志、只散在各页里——老大得自己去找。右栏把它们摆在一处。
+  // 这些事以前只写日志、只散在各页里——用户得自己去找。右栏把它们摆在一处。
   表.登记('/rail', async (req, res) => {
     const 记忆 = String(位置.记忆根 ?? '')
     const 今日目录 = join(archiveRoot, dayStr())
@@ -371,7 +371,7 @@ export function 注册运维(表, 依赖) {
       for (const e of 事件们) {
         const 时 = Number(e?.time ?? 0)
         if (!时 || new Date(时).toDateString() !== 今天) continue
-        // 说了 = 老大说的话（user/message）加长命回的话（assistant/message）。
+        // 说了 = 用户说的话（user/message）加长命回的话（assistant/message）。
         if (e?.type === 'user/message' || e?.type === 'assistant/message') 今日句 += 1
       }
     } catch (e) { 静默(e, '运维') }
@@ -448,7 +448,7 @@ export function 注册运维(表, 依赖) {
   })
 
   // 界面版本（2026-12-13）：宿主这边换了新包，界面自己好知道。
-  // 为什么要有：壳里的窗口不会自动刷新，老大看到的还是旧界面，还以为改动没生效。
+  // 为什么要有：壳里的窗口不会自动刷新，用户看到的还是旧界面，还以为改动没生效。
   // 这条路由回当前 bundle.js 的时间戳，界面拿它跟自己载入时的那份比——不一样就是有新包。
   表.登记('/build', async (req, res) => {
     let 版本 = 0

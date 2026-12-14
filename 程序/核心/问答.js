@@ -1,6 +1,6 @@
 // 提问（2026-11-30）
 //
-// 工具里要问老大一句，就走这儿：把问题送到页面，等回答。
+// 工具里要问用户一句，就走这儿：把问题送到页面，等回答。
 // 跟审批是同一条通道（挂起 → 弹框 → 回话），只是审批问「许不许」，这儿问「是什么」。
 //
 // 什么时候该问（写进工具用法里）：
@@ -18,21 +18,21 @@ export function 有问答() {
 }
 
 /**
- * 问老大一句。
+ * 问用户一句。
  * @param {object} 请求 { 问题, 选项们, 允许自由回答 }
  * @returns {Promise<{ok:boolean, 答案?:string, 错误?:string}>}
  */
-export async function 问老大(请求) {
+export async function 问用户(请求) {
   const 问题 = String(请求?.问题 ?? '').trim()
   if (问题 === '') return { ok: false, 错误: '问题不能是空的' }
-  if (问答器 === null) return { ok: false, 错误: '现在没人在线，问不了（等老大在的时候再问）' }
+  if (问答器 === null) return { ok: false, 错误: '现在没人在线，问不了（等用户在的时候再问）' }
   try {
     const 答 = await 问答器({
       问题,
       选项们: Array.isArray(请求?.选项们) ? 请求.选项们.map(String).slice(0, 6) : [],
       允许自由回答: 请求?.允许自由回答 === true,
     })
-    if (答 === null || 答 === undefined || 答 === '') return { ok: false, 错误: '老大没答（关掉了或者超时了）' }
+    if (答 === null || 答 === undefined || 答 === '') return { ok: false, 错误: '用户没答（关掉了或者超时了）' }
     return { ok: true, 答案: String(答) }
   } catch (e) {
     return { ok: false, 错误: String(e?.message ?? e) }

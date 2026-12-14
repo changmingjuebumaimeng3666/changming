@@ -32,7 +32,7 @@ test('取最后三句，最新的在后', () => {
   assert.equal(条[0].文, '第二条')
   assert.equal(条[2].文, '第四条')
   assert.equal(条[0].谁, '长命')
-  assert.equal(条[1].谁, '老大')
+  assert.equal(条[1].谁, '用户')
 })
 test('系统注入不算说过的话', () => {
   const 会话 = 假会话([

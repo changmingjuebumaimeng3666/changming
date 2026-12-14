@@ -18,7 +18,7 @@ export function 发出去(obj) {
 const 待批表 = new Map()
 let 待批号 = 0
 
-/** 把一条待批送到页面，等老大点。没人可推就回「无人应答」。 */
+/** 把一条待批送到页面，等用户点。没人可推就回「无人应答」。 */
 export function 问页面(请求) {
   if (当前推送 === null) return Promise.resolve('无人应答')
   待批号 += 1
@@ -53,7 +53,7 @@ export function 答审批(id, 允许) {
 const 问答表 = new Map()
 let 问答号 = 0
 
-/** 把一个问题送到页面，等老大答。没人可推就回 null。 */
+/** 把一个问题送到页面，等用户答。没人可推就回 null。 */
 export function 问页面一句(请求) {
   if (当前推送 === null) return Promise.resolve(null)
   问答号 += 1

@@ -1,5 +1,5 @@
 // 在 jsdom 里真跑一遍页面，确认界面能画出来（2026-11-30）
-// 这一步是为了不再让老大反复刷新试错。
+// 这一步是为了不再让用户反复刷新试错。
 import { JSDOM } from 'jsdom'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'

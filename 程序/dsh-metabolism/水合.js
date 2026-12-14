@@ -52,7 +52,7 @@ function isInjectedText(text) {
   const head = text.slice(0, 60)
   if (/^<engram_profile|^<骨架|^<时间线|^【|^Time sampled|^<path>|^<recalled-context|^Current runtime context|^The following information describes|^This is an automatically generated checkpoint/.test(head)) return true
   // 段落是从会话原文里切的，段头不一定以「【」开头（2026-12-03 修）：
-  // 只要正文里出现注入的特征标记，就判为注入，别把它当老大说的话捞出来。
+  // 只要正文里出现注入的特征标记，就判为注入，别把它当用户说的话捞出来。
   const 头一段 = text.slice(0, 400)
   return /【先想再答】|【档案·数据】|【我的底线】|【我是谁】|【怎么对你】|【位置】|【现在】20|SCHEDULE REMINDER BATCH|Time sampled while preparing|【到线了，该收了】|【提醒 · 代谢器】|【此时·运行上下文】/.test(头一段)
 }
@@ -228,7 +228,7 @@ export async function hydrate(session, options, log = () => {}, callModel = unde
 
     // 余弦缓存：距离 < 阈值，说明热窗没怎么变
     if (prev && cosine(prev.embedding, embedding) > (1 - COSINE_THRESHOLD)) {
-      // 同一段已经注过一次，就别反复塞（2026-11-22 老大发现它在重复注入）
+      // 同一段已经注过一次，就别反复塞（2026-11-22 用户发现它在重复注入）
       if (prev.injected === true) return null
       if (prev.injectText !== '') return prev.injectText
     }

@@ -142,7 +142,7 @@ async function judgeAndApplyFeedback(hot, prevIds, byId, judge, root, log) {
   const prev = prevIds.map((id) => byId.get(id)).filter(Boolean)
   if (prev.length === 0) return
   const sys = [
-    '下面是长命上一轮水合浮出来的判断，和这一轮他跟老大的对话。',
+    '下面是长命上一轮水合浮出来的判断，和这一轮他跟用户的对话。',
     '判这些判断这一轮被用上了吗（长命这一轮有没有真的顺着它想、说、做）。',
     '用上的编号填进 used 数组，如 used=[0,2]；都没用上填 used=[]。',
   ].join('\n')

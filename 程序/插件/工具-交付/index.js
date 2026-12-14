@@ -3,7 +3,7 @@
 import { 注册 } from '../../核心/工具定义/工具-交付.js'
 
 export const 名 = '工具-交付'
-export const 说明 = '问老大一句、交付文件'
+export const 说明 = '问用户一句、交付文件'
 
 export default {
   inject: ['tools'],

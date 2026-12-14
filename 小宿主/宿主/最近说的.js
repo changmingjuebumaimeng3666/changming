@@ -44,7 +44,7 @@ export function 最近说的(会话, 要几条 = 3) {
     if (e?.type === 'user/message') {
       // 系统注入（提示、压缩回注）不算「说过」，跳过。
       if (typeof e.data?.来源 === 'string' && e.data.来源 !== '') continue
-      出.push({ 谁: '老大', 文, 时间: 时刻(会话, e), seq: Number(e.seq ?? 0) })
+      出.push({ 谁: '用户', 文, 时间: 时刻(会话, e), seq: Number(e.seq ?? 0) })
     } else if (e?.type === 'assistant/message') {
       出.push({ 谁: '长命', 文, 时间: 时刻(会话, e), seq: Number(e.seq ?? 0) })
     }

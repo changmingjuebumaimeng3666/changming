@@ -42,7 +42,7 @@ export function 人格页({ 设框 }) {
       <div className="sinner">
         <h1 className="pagetitle">人格</h1>
 
-        {/* 宪法：硬闸，只有老大能改 */}
+        {/* 宪法：硬闸，只有用户能改 */}
         <div className="sblock">
           <div className="shead">
             <span className="shead-t">宪法 · 硬闸</span>

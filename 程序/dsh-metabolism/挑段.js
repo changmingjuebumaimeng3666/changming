@@ -209,10 +209,10 @@ function pickRange(session, measurement, retainTokens, totalTokens, options) {
   // 而这里能累加的只有对话节点。2026-11-19 23:02 之前是拿 retainTokens 直接去累加节点：
   // retainTokens=200000 比整个对话（约 14 万）还大，从尾到头永远累不够 → keepFromIdx 落到 0
   // → 每次都在这行返回 null，自动压一次都没成过（日志里几十条「找不到能切的安全区间」就是它）。
-  // 现在改成按「该切多少」判断，并且给对话留一段活的（默认 8 万，老大定的），不许把整段压光。
+  // 现在改成按「该切多少」判断，并且给对话留一段活的（默认 8 万，用户定的），不许把整段压光。
   const minKeepTokens = Math.max(0, Number(options?.minKeepTokens ?? 80000))
   const maxCut = Math.max(0, surfaceTokens - minKeepTokens)
-  // 手动收（2026-11-30 老大要的）：不管到没到线，按「一次最多切多少」从最老的收，
+  // 手动收（2026-11-30 用户要的）：不管到没到线，按「一次最多切多少」从最老的收，
   // 保底 minKeepTokens 和单次上限照旧管着，免得一刀切太狠。
   const 手动 = options?.手动 === true
   const idealCut = 手动
@@ -222,7 +222,7 @@ function pickRange(session, measurement, retainTokens, totalTokens, options) {
 
   // 小步折叠（2026-11-21）：一次只切一小段，摘要才贴原文。bill 的中位数是 2600 token 折进去、185 token 摘要。
   // 默认单次上限 5000，超了分多次压；0 或负数表示不限（退回原来一次切完）。
-  // 挤爆（2026-11-21 老大定）：涨到 overflowThresholdTokens（默认 50 万）才算挤爆，那时一次压 overflowCutTokens（默认 5 万），
+  // 挤爆（2026-11-21 用户定）：涨到 overflowThresholdTokens（默认 50 万）才算挤爆，那时一次压 overflowCutTokens（默认 5 万），
   // 压完回 45 万左右，接着等它再涨满 50 万。40 到 50 万之间不动，让它涨。
   const isOverflow = Number(totalTokens) >= Number(options?.overflowThresholdTokens ?? 500000)
   const singleCut = isOverflow
@@ -230,11 +230,11 @@ function pickRange(session, measurement, retainTokens, totalTokens, options) {
     : Number(options?.maxSingleCutTokens ?? 120000)
   const cutBudget = singleCut > 0 ? Math.min(idealCut, singleCut) : idealCut
 
-  // 时间闸（老大 2026-11-20 要的「一天以内不忘事」）：最近 N 小时的内容一律不切。
+  // 时间闸（用户 2026-11-20 要的「一天以内不忘事」）：最近 N 小时的内容一律不切。
   // 压缩总是从头切，所以只要把切点挡在闸门左边就够。checkpoint 那条写在最前面、时间却是新的，
   // 它代表的是旧内容，按「旧」算——不然一次压缩之后就再也切不动了。
   // 装不下就往后退：24 小时不行退 12、6、3，但底线是最少保 minKeepRecentHours（默认 3 小时）——
-  // 不许退到 0（2026-11-21 老大发现：退到 0 会把眼前几分钟的原文也压掉）。三小时也装不下就不压，宁可超线。
+  // 不许退到 0（2026-11-21 用户发现：退到 0 会把眼前几分钟的原文也压掉）。三小时也装不下就不压，宁可超线。
   const balance = surfaceBalance(session)
   const baseHours = Math.max(0, Number(options?.keepRecentHours ?? 24))
   const minHours = Math.max(0, Number(options?.minKeepRecentHours ?? 3))
@@ -371,7 +371,7 @@ function applyManualLock(session, startIdx, endIdx, measurement, options, log) {
   let 水位 = 0
   for (const seq of surface) 水位 += tokenOf(seq)
   const 可切 = Math.max(0, 水位 - minKeep0)
-  // 单次下限（2026-12-08 老大定）：一次最少八万，上限由上一步的 maxCut（12 万）管。
+  // 单次下限（2026-12-08 用户定）：一次最少八万，上限由上一步的 maxCut（12 万）管。
   // 注意：下限不能再“向上取到可切”，否则会跟上限撞死（下限=上限=12 万，永远切不满，判定永远失败）。
   const minCut = Math.min(80000, maxCut)
   if (tokens < minCut) {

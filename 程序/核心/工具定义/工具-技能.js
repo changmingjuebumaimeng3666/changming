@@ -8,7 +8,7 @@ import { info, warn } from '../../核心/日志.js'
 import { 已放行 } from '../../核心/守门.js'
 import { 列技能, 读技能 } from '../../核心/技能.js'
 import { 用 as 用能力 } from '../../核心/插件表.js'
-import { 问老大 } from '../../核心/问答.js'
+import { 问用户 } from '../../核心/问答.js'
 import { 允许根, 家, 安全检查, 最大字数, 看自留地, 走目录, 模式转正则, 挡宪法, 取后台服务 } from '../../核心/工具.js'
 
 export function 注册(服务) {

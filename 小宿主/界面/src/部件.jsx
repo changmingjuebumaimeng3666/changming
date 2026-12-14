@@ -158,7 +158,7 @@ export function 心跳块({ 件 }) {
         <ChevronRight size={16} className="chev" />
       </summary>
       <div className="hbout">
-        <div>这是它自己到点醒的一轮，不是老大叫的。</div>
+        <div>这是它自己到点醒的一轮，不是用户叫的。</div>
         <div>{件.余额 === null || 件.余额 === undefined ? '' : `余额 ${Number(件.余额).toFixed(2)} 元`}</div>
       </div>
     </details>

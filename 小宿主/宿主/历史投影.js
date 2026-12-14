@@ -30,7 +30,7 @@ export function 投影历史(会话, dayStr) {
       let 目标 = null
       if (回合 > 0) {
         // 挂到这一轮的回复上（2026-12-06）：以前从后往前找第一条 seq 更大的，
-        // 找到的往往是后面几轮的话，注入就顶在老大的消息前头了。
+        // 找到的往往是后面几轮的话，注入就顶在用户的消息前头了。
         // 现在从回合起点往后找第一条助手消息，那才是这轮我说的话。
         for (let i = 0; i < messages.length; i += 1) {
           const m = messages[i]
@@ -67,7 +67,7 @@ export function 投影历史(会话, dayStr) {
       const 部件 = [{ type: 'text', text: 文本(e) }]
       for (const 图 of 图块们) 部件.push({ type: 'image', path: 图.path })
       const 是系统 = typeof e.data?.来源 === 'string' && e.data.来源 !== ''
-      // 注入只挂回复（2026-12-06）：以前待注入会挂到用户消息上，看起来就像顶在老大话前面。
+      // 注入只挂回复（2026-12-06）：以前待注入会挂到用户消息上，看起来就像顶在用户话前面。
       // 用户消息不吃，一直留着，等这一轮我的回复来。
       messages.push({ role: 是系统 ? 'system' : 'user', 来源: e.data?.来源 ?? '', parts: 部件, seq: e.seq, seqs: [e.seq], 改写: e.data?.改写 ?? null, 合得: false, 注入: 是系统 ? 待注入 : [] })
       if (是系统) 待注入 = []

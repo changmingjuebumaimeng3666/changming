@@ -43,7 +43,7 @@ export class 原生会话 {
       nextNodes = [...this.#nodes]
       nextNodes.splice(start, end - start + 1, nextSeq)
     } else if (op.op === 'drop') {
-      // 从表层里拿掉几条（账本一条不删，回放还在）。老大要的「删掉哪条就删哪条」。
+      // 从表层里拿掉几条（账本一条不删，回放还在）。用户要的「删掉哪条就删哪条」。
       const 去 = new Set((Array.isArray(op.seqs) ? op.seqs : [op.seq]).map((x) => Number(x)))
       const 留 = this.#nodes.filter((s) => !去.has(s))
       if (留.length === this.#nodes.length) {

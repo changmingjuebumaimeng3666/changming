@@ -34,7 +34,7 @@ function localOverrides() {
   }
 }
 
-/** 默认归档目录：别人的机器上没有老大的 D 盘路径，按 profile 目录算。 */
+/** 默认归档目录：别人的机器上没有用户的 D 盘路径，按 profile 目录算。 */
 function defaultArchiveRoot() {
   const local = localOverrides()
   const fromLocal = typeof local.archiveRoot === 'string' ? local.archiveRoot.trim() : ''

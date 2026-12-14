@@ -1,5 +1,5 @@
 /* 长命的界面 · 2026-12-12 重做
-   方向（老大定的）：冷灰现代（Linear / VS Code 那种）、紧凑、对话两边都纯文字、只做亮色。
+   方向（用户定的）：冷灰现代（Linear / VS Code 那种）、紧凑、对话两边都纯文字、只做亮色。
    上一版是米白宣纸 + 墨绿 + 旧铜（2025-11-30），这一版换成中性冷灰 + 一个靛蓝主色。
 
    这一版同时收拾了三样债：
@@ -103,7 +103,7 @@
   --accent-hover: #3e4db8;
   --deep: #2f353d;          /* 深灰蓝底：发送键、弹框主键 */
   --deep-hover: #3f464f;
-  --me: #e8ecfb;            /* 老大那条的气泡底：浅靛蓝，在白底上认得出 */
+  --me: #e8ecfb;            /* 用户那条的气泡底：浅靛蓝，在白底上认得出 */
   --me-line: #ccd6f2;
   --warn: #8a6a2f;          /* 警告色收得比旧版暗一点，冷灰底上不刺眼 */
   --warn-soft: #faf4e8;
@@ -250,7 +250,7 @@ body, textarea { font-family: var(--font-chat); }
 .navitem.on { background: var(--white); color: var(--text); font-weight: 500; box-shadow: 0 1px 2px var(--shadow-1); }
 .navitem .grow { flex: 1; }
 /* 侧栏图标（2026-12-13）：定调稿那种白方框，不挂 lucide 图标。
-   老大原话：「不要挂图标了，太土，就来个白方框就行」。 */
+   用户原话：「不要挂图标了，太土，就来个白方框就行」。 */
 .navitem .ico {
   width: 18px; height: 18px; flex: none;
   border: 1.5px solid currentColor; border-radius: 3px; opacity: .7;
@@ -338,7 +338,7 @@ body, textarea { font-family: var(--font-chat); }
 /* 屏幕外的消息不排版：几十条历史不再每次都重排 */
 .stream .row { content-visibility: auto; contain-intrinsic-size: 0 140px; }
 
-/* 一条消息。长命在左、老大在右——两边都纯文字，靠位置和名字区分，不靠气泡。 */
+/* 一条消息。长命在左、用户在右——两边都纯文字，靠位置和名字区分，不靠气泡。 */
 .row { display: flex; flex-direction: column; gap: 4px; }
 /* 消息头（2026-12-13 定调「素面」）：「名字 · 时间」。
    头像删了以后，这行就是唯一的身份标记——所以名字给足，时间跟着走。 */
@@ -349,15 +349,15 @@ body, textarea { font-family: var(--font-chat); }
 .who-name { color: var(--dim); font-weight: 500; }
 .who-name::after { content: '·'; margin-left: 7px; color: var(--dim2); font-weight: 400; }
 .who .grow { flex: 1; }
-/* 老大那条整列靠右：.row.me 由 部件-消息.jsx 加（老大的话） */
+/* 用户那条整列靠右：.row.me 由 部件-消息.jsx 加（用户的话） */
 .row.me { align-items: flex-end; }
 /* 名字跟着气泡走（都在右边），但名字比气泡窄一截，形成一组的层次 */
 .row.me .who { justify-content: flex-end; padding-right: 2px; }
 .row.me .who .ops { flex-direction: row-reverse; }
 
 /* 正文。
-   2026-12-12：老大试过「两边都纯文字」，反馈说区分度不够——
-   谁的回复、谁的话，长段落一多就分不出来了。所以老大那条加回气泡，
+   2026-12-12：用户试过「两边都纯文字」，反馈说区分度不够——
+   谁的回复、谁的话，长段落一多就分不出来了。所以用户那条加回气泡，
    长命那边保持纯文字：两边体裁不同，一眼分得清。
    气泡用靛蓝浅底（--me），跟主色同族，不喧宾夺主。 */
 .bubble { max-width: 100%; }
@@ -366,7 +366,7 @@ body, textarea { font-family: var(--font-chat); }
   background: none; border: none; box-shadow: none; padding: 0;
   border-radius: 0;
 }
-/* 老大：带气泡，靠右；块内文字仍然左对齐（长段落才读得下去） */
+/* 用户：带气泡，靠右；块内文字仍然左对齐（长段落才读得下去） */
 .bubble.me {
   background: var(--me); border: 1px solid var(--me-line);
   border-radius: 10px; padding: 8px 12px;
@@ -930,7 +930,7 @@ body, textarea { font-family: var(--font-chat); }
   box-shadow: -6px 0 20px var(--shadow-drag);
   display: flex; flex-direction: column;
 }
-/* 预览开着，右栏收掉（2026-12-13 老大点名）。
+/* 预览开着，右栏收掉（2026-12-13 用户点名）。
    两块挤在右边，中间空一条谁都不管的带子——收掉右栏，位置整个让给预览。 */
 :root[data-预览="开"] .rail { display: none; }
 /* 预览面板：文件列表用壳（灰），正文用白——两块分开 */

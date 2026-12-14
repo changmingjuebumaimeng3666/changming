@@ -119,7 +119,7 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
     }
   })()
 
-  // 提前抓（2026-12-05 老大定）：两路水合已经在跑了，这里只给一个宽限，
+  // 提前抓（2026-12-05 用户定）：两路水合已经在跑了，这里只给一个宽限，
   // 到点没回来就不等——这一轮不注，下一轮再算。别为配菜把主菜堵死。
   const 宽限毫秒 = Math.max(500, Number(选项.水合宽限毫秒) || 12000)
   const 起钟 = Date.now()
@@ -146,7 +146,7 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
   加段落({ 名: '地盘与许可', 序: 30, 文本: 地盘与许可(选项) })
   加段落({ 名: '我在哪', 序: 35, 文本: 位置段(选项) })
   // 画像（我、相处、签名）照 DSH：**每会话只注一次**，放在这一会话的第一轮。
-  // 每轮念一遍条款，会把我念成一个照章办事的东西（2026-11-30 老大定）。
+  // 每轮念一遍条款，会把我念成一个照章办事的东西（2026-11-30 用户定）。
   // 取第一批 user 消息判断是不是第一轮：你说的话刚在开头 append 过，所以首轮 = 1。
   const 表 = 会话.surfaceEvents()
   // 轮数按账本算（2026-12-06）：表层会被压缩缩水，按它算十轮的线永远差一点。
@@ -159,7 +159,7 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
     if (e.type === 'compact-checkpoint' || e.type === 'summary-fold' || e.type === 'summary-rehydrate' || e.type === 'compacted-summary') 最后压缩序 = e.seq
     if (e.type === '画像/注') 最后注序 = e.seq
   }
-  // 每十轮补一次（2026-12-06 老大定）：以前只在开窗和压缩后注，中间几十轮它就忘了自己是谁。
+  // 每十轮补一次（2026-12-06 用户定）：以前只在开窗和压缩后注，中间几十轮它就忘了自己是谁。
   // 十轮是折中——二十轮太松，压缩随时可能把那份吞掉；多注一份一千多 token，在四十万里不算事。
   let 上次注轮 = -99
   for (const e of 全部事件) if (e.type === '画像/注') 上次注轮 = Number(e.data?.第几轮 ?? 0)
@@ -243,11 +243,11 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
   let 上一圈工具们 = []
   let 补次数 = 0
   try {
-    // 长任务一路跑：不按圈数刹车，由我自己判断什么时候收尾（2026-12-01 老大定）。
+    // 长任务一路跑：不按圈数刹车，由我自己判断什么时候收尾（2026-12-01 用户定）。
     // 留一个很高的硬顶，只为防死循环，正常碰不到。
     const 最多圈 = Math.max(1, Number(选项?.最多圈数 ?? 50))
     while (圈数 < 最多圈) {
-      // 老大随时能打断：每圈开头先问一句（2026-12-01）
+      // 用户随时能打断：每圈开头先问一句（2026-12-01）
       if (typeof 该停 === 'function' && 该停()) {
         // 叫停时先把上一圈悬着的工具调用补上结果，别在账本里留空账（2026-12-02）
         // 不补的话：assistant 带着 tool_calls、后面没有 tool/result，压缩会整轮拒收，
@@ -267,7 +267,7 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
               if (id !== '' && !有.has(id)) {
                 会话.append('tool/result', {
                   callId: id,
-                  message: { content: [{ type: 'text', text: '（老大叫停，这条工具没有执行完）' }] },
+                  message: { content: [{ type: 'text', text: '（用户叫停，这条工具没有执行完）' }] },
                 })
               }
             }
@@ -276,7 +276,7 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
         } catch (e) { 静默(e, '一轮') }
         回复 = '（你叫停了，我停在这儿。）'
         会话.append('assistant/message', { message: { content: [{ type: 'text', text: 回复 }] }, reasoning: 思考全文 })
-        log('info', '老大叫停，这一轮停在工具圈里')
+        log('info', '用户叫停，这一轮停在工具圈里')
         break
       }
       圈数 += 1
@@ -352,7 +352,7 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
     if (error?.叫停 === true) {
       回复 = '（你叫停了，我停在这儿。）'
       会话.append('assistant/message', { message: { content: [{ type: 'text', text: 回复 }] }, reasoning: 思考全文 })
-      log('info', '老大叫停，这一轮停在输出中间')
+      log('info', '用户叫停，这一轮停在输出中间')
     } else {
       log('warn', `模型挂了：${error?.message ?? error}`)
     回复 = '（这一轮没接上模型：' + String(error && error.message ? error.message : error).slice(0, 140) + '）'
