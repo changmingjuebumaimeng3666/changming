@@ -2,7 +2,7 @@
 
 > **An AI partner that runs on your own machine — it remembers, it can act, and it asks before it acts.**
 
-A local AI host: a Node service plus a browser UI, with an App Container sandbox, approval gates, and auditable memory compression. Conversations, memories, and keys stay on your machine — nothing is uploaded.
+A local AI host: a Node service plus a browser UI, with a sandbox, approval gates, and auditable memory compression. Conversations, memories, and keys stay on your machine — nothing is uploaded.
 
 > "Changming" is the name of the persona, not the product codename.
 
@@ -54,7 +54,7 @@ It does three things: prepares a plugin-only node copy, adds a firewall rule blo
 | Chat | Chat page | Streaming replies, collapsible reasoning, visible tool calls |
 | Memory | Memory page | Timeline archived by day, relationship history, judgments; compressed text is always recoverable |
 | Daily digest | Memory page | One summary per day, merging what happened that day |
-| Action | Tools | File read/write, commands, background jobs, web fetch, document reading — all behind the gates |
+| Action | Tools | File read/write, commands, background jobs, web fetch, document reading — the gates apply when you go beyond the workspace |
 | Approval | Approval cards in chat | Out-of-bounds writes, deletes, and outbound commands ask first |
 | Sandbox | Mode tag in the top bar | Three modes: read-only / workspace-write / full |
 | Custom alarm | Background heartbeat | Wakes itself on schedule and continues working |
@@ -72,7 +72,7 @@ It does three things: prepares a plugin-only node copy, adds a firewall rule blo
 ### The persona is written by you
 ![Persona page: constitution, self, rapport, signature](docs/screenshots/04-persona.png)
 
-The repository ships **no persona content**. After a fresh install, `家\记忆\人格\` is empty; you write four files yourself: `宪法.md` (the hard gate, only you can change it), `我.md`, `相处.md`, `签名.txt`. Once written, they are injected at the start of every turn: the constitution first (for prefix caching), then self, rapport, and signature at the tail.
+The repository ships **no persona content**. After a fresh install, `家\记忆\人格\` is empty; you write four files yourself: `宪法.md` (prepended to the prompt, only you can change it), `我.md`, `相处.md`, `签名.txt`. Once written, they are injected at the start of every turn: the constitution first (for prefix caching), then self, rapport, and signature at the tail.
 
 ### The surface can be deleted or edited
 ![Deleting a message: it stops being sent from this round on](docs/screenshots/06-delete.png)
@@ -103,7 +103,7 @@ Two path filters, one approval gate, and one executor wall:
 1. **Allowed roots** govern reads — a path check inside the same process.
 2. **Writable roots** govern writes — a path check inside the same process; only configured directories, anything outside asks.
 3. **Approval fails closed** — no answer means no.
-4. **The persona constitution** — written in `家\记忆\人格\宪法.md`, prepended to the prompt; the model is asked to follow it. It is a rule, not a mechanical gate. Tools cannot modify it.
+4. **The persona constitution** — written in `家\记忆\人格\宪法.md`, prepended to the prompt; the model is asked to follow it. It is a rule, not a mechanical gate. File tools cannot modify it.
 
 Command sandbox: tools run commands through `启动器-沙箱.exe` — a write-restricted token, capability SID and low integrity label; writes only to the workspace and allowlist. If the executor is missing, the tier degrades and the degradation is visible, never silent.
 
