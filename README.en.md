@@ -101,7 +101,7 @@ Four gates, none optional:
 
 1. **Allowed roots** govern reads.
 2. **Writable roots** govern writes — only configured directories; anything outside asks.
-3. **The constitution** (`docs/宪法.md`) is a hard gate.
+3. **The persona constitution** is a hard gate — written in `家\记忆\人格\宪法.md`, and only you can change it.
 4. **Approval fails closed** — no answer means no.
 
 The sandbox uses App Container: zero capabilities, network denied by default. External plugins go through a downgrade chain: container → restricted token → allow; it falls to the next tier only if the stronger one can't run, and the UI says which tier and why.
@@ -113,7 +113,7 @@ Four invariants (don't break them when changing code):
 - **Approval fails closed**.
 - **Failures leave a signal**: no silent empty catches, errors carry the underlying cause, health checks watch the rest.
 
-Details: `docs/架构.md` and `docs/宪法.md`.
+Details: `docs/架构.md`.
 
 ## Development
 
@@ -134,7 +134,7 @@ node 打包.mjs
 
 ## Docs
 
-English is limited to this README for now. The full documentation is in Chinese under `docs/` (installation, architecture, constitution, development, antivirus notes) and `SECURITY.md`.
+English is limited to this README for now. The full documentation is in Chinese under `docs/` (installation, architecture, antivirus notes) and `SECURITY.md`.
 
 ## License
 
