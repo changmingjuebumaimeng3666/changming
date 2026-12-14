@@ -1,0 +1,14 @@
+{
+  "_说明": "复制成 tts桥配置.json 再填自己的。tts桥配置.json 不进版本库。voiceRef 填参考音频的绝对路径，referenceText 填那段音频里说的话，breezeExe/breezeCwd/breezeCfg/breezeTmp 填你自己的 TTS 引擎（例如 BreezeTTS2）的路径。引擎的许可自己确认：不是所有语音模型都允许商用。",
+  "voiceRef": "",
+  "referenceText": "",
+  "instruction": "",
+  "seed": 0,
+  "temperature": 0.6,
+  "bridgePort": 7870,
+  "breezePort": 7860,
+  "breezeExe": "",
+  "breezeCwd": "",
+  "breezeCfg": "",
+  "breezeTmp": ""
+}

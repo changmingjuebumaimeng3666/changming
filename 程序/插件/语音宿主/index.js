@@ -6,7 +6,7 @@
 //   3. 看着 7870 那个朗读桥：没了就自己拉起来，每 60 秒看一次。
 //
 // 规矩：只跟本机说话；插件卸了，桥收掉、工具撤掉（工具挂在 ctx.effect 上）。
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import http from 'node:http'
 import { join, dirname } from 'node:path'
@@ -62,11 +62,18 @@ export default {
     // ── 桥看护：插件在，桥就在 ────────────────────────────
     let 桥进程 = null
     let 桥定时 = null
+    let 说过没配置 = false
+    const 桥配置 = join(桥目录, 'tts桥配置.json')
 
     async function 看桥() {
       try {
         if (await 探(7870)) return
         if (桥进程 !== null) return
+        // 配置不进版本库：没这份就别拉桥，只提示一次，别每分钟刷屏。
+        if (!existsSync(桥配置)) {
+          if (!说过没配置) { 记('没有 tts桥配置.json，语音合成先不拉桥（按 tts桥配置.example.json 填一份再开）'); 说过没配置 = true }
+          return
+        }
         桥进程 = spawn(process.execPath, [桥脚本], { cwd: 桥目录, windowsHide: true, stdio: 'ignore' })
         桥进程.on('exit', (码) => { 记('朗读桥退出 码=' + 码); 桥进程 = null })
         桥进程.on('error', (e) => { 记('朗读桥拉不起来：' + (e?.message ?? e)); 桥进程 = null })

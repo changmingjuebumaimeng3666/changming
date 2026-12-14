@@ -11,7 +11,14 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 
 const CFG_PATH = path.join(__dirname, 'tts\u6865\u914d\u7f6e.json');
-const cfg = JSON.parse(fs.readFileSync(CFG_PATH, 'utf8'));
+let cfg;
+try {
+  cfg = JSON.parse(fs.readFileSync(CFG_PATH, 'utf8'));
+} catch {
+  // 配置不进版本库：新用户得自己从 example 复制一份、填上引擎路径。
+  console.error('缺少 ' + CFG_PATH + '：把 tts\u6865\u914d\u7f6e.example.json 复制成 tts\u6865\u914d\u7f6e.json，填好路径再用。');
+  process.exit(2);
+}
 
 const BRIDGE_PORT = Number(process.env.TTS_BRIDGE_PORT || cfg.bridgePort || 7870);
 const LOG = path.join(__dirname, '..', '_tmp', 'tts-bridge.log');

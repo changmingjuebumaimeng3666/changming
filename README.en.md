@@ -92,6 +92,7 @@ That is why "thinking-loop poisoning" can be cured at the root: drop the poisone
 - **External plugins need the admin bootstrap first**, otherwise they don't load (see above).
 - **The "passport" plugin is off by default**: it would let the model temporarily disable its own sandbox. Enable it yourself if you need it (see `docs/安装与使用.md`).
 - **Local voice is optional**: `npm run setup:full` downloads binaries; without it there is no offline speech recognition or synthesis.
+- **Speech synthesis needs its own engine**: the repo ships no TTS model. Copy `程序\工具\tts桥配置.example.json` to `tts桥配置.json`, fill in your engine paths (e.g. BreezeTTS2), and mind the engine's license — some voice models are personal-use only.
 - **Semantic retrieval is optional**: install with `npm --prefix 程序\dsh-metabolism install` (~470MB), plus a local model (~770MB) on first use. Without it, retrieval falls back to keyword matching. The repo itself is 3.7MB; with dependencies about 15MB.
 - **Don't put it under any sandbox extra root** (those directories get a low integrity label and the launcher will fail). A normal folder is fine.
 
