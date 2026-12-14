@@ -107,6 +107,8 @@ Two path filters, one approval gate, and one executor wall:
 
 Command sandbox: tools run commands through `启动器-沙箱.exe` — a write-restricted token, capability SID and low integrity label; writes only to the workspace and allowlist. If the executor is missing, the tier degrades and the degradation is visible, never silent. The persona directory is not in the command sandbox's writable roots, so commands cannot write `宪法.md`; in degraded mode only the command-text check remains, which is weaker than the real sandbox.
 
+Note: that filter applies to extra roots — don't set the workspace (`工作篮`) to a directory that contains the persona directory (for example pointing it at `家`). The default setup does not; if you change it that way, commands could write there again.
+
 External plugins: App Container (zero capabilities, network denied by default), with a downgrade chain: container → restricted token → allow. It falls to the next tier only if the stronger one can't run, and the UI says which tier and why.
 
 Four invariants (don't break them when changing code):
