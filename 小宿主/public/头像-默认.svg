@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- 老大的默认头像（2026-12-02）：一头蓝鲸，米白底、深海蓝的身子，不做人脸。 -->
+<!-- 默认头像（2026-12-02）：一头蓝鲸，米白底、深海蓝的身子，不做人脸。 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
   <rect width="120" height="120" rx="60" fill="#f6f2ea"/>
   <circle cx="60" cy="60" r="57" fill="none" stroke="#cddcc9" stroke-width="2"/>
