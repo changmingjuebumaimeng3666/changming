@@ -22,7 +22,7 @@ A local AI host: a Node service plus a browser UI, with a sandbox, approval gate
 > When the one-click installer is ready, this becomes "download → double-click → paste your API key → done".
 Full source-build steps below.
 
-Prerequisites: **Windows 10/11** and **Node 22 or newer** (the sandbox uses Windows App Container; this is a hard requirement).
+Prerequisites: **Windows 10/11** and **Node 22 or newer** (the sandbox executor is a Windows binary; this is a hard requirement).
 
 ```powershell
 git clone <repo-url>
@@ -85,7 +85,7 @@ That is why "thinking-loop poisoning" can be cured at the root: drop the poisone
 
 ## What it can't do / boundaries
 
-- **Windows 10/11 only**. The sandbox uses App Container; the launchers are Windows binaries.
+- **Windows 10/11 only**. The sandbox executors are Windows binaries.
 - **Single machine, single user**. No multi-tenancy, no cloud sync, no accounts.
 - **Does not upload your conversations or memories**; only the current turn is sent to the model API.
 - **Model calls cost money** — from your own key's quota.
@@ -105,7 +105,7 @@ Two path filters, one approval gate, and one executor wall:
 3. **Approval fails closed** — no answer means no.
 4. **The persona constitution** — written in `家\记忆\人格\宪法.md`, prepended to the prompt; the model is asked to follow it. It is a rule, not a mechanical gate. File tools cannot modify it.
 
-Command sandbox: tools run commands through `启动器-沙箱.exe` — a write-restricted token, capability SID and low integrity label; writes only to the workspace and allowlist. If the executor is missing, the tier degrades and the degradation is visible, never silent.
+Command sandbox: tools run commands through `启动器-沙箱.exe` — a write-restricted token, capability SID and low integrity label; writes only to the workspace and allowlist. If the executor is missing, the tier degrades and the degradation is visible, never silent. The persona directory is not in the command sandbox's writable roots, so commands cannot write `宪法.md`; in degraded mode only the command-text check remains, which is weaker than the real sandbox.
 
 External plugins: App Container (zero capabilities, network denied by default), with a downgrade chain: container → restricted token → allow. It falls to the next tier only if the stronger one can't run, and the UI says which tier and why.
 
