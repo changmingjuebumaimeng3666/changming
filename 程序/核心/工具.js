@@ -8,7 +8,7 @@ import {
 import { resolve, join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { 在根内 } from './路径范围.js'
-import { 干活, 看地盘, 设额外根, 设地盘 as 设工作台地盘 } from './工作台.js'
+import { 干活, 看地盘, 设额外根, 设沙箱禁写, 设地盘 as 设工作台地盘 } from './工作台.js'
 import { search, renderHits } from '../dsh-metabolism/recall.js'
 import { info, warn } from './日志.js'
 import { ToolService } from './工具服务.js'
@@ -104,6 +104,8 @@ function 同步额外根() {
   if (自留地根 !== '') 们.push(自留地根)
   if (人格根 !== '') 们.push(人格根)
   设额外根([...new Set(们)])
+  // 2026-12-14：人格目录进工作台（文件工具写得了自己），但不进沙箱策略根（命令不许写宪法）。
+  设沙箱禁写(人格根 !== '' ? [人格根] : [])
 }
 
 export function 看自留地() {

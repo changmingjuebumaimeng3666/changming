@@ -7,6 +7,7 @@ import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { 解析策略 } from './沙箱策略.js'
+import { 在根内 } from './路径范围.js'
 import { 查命令行档 } from './命令行档.js'
 import { 静默 } from './日志.js'
 
@@ -32,6 +33,9 @@ function 已批准含(名单, 路径) {
 let 地盘根 = process.env.搬家地盘 || join(本目录, '..', '..', '工作篮')
 /** 额外允许的根：自留地这种。地盘之外，但可以自由动。 */
 let 额外根们 = []
+/** 沙箱禁写根（2026-12-14）：这些根只在「工作台」的允许范围里，不进沙箱的可写根。
+ *  人格目录给文件工具用（写得进自己），但命令不许碰——宪法更是绝不能由命令改。 */
+let 沙箱禁写们 = []
 /** 跑命令用哪个壳（2026-12-06）：默认 pwsh 7；出问题改回 powershell 即可。 */
 let 命令行程序 = 'pwsh'
 export function 设命令行程序(路径) {
@@ -87,6 +91,11 @@ export function 设额外根(们) {
   if (Array.isArray(们)) 额外根们 = 们.filter((x) => typeof x === 'string' && x !== '')
 }
 
+/** 设「不进沙箱」的根（2026-12-14）：只在策略里剔掉，工作台的路径检查照旧认。 */
+export function 设沙箱禁写(们) {
+  if (Array.isArray(们)) 沙箱禁写们 = 们.filter((x) => typeof x === 'string' && x !== '')
+}
+
 export function 设地盘(路径) {
   if (typeof 路径 === 'string' && 路径 !== '') 地盘根 = 路径
 }
@@ -129,7 +138,9 @@ function 干活一次(请求, 选项 = {}) {
       // 每次调用解析一份策略（2026-12-06）：执行器只认它，不读全局配置。
       // 合并默认额外根与这次调用带的额外根（审批放宽就靠后者）
       const 这次额外 = [...(Array.isArray(请求.额外根) ? 请求.额外根 : []), ...(额外根们 ?? [])]
-      const 策略 = 解析策略({ 根: 地盘根, 额外根: 这次额外, 会话: 选项.会话 ?? 'kernel' })
+      // 2026-12-14：人格目录只给「工作台」用（文件工具），不进沙箱策略根——命令不许写宪法。
+      const 沙箱额外 = 这次额外.filter((x) => !沙箱禁写们.some((禁) => 在根内(x, 禁)))
+      const 策略 = 解析策略({ 根: 地盘根, 额外根: 沙箱额外, 会话: 选项.会话 ?? 'kernel' })
       // 档位（2026-12-13，M4）：子进程看不到父进程的模块状态，结论得带过去。
       const 档 = 选项.命令行档 ?? 看命令行档()
       writeFileSync(请求文件, JSON.stringify({ ...请求, 地盘: 地盘根, 额外根: 这次额外, 命令行程序, 沙箱, 策略, 审计路, 命令行档: 档 }), 'utf8')
