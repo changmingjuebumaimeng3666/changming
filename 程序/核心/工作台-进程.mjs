@@ -11,6 +11,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSy
 import { execFileSync, spawn } from 'node:child_process'
 import { join, resolve, basename, dirname } from 'node:path'
 import { 在任一根内 } from './路径范围.js'
+import { 找盘符路径, 找上跳 } from './命令路径.js'
 import { 静默 } from './日志.js'
 import { 记审计 } from './审计.js'
 
@@ -75,12 +76,12 @@ function 查命令(命令) {
   const 禁止 = [/\bformat\s+[a-z]:/i, /\bdel\s+\/[sq]/i, /\brmdir\s+\/s/i, /Remove-Item[^\n]*-Recurse[^\n]*[A-Z]:\\/i]
   for (const 规 of 禁止) if (规.test(命令)) throw new Error('这条命令被规则挡了：' + 规)
   // 抓所有盘符绝对路径，看是不是都在地盘里
-  const 盘符路径 = String(命令).match(/[A-Za-z]:\\[^\s"']*/g) ?? []
+  const 盘符路径 = 找盘符路径(命令)
   for (const p of 盘符路径) {
     if (!在任一根内(p, 命令根们)) throw new Error('命令里出现了地盘外的路径：' + p)
   }
   // 相对路径的 .. 也要查（2026-12-14）：降级没沙箱时，..\家\... 这种能绕过去。
-  for (const m of String(命令).matchAll(/(?<![A-Za-z0-9._-])\.\.(?:[\\/][^\s"`;,|)>]*)?/g)) {
+  for (const m of 找上跳(命令)) {
     const p = resolve(地盘, m[0])
     if (!在任一根内(p, 命令根们)) throw new Error('命令里绕出去了：' + m[0])
   }
