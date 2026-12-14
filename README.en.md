@@ -98,14 +98,16 @@ That is why "thinking-loop poisoning" can be cured at the root: drop the poisone
 
 ## Security model
 
-Four gates, none optional:
+Two path filters, one approval gate, and one executor wall:
 
-1. **Allowed roots** govern reads.
-2. **Writable roots** govern writes — only configured directories; anything outside asks.
-3. **The persona constitution** is a hard gate — written in `家\记忆\人格\宪法.md`, and only you can change it.
-4. **Approval fails closed** — no answer means no.
+1. **Allowed roots** govern reads — a path check inside the same process.
+2. **Writable roots** govern writes — a path check inside the same process; only configured directories, anything outside asks.
+3. **Approval fails closed** — no answer means no.
+4. **The persona constitution** — written in `家\记忆\人格\宪法.md`, prepended to the prompt; the model is asked to follow it. It is a rule, not a mechanical gate. Tools cannot modify it.
 
-The sandbox uses App Container: zero capabilities, network denied by default. External plugins go through a downgrade chain: container → restricted token → allow; it falls to the next tier only if the stronger one can't run, and the UI says which tier and why.
+Command sandbox: tools run commands through `启动器-沙箱.exe` — a write-restricted token, capability SID and low integrity label; writes only to the workspace and allowlist. If the executor is missing, the tier degrades and the degradation is visible, never silent.
+
+External plugins: App Container (zero capabilities, network denied by default), with a downgrade chain: container → restricted token → allow. It falls to the next tier only if the stronger one can't run, and the UI says which tier and why.
 
 Four invariants (don't break them when changing code):
 
