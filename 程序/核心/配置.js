@@ -4,7 +4,7 @@
 // 原来的 config.json（模型+思考）和 模型.json（接口清单）在 2026-12-13 合并进 配置.json，
 // 旧文件由 配置迁移.js 读到就迁移、迁移完归档。
 
-import { readFileSync, writeFileSync, watch } from 'node:fs'
+import { readFileSync, writeFileSync, watch, existsSync, copyFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { 静默, 报一次 } from './日志.js'
 
@@ -22,7 +22,22 @@ export function 造配置(ROOT) {
   const 配置路 = join(ROOT, '配置.json')
 
   /** 读配置.json（位置/授权）。 */
-  function 读配置() { try { return JSON.parse(readFileSync(配置路, 'utf8')) } catch (e) { if (e?.code !== 'ENOENT') 报一次(e, '配置-读配置.json'); return {} } }
+  function 读配置() {
+    try { return JSON.parse(readFileSync(配置路, 'utf8').replace(/^\uFEFF/, '')) }
+    catch (e) {
+      if (e?.code !== 'ENOENT') 报一次(e, '配置-读配置.json')
+      // 没有配置就照样板复制一份（2026-12-14）：样板里有模型接口清单。
+      // 光有位置没有接口，起来是能起来，但没模型可调——那是「能装不能用」。
+      try {
+        const 样板 = join(ROOT, '配置.example.json')
+        if (existsSync(样板)) {
+          copyFileSync(样板, 配置路)
+          return JSON.parse(readFileSync(配置路, 'utf8').replace(/^\uFEFF/, ''))
+        }
+      } catch (e2) { 静默(e2, '配置') }
+      return {}
+    }
+  }
   function 写配置(新) { try { writeFileSync(配置路, JSON.stringify(新, null, 2), 'utf8') } catch (e) { console.log('[审批] 配置写不进去：' + e.message) } }
 
   /** 读模型与思考开关（2026-12-13：原来在 config.json，现在在 配置.json 里）。 */

@@ -18,7 +18,7 @@ const FFMPEG_CANDIDATES = [
   path.join(process.env.USERPROFILE || '.', '.dsh', 'tools', 'ffmpeg', 'bin', 'ffmpeg.exe'),
 ];
 const FFMPEG = FFMPEG_CANDIDATES.find((p) => p && fs.existsSync(p)) || 'ffmpeg';
-const OUT_ROOT = process.env.DSH_OUT_ROOT ?? 'D:\\deepseek工作区\\学习';
+const OUT_ROOT = process.env.DSH_OUT_ROOT ?? path.join(process.env.USERPROFILE || '.', '.dsh', '学习');
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
 const REF = 'https://www.bilibili.com/';
 
@@ -151,8 +151,8 @@ async function fetchVideo(bvid) {
   // 自动转写：本地 SenseVoice，产出 transcript.txt
   const transcript = path.join(dir, 'transcript.txt');
   // 用系统装好的 node 直接跑：宿主自带的 node.cmd 会随版本搬家，路径写死就断。
-  const nodeExe = [process.execPath, 'D:\\nodejs\\node.exe', 'C:\\Program Files\\nodejs\\node.exe'].find((p) => fs.existsSync(p));
-  const asr = process.env.DSH_ASR ?? 'D:\\deepseek工作区\\_视频拆解\\asr.cjs';
+  const nodeExe = [process.execPath, 'C:\\Program Files\\nodejs\\node.exe'].find((p) => fs.existsSync(p));
+  const asr = process.env.DSH_ASR ?? path.join(process.env.USERPROFILE || '.', '.dsh', 'tools', 'asr.cjs');
   if (nodeExe && fs.existsSync(asr)) {
     spawnSync(nodeExe, [asr, audio, transcript], {
       stdio: 'ignore',
