@@ -8,6 +8,8 @@ A local AI host: a Node service plus a browser UI, with an App Container sandbox
 
 ---
 
+![Chat page: streaming reply, tool cards, three sandbox tiers](docs/screenshots/01-chat.png)
+
 ## In three lines
 
 - **Runs on your machine**: the server listens on `127.0.0.1` only; memories and the ledger live in local folders.
@@ -15,6 +17,10 @@ A local AI host: a Node service plus a browser UI, with an App Container sandbox
 - **Asks before acting**: out-of-bounds writes, deletes, and commands raise an approval card — you approve that one action.
 
 ## Run it in five minutes
+
+> **Windows installer in progress.** This is the source build: you need Node 22 and three commands.
+> When the one-click installer is ready, this becomes "download → double-click → paste your API key → done".
+Full source-build steps below.
 
 Prerequisites: **Windows 10/11** and **Node 22 or newer** (the sandbox uses Windows App Container; this is a hard requirement).
 
@@ -54,6 +60,28 @@ It does three things: prepares a plugin-only node copy, adds a firewall rule blo
 | Custom alarm | Background heartbeat | Wakes itself on schedule and continues working |
 | Backup/restore | CLI | One-command backup and restore; restore snapshots first |
 | Plugins | Plugins page | UI plugins, voice, background jobs, containers; external plugins go through the isolation chain |
+
+## What you'll see
+
+### It remembers
+![Memory page: stats and a day-by-day timeline](docs/screenshots/05-memory.png)
+
+### It has boundaries
+![Plugins page: sandbox, external-code tier, machine readiness](docs/screenshots/02-plugins.png)
+
+### The persona is written by you
+![Persona page: constitution, self, rapport, signature](docs/screenshots/04-persona.png)
+
+The repository ships **no persona content**. After a fresh install, `家\记忆\人格\` is empty; you write four files yourself: `宪法.md` (the hard gate, only you can change it), `我.md`, `相处.md`, `签名.txt`. Once written, they are injected at the start of every turn: the constitution first (for prefix caching), then self, rapport, and signature at the tail.
+
+### The surface can be deleted or edited
+![Deleting a message: it stops being sent from this round on](docs/screenshots/06-delete.png)
+
+![Editing a message: the surface changes, the ledger does not](docs/screenshots/07-edit.png)
+
+A conversation has two layers: the **surface** (what is actually sent to the model this round) and the **ledger** (append-only originals). Deleting or editing only touches the surface; the ledger stays put and everything is replayable.
+
+That is why "thinking-loop poisoning" can be cured at the root: drop the poisoned entry from the surface and the next round no longer carries it; the original is still in the ledger.
 
 ## What it can't do / boundaries
 
