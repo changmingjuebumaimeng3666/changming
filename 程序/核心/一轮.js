@@ -361,6 +361,12 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
 
   }
 
+  // 叫停后不再跑压缩/折叠/天摘要；锁要尽快松开，剩下的下一轮再算。
+  if (typeof 该停 === 'function' && 该停()) {
+    log('info', '用户叫停，跳过这一轮的后置压缩/折叠/天摘要')
+    return { 回复, 判断块, 原文块, 尾巴长: 带用法.length, 圈数, 压果: null, 掐果: null, 折果: null, 天果: null, 提示清单, 叫停: true }
+  }
+
   // 五、后置：每一步都单独兜住
   let 压果 = null
   try {

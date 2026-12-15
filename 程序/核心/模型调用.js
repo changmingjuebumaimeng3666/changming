@@ -12,11 +12,20 @@ import { 静默, 取原因 } from './日志.js'
  * @param {object} 依赖.用量 累计用量对象（引用传递，改了宿主能看见）
  */
 export function 造模型调用({ 读配置, 取根, 用量 }) {
+  /** 这一轮是不是被用户叫停了（fetch 取消、上游断开都走这里）。 */
+  function 是叫停(e, signal) {
+    return e?.叫停 === true || e?.name === 'AbortError' || signal?.aborted === true
+  }
+  function 叫停错() {
+    const e = new Error('用户叫停')
+    e.叫停 = true
+    return e
+  }
   /**
    * 调模型：真流式。思考走 onDelta('reason', …)，正文走 onDelta('text', …)。
    * 返回整条的 { content, tool_calls, reasoning }。
    */
-  async function 调模型(messages, tools, maxTokens = 2000, onDelta = () => {}) {
+  async function 调模型(messages, tools, maxTokens = 2000, onDelta = () => {}, signal = null) {
     const 配置 = 读配置()
     const 端点 = (process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com/v1').replace(/\/$/, '')
     // 请求体交给适配器（2026-12-03）：内核只说「要不要想、多少字」，不写字段名
@@ -24,14 +33,17 @@ export function 造模型调用({ 读配置, 取根, 用量 }) {
     if (适配 === null) throw new Error('适配器插件没挂上：根上没有 适配器.取')
     const body = 适配.拼请求({ 模型: 配置.model, 历史: messages, 工具: tools, 字数: maxTokens, 想思考: 配置.思考 === true })
 
+    if (signal?.aborted === true) throw 叫停错()
     let res
     try {
       res = await fetch(端点 + '/chat/completions', {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.DEEPSEEK_API_KEY}` },
         body: JSON.stringify(body),
+        ...(signal ? { signal } : {}),
       })
     } catch (e) {
+      if (是叫停(e, signal)) throw 叫停错()
       // 连不上要带底层原因（2026-12-11）：以前只剩一句 fetch failed，是 DNS、证书还是断网全靠猜。
       const 因 = 取原因(e)
       throw new Error('连不上模型接口' + (因 !== '' ? '：' + 因 : '：' + String(e?.message ?? e)))
@@ -49,6 +61,7 @@ export function 造模型调用({ 读配置, 取根, 用量 }) {
     let 掐了 = ''
 
     while (true) {
+      if (signal?.aborted === true) throw 叫停错()
       const { done, value } = await reader.read()
       if (done) break
       buf += decoder.decode(value, { stream: true })
@@ -125,12 +138,13 @@ export function 造模型调用({ 读配置, 取根, 用量 }) {
     }
   }
 
-  /** 调模型 + 重试：网络抽风很常见，别一次失败就放弃。两种失败都重试：抛错、或接上了但正文和工具都空。 */
-  async function 调模型稳(messages, tools, maxTokens, onDelta) {
+  /** 调模型 + 重试：网络抽风很常见，别一次失败就放弃。两种失败都重试：抛错、或接上了但正文和工具都空。叫停不重试。 */
+  async function 调模型稳(messages, tools, maxTokens, onDelta, signal = null) {
     let 最后错 = null
     for (let 次 = 1; 次 <= 4; 次 += 1) {
+      if (signal?.aborted === true) throw 叫停错()
       try {
-        const 果 = await 调模型(messages, tools, maxTokens, onDelta)
+        const 果 = await 调模型(messages, tools, maxTokens, onDelta, signal)
         const 有正文 = String(果?.content ?? "").trim() !== ""
         const 有调用 = Array.isArray(果?.tool_calls) && 果.tool_calls.length > 0
         const 有思考 = String(果?.思考 ?? 果?.reasoning ?? "").trim() !== ""
@@ -138,6 +152,7 @@ export function 造模型调用({ 读配置, 取根, 用量 }) {
         最后错 = new Error(有思考 ? "只出了思考，正文和工具都是空的" : "回了个空的")
         console.log(`[重试] 第 ${次} 次${有思考 ? "空回（只有思考）" : "空回"}`)
       } catch (e) {
+        if (是叫停(e, signal)) throw 叫停错()
         最后错 = e
         console.log(`[重试] 第 ${次} 次失败：${String(e?.message ?? e)}`)
       }

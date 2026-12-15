@@ -4,9 +4,10 @@
 // 原来的 config.json（模型+思考）和 模型.json（接口清单）在 2026-12-13 合并进 配置.json，
 // 旧文件由 配置迁移.js 读到就迁移、迁移完归档。
 
-import { readFileSync, writeFileSync, watch, existsSync, copyFileSync } from 'node:fs'
+import { readFileSync, watch, existsSync, copyFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { 静默, 报一次 } from './日志.js'
+import { 原子写 } from './落盘.js'
 
 const MODELS = ['deepseek-flash', 'deepseek-v4-pro']
 let 默认模型 = process.env.DEEPSEEK_MODEL || 'deepseek-flash'
@@ -21,11 +22,18 @@ export function 看模型们() { return MODELS }
 export function 造配置(ROOT) {
   const 配置路 = join(ROOT, '配置.json')
 
-  /** 读配置.json（位置/授权）。 */
+  /** 读配置.json（位置/授权）。只有文件真的不存在才照样板复制；坏了就报错，绝不覆盖。 */
   function 读配置() {
-    try { return JSON.parse(readFileSync(配置路, 'utf8').replace(/^\uFEFF/, '')) }
-    catch (e) {
-      if (e?.code !== 'ENOENT') 报一次(e, '配置-读配置.json')
+    let 原文 = ''
+    try {
+      原文 = readFileSync(配置路, 'utf8').replace(/^\uFEFF/, '')
+    } catch (e) {
+      if (e?.code !== 'ENOENT') {
+        const 错 = new Error('配置.json 读不了：' + (e?.message ?? e))
+        错.cause = e
+        报一次(错, '配置-读配置.json')
+        throw 错
+      }
       // 没有配置就照样板复制一份（2026-12-14）：样板里有模型接口清单。
       // 光有位置没有接口，起来是能起来，但没模型可调——那是「能装不能用」。
       try {
@@ -37,8 +45,25 @@ export function 造配置(ROOT) {
       } catch (e2) { 静默(e2, '配置') }
       return {}
     }
+    try {
+      return JSON.parse(原文)
+    } catch (e) {
+      const 错 = new Error('配置.json 解析失败，原文件没有改动：' + (e?.message ?? e))
+      错.cause = e
+      报一次(错, '配置-读配置.json')
+      throw 错
+    }
   }
-  function 写配置(新) { try { writeFileSync(配置路, JSON.stringify(新, null, 2), 'utf8') } catch (e) { console.log('[审批] 配置写不进去：' + e.message) } }
+  function 写配置(新) {
+    try {
+      原子写(配置路, JSON.stringify(新, null, 2))
+    } catch (e) {
+      const 错 = new Error('配置写不进去：' + (e?.message ?? e))
+      错.cause = e
+      报一次(错, '配置-写配置')
+      throw 错
+    }
+  }
 
   /** 读模型与思考开关（2026-12-13：原来在 config.json，现在在 配置.json 里）。 */
   function readConfig() {

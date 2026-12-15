@@ -33,7 +33,7 @@ function 算附件根们(工作篮) {
 
 export function 注册对话(表, 依赖) {
   const {
-    取轮状态, 设叫停, 设轮在跑, 答问题, 答审批, readBody,
+    取轮状态, 设叫停, 设轮在跑, 设本轮中断, 答问题, 答审批, readBody,
     工作篮, 设推送, 取根, 取会话, 取选项, 存账本,
     跑一轮, 调模型稳, 清配对, 判模型,
     取用量, 取上次提示, 设上次提示, 设最近注入, 设上次清单,
@@ -108,6 +108,11 @@ export function 注册对话(表, 依赖) {
           return
         }
       }
+      // 先把锁占住、把取消信号挂上，再读请求体；读完再上锁会放两个同时到达的请求进来。
+      设轮在跑(true)
+      设叫停(false)
+      const 本轮控制器 = new AbortController()
+      设本轮中断?.(本轮控制器)
       const body = await readBody(req)
       const messages = Array.isArray(body.messages) ? body.messages : []
       const last = messages[messages.length - 1]
@@ -133,9 +138,7 @@ export function 注册对话(表, 依赖) {
         connection: 'keep-alive',
       })
 
-      // 新的一轮，先把叫停复位
-      设叫停(false)
-      设轮在跑(true)
+      // 新的一轮（锁和取消信号已在读请求前进来了）
       开一轮('对话')
       const 推事件 = (obj) => {
         try { res.write('data: ' + JSON.stringify(obj) + '\n\n') } catch (e) { 静默(e, '对话') }
@@ -172,7 +175,7 @@ export function 注册对话(表, 依赖) {
         该停: () => 取轮状态().叫停了 === true,
         你说,
         附件们: 图片们,
-        调模型: (msgs, tools) => 调模型稳(清配对(msgs), tools, 4000, (kind, delta) => 推(kind, delta), true),
+        调模型: (msgs, tools) => 调模型稳(清配对(msgs), tools, 4000, (kind, delta) => 推(kind, delta), 本轮控制器.signal),
         判模型,
         选项: 选项这轮,
         log: 日志,
@@ -253,6 +256,7 @@ export function 注册对话(表, 依赖) {
 
       设推送(null)
       设轮在跑(false)
+      设本轮中断?.(null)
       关一轮()
       res.write('data: [DONE]\n\n')
       res.end()
@@ -263,6 +267,7 @@ export function 注册对话(表, 依赖) {
       try { 存账本?.(取会话()) } catch (e) { 静默(e, '对话') }
       设推送(null)
       设轮在跑(false)
+      设本轮中断?.(null)
       关一轮()
       if (!res.headersSent) {
         res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })

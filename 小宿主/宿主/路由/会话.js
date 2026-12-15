@@ -8,7 +8,12 @@ import { 最近说的 } from '../最近说的.js'
 import { 静默 } from '../../../程序/核心/日志.js'
 
 export function 注册会话(表, 依赖) {
-  const { SESSIONS, 取当前号, 读会话元, 写会话元, 取会话, dayStr, 开会话, readBody, 存账本 } = 依赖
+  const { SESSIONS, 取当前号, 读会话元, 写会话元, 取会话, dayStr, 开会话, readBody, 存账本, 取轮状态 } = 依赖
+  const 轮中 = () => 取轮状态?.()?.有轮在跑 === true
+  const 拒轮中 = (res) => {
+    res.writeHead(409, { 'content-type': 'application/json; charset=utf-8' })
+    res.end(JSON.stringify({ ok: false, 错误: '上一轮还在跑，等它收尾再动会话' }))
+  }
 
   表.登记('/sessions', async (req, res) => {
     const 出 = []
@@ -74,6 +79,7 @@ export function 注册会话(表, 依赖) {
     }
   })
   表.登记('/new', async (req, res) => {
+    if (轮中()) { 拒轮中(res); return }
     const 号 = 'c-' + Date.now().toString(36)
     try {
       await 开会话(号)
@@ -86,6 +92,7 @@ export function 注册会话(表, 依赖) {
   })
 
   表.登记('/switch', async (req, res) => {
+    if (轮中()) { 拒轮中(res); return }
     const body = await readBody(req).catch(() => ({}))
     const 号 = String(body?.号 ?? '')
     if (号 === '' || 号.includes('..') || 号.includes('/') || 号.includes('\\')) {
@@ -136,6 +143,7 @@ export function 注册会话(表, 依赖) {
   })
   表.登记('/edit', async (req, res) => {
     // 改任意一条：正文、思考都能改。改过的打标记，分得清原话和改过的话。
+    if (轮中()) { 拒轮中(res); return }
     try {
       const body = await readBody(req).catch(() => ({}))
       const 会话 = 取会话()
@@ -180,6 +188,7 @@ export function 注册会话(表, 依赖) {
 
   表.登记('/drop', async (req, res) => {
     // 从表层里删掉某条（或从这里到结尾）：账本不动，回放还在。
+    if (轮中()) { 拒轮中(res); return }
     try {
       const body = await readBody(req).catch(() => ({}))
       const 会话 = 取会话()

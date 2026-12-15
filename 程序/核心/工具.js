@@ -3,9 +3,9 @@
 // 谁注册谁出现——以后插件挂进来，调一次 注册工具 就自动进这两处，不用改框架。
 
 import {
-  readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync,
+  readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync, realpathSync,
 } from 'node:fs'
-import { resolve, join, dirname } from 'node:path'
+import { resolve, join, dirname, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { 在根内 } from './路径范围.js'
 import { 干活, 看地盘, 设额外根, 设沙箱禁写, 设地盘 as 设工作台地盘 } from './工作台.js'
@@ -190,14 +190,35 @@ export function 挡宪法(路径) {
   if (名 === '宪法.md') throw new Error('宪法不许由工具写：那份是硬闸，要改得用户点头。')
 }
 
+/**
+ * 跟到真实路径：存在的部分用 realpath 解开；还不存在的尾巴拼到最近存在的父目录真实路径上。
+ * 这样 junction / symlink 不能把路径判断骗到根外，新建文件也能在创建前判出来。
+ */
+function 真实路径(路径) {
+  let 当前 = resolve(String(路径 ?? ''))
+  const 尾巴 = []
+  for (;;) {
+    try {
+      const 真 = realpathSync.native ? realpathSync.native(当前) : realpathSync(当前)
+      return 尾巴.length === 0 ? 真 : join(真, ...尾巴.reverse())
+    } catch {
+      const 上一级 = dirname(当前)
+      if (上一级 === 当前) return resolve(String(路径 ?? ''))
+      尾巴.push(basename(当前))
+      当前 = 上一级
+    }
+  }
+}
+
 export function 安全检查(路径) {
   if (允许根 === null || 允许根 === '') throw new Error('允许根没设，工具不能动任何地方')
   const 全 = resolve(路径)
-  if (!在根内(全, 允许根)) {
+  const 真全 = 真实路径(全)
+  if (!在根内(真全, 真实路径(允许根))) {
     // 刚被用户批过的，放行一次（守门批准时会记一笔）
-    if (已放行(全)) return 全
+    if (已放行(全) || 已放行(真全)) return 全
     // 自留地是自由的：在那儿写东西、跑命令都不必问
-    if (自留地根 !== '' && 在根内(全, 自留地根)) return 全
+    if (自留地根 !== '' && 在根内(真全, 真实路径(自留地根))) return 全
     // 通行证期间不拦（2026-12-12）：守门那边已经留过痕了，这里不再二次拦。
     // 宪法不在这条路上——挡宪法是另一道硬闸，通行证管不着它。
     if (有通行证()) return 全
@@ -223,12 +244,16 @@ export function 模式转正则(模式) {
 export function 走目录(根, 上限 = 2000) {
   const 结果 = []
   const 栈 = [根]
+  const 根真 = 真实路径(根)
   while (栈.length > 0 && 结果.length < 上限) {
     const 当前 = 栈.pop()
     let 条目 = []
     try { 条目 = readdirSync(当前, { withFileTypes: true }) } catch { continue }
     for (const e of 条目) {
       const 全 = join(当前, e.name)
+      let 真 = ''
+      try { 真 = realpathSync.native ? realpathSync.native(全) : realpathSync(全) } catch { continue }
+      if (!在根内(真, 根真)) continue
       if (e.isDirectory()) { if (!跳过目录.has(e.name)) 栈.push(全) }
       else 结果.push(全)
     }

@@ -75,10 +75,11 @@ async function 合成(批, 目标层, callModel, log) {
 
   let 上次 = ''
   for (let 次 = 0; 次 < 3; 次 += 1) {
-    const 提示 = `${要求}\n\n目标长度 ${低}–${高} 字，超出或不足都不收。这是第 ${次 + 1} 次。\n\n${素材}`
+    const 系统 = `${要求}\n\n目标长度 ${低}–${高} 字，超出或不足都不收。这是第 ${次 + 1} 次。`
     let 文 = ''
     try {
-      文 = String((await callModel([{ role: 'user', content: 提示 }], null, 1200))?.content ?? '').trim()
+      const 回 = await callModel(系统, 素材, 1200)
+      文 = String(typeof 回 === 'string' ? 回 : (回?.content ?? '')).trim()
     } catch (e) {
       log?.('warn', `折叠合成模型挂了：${e?.message ?? e}`)
     }
