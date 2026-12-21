@@ -8,7 +8,10 @@
     "start": "node server.js"
   },
   "dependencies": {
-    "@deepseek-ai/cordis": "^4.1.0"
+    "@deepseek-ai/cordis": "^4.1.0",
+    "@modelcontextprotocol/client": "2.2.0",
+    "@modelcontextprotocol/core": "2.2.0",
+    "changming": "file:.."
   },
   "optionalDependencies": {
     "sherpa-onnx": "^1.13.8"
