@@ -112,8 +112,13 @@ export class 任务箱 {
     this.子 = null
     this.清残留()
   }
-}
 
+  /** 子进程还在不在（2026-12-22）：跑()超时或容器自己崩了之后，子没了，可插件还记着「已起」，
+   *  得靠这个把缓存掰回来——否则 确保() 会一直误以为容器活着，run_sandbox 永远「任务箱没启动」。 */
+  还在() {
+    return this.子 !== null && this.子.exitCode === null && this.子.signalCode === null
+  }
+}
 
 
 

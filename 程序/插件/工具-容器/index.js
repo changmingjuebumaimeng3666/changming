@@ -14,7 +14,7 @@ export default {
     let 已起 = false
 
     const 确保 = async () => {
-      if (已起) return true
+      if (已起 && 箱.还在()) return true
       已起 = await 箱.启动()
       return 已起
     }
