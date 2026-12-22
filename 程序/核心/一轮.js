@@ -12,10 +12,11 @@ import { 补天摘要 } from './天摘要.js'
 import { 工具声明, 执行工具, 工具用法 } from './工具.js'
 import { 展开标记 } from './工具定义/工具-记忆.js'
 import { 清空 as 清空提示词, 加段落, 加注入, 装配 } from './提示词.js'
-import { 取提示词 } from './提示词库.js'
+import { 造主脑写摘要 } from './主脑摘要.js'
+import { 候选清单 } from '../dsh-study/lib/判断库.js'
 import { 判该捞, 判该补 } from './触发.js'
 import { 读画像两份, 位置段, 地盘与许可 } from './画像.js'
-import { 造请求, 造片段请求, 补这一圈的悬空, 设修剪 } from './配平.js'
+import { 造请求, 补这一圈的悬空, 设修剪 } from './配平.js'
 import { 静默 } from './日志.js'
 
 const 说 = (text) => ({ message: { content: [{ type: 'text', text }] } })
@@ -182,6 +183,14 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
   if (typeof 判断块 === 'string' && 判断块 !== '') {
     加注入({ 名: '判断水合', 序: 10, 文本: 判断块 })
     try { 会话.append('注入/记录', { 名: '判断水合', 文本: 判断块, 回合: 回合起 }) } catch (e) { 静默(e, '一轮') }
+  }
+  // 待审候选（2026-12-22）：后台蒸出来的还没生效，主脑得看见它、亲自定夺。
+  // 挂在水合上不行——水合后面有「该不该翻旧账」那道闸，闸一关候选就送不到眼前，
+  // 候选永远没人审，判断库就再也不长了。所以这里无条件注。
+  const 待审块 = 候选清单(archiveRoot)
+  if (待审块 !== '') {
+    加注入({ 名: '待审候选', 序: 11, 文本: 待审块 })
+    try { 会话.append('注入/记录', { 名: '待审候选', 文本: 待审块, 回合: 回合起 }) } catch (e) { 静默(e, '一轮') }
   }
   if (typeof 原文块 === 'string' && 原文块 !== '') {
     加注入({ 名: '原文水合', 序: 20, 文本: 原文块 })
@@ -376,26 +385,7 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
     // 压缩那一刻让主脑自己写这段摘要：它带着自己的回合、工具轨迹和当时的思考来写，
     // 写出来的是「我经历过什么」，不是旁观者从文字里推出来的结论。
     // 走静默通道——摘要不是回复，不能流到页面上去。
-    const 主脑写摘要 = async (会话2, 范围, 选项2, log2, 追加 = '') => {
-      if (typeof 调模型静 !== 'function') return null
-      // 开关：选项.主脑写摘要 = false 就退回老路子（摘要机写）。
-      // 这次调用是主模型、在水位最满的时候发，用户叫停时不该再花这个钱。
-      if (选项?.主脑写摘要 === false) return null
-      if (typeof 该停 === 'function' && 该停()) return null
-      try {
-        const 请求 = 造片段请求(会话2, 范围, 稳定, '')
-        if (请求.length <= 1) return null
-        const 指令 = 取提示词(archiveRoot, '蒸摘要块主脑') + (追加 === '' ? '' : '\n\n' + 追加)
-        请求.push({ role: 'system', content: 指令 })
-        const 消息 = await 调模型静(请求, [])
-        const 文 = String(消息?.content ?? '').trim()
-        if (文 === '') { log2?.('info', '主脑写摘要回了空的'); return null }
-        return 文
-      } catch (error) {
-        log2?.('warn', '主脑写摘要挂了：' + (error?.message ?? error))
-        return null
-      }
-    }
+    const 主脑写摘要 = 造主脑写摘要({ 调模型静, 稳定, archiveRoot, 通知, 该停 })
     压果 = ctx?.compaction?.压对话
       ? await ctx.compaction.压对话(会话, 选项, log, 写摘要, 主脑写摘要)
       : await 压一轮(会话, 选项, log, 写摘要, 主脑写摘要)

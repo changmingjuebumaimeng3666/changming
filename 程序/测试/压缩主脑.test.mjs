@@ -12,6 +12,7 @@ import { 原生会话 } from '../核心/会话.js'
 import { 造片段请求 } from '../核心/配平.js'
 import { 写摘要, writeCompaction } from '../核心/压缩.js'
 import { 跑一轮 } from '../核心/一轮.js'
+import { 造主脑写摘要 } from '../核心/主脑摘要.js'
 
 /** 一段有工具、有思考的会话。0 号在片段外，1–3 号在片段内。 */
 function 造会话() {
@@ -155,4 +156,38 @@ test('跑一轮：压缩那一刻把「主脑自己写摘要」这条路接上�
   } finally {
     rmSync(根, { recursive: true, force: true })
   }
+})
+
+test('写摘要：正文里出一张「写摘要」的工具卡，写了什么看得见', async () => {
+  const 记 = []
+  const 主脑写摘要 = 造主脑写摘要({
+    调模型静: async () => ({ content: '主脑那版\n\n' + '正文'.repeat(200) }),
+    稳定: '稳定段',
+    archiveRoot: '',
+    通知: (事件) => 记.push(事件),
+  })
+  const 会 = 造会话()
+  const 文 = await 主脑写摘要(会, { startIdx: 1, endIdx: 3 }, {}, () => {})
+  assert.ok(文.includes('主脑那版'), '拿到的是主脑写的那份')
+  assert.equal(记.length, 2, '一张卡：开始 + 结果')
+  assert.equal(记[0].kind, 'tool')
+  assert.equal(记[0].名, '写摘要')
+  assert.equal(记[1].kind, 'tool结果')
+  assert.ok(记[1].出.includes('主脑那版'), '卡上看得见它写了什么')
+})
+
+test('写摘要：主脑挂了，卡上要写明失败，不装没事发生', async () => {
+  const 记 = []
+  const 主脑写摘要 = 造主脑写摘要({
+    调模型静: async () => { throw new Error('模型挂了') },
+    稳定: '稳定段',
+    archiveRoot: '',
+    通知: (事件) => 记.push(事件),
+  })
+  const 会 = 造会话()
+  const 文 = await 主脑写摘要(会, { startIdx: 1, endIdx: 3 }, {}, () => {})
+  assert.equal(文, null, '拿不到摘要，降级')
+  assert.equal(记.length, 2)
+  assert.equal(记[1].失败, true, '卡上标了失败')
+  assert.ok(记[1].出.includes('模型挂了'), '卡上写明为什么')
 })

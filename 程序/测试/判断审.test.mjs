@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { appendJudgments, readJudgments, 审判断, 候选清单, 待审候选 } from '../dsh-study/lib/判断库.js'
 import { hydratePersona } from '../dsh-study/lib/人格.js'
 import { 原生会话 } from '../核心/会话.js'
+import { 跑一轮 } from '../核心/一轮.js'
 
 function 造家() {
   const 根 = mkdtempSync(join(tmpdir(), '判断审-'))
@@ -110,16 +111,35 @@ test('候选清单：给主脑看的，说清这不是它自己的判断', () =>
   }
 })
 
-test('人格水合：判断库空着的时候，候选照样送到主脑眼前', async () => {
+test('一轮：待审候选无条件注给主脑，不看「该不该翻旧账」那道闸', async () => {
+  const { 根, 茅房 } = 造家()
+  try {
+    appendJudgments(茅房, [{ content: '一条等着审的', kind: 'rule' }], '书房候选', 'candidate')
+    const 会 = new 原生会话('注入')
+    let 请求 = null
+    await 跑一轮({ session: 会, tools: null }, {
+      你说: '今天天气不错',
+      调模型: async (msgs) => { 请求 = msgs; return { content: '好。' } },
+      判模型: async () => '',
+      选项: { archiveRoot: 茅房, personaHydrate: false, 水合宽限毫秒: 300, 天摘要: false },
+      log: () => {},
+    })
+    const 文 = JSON.stringify(请求)
+    assert.ok(文.includes('一条等着审的'), '候选注进去了')
+    assert.ok(文.includes('待审候选'), '带着待审清单的抬头')
+  } finally {
+    rmSync(根, { recursive: true, force: true })
+  }
+})
+
+test('人格水合：候选不再塞进水合里（那是水合背后那道闸管不着的事）', async () => {
   const { 根, 茅房 } = 造家()
   try {
     appendJudgments(茅房, [{ content: '一条等着审的', kind: 'rule' }], '书房候选', 'candidate')
     const 会 = new 原生会话('水合')
     会.append('user/message', { message: { content: [{ type: 'text', text: '我们接着上次说吧' }] } })
     const 块 = await hydratePersona(会, { archiveRoot: 茅房, personaHydrate: true }, () => {}, null)
-    assert.ok(typeof 块 === 'string' && 块 !== '', '有东西注进去了')
-    assert.ok(块.includes('一条等着审的'), '候选在注进去的文本里')
-    assert.ok(块.includes('待审候选'), '带着待审清单的抬头')
+    assert.ok(块 === null || !String(块).includes('一条等着审的'), '水合里没有候选清单')
   } finally {
     rmSync(根, { recursive: true, force: true })
   }
