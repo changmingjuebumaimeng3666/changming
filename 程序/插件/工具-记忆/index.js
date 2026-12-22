@@ -10,6 +10,6 @@ export default {
   apply(ctx, config = {}) {
     const 记 = typeof config?.记 === 'function' ? config.记 : () => {}
     注册(ctx.tools)
-    记('工具-记忆 已注册 1 个工具')
+    记('工具-记忆 已注册 3 个工具')
   },
 }

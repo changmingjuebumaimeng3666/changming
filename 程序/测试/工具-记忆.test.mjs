@@ -28,8 +28,14 @@ test('recall_memory：expand 按出处把整段原文取回来，带展开抬头
 
     const 记下 = []
     注册({ 注册: (定义, 执行) => { 记下.push({ 定义, 执行 }) } })
-    assert.equal(记下.length, 1)
-    const { 定义, 执行 } = 记下[0]
+    // 2026-12-22：加了 note_judgment 和 review_judgment 两个工具，
+    // 这里改成按名字找，以后再加工具不会又炸在这里。
+    const 找 = (名) => 记下.find((x) => x.定义.name === 名)
+    assert.equal(记下.length, 3, '三个工具：翻旧话、记下来、审候选')
+    assert.ok(找('note_judgment') !== undefined, 'note_judgment 在')
+    assert.ok(找('review_judgment') !== undefined, 'review_judgment 在')
+    const { 定义, 执行 } = 找('recall_memory')
+    assert.ok(定义 !== undefined, 'recall_memory 在')
     assert.ok(定义.parameters.properties.action, '工具定义里有 expand 动作')
     assert.ok(定义.parameters.properties.file, '工具定义里有出处文件名')
 

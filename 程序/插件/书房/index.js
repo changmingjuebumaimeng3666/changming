@@ -116,7 +116,8 @@ async function 蒸一份(件, 调模型) {
   }
   记一行('开始蒸：' + 件.名 + '（' + 句子们.length + ' 句）')
   const 判断 = await extractJudgments(句子们, 调模型, (lv, m) => 记一行('[判断] ' + m), 茅房根)
-  if (判断.length > 0) appendJudgments(茅房根, 判断, '书房 ' + 件.名)
+  // 后台是旁观者：它蒸出来的判断只能当候选，主脑点头才算数（2026-12-22）。
+  if (判断.length > 0) appendJudgments(茅房根, 判断, '书房候选 ' + 件.名, 'candidate')
   记一行('判断 +' + 判断.length)
   const 关系 = await extractRelationship(句子们, 调模型, (lv, m) => 记一行('[关系] ' + m), 茅房根)
   if (关系.length > 0) appendRelationship(茅房根, 关系)

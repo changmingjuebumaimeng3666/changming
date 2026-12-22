@@ -94,8 +94,12 @@ export function chainOf(root, id) {
   return chain
 }
 
-/** 追加判断，返回写入条数。status 默认 candidate（待审）。 */
-export function appendJudgments(root, entries, source = '') {
+/**
+ * 追加判断，返回写入条数。
+ * status：'active'（直接生效，主脑自己记的走这条）或 'candidate'（待审，后台蒸的走这条）。
+ * 以前这里写死 active、注释却说 candidate，两边打架；现在由调用方明说。
+ */
+export function appendJudgments(root, entries, source = '', status = 'active') {
   if (!Array.isArray(entries) || entries.length === 0) return 0
   const dir = dirOf(root)
   mkdirSync(dir, { recursive: true })
@@ -111,7 +115,7 @@ export function appendJudgments(root, entries, source = '') {
     source: String(entry.source ?? source).slice(0, 100),
     at: now,
     date: String(entry.date ?? ''),
-    status: 'active',
+    status: status === 'candidate' ? 'candidate' : 'active',
     weight: 0.5,
     浮对: 0,
     浮错: 0,
@@ -138,6 +142,64 @@ export function readJudgments(root, { status = 'all', kind = null, limit = 0 } =
   }
   return limit > 0 ? out.slice(-limit) : out
 }
+/**
+ * 待审候选：后台蒸出来、还没生效的判断。
+ * 后台是旁观者——它从裸句里推出来的结论只能当候选，主脑点头才算数。
+ */
+export function 待审候选(root, limit = 8) {
+  const n = Math.max(1, Number(limit) || 8)
+  return readJudgments(root, { status: 'candidate' }).slice(-n)
+}
+
+/**
+ * 审一条候选：收（收进判断库，以后会浮给主脑）或弃（作废）。
+ * 只有候选能审；已经生效或作废的，原样拒掉——主脑可能重复点。
+ * content：id 抄错时的后备，按开头几个字定位。
+ * 新情境：收的时候主脑可以把自己的记忆写上，替换掉后台推的那段情境——
+ * 后台推的是「旁观者的结论」，主脑自己回想的那段才是「事实」。
+ */
+export function 审判断(root, id, 决断, content = '', 新情境 = '') {
+  const file = 判断库文件(root)
+  if (!existsSync(file)) return { ok: false, 理由: '判断库还没有文件' }
+  const rows = []
+  for (const line of readFileSync(file, 'utf8').split('\n')) {
+    if (line.trim() === '') continue
+    try { rows.push(JSON.parse(line)) } catch { /* 坏行跳过 */ }
+  }
+  const 目标 = String(id ?? '').trim()
+  let 命中 = rows.find((row) => String(row.id ?? '') === 目标)
+  if (命中 === undefined && String(content ?? '').trim() !== '') {
+    const 前缀 = String(content).trim().slice(0, 12)
+    命中 = rows.find((row) => String(row.content ?? '').startsWith(前缀))
+  }
+  if (命中 === undefined) return { ok: false, 理由: '没找到这条候选' }
+  if (命中.status !== 'candidate') return { ok: false, 理由: '这条已经不是候选了（现在是 ' + String(命中.status) + '）' }
+  命中.status = 决断 === '弃' ? 'rejected' : 'active'
+  命中.审于 = Date.now()
+  命中.审者 = '主脑'
+  const 新 = String(新情境 ?? '').trim()
+  if (命中.status === 'active' && 新 !== '') 命中.过程 = 新.slice(0, MAX_PROCESS)
+  atomicWrite(file, rows.map((row) => JSON.stringify(row)).join('\n') + '\n')
+  return { ok: true, id: String(命中.id), status: 命中.status, content: String(命中.content ?? '') }
+}
+
+/** 给主脑看的待审清单。 */
+export function 候选清单(root, limit = 8) {
+  const 们 = 待审候选(root, limit)
+  if (们.length === 0) return ''
+  const 行们 = 们.map((j, i) => {
+    const 情境 = String(j.过程 ?? '').trim()
+    return (i + 1) + '. id=' + String(j.id ?? '') + ' · ' + String(j.kind ?? 'rule') + ' · 「' + String(j.content ?? '') + '」'
+      + (情境 === '' ? '' : '（后台推的情境：' + 情境 + '）')
+  })
+  return [
+    '【待审候选】下面是后台蒸出来的判断，还没生效。那是旁观者从文字里推出来的，不是你自己的判断，你定夺：',
+    ...行们,
+    '要收就调 review_judgment（id 填上面的 id，verdict 填「收」；id 抄错了就用 content 填那句话开头几个字）；要弃就把 verdict 填「弃」。',
+    '收的时候可以在 context 里写上你自己的情境，会把后台推的那段替换掉。',
+  ].join('\n')
+}
+
 
 /**
  * 用 flash 从一段文本里蒸判断。texts 是被压段里「他 / 我」说过的话。
