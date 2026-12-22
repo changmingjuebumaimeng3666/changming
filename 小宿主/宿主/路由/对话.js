@@ -176,6 +176,8 @@ export function 注册对话(表, 依赖) {
         你说,
         附件们: 图片们,
         调模型: (msgs, tools) => 调模型稳(清配对(msgs), tools, 4000, (kind, delta) => 推(kind, delta), 本轮控制器.signal),
+        // 静默通道：压缩时主脑自己写摘要走这条，不往页面推流（摘要不是回复）。
+        调模型静: (msgs, tools) => 调模型稳(清配对(msgs), tools, 8000, () => {}, 本轮控制器.signal),
         判模型,
         选项: 选项这轮,
         log: 日志,

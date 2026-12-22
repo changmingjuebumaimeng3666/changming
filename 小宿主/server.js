@@ -391,6 +391,8 @@ async function 心跳醒来(info) {
       你说: 提示,
       来源: "心跳",
       调模型: (msgs, tools) => 调模型稳(msgs, tools, 4000, (kind, delta) => 发出去({ kind, delta })),
+      // 静默通道：心跳里压缩时主脑自己写摘要走这条，不往页面推流。
+      调模型静: (msgs, tools) => 调模型稳(msgs, tools, 8000, () => {}),
       判模型,
         选项,
       log: (lv, m) => { console.log("[心跳] " + m) },

@@ -147,6 +147,57 @@ export function 造请求(会话, 稳定, 带用法, 补块 = '') {
 }
 
 /**
+ * 只把「要压缩的那一段」拼成消息数组，给主脑自己写摘要用。
+ * 为什么不直接用 造请求：整段请求带全量历史、还要把图片读成 base64；
+ * 这次请求是在水位满了的时候额外发的一次，输入 token 全按满水位算，
+ * 所以反过来——只要那一段、图不读成 base64（只留路径）、工具结果压短。
+ */
+export function 造片段请求(会话, 范围, 稳定 = '', 带用法 = '') {
+  const 消息 = []
+  if (稳定 !== '') 消息.push({ role: 'system', content: 稳定 })
+  const 节点们 = 会话?.surface?.nodes ?? []
+  const 起 = Math.max(0, Number(范围?.startIdx ?? 0))
+  const 止 = Math.min(节点们.length - 1, Number(范围?.endIdx ?? 0))
+  for (let i = 起; i <= 止; i += 1) {
+    const e = 会话.eventAt(节点们[i])
+    if (e === undefined) continue
+    if (e.type === 'user/message') {
+      const 块们 = e.data?.content ?? e.data?.message?.content ?? []
+      const 文 = 块们.map((b) => String(b?.text ?? '')).join('')
+      // 图不读成 base64：一张图能顶几千字，这次请求付的全是输入 token。
+      // 摘要靠的是「当时在干什么」，不是像素。留个路径，主脑知道有过这张图。
+      const 图们 = 块们.filter((b) => b?.type === 'image' && typeof b?.path === 'string')
+      const 文件们 = 块们.filter((b) => b?.type === 'file' && typeof b?.path === 'string')
+      const 标记 = [...图们.map((b) => '【图片：' + b.path + '】'), ...文件们.map((b) => '【附件：' + b.path + '】')].join('')
+      const 正文 = (文 + 标记).trim()
+      if (正文 === '') continue
+      消息.push({ role: 'user', content: 正文 })
+    } else if (e.type === 'assistant/message') {
+      const 文本 = (e.data?.content ?? e.data?.message?.content ?? []).map((b) => String(b?.text ?? '')).join('')
+      const 调用 = e.data?.message?.tool_calls ?? e.data?.tool_calls
+      const m = { role: 'assistant', content: 文本 === '' ? null : 文本 }
+      // 自己的思考要带回去：模型看不到自己想过什么，写出来的东西就会变味。
+      const 上步思考 = String(e.data?.reasoning ?? '')
+      if (上步思考 !== '') m.reasoning_content = 上步思考
+      if (Array.isArray(调用) && 调用.length > 0) m.tool_calls = 调用
+      消息.push(m)
+    } else if (e.type === 'tool/result') {
+      const 原 = (e.data?.message?.content ?? e.data?.content ?? []).map((b) => String(b?.text ?? '')).join('')
+      消息.push({ role: 'tool', tool_call_id: e.data?.callId ?? '', content: 掐短(原) })
+    }
+  }
+  if (带用法 !== '') 消息.push({ role: 'system', content: 带用法 })
+  return 清配对(消息)
+}
+
+/** 工具结果压短：头尾各留一点，中间换成标记。摘要要的是「当时干了什么」，不是工具吐的全量。 */
+function 掐短(文本) {
+  const s = String(文本 ?? '')
+  if (s.length <= 2000) return s
+  return s.slice(0, 1200) + '\n\n[... 这段工具输出太长，中间掐掉了 ...]\n\n' + s.slice(-400)
+}
+
+/**
  * 把调用和结果配平：
  * - 结果前面没有对应调用 → 丢；
  * - 调用后面对应的结果没来 → 把这个调用摘掉（摘空了就把整条消息去掉）。

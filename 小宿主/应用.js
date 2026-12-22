@@ -61,7 +61,7 @@ export class CompactionService extends Service {
     super(ctx, 'compaction')
     this.选项 = options
   }
-  压对话(session, options, log, callModel) { return 压一轮(session, options ?? this.选项, log, callModel) }
+  压对话(session, options, log, callModel, 主脑写摘要) { return 压一轮(session, options ?? this.选项, log, callModel, 主脑写摘要) }
   折叠(session, options, log, callModel) { return 折叠一轮(session, { ...this.选项, ...(options ?? {}) }, log, callModel) }
 }
 

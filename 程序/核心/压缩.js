@@ -156,7 +156,7 @@ function writeCompaction(session, range, options, digest, log) {
     id: randomUUID(),
     role: 'user',
     content: [
-      { type: 'text', text: `${CHECKPOINT_PREAMBLE}\n\n<compacted-summary>` },
+      { type: 'text', text: `${digest?.转述 === true ? 转述抬头 : CHECKPOINT_PREAMBLE}\n\n<compacted-summary>` },
       { type: 'text', text: shortLine },
       ...(pinBlock === null ? [] : [pinBlock]),
       { type: 'text', text: '</compacted-summary>' },
@@ -398,8 +398,45 @@ export function 计量(session, options = {}) {
   }
 }
 
-/** 调模型写摘要，解析成 { short, long }。没模型就返回 null，退回指针。 */
-export async function 写摘要(session, range, options, log, callModel) {
+/** 拆摘要：第一行短句 + 空行 + 一段叙述。 */
+function 拆摘要(text) {
+  const 行们 = String(text ?? '').split('\n')
+  const 首行 = (行们.shift() ?? '').trim()
+  const short = 首行 === '' ? null : 首行.replace(/^[【\[].*?[】\]]\s*/, '').slice(0, 40)
+  const 正文 = 行们.join('\n').trim()
+  return { short, long: 正文 === '' ? null : 正文 }
+}
+
+/**
+ * 写摘要。主脑优先，摘要机兜底。
+ * 主脑写的那份是它自己的回忆（转述: false）；摘要机写的是旁观者转述（转述: true）。
+ * 转述那份写回上下文时必须带免责抬头——不然主脑会把第三者的口吻当成自己的原话。
+ */
+export async function 写摘要(session, range, options, log, callModel, 主脑写摘要 = null) {
+  // 一、主脑在场：它带着自己的回合、工具轨迹和当时的思考来写这一段。
+  if (typeof 主脑写摘要 === 'function') {
+    try {
+      let 文本 = await 主脑写摘要(session, range, options, log, '')
+      if (typeof 文本 === 'string' && 文本.trim() !== '') {
+        let 拆 = 拆摘要(文本)
+        // 字数不对就打回一次（跟摘要机同一套口径），打不回就用主脑这版。
+        if (拆.long !== null && (拆.long.length > 1400 || 拆.long.length < 400)) {
+          const 话 = 拆.long.length > 1400
+            ? '上一版太长。请压到七百到一千二百字之间：保留那句原话和当时的味道，删掉次要的过程细节，仍然是连贯的一段叙述，仍然不要写「下一步」。'
+            : '上一版太短。请写够七百到九百字：把这段里真发生的事补全，用「你说」「我说」，保留那句原话和当时的味道，仍然是连贯的一段叙述，不要分点，不要写「下一步」。'
+          const 再 = await 主脑写摘要(session, range, options, log, 话 + '\n\n【上一版】\n' + 文本)
+          if (typeof 再 === 'string' && 再.trim() !== '') { 文本 = 再; 拆 = 拆摘要(文本) }
+        }
+        if (拆.long !== null && 拆.long.length >= 300) {
+          log?.('info', '摘要由主脑写：长 ' + 拆.long.length + ' 字，短 ' + (拆.short === null ? 0 : 拆.short.length) + ' 字')
+          return { short: 拆.short, long: 拆.long, 转述: false }
+        }
+        log?.('info', '主脑写的摘要不合格，降级给摘要机')
+      }
+    } catch (error) {
+      log?.('warn', '主脑写摘要失败，降级给摘要机：' + (error?.message ?? error))
+    }
+  }
   if (typeof callModel !== 'function') return null
   const sample = buildSample(session, range, options.summarySampleChars)
   if (sample.length < 80) {
@@ -463,14 +500,14 @@ export async function 写摘要(session, range, options, log, callModel) {
   const 正文 = 行们.join('\n').trim()
   const 长块 = 正文 === '' ? null : 正文
   log?.('info', `写摘要：样本 ${sample.length} 字，短 ${short === null ? 0 : short.length} 字，长 ${长块 === null ? 0 : 长块.length} 字`)
-  return { short: short === null ? null : short.slice(0, 60), long: 长块 }
+  return { short: short === null ? null : short.slice(0, 60), long: 长块, 转述: true }
 }
 
 /**
  * 压一轮：量水位 → 挑段 → 写摘要 → 落盘。没到线、挑不出段都返回 null。
  * options: archiveRoot / thresholdTokens / retainTokens / summarySampleChars
  */
-export async function 压一轮(session, options, log = () => {}, callModel = null) {
+export async function 压一轮(session, options, log = () => {}, callModel = null, 主脑写摘要 = null) {
   // 挑段之前先把悬空的工具调用补上（2026-12-02）：
   // 不补的话配平数回不到零，pickRange 永远找不到安全切点，日志只写「挑不出能压的段」。
   补悬空(session, log)
@@ -527,7 +564,7 @@ export async function 压一轮(session, options, log = () => {}, callModel = nu
       range = { start: 节点们[s], end: 节点们[e], startIdx: s, endIdx: e, tokens }
     }
   } catch (e) { 静默(e, '压缩') }
-  const digest = await 写摘要(session, range, options, log, callModel)
+  const digest = await 写摘要(session, range, options, log, callModel, 主脑写摘要)
   const result = writeCompaction(session, range, options, digest, log)
   const 归档 = 写归档(session, range, result.shadowedSeqs ?? [], options, log, result.compactionId, result.day)
   log('info', `压一轮：写成，归档 ${归档.file}`)
@@ -552,6 +589,9 @@ export { writeCompaction }
 // ---------- 从 engine 带过来的四个小件 ----------
 
 const CHECKPOINT_PREAMBLE = '【这一段已压缩成摘要，当背景读，别复述。】'
+// 摘要机兜底时写的那份是旁观者转述。抬头必须说清楚，
+// 不然主脑读回自己的上下文，会把这份转述当成自己当时说过的话。
+const 转述抬头 = '【这一段已压缩成摘要（事后转述，不是当时的原话），当背景读，别复述。】'
 
 function moodFromBlock(text) {
   if (typeof text !== 'string' || text.trim() === '') return { mood: '', residue: '' }
