@@ -121,7 +121,7 @@ if (首启.报告.建了.length > 0) console.log('[首启] 建了 ' + 首启.报
 setTimeout(async () => {
   try {
     const { 探命令行档 } = await import('../程序/核心/工作台.js')
-    const 档 = await 探命令行档()
+    const 档 = await 探命令行档({ 沙: { 开: (位置.沙箱开 === true), 执行器: (位置.沙箱执行器 || join(位置.搬家根, '插件', '启动器-沙箱.exe')) } })
     console.log('[沙箱] 当前档位：' + 档.档 + '（' + 档.原因 + '）')
   } catch (e) { 静默(e, '沙箱档位') }
 }, 1000)
