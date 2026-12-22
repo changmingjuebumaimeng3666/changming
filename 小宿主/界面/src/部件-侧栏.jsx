@@ -102,6 +102,7 @@ export function 侧栏({
         <div className="nav">
           <一行 名="插件" 数字={数.插件} 在={页 === 'plugins'} 点={() => 设页('plugins')} />
           <一行 名="内核" 数字={数.内核} 在={页 === 'kernel'} 点={() => 设页('kernel')} />
+          <一行 名="提示词" 在={页 === 'prompts'} 点={() => 设页('prompts')} />
           <一行 名="设置" 在={页 === 'settings'} 点={() => 设页('settings')} />
         </div>
 

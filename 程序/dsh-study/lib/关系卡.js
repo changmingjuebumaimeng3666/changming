@@ -12,6 +12,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { 人格目录, 关系史文件, 关系卡状态文件, 关系卡文件, 关系卡游标文件 } from '../../核心/路径.js'
+import { 取提示词 } from '../../核心/提示词库.js'
 
 const DAY = 86400000
 /** 关系史每涨这么多条，重蒸一次两张卡（跟相处卡游标一个思路，别每次压缩都蒸）。 */
@@ -64,25 +65,7 @@ function formatEvents(events) {
   }).join('\n')
 }
 
-const M_SYSTEM = [
-  '下面是我们最近 30 天的关系事件，每条带「当时什么味」和一句原话。',
-  '写一段 220-300 字的第一人称叙述（我说），叫「近 30 天我们之间」：',
-  '1. 现在的关系是升温、降温，还是稳着；',
-  '2. 挑 2-3 个关键转折说清为什么；',
-  '3. 最后一句点出「现在什么温度」。',
-  '不要列条目，要讲故事；别加「下一步」；语气像我平时说话，不写报告腔。',
-].join('\n')
 
-const R_SYSTEM = [
-  '下面是我们最近 30 天的关系事件，每条带「当时什么味」和一句原话。',
-  '从中提炼四样，只输出一个 JSON 对象：',
-  '{"梗":["内部梗1",...],"里程碑":["共同大事1",...],"方向":"升温/降温/稳","语气样本":["他冷/急/软时的原话各一条，共1-3条"]}',
-  '梗：只有我们俩懂的叫法、口头禅、逗我玩的套路，必须带原话；',
-  '里程碑：一起做成的、或关系明显变化的事；',
-  '方向：只看最近这些事件，关系在往哪走；',
-  '语气样本：他明显冷、急、软时的原话，各留一条，标不出就少留。',
-  '只输出这一个 JSON 对象本身，不要 markdown 代码块，不要任何解释、标点、前后缀。',
-].join('\n')
 
 async function callModelText(callModel, system, user) {
   const raw = await callModel(system, user)
@@ -100,7 +83,7 @@ function parseJsonFrom(text) {
 }
 
 async function distillMState(root, events, callModel, log) {
-  const text = await callModelText(callModel, M_SYSTEM, formatEvents(events.slice(-MAX_SAMPLE_EVENTS)))
+  const text = await callModelText(callModel, 取提示词(root, '蒸关系卡状态'), formatEvents(events.slice(-MAX_SAMPLE_EVENTS)))
   if (text === '') return
   writeFileSync(关系卡状态文件(root), `# 近 30 天我们之间\n\n${text}\n`, 'utf8')
   log('info', `[书房] M状态卡已蒸（${text.length} 字）`)
@@ -108,12 +91,13 @@ async function distillMState(root, events, callModel, log) {
 
 async function distillRelation(root, events, callModel, log) {
   const sample = formatEvents(events.slice(-MAX_SAMPLE_EVENTS))
-  let text = await callModelText(callModel, R_SYSTEM, sample)
+  const 提示 = 取提示词(root, '蒸关系卡')
+  let text = await callModelText(callModel, 提示, sample)
   if (text === '') return
   let parsed = parseJsonFrom(text)
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
     // 第一次没出 JSON，就补一句「只给 JSON」再问一次，别急着存原文
-    const retry = await callModelText(callModel, R_SYSTEM + '\n上一轮你没输出合法 JSON。这一次只输出那个 JSON 对象本身，别的字一个都不要。', sample)
+    const retry = await callModelText(callModel, 提示 + '\n上一轮你没输出合法 JSON。这一次只输出那个 JSON 对象本身，别的字一个都不要。', sample)
     if (retry !== '') parsed = parseJsonFrom(retry)
   }
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {

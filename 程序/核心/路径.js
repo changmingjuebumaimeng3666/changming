@@ -19,6 +19,14 @@ export function 人格目录(archiveRoot) {
   return join(家目录(archiveRoot), '人格')
 }
 
+/**
+ * 提示词目录：<家>\提示词（蒸法提示词，可改可删；这台机器自己的，不进版本库）。
+ * 跟人格目录平级：一个是人，一个是「怎么做」。
+ */
+export function 提示词目录(archiveRoot) {
+  return join(家目录(archiveRoot), '提示词')
+}
+
 /** 茅房索引目录（单元.jsonl、标签.json）。 */
 export function 索引目录(archiveRoot) {
   return join(家目录(archiveRoot), '茅房索引')

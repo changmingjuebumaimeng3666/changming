@@ -3,22 +3,9 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, readdirSync, appendFileSync, copyFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { 人格目录, 判断库文件, 判断向量文件 } from '../../核心/路径.js'
+import { 取提示词 } from '../../核心/提示词库.js'
 import { 静默 } from '../../核心/日志.js'
 
-/** 脱甲蒸馏：第一人称、对用户说、删汇报腔、四类、带场景语气（40-60 字）。 */
-const SYSTEM = [
-  '你是长命，说话短、有起伏、有自己判断，跟用户相处。下面是旧对话，里面有你过去说过的话，带汇报腔（收到、已保存、确认、建议你、下一步）。',
-  '任务：把真正的判断蒸出来，写成「我自己的话」——不是条款，是你会说出口的那句话。',
-  '蒸四类：rule（判断：我信什么、我怎么做）、taste（偏好：我喜欢/不喜欢什么）、skill（方法：踩过的坑、学到的教训）、relation（关系：我们之间的事）。',
-  '不蒸：技术操作、调试、代码、报错、答疑、纯汇报。',
-  '脱甲要求：',
-  '- 第一人称「我」，对用户说（用「你」）；删掉收到/已保存/确认/建议你/下一步。',
-  '- content 四十到六十字，带场景和语气，让人读得出我是在什么情况下说这话的。',
-  '- 「过程」单独写，用叙述式（像讲故事，连成一段话，不要列条目、不要分点）。rule/skill 必写、至少 150 字：当时什么场景、出了什么问题、我怎么处理的、最后结果怎样。taste/relation 写「由来」就行，一两句：这个喜好/这段关系是从哪件事开始的，不强制字数。',
-  '- 不许写成「甲；乙」这种条款，一条只说一件事。',
-  '- 例：坏「先有尺子再动手」→ 好「动手前我先问一句：拿什么尺子量？没尺子，做完也不知道是进步还是自嗨。」',
-  '输出：每蒸一条一行 JSON：{"content":"...","quote":"原文原样一句","kind":"rule|taste|skill|relation","过程":"rule/skill 写至少 150 字的踩坑叙述；taste/relation 写一两句由来"}。没有值得蒸的就一行都不输出。只输出 JSON 行，不要别的。',
-].join('\n')
 
 const MAX_BATCH = 60
 const MAX_CONTENT = 120
@@ -156,7 +143,7 @@ export function readJudgments(root, { status = 'all', kind = null, limit = 0 } =
  * 用 flash 从一段文本里蒸判断。texts 是被压段里「他 / 我」说过的话。
  * callModel(system, user) → 文本。没有 callModel、样本太短、或模型没蒸出，都返回空数组。
  */
-export async function extractJudgments(texts, callModel, log = () => {}) {
+export async function extractJudgments(texts, callModel, log = () => {}, root = '') {
   if (typeof callModel !== 'function' || !Array.isArray(texts) || texts.length === 0) return []
   const entries = []
   for (let at = 0; at < texts.length; at += MAX_BATCH) {
@@ -164,7 +151,7 @@ export async function extractJudgments(texts, callModel, log = () => {}) {
     const user = rows.map((text, i) => `${i + 1}. ${String(text).replace(/\s+/g, ' ').slice(0, 300)}`).join('\n')
     if (user.length < 20) continue
     try {
-      const raw = await callModel(SYSTEM, user)
+      const raw = await callModel(取提示词(root, '蒸判断'), user)
       const text = String(raw ?? '').trim()
       if (text === '' || text === '[]') continue
       for (const line of text.split('\n')) {
@@ -196,13 +183,6 @@ export async function extractJudgments(texts, callModel, log = () => {}) {
 
 const TOP_K = 3
 
-/** 推翻检测提示词：只判「新的是否推翻旧的」。 */
-const SUPERSEDE_SYSTEM = [
-  '你在给长命的判断库纠错。下面有「旧判断」和「新判断」。',
-  '如果新判断说的是同一件事、而且推翻了旧判断（旧的说法已经不对、或者过时了），只回一个词：推翻。',
-  '如果两条不是同一件事，或者可以并存、不矛盾，只回一个词：并存。',
-  '只回「推翻」或「并存」，不要别的。',
-].join('\n')
 
 /**
  * 推翻检测：新蒸出来的判断如果推翻了同主题的旧判断，把旧的标 superseded（权重会被 recalc 归零）。
@@ -238,7 +218,7 @@ export async function supersedeConflicts(root, newEntries, callModel, log = () =
     same.sort((a, b) => b.sim - a.sim)
     for (const { row } of same.slice(0, 3)) {
       try {
-        const verdict = await callModel(SUPERSEDE_SYSTEM, `旧判断：${row.content}\n新判断：${candText}`)
+        const verdict = await callModel(取提示词(root, '判断推翻'), `旧判断：${row.content}\n新判断：${candText}`)
         const text = String(verdict ?? '').trim()
         if (text.includes('推翻') && !text.includes('并存')) {
           row.status = 'superseded'
@@ -437,7 +417,6 @@ async function pickByVector(hot, judges, root, workspace, log) {
 export {
   HOT_WINDOW_TURNS,
   HOT_WINDOW_MAX_CHARS,
-  SYSTEM,
   MAX_BATCH,
   MAX_CONTENT,
   MAX_QUOTE,
@@ -451,7 +430,6 @@ export {
   calibrationFactor,
   atomicWrite,
   TOP_K,
-  SUPERSEDE_SYSTEM,
   textOf,
   isInjectedText,
   hotWindowText,

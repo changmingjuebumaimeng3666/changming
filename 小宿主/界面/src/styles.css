@@ -1369,3 +1369,12 @@ body.zen .side { display: none; }
 
 /* 纯文字按钮按下去的样子 */
 .linkbtn:disabled { color: var(--dim2); cursor: default; }
+
+/* 页面里就地改一段长文本（提示词页用）：跟弹框里的 .finput 一样，但不装在浮层里。
+   素面：页面内 0 阴影，输入框自己一圈线，焦点环用主色。 */
+.sinput {
+  width: 100%; padding: 8px 10px; font: inherit; font-size: 14px; line-height: 1.7;
+  background: var(--panel); color: var(--text); border: 1px solid var(--line2);
+  border-radius: 8px; outline: none; resize: vertical; min-height: 200px;
+}
+.sinput:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }

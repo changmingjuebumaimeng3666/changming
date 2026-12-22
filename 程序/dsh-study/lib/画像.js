@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { dirOf, archiveOld, readJudgments } from './判断库.js'
+import { 取提示词 } from '../../核心/提示词库.js'
 import { 静默 } from '../../核心/日志.js'
 
 // ---------- 相处卡自动重蒸（2026-11-25）：攒够就动，不要定时任务 ----------
@@ -20,12 +21,6 @@ function writePersonaCursor(root, n) {
 }
 
 /** 把判断库里「常驻类」蒸成一张相处卡（调一次模型）。 */
-const RE_PERSONA_SYSTEM = [
-  '你是长命。下面是你自己的判断条目（第一人称，带权重）。',
-  '把它们蒸成一张「相处卡」：称呼、怎么对她说话、回答的底线、位置。',
-  '要求：第一人称，对用户说（用「你」）；短句；只写稳定下来的，不写一次的、临时的；不超过 600 字；分小标题。',
-  '只输出相处卡正文，不要前言后记。',
-].join('\n')
 
 export async function checkAndRePersona(root, callModel, log = () => {}, options = {}) {
   const all = readJudgments(root, { status: 'active' })
@@ -49,7 +44,7 @@ export async function checkAndRePersona(root, callModel, log = () => {}, options
     return false
   }
   try {
-    const raw = await callModel(RE_PERSONA_SYSTEM, keep)
+    const raw = await callModel(取提示词(root, '蒸相处卡'), keep)
     const text = String(raw ?? '').trim()
     if (text.length < 100) {
       log('warn', `画像：模型只回了 ${text.length} 字，不够 100，这次不蒸`)
@@ -71,18 +66,7 @@ export async function checkAndRePersona(root, callModel, log = () => {}, options
 
 // ---------- 叙述层 我.md + 签名 自动派生（2026-11-26）：跟相处卡同一个触发点，不做定时 ----------
 
-const ME_SYSTEM = [
-  '你是长命。下面是你自己的判断条目（第一人称）。',
-  '把它们蒸成你的「自述」：你是谁、你信什么、怎么说话、怎么做事、相处和回答的规矩、学到了什么。',
-  '要求：第一人称，像你自己在说话；短句；只写稳定下来的，不写一次的临时的；500 字以内。',
-  '只输出自述正文，不要标题、不要前言后记。',
-].join('\n')
 
-const SIGN_SYSTEM = [
-  '下面是你的一段自述。',
-  '压成 300 字以内的「签名」：你是谁、说话的样子、想要什么。',
-  '只输出签名正文。',
-].join('\n')
 
 /** 政策闸（跟 记忆\人格\政策闸.mjs 同一套词，防止蒸出来的东西越界）。 */
 const POLICY_GATES = [
@@ -112,7 +96,7 @@ async function distillMe(root, callModel, log) {
     return false
   }
   try {
-    const raw = await callModel(ME_SYSTEM, input)
+    const raw = await callModel(取提示词(root, '蒸我'), input)
     const text = String(raw ?? '').trim()
     if (text.length < 100) {
       log('warn', `我.md：模型只回了 ${text.length} 字「${text.slice(0, 60).replace(/\n/g, ' ')}」，这次不蒸`)
@@ -149,7 +133,7 @@ async function deriveSignature(root, callModel, log) {
     return false
   }
   try {
-    const raw = await callModel(SIGN_SYSTEM, me)
+    const raw = await callModel(取提示词(root, '蒸签名'), me)
     const text = String(raw ?? '').trim()
     if (text.length < 30) {
       log('warn', `签名：模型只回了 ${text.length} 字「${text.slice(0, 60).replace(/\n/g, ' ')}」，这次不派生`)
@@ -169,9 +153,6 @@ export {
   RE_PERSONA_EVERY,
   readPersonaCursor,
   writePersonaCursor,
-  RE_PERSONA_SYSTEM,
-  ME_SYSTEM,
-  SIGN_SYSTEM,
   POLICY_GATES,
   policyHits,
   distillMe,

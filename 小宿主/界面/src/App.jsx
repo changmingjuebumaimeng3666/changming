@@ -18,7 +18,7 @@ import { 对话 } from './部件-对话.jsx'
 import { 预览面板 } from './部件-预览.jsx'
 import { 排队念, 切句, 设报语音错 } from './语音门面.js'
 import { use发送 } from './发送.js'
-import { 内核页, 插件页, 记忆, 人格页 } from './部件-页面.jsx'
+import { 内核页, 插件页, 记忆, 人格页, 提示词页 } from './部件-页面.jsx'
 import { 建SDK } from './插件SDK.js'
 
 // 所有请求走这一个口子。将来打包成 app，只要改 index.html 里的 window.__API_BASE__，
@@ -348,6 +348,8 @@ export default function App() {
           <插件页 设框={设框} />
         ) : 页 === 'kernel' ? (
           <内核页 />
+        ) : 页 === 'prompts' ? (
+          <提示词页 />
         ) : 页 === 'memory' ? (
           <记忆 />
         ) : (

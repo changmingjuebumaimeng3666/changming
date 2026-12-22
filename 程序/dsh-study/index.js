@@ -321,7 +321,7 @@ export function apply(ctx, config) {
       return parts.join('')
     }
 
-    void extractJudgments(texts, picker, log)
+    void extractJudgments(texts, picker, log, options.archiveRoot)
       .then(async (entries) => {
         if (entries.length > 0) {
           const n = appendJudgments(options.archiveRoot, entries.map((e) => ({ ...e, date: batchDate })), source)
@@ -338,7 +338,7 @@ export function apply(ctx, config) {
           log('warn', `[书房] 权重重算失败：${error?.message ?? error}`)
         }
         void checkAndRePersona(options.archiveRoot, picker, log, { every: m.personaEvery }).catch(() => {})
-        void extractRelationship(texts, picker, log)
+        void extractRelationship(texts, picker, log, options.archiveRoot)
           .then((rels) => { if (rels.length > 0) appendRelationship(options.archiveRoot, rels.map((r) => ({ ...r, date: batchDate }))) })
           .catch(() => {})
         // 关系卡（M状态 + 关系）改用摘要那档 flash（2026-11-29 改：原来用会话 pro，太烧钱）

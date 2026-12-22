@@ -12,12 +12,8 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { 人格目录, 关系史文件 } from '../../核心/路径.js'
+import { 取提示词 } from '../../核心/提示词库.js'
 
-const SYSTEM = [
-  '下面是一段对话，每句前面有编号。逐句判断：这句算不算「我们之间」发生的事——吵架、和好、立规矩、改称呼、说重话又道歉、信任还是试探、考我/试探我记不记得、放权还是收权？',
-  '技术干活、报错、调试、文档、代码都不算。',
-  '算的抽出来，输出一行 JSON：{"event":"发生了什么","mood":"当时什么味","quote":"这句原话"}；不算的跳过。只有真的「我们之间」的事才输出，没有就输出 []。只输出 JSON，不要别的。',
-].join('\n')
 
 const MAX_SAMPLE = 6000
 const MAX_EVENT = 200
@@ -70,7 +66,7 @@ export function readRelationship(root, limit = 3) {
  * 用 flash 从一段文本里抽关系事件。texts 是被压段里「他 / 我」说过的话。
  * callModel(system, user) → 文本。没有 callModel、样本太短、或模型没抽出，都返回空数组。
  */
-export async function extractRelationship(texts, callModel, log = () => {}) {
+export async function extractRelationship(texts, callModel, log = () => {}, root = '') {
   if (typeof callModel !== 'function' || !Array.isArray(texts) || texts.length === 0) return []
   const entries = []
   // 逐条扫：每批 30 句，让它一句一句判断，夹在技术里的也跑不掉
@@ -79,7 +75,7 @@ export async function extractRelationship(texts, callModel, log = () => {}) {
     const user = rows.map((text, i) => `${i + 1}. ${String(text).replace(/\s+/g, ' ').slice(0, 300)}`).join('\n')
     if (user.length < 20) continue
     try {
-      const raw = await callModel(SYSTEM, user)
+      const raw = await callModel(取提示词(root, '蒸关系'), user)
       const text = String(raw ?? '').trim()
       if (text === '' || text === '[]') continue
       for (const line of text.split('\n')) {

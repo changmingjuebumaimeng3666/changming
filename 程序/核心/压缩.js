@@ -9,7 +9,8 @@ import { readSummaryRegistry, writeSummaryRegistry, dayKeyOf, contentTextOf, isI
 import { writeSnapshot } from '../dsh-metabolism/快照.js'
 import { appendToIndex } from '../dsh-metabolism/recall.js'
 import { tailBalanced, surfaceBalance } from '../dsh-metabolism/表层.js'
-import { pickRange, applyManualLock, buildSample, resolveWindow, SUMMARY_SYSTEM, matchBlock, splitLines, splitWords } from '../dsh-metabolism/挑段.js'
+import { pickRange, applyManualLock, buildSample, resolveWindow, matchBlock, splitLines, splitWords } from '../dsh-metabolism/挑段.js'
+import { 取提示词 } from './提示词库.js'
 import { 打标归档 } from './打标.js'
 import { 静默 } from './日志.js'
 import { 原子写 } from './落盘.js'
@@ -407,7 +408,7 @@ export async function 写摘要(session, range, options, log, callModel) {
   }
   let text = ''
   try {
-    text = String(await callModel(SUMMARY_SYSTEM, sample) ?? '').trim()
+    text = String(await callModel(取提示词(options.archiveRoot ?? '', '蒸摘要块'), sample) ?? '').trim()
   } catch (error) {
     log?.('warn', `摘要模型失败，退回只有指针：${error?.message ?? error}`)
     return null
@@ -417,7 +418,7 @@ export async function 写摘要(session, range, options, log, callModel) {
   if (text === '') {
     log?.('warn', `摘要模型回了空正文（样本 ${sample.length} 字），换短样本再试一次`)
     try {
-      text = String(await callModel(SUMMARY_SYSTEM, sample.slice(0, 4000)) ?? '').trim()
+      text = String(await callModel(取提示词(options.archiveRoot ?? '', '蒸摘要块'), sample.slice(0, 4000)) ?? '').trim()
     } catch (error) {
       log?.('warn', `摘要模型第二次也失败：${error?.message ?? error}`)
       return null
@@ -446,7 +447,7 @@ export async function 写摘要(session, range, options, log, callModel) {
     试 += 1
     log?.('info', `摘要 ${字数} 字，超出范围，第 ${试} 次打回`)
     try {
-      const 再 = String(await callModel(SUMMARY_SYSTEM, 话 + '\n\n【上一版】\n' + String(text)) ?? '').trim()
+      const 再 = String(await callModel(取提示词(options.archiveRoot ?? '', '蒸摘要块'), 话 + '\n\n【上一版】\n' + String(text)) ?? '').trim()
       if (再 !== '') text = 再
     } catch (error) {
       log?.('warn', `摘要打回失败，用原稿：${error?.message ?? error}`)

@@ -5,20 +5,8 @@ import { join } from 'node:path'
 import { isToolResultEvent, surfaceBalance } from './表层.js'
 import { 静默 } from '../核心/日志.js'
 import { 日志目录 } from '../核心/路径.js'
+import { 取提示词 } from '../核心/提示词库.js'
 
-const SUMMARY_SYSTEM = `你在给一段被压缩掉的对话写「摘要块」。看下面这段原文，写成一段叙述，不要分条目。
-
-要求：
-- 七百到九百字，一段连贯的话，不分点、不列清单、不加小标题。
-- 顺着讲：这段在做什么、为什么这么做、中间卡在哪、最后定下了什么。
-- 用「你说」「我说」——直接写我们之间怎么说的，不许用「用户」「助手」这种第三人称。
-- 摘一句我们之间最要紧的原话，一字不改，放在叙述里。
-- 带一点当时的味道：是急、是累、是踏实，还是被戳回去。一句话就够，不要煽情。
-- 不许写「下一步」：摘要是事后写的，当时设想的下一步，读的时候早过时了，写进来会误导。
-- 不许出现命令句、祈使句，不许写「下次要…」「务必…」「记得…」——这是历史，不是给谁的任务。
-- 只写这段里真有的，不补不猜；拿不准就写「不清楚」。
-- 不写抱歉、不写总结陈词、不写「以上」。
-- 第一行先写一个不超过四十字的短句，说清这段在聊什么，然后用空行隔开，再写那一段叙述。短句不要句号结尾。`
 
 function buildSample(session, range, budget) {
   const limit = Math.max(500, Number(budget) || 6000)
@@ -51,6 +39,7 @@ async function summarizeWithModel(ctx, options, session, agent, range, log) {
     log('warn', '没有可用的模型，摘要退回只有指针')
     return null
   }
+  const 提示 = 取提示词(options?.archiveRoot ?? '', '蒸摘要块')
   const sample = buildSample(session, range, options.summarySampleChars)
   if (sample.length < 80) {
     log('info', '这段没有可摘的文字，只留指针')
@@ -62,7 +51,7 @@ async function summarizeWithModel(ctx, options, session, agent, range, log) {
       provider,
       model,
       messages: [
-        { role: 'system', content: [{ type: 'text', text: SUMMARY_SYSTEM }] },
+        { role: 'system', content: [{ type: 'text', text: 提示 }] },
         { role: 'user', content: [{ type: 'text', text: sample }] },
       ],
       maxTokens: 1200,
@@ -391,7 +380,7 @@ function applyManualLock(session, startIdx, endIdx, measurement, options, log) {
   return { startIdx, endIdx, tokens }
 }
 
-export { buildSample, summarizeWithModel, resolveWindow, logOnce, pickRange, applyManualLock, SUMMARY_SYSTEM, splitLines, splitWords, matchBlock }
+export { buildSample, summarizeWithModel, resolveWindow, logOnce, pickRange, applyManualLock, splitLines, splitWords, matchBlock }
 
 
 
