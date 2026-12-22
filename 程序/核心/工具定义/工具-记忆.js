@@ -9,7 +9,8 @@ import { 已放行 } from '../../核心/守门.js'
 import { 列技能, 读技能 } from '../../核心/技能.js'
 import { 用 as 用能力 } from '../../核心/插件表.js'
 import { 问用户 } from '../../核心/问答.js'
-import { 允许根, 家, 安全检查, 最大字数, 看自留地, 走目录, 模式转正则, 挡宪法, 取后台服务 } from '../../核心/工具.js'
+import { 安全检查, 最大字数, 看自留地, 走目录, 模式转正则, 挡宪法, 取后台服务 } from '../../核心/工具.js'
+import { 默认环境 } from '../../核心/环境.js'
 import { appendJudgments, 审判断 } from '../../dsh-study/lib/判断库.js'
 
 /**
@@ -46,12 +47,13 @@ export function 注册(服务) {
       required: [],
     },
   },
-  async (参数) => {
+  async (参数, 上下文 = {}) => {
+    const 环 = 上下文?.环境 ?? 默认环境
     const 动作 = String(参数?.action ?? 'search').toLowerCase()
     if (动作 === 'expand') {
       // 只读：把茅房里那段原文整段取回来，落在这一轮的尾巴上（工具结果追加在历史尾部）。
       // 绝不插回历史中间——那会把前缀缓存从那一点起全部打碎（2026-12-12）。
-      const 归 = expandSegment(家, {
+      const 归 = expandSegment(环.家, {
         day: 参数?.day,
         file: 参数?.file,
         fromSeq: 参数?.fromSeq,
@@ -65,7 +67,7 @@ export function 注册(服务) {
       return '要搜什么？search 得给 query；想按出处把整段原文取回来，就用 action=expand 加上 file。'
     }
     const 上限 = Math.max(1, Math.min(20, Number(参数?.limit) || 5))
-    const r = await search(家, String(查 ?? ''), {
+    const r = await search(环.家, String(查 ?? ''), {
       limit: 上限,
       semantic: 参数?.semantic === true,
       from: typeof 参数?.from === 'string' && 参数.from !== '' ? 参数.from : undefined,
@@ -92,14 +94,15 @@ export function 注册(服务) {
       required: ['content'],
     },
   },
-  async (参数) => {
+  async (参数, 上下文 = {}) => {
+    const 环 = 上下文?.环境 ?? 默认环境
     const 内容 = String(参数?.content ?? '').trim()
     if (内容 === '') return '没写内容，什么也没记。'
     if (内容.length < 8) return '太短了，不像一句自己的话。没记。'
     const 类 = ['rule', 'taste', 'skill', 'relation'].includes(String(参数?.kind)) ? String(参数.kind) : 'rule'
     const d = new Date()
     const p = (v) => String(v).padStart(2, '0')
-    const 条数 = appendJudgments(家, [{
+    const 条数 = appendJudgments(环.家, [{
       content: 内容,
       quote: String(参数?.quote ?? '').trim(),
       kind: 类,
@@ -126,10 +129,11 @@ export function 注册(服务) {
       required: ['verdict'],
     },
   },
-  async (参数) => {
+  async (参数, 上下文 = {}) => {
+    const 环 = 上下文?.环境 ?? 默认环境
     const 决断 = String(参数?.verdict ?? '').trim()
     if (决断 !== '收' && 决断 !== '弃') return '决断要说清楚：verdict 填「收」还是「弃」。'
-    const 结果 = 审判断(家, String(参数?.id ?? ''), 决断, String(参数?.content ?? ''), String(参数?.context ?? ''))
+    const 结果 = 审判断(环.家, String(参数?.id ?? ''), 决断, String(参数?.content ?? ''), String(参数?.context ?? ''))
     if (结果?.ok !== true) return '没审成：' + String(结果?.理由 ?? '不知道哪儿错了')
     return (决断 === '收' ? '收了：' : '弃了：') + String(结果.content ?? '')
   },

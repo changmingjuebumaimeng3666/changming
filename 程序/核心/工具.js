@@ -8,6 +8,7 @@ import {
 import { resolve, join, dirname, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { 在根内 } from './路径范围.js'
+import { 默认环境 } from './环境.js'
 import { 干活, 看地盘, 设额外根, 设沙箱禁写, 设地盘 as 设工作台地盘 } from './工作台.js'
 import { search, renderHits } from '../dsh-metabolism/recall.js'
 import { info, warn } from './日志.js'
@@ -27,44 +28,43 @@ export function 设后台服务(取) {
 import { 问用户 } from './问答.js'
 
 /** 本地工具允许动的根。宿主建根时用 设允许根 指过来；没指就一律拒绝越界操作。 */
-export let 允许根 = null
-
-export function 设允许根(路径) {
-  if (typeof 路径 === 'string' && 路径 !== '') 允许根 = resolve(路径)
+export function 设允许根(路径, 环 = 默认环境) {
+  if (typeof 路径 === 'string' && 路径 !== '') 环.允许根 = resolve(路径)
+}
+export function 看允许根(环 = 默认环境) {
+  return 环.允许根
 }
 /** 自留地：我的地方，随便写、随便跑，不用问（2026-11-30 用户给的）。 */
-let 自留地根 = ''
+export function 设自留地(路径, 环 = 默认环境) {
+  if (typeof 路径 === 'string' && 路径 !== '') {
+    环.自留地根 = resolve(路径)
+    同步额外根(环)
+  }
+}
+export function 看自留地(环 = 默认环境) {
+  return 环.自留地根
+}
 /** 人格目录：心跳可以自己改 我/相处/签名（宪法另有硬拦）。 */
-let 人格根 = ''
+export function 设人格目录(路径, 环 = 默认环境) {
+  if (typeof 路径 === 'string' && 路径 !== '') {
+    环.人格根 = resolve(路径)
+    同步额外根(环)
+  }
+}
 
 /**
  * 地盘：工具真正干活的地方。
  * 以前这里没接，工作台默认指着 D 盘，搬家之后它还往 D 跑（2026-12-01 修）。
  */
-export function 设地盘(路径) {
+export function 设地盘(路径, 环 = 默认环境) {
   if (typeof 路径 !== 'string' || 路径 === '') return
-  设工作台地盘(路径)
+  设工作台地盘(路径, 环)
   取后台服务()?.设地盘?.(路径)
-}
-
-export function 设自留地(路径) {
-  if (typeof 路径 === 'string' && 路径 !== '') {
-    自留地根 = resolve(路径)
-    同步额外根()
-  }
-}
-
-export function 设人格目录(路径) {
-  if (typeof 路径 === 'string' && 路径 !== '') {
-    人格根 = resolve(路径)
-    同步额外根()
-  }
 }
 
 /** 基础额外根：配置里的沙箱额外根（家、logs、临时、小宿主）。
  *  2026-12-08 加：以前这里只报「自留地 + 人格」，把配置那几份整份顶掉了，
  *  于是写 程序 永远判越界，改配置也没用。 */
-let 基础根们 = []
 /** 程序根：程序自己在这儿。
  *  2026-12-12：沙箱启动器在正常运行时会把**每一个额外根**整棵树刷成 Low
  *  （授目录树里逐个标）。程序树要是被刷了，启动器自己降级，容器建进程一律报 5，
@@ -87,33 +87,25 @@ export function 挑安全额外根(们) {
   return 出
 }
 
-export function 设基础额外根(们) {
+export function 设基础额外根(们, 环 = 默认环境) {
   if (!Array.isArray(们)) return
-  基础根们 = 挑安全额外根(们)
-  同步额外根()
+  环.基础根们 = 挑安全额外根(们)
+  同步额外根(环)
 }
 
 /** 看当前的基础额外根（测试、排查用）。 */
-export function 看基础额外根() {
-  return [...基础根们]
+export function 看基础额外根(环 = 默认环境) {
+  return [...环.基础根们]
 }
 
 /** 把「基础根 + 自留地 + 人格」都报给工作台，让它们不被判越界。 */
-function 同步额外根() {
-  const 们 = [...基础根们]
-  if (自留地根 !== '') 们.push(自留地根)
-  if (人格根 !== '') 们.push(人格根)
-  设额外根([...new Set(们)])
+function 同步额外根(环) {
+  const 们 = [...环.基础根们]
+  if (环.自留地根 !== '') 们.push(环.自留地根)
+  if (环.人格根 !== '') 们.push(环.人格根)
+  设额外根([...new Set(们)], 环)
   // 2026-12-14：人格目录进工作台（文件工具写得了自己），但不进沙箱策略根（命令不许写宪法）。
-  设沙箱禁写(人格根 !== '' ? [人格根] : [])
-}
-
-export function 看自留地() {
-  return 自留地根
-}
-
-export function 看允许根() {
-  return 允许根
+  设沙箱禁写(环.人格根 !== '' ? [环.人格根] : [], 环)
 }
 /** 单次读回来的字数上限：按行截断挡不住单行大文件，得再封一道。 */
 export const 最大字数 = 50000
@@ -121,13 +113,11 @@ export const 最大字数 = 50000
 const 跳过目录 = new Set(['node_modules', '.git', '日志', '回收', '.临时', '备份'])
 
 /** 家在哪：默认假家，立根时会指过来。 */
-export let 家 = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '家', '记忆', '茅房')
-
-export function 设家(路径) {
-  if (typeof 路径 === 'string' && 路径 !== '') 家 = 路径
+export function 设家(路径, 环 = 默认环境) {
+  if (typeof 路径 === 'string' && 路径 !== '') 环.家 = 路径
 }
-export function 看家() {
-  return 家
+export function 看家(环 = 默认环境) {
+  return 环.家
 }
 
 // ---------- 工具表：交给 工具服务 ----------
@@ -210,15 +200,15 @@ function 真实路径(路径) {
   }
 }
 
-export function 安全检查(路径) {
-  if (允许根 === null || 允许根 === '') throw new Error('允许根没设，工具不能动任何地方')
+export function 安全检查(路径, 环 = 默认环境) {
+  if (环.允许根 === null || 环.允许根 === '') throw new Error('允许根没设，工具不能动任何地方')
   const 全 = resolve(路径)
   const 真全 = 真实路径(全)
-  if (!在根内(真全, 真实路径(允许根))) {
+  if (!在根内(真全, 真实路径(环.允许根))) {
     // 刚被用户批过的，放行一次（守门批准时会记一笔）
-    if (已放行(全) || 已放行(真全)) return 全
+    if (已放行(全, 环) || 已放行(真全, 环)) return 全
     // 自留地是自由的：在那儿写东西、跑命令都不必问
-    if (自留地根 !== '' && 在根内(真全, 真实路径(自留地根))) return 全
+    if (环.自留地根 !== '' && 在根内(真全, 真实路径(环.自留地根))) return 全
     // 通行证期间不拦（2026-12-12）：守门那边已经留过痕了，这里不再二次拦。
     // 宪法不在这条路上——挡宪法是另一道硬闸，通行证管不着它。
     if (有通行证()) return 全

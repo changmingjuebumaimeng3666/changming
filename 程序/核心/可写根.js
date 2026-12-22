@@ -7,38 +7,39 @@
 // 再让守门反过来 import 工具.js 就成环了。单独放一份，谁都能问，不成环。
 //
 // 没设名单（空）= 写闸不开，行为跟以前一模一样。开源不带这项配置也照旧。
+//
+// 2026-12-22（环境彻底解）：名单从模块级单例搬进环境，每个根一份。不传环境就落回默认环境。
 
 import { 在任一根内 } from './路径范围.js'
-
-let 根们 = []
+import { 默认环境 } from './环境.js'
 
 /** 设可写根。传数组；不是数组就当没设，原样留着。 */
-export function 设可写根(们) {
-  if (!Array.isArray(们)) return [...根们]
-  根们 = 们.filter((x) => typeof x === 'string' && x.trim() !== '')
-  return [...根们]
+export function 设可写根(们, 环 = 默认环境) {
+  if (!Array.isArray(们)) return [...环.可写根们]
+  环.可写根们 = 们.filter((x) => typeof x === 'string' && x.trim() !== '')
+  return [...环.可写根们]
 }
 
 /** 看当前这份名单（副本）。 */
-export function 看可写根() {
-  return [...根们]
+export function 看可写根(环 = 默认环境) {
+  return [...环.可写根们]
 }
 
 /** 设过没有。空名单 = 写闸不开。 */
-export function 有可写根() {
-  return 根们.length > 0
+export function 有可写根(环 = 默认环境) {
+  return 环.可写根们.length > 0
 }
 
 /**
  * 这个路径在不在可写根里。
  * 没设名单时返回 true——没开闸就不拦，调用方不用自己再判一遍。
  */
-export function 在可写根内(路径) {
-  if (根们.length === 0) return true
-  return 在任一根内(路径, 根们)
+export function 在可写根内(路径, 环 = 默认环境) {
+  if (环.可写根们.length === 0) return true
+  return 在任一根内(路径, 环.可写根们)
 }
 
 /** 清空（测试用）。 */
-export function 清可写根() {
-  根们 = []
+export function 清可写根(环 = 默认环境) {
+  环.可写根们 = []
 }

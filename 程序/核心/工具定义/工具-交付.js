@@ -9,7 +9,8 @@ import { 已放行 } from '../../核心/守门.js'
 import { 列技能, 读技能 } from '../../核心/技能.js'
 import { 用 as 用能力 } from '../../核心/插件表.js'
 import { 问用户 } from '../../核心/问答.js'
-import { 允许根, 家, 安全检查, 最大字数, 看自留地, 走目录, 模式转正则, 挡宪法, 取后台服务 } from '../../核心/工具.js'
+import { 安全检查, 最大字数, 看自留地, 走目录, 模式转正则, 挡宪法, 取后台服务 } from '../../核心/工具.js'
+import { 默认环境 } from '../../核心/环境.js'
 
 export function 注册(服务) {
   if (服务 === undefined || typeof 服务.注册 !== 'function') throw new Error('工具-交付：得给一个工具服务')
@@ -67,7 +68,8 @@ export function 注册(服务) {
       required: ['files'],
     },
   },
-  async ({ files }) => {
+  async ({ files }, 上下文 = {}) => {
+    const 环 = 上下文?.环境 ?? 默认环境
     const 们 = Array.isArray(files) ? files.slice(0, 4) : []
     if (们.length === 0) return '没给要交付的文件。'
     const 行们 = []
@@ -77,7 +79,7 @@ export function 注册(服务) {
       let 在 = false
       let 字 = 0
       try {
-        const 全 = 安全检查(路径)
+        const 全 = 安全检查(路径, 环)
         在 = existsSync(全) && statSync(全).isFile()
         if (在) 字 = statSync(全).size
       } catch { 在 = false }

@@ -9,7 +9,8 @@ import { 已放行 } from '../../核心/守门.js'
 import { 列技能, 读技能 } from '../../核心/技能.js'
 import { 用 as 用能力 } from '../../核心/插件表.js'
 import { 问用户 } from '../../核心/问答.js'
-import { 允许根, 家, 安全检查, 最大字数, 看自留地, 走目录, 模式转正则, 挡宪法, 取后台服务 } from '../../核心/工具.js'
+import { 安全检查, 最大字数, 看自留地, 走目录, 模式转正则, 挡宪法, 取后台服务 } from '../../核心/工具.js'
+import { 默认环境 } from '../../核心/环境.js'
 
 export function 注册(服务) {
   if (服务 === undefined || typeof 服务.注册 !== 'function') throw new Error('工具-技能：得给一个工具服务')
@@ -21,8 +22,9 @@ export function 注册(服务) {
       description: '列出书架上有哪些技能（名字、一句说明、多少天没核对）。',
       parameters: { type: 'object', properties: {} },
     },
-    () => {
-      const { 目录, 技能们 } = 列技能(家)
+    (_, 上下文 = {}) => {
+      const 环 = 上下文?.环境 ?? 默认环境
+      const { 目录, 技能们 } = 列技能(环.家)
       if (技能们.length === 0) return '书架上还没有技能（目录：' + 目录 + '）'
       return 技能们
         .map((x) => {
@@ -44,8 +46,9 @@ export function 注册(服务) {
         required: ['name'],
       },
     },
-    ({ name: 名 }) => {
-      const r = 读技能(家, 名)
+    ({ name: 名 }, 上下文 = {}) => {
+      const 环 = 上下文?.环境 ?? 默认环境
+      const r = 读技能(环.家, 名)
       if (!r.ok) return r.错误
       return r.文本 + '\n\n（' + r.提醒 + '）'
     },

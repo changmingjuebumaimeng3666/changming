@@ -6,6 +6,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { 看命令行程序, 看沙箱 } from '../../核心/工作台.js'
+import { 默认环境 } from '../../核心/环境.js'
 import { 解析策略, 策略转参数 } from '../../核心/沙箱策略.js'
 import { 读自检, 跑自检进程 } from '../../核心/命令行档.js'
 import { openSync, closeSync, mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync } from 'node:fs'
@@ -124,6 +125,7 @@ function 记审计(项) {
 
 export function 起(命令, 选项 = {}) {
   if (选项.地盘) 地盘根 = 选项.地盘
+  const 环 = 选项?.环境 ?? 默认环境
   const 输出目录 = 目录()
   序号 += 1
   const 编号 = `job-${Date.now().toString(36)}-${序号}`
@@ -131,7 +133,7 @@ export function 起(命令, 选项 = {}) {
   const 错文件 = join(输出目录, 编号 + '.err')
 
   // pwsh 7 自带 UTF-8，且沙箱里是受限语言模式不许设属性；只有老壳才加前置（2026-12-06）
-  const 先看壳 = String(看命令行程序() ?? 'pwsh')
+  const 先看壳 = String(看命令行程序(环) ?? 'pwsh')
   const 带编码 = 先看壳.toLowerCase().includes('pwsh') ? 命令 : '$OutputEncoding=[Text.Encoding]::UTF8;[Console]::OutputEncoding=[Text.Encoding]::UTF8;' + 命令
   const fd出 = openSync(出文件, 'w')
   const fd错 = openSync(错文件, 'w')
@@ -144,8 +146,8 @@ export function 起(命令, 选项 = {}) {
   let 降级记录 = ''
   try {
     // 沙箱（2026-12-06）：开了就走执行器，写只许工作区与白名单。
-    const 沙 = 看沙箱()
-    const 壳名 = String(看命令行程序() ?? 'pwsh')
+    const 沙 = 看沙箱(环)
+    const 壳名 = String(看命令行程序(环) ?? 'pwsh')
     const 壳参 = ['-NoProfile', '-NonInteractive', '-Command', 带编码]
     // 档位（2026-12-13，M4 沙箱收尾）：
     //   「设施不在」（执行器没编出来/被删了）→ 降级跑，但必须**大声说**：

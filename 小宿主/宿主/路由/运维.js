@@ -279,7 +279,7 @@ export function 注册运维(表, 依赖) {
       const { 设默认模式 } = await import('../../../程序/核心/沙箱策略.js')
       const 开 = 要 !== 'full'
       const 模式 = 要 === 'read-only' ? 'read-only' : 'workspace-write'
-      设沙箱({ 开, 模式 })
+      设沙箱({ 开, 模式 }, 取根()?.环境)
       设默认模式(模式)
       try {
         const { ROOT } = await import('../../宿主/位置.js')

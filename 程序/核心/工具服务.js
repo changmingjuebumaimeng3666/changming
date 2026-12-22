@@ -68,6 +68,8 @@ export class ToolService {
    * 没设目录就不截（本地测试时用），生产由宿主设成地盘下的 .工具输出。
    */
   #落盘 = ''
+  /** 环境（2026-12-22）：执行工具时跟着上下文交下去，工具各读各的环境。 */
+  #环境 = null
 
   设落盘(目录) {
     this.#落盘 = String(目录 ?? '')
@@ -102,6 +104,10 @@ export class ToolService {
    */
   设守门(守) {
     this.#守 = typeof 守 === 'function' ? 守 : null
+  }
+
+  设环境(环) {
+    this.#环境 = 环
   }
 
   有守门() {
@@ -245,7 +251,7 @@ export class ToolService {
       const 限时 = new Promise((_, 拒) => { 闹钟 = setTimeout(() => 拒(new Error('超时')), 项.超时) })
       限时.catch(() => {})
       try {
-        const 果 = String(await Promise.race([项.执行(参数对象, { ...上下文, 已批准 }), 限时]))
+        const 果 = String(await Promise.race([项.执行(参数对象, { ...上下文, 已批准, 环境: this.#环境 }), 限时]))
         return this.#收口(名, 果)
       } finally {
         if (闹钟 !== null) clearTimeout(闹钟)

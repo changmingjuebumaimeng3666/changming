@@ -9,7 +9,8 @@ import { 有通行证, 通行证留痕 } from '../../核心/通行证状态.js'
 import { 列技能, 读技能 } from '../../核心/技能.js'
 import { 用 as 用能力 } from '../../核心/插件表.js'
 import { 问用户 } from '../../核心/问答.js'
-import { 允许根, 家, 安全检查, 最大字数, 看自留地, 走目录, 模式转正则, 挡宪法, 取后台服务 } from '../../核心/工具.js'
+import { 安全检查, 最大字数, 看自留地, 走目录, 模式转正则, 挡宪法, 取后台服务 } from '../../核心/工具.js'
+import { 默认环境 } from '../../核心/环境.js'
 import { 看问审批, 看沙箱 } from '../工作台.js'
 import { 在任一根内, 筛未批 } from '../路径范围.js'
 
@@ -32,6 +33,7 @@ export function 注册(服务) {
     },
   },
   async ({ command: 命令, timeout_ms: 超时 }, 上下文 = {}) => {
+    const 环 = 上下文?.环境 ?? 默认环境
     const 该停 = typeof 上下文?.该停 === 'function' ? 上下文.该停 : () => false
     const 进度 = typeof 上下文?.进度 === 'function' ? 上下文.进度 : () => {}
     if (String(命令 ?? '').trim() === '') return '命令是空的'
@@ -62,7 +64,7 @@ export function 注册(服务) {
       return '被拦住了：本机管理端口（8123）不许工具自己访问，要改设置请在界面上点。'
     }
     const 盘符路径 = 展开.match(/[A-Za-z]:\\[^\s"']*/g) ?? []
-    const 根们 = [看地盘(), ...((看沙箱().额外根) ?? [])]
+    const 根们 = [看地盘(环), ...((看沙箱(环).额外根) ?? [])]
     const 外面 = 盘符路径.filter((p) => {
       // 可执行不算写入（2026-12-06）：跑 node、跑 exe 只是启动程序，不是往那儿写。
       // 写权限仍然一点不放——沙箱那边没给白名单，命令照样写不进去。
@@ -79,7 +81,7 @@ export function 注册(服务) {
       if (有通行证()) {
         通行证留痕({ 动作: '通行证放行', 工具: 'run_command', 路径们: 外面, 原因: '命令要动工作区外面的地方' })
       } else if (没批.length > 0) {
-        const 问 = 看问审批()
+        const 问 = 看问审批(环)
         if (typeof 问 !== 'function') return '越界，且没有审批通道：' + 没批.join('、')
         let 答 = null
         try {
@@ -91,7 +93,7 @@ export function 注册(服务) {
       本次额外 = 目录们
     }
 
-    const 起 = 后台.起(命令, { 地盘: 看地盘(), 额外根: 本次额外 })
+    const 起 = 后台.起(命令, { 地盘: 看地盘(环), 额外根: 本次额外, 环境: 环 })
     if (起?.错误) return '起不来：' + 起.错误
     const 编号 = 起.编号
     const 截止 = Date.now() + 等
@@ -157,10 +159,11 @@ export function 注册(服务) {
       required: ['command'],
     },
   },
-  ({ command: 命令 }) => {
+  ({ command: 命令 }, 上下文 = {}) => {
+    const 环 = 上下文?.环境 ?? 默认环境
     const 后台 = 取后台服务()
     if (后台 === null) return '后台任务插件没挂上'
-    const r = 后台.起(命令, { 地盘: 看地盘() })
+    const r = 后台.起(命令, { 地盘: 看地盘(环), 环境: 环 })
     return r.错误 ? '起不来：' + r.错误 : '起来了，编号 ' + r.编号 + '。用 read_job 取输出。'
   },
   { 用法: '跑得久的活直接 run_background，别干等；拿编号再用 read_job 取。' },
