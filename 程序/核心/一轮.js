@@ -63,7 +63,7 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
   const archiveRoot = 选项.archiveRoot
   // 修剪工具结果的开关（照 DSH：只在到线时、或手动收时修，2026-12-02）
   设修剪(选项.手动 === true
-    || (Number(选项.实测提示) > 0 && Number(选项.实测提示) >= (Number(选项.thresholdTokens) || 650000)))
+    || (Number(选项.实测提示) > 0 && Number(选项.实测提示) >= (Number(选项.thresholdTokens) || 550000)))
 
   // 一、收话
   // 带图的就把图块一起存进账本（存路径，不存图，不然账本会爆）

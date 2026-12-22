@@ -337,7 +337,13 @@ export function apply(ctx, config) {
         try { recalcWeights(options.archiveRoot, log) } catch (error) {
           log('warn', `[书房] 权重重算失败：${error?.message ?? error}`)
         }
-        void checkAndRePersona(options.archiveRoot, picker, log, { every: m.personaEvery }).catch(() => {})
+        // 人格链的后台蒸馏（2026-12-22 用户定：掐掉）。
+        // 相处.md / 我.md / 签名.txt 以后由主脑自己在心跳里写——它在场写出来的那份才是它自己的，
+        // 旁观者蒸出来的是从文字里推出来的，不是它的判断。要开这个后台，
+        // 在 家\记忆\代谢日志\开关.json 里写 { "personaChainDistill": true }。
+        if (m.personaChainDistill === true) {
+          void checkAndRePersona(options.archiveRoot, picker, log, { every: m.personaEvery }).catch(() => {})
+        }
         void extractRelationship(texts, picker, log, options.archiveRoot)
           .then((rels) => { if (rels.length > 0) appendRelationship(options.archiveRoot, rels.map((r) => ({ ...r, date: batchDate }))) })
           .catch(() => {})

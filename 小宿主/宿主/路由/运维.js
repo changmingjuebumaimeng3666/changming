@@ -175,8 +175,8 @@ export function 注册运维(表, 依赖) {
         ['heartbeat', '心跳'],
       ].map(([名, 短]) => ({ 名, 短, 说明: 服务说明[名] ?? '', 活着: 根?.[名] !== undefined }))
       const 阈值 = {
-        软线: Number(选项.softTokens ?? 600000),
-        硬线: Number(选项.thresholdTokens ?? 650000),
+        软线: Number(选项.softTokens ?? 500000),
+        硬线: Number(选项.thresholdTokens ?? 550000),
         压完留: Number(选项.retainTokens ?? 560000),
         单次最多: Number(选项.maxSingleCutTokens ?? 120000),
         保底: Number(选项.minKeepTokens ?? 80000),

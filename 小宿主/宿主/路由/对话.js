@@ -201,9 +201,9 @@ export function 注册对话(表, 依赖) {
         let 字数 = 0
         for (const e of 表) 字数 += (e.data?.message?.content ?? e.data?.content ?? []).reduce((a, b) => a + String(b?.text ?? '').length, 0)
         const 估 = Math.round(字数 / 1.6)
-        const 软线 = Number(取选项().softTokens ?? 600000)
+        const 软线 = Number(取选项().softTokens ?? 500000)
         if (估 >= 软线) {
-          推事件({ kind: 'nudge', 估, 软线, 硬线: Number(取选项().thresholdTokens ?? 650000) })
+          推事件({ kind: 'nudge', 估, 软线, 硬线: Number(取选项().thresholdTokens ?? 550000) })
         }
       } catch (e) { 静默(e, '对话') }
       // 这一轮注入了什么：名字和字数
