@@ -158,5 +158,6 @@ test('按程序算根：六个键都对着程序所在目录', () => {
   assert.equal(算的.地盘, join(根, '工作篮'))
   assert.equal(算的.允许根, 根)
   assert.equal(算的.可写根.length, 4)
-  assert.equal(算的.沙箱额外根.length, 4)
+  // 沙箱额外根不含 小宿主（2026-12-22）：小宿主是代码目录，标成低完整性会拖垮内核（房本：低完整性写中完整性=5）
+  assert.equal(算的.沙箱额外根.length, 3)
 })

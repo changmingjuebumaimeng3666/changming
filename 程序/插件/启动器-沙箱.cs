@@ -283,9 +283,14 @@ public static class 沙箱 {
   /// 只改顶层不够：老文件和子目录的 DACL 不会自己继承新 ACE（2026-12-06 踩过）。</summary>
   static void 授目录树(string 根, string 能力文本) {
     int 改了 = 0;
+    // 跳过名单（2026-12-22）：插件运行时是受限令牌档专用 node 副本，它有自己的档位，
+    // 不该被工作篮的整树递归反复铺 ACL、拖成工作区的 Low。跳过它，别的地方照旧。
+    string 跳过 = System.IO.Path.GetFullPath(System.IO.Path.Combine(根, "插件运行时")).TrimEnd('\\').ToLowerInvariant();
     try {
       foreach (string 项 in System.IO.Directory.EnumerateFileSystemEntries(根, "*", System.IO.SearchOption.AllDirectories)) {
         if (改了 >= 20000) break; // 兜底，别扫太久
+        string 全 = System.IO.Path.GetFullPath(项).TrimEnd('\\').ToLowerInvariant();
+        if (全 == 跳过 || 全.StartsWith(跳过 + "\\")) continue;
         // 用软授权（2026-12-08）：单个子项授不上（DACL 写不进，报 5）不该拖死整棵树
         try { if (授目录软(项, 能力文本) == 0) { 标低完整性(项); 改了 += 1; } } catch {}
       }

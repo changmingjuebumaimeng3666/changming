@@ -8,7 +8,7 @@
 
 import { Context, Service } from '@deepseek-ai/cordis'
 import { 原生会话 } from '../程序/核心/会话.js'
-import { 查低完整性 } from '../程序/核心/完整性.js'
+import { 查完整性漂移, 代码目录们 } from '../程序/核心/完整性.js'
 import { 静默统计, 静默 } from '../程序/核心/日志.js'
 import { 压一轮 } from '../程序/核心/压缩.js'
 import { 折叠一轮 } from '../程序/核心/折叠.js'
@@ -16,7 +16,7 @@ import { readJudgments, appendJudgments } from '../程序/dsh-study/lib/判断�
 import { hydratePersona } from '../程序/dsh-study/lib/人格.js'
 import { 读画像两份 } from '../程序/核心/画像.js'
 import { 设家, 设允许根, 设地盘, 设自留地, 设人格目录, 设后台服务, 设基础额外根 } from '../程序/核心/工具.js'
-import { 设命令行程序, 设沙箱, 设问审批, 设审计路 } from '../程序/核心/工作台.js'
+import { 设命令行程序, 设沙箱, 设问审批, 设审计路, 设代码根 } from '../程序/核心/工作台.js'
 import { 求审计路 } from '../程序/核心/审计.js'
 import { ToolService } from '../程序/核心/工具服务.js'
 import { 审批服务 } from '../程序/核心/审批.js'
@@ -294,6 +294,8 @@ export async function 建根(选项 = {}) {
   if (typeof 选项.家根 === 'string' && 选项.家根 !== '') 设审计路(求审计路(选项.家根, '沙箱审计.jsonl'))
   if (typeof 选项.命令行程序 === 'string' && 选项.命令行程序 !== '') 设命令行程序(选项.命令行程序)
   if (选项.沙箱 && typeof 选项.沙箱 === 'object') 设沙箱(选项.沙箱)
+  // 代码根硬拒（2026-12-22）：代码目录永不进沙箱额外根，被标 Low 会拖垮内核。无条件设，跟沙箱开关无关。
+  设代码根(代码目录们())
   if (typeof 选项.设问答 === 'function') 设问审批(选项.设问答)
   // 自留地：我的地方，自由写（2026-11-30）
   if (typeof 选项.自留地 === 'string' && 选项.自留地 !== '') 设自留地(选项.自留地)
@@ -349,11 +351,20 @@ export async function 建根(选项 = {}) {
     ctx.approval.设应答方(选项.设应答方)
   }
 
-  // 完整性自检（2026-12-10）：启动器被贴 Low 标签，建容器进程会一律报 5，这条坑查了大半天。
+  // 完整性自检（2026-12-10；2026-12-22 升级为双向漂移）：漂移逐条进体检，带「该是什么 + 修命令」。
   try {
-    const 低 = 查低完整性()
-    if (低.length > 0) 体检表.push({ 名: '完整性', 好了: false, 错误: '这些启动器被贴了低完整性标签，容器/沙箱会起不来：' + 低.join('、') + '（用 icacls <文件> /setintegritylevel Medium 修）' })
-    else 体检表.push({ 名: '完整性', 好了: true })
+    const 漂移 = 查完整性漂移()
+    if (漂移.length > 0) {
+      for (const x of 漂移) {
+        const 短名 = String(x.路径 ?? '').split(/[\\/]/).pop()
+        const 修 = x.该是 === 'Medium'
+          ? 'icacls "' + x.路径 + '" /setintegritylevel Medium'
+          : '删掉 临时\\沙箱标记\\*.txt 后跑一次沙箱命令重授权（别用 icacls /reset，会把能力 SID 一起洗掉）'
+        体检表.push({ 名: '完整性·' + 短名, 好了: false, 错误: x.漂移 + '（该是 ' + x.该是 + '）— 修：' + 修 })
+      }
+    } else {
+      体检表.push({ 名: '完整性', 好了: true })
+    }
   } catch (e) {
     体检表.push({ 名: '完整性', 好了: false, 错误: String(e?.message ?? e) })
   }
@@ -374,4 +385,3 @@ export async function 建根(选项 = {}) {
   最近体检 = 体检表
   return ctx
 }
-
