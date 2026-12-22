@@ -80,6 +80,12 @@ export const 工具块 = memo(function 工具块({ 件, 开预览 }) {
   const 出错 = 件.失败 === true
   const 参 = String(件.参 ?? '').trim()
   const 摘要 = 参数摘要(参)
+  // 长命令的实时进展（2026-12-22）：命令跑着的时候，那行灰字实时滚。
+  // 以前命令是个黑盒——在干什么、走到哪一步、为什么慢，界面一个字都不显示。
+  const 进展 = 件.进展 ?? null
+  const 跑着的话 = 跑着 && 进展 && Number(进展.秒) > 0
+    ? '正在跑 ' + String(进展.参 ?? '').slice(0, 40) + '… 已跑 ' + String(进展.秒) + 's'
+    : ''
   return (
     <>
       <details className={'tool2' + (跑着 ? ' running' : '') + (出错 ? ' failed' : '')} open={开} onToggle={(e) => 设开(e.currentTarget.open)}>
@@ -87,8 +93,9 @@ export const 工具块 = memo(function 工具块({ 件, 开预览 }) {
           {开 ? <ChevronDown size={12} className="foldcaret" /> : <ChevronRight size={12} className="foldcaret" />}
           <勾 态={跑着 ? '跑着' : 出错 ? '错' : '好'} />
           <span className="foldname">{件.名}</span>
-          <说明 文={开 ? '' : 摘要} />
+          <说明 文={开 ? '' : (跑着的话 || 摘要)} />
         </summary>
+        {跑着的话 ? <div className="tool2prog">{跑着的话}</div> : null}
         <div className="tool2body">
           <div className="t2label">参数</div>
           <pre className="t2pre">{参 || '（无）'}</pre>

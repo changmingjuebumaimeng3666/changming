@@ -2991,6 +2991,10 @@ const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
   const 出错 = 件.失败 === true;
   const 参 = String(件.参 ?? '').trim();
   const 摘要 = 参数摘要(参);
+  // 长命令的实时进展（2026-12-22）：命令跑着的时候，那行灰字实时滚。
+  // 以前命令是个黑盒——在干什么、走到哪一步、为什么慢，界面一个字都不显示。
+  const 进展 = 件.进展 ?? null;
+  const 跑着的话 = 跑着 && 进展 && Number(进展.秒) > 0 ? '正在跑 ' + String(进展.参 ?? '').slice(0, 40) + '… 已跑 ' + String(进展.秒) + 's' : '';
   return /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
     children: [/*#__PURE__*/jsxRuntimeExports.jsxs("details", {
       className: 'tool2' + (跑着 ? ' running' : '') + (出错 ? ' failed' : ''),
@@ -3009,9 +3013,12 @@ const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
           className: "foldname",
           children: 件.名
         }), /*#__PURE__*/jsxRuntimeExports.jsx(说明, {
-          文: 开 ? '' : 摘要
+          文: 开 ? '' : 跑着的话 || 摘要
         })]
-      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      }), 跑着的话 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "tool2prog",
+        children: 跑着的话
+      }) : null, /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
         className: "tool2body",
         children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
           className: "t2label",
@@ -8497,6 +8504,16 @@ function 建装配器() {
       当前工具.state = '跑着';
       当前工具.failed = false;
     },
+    /** 长命令的实时进展（2026-12-22）：命令跑着的时候更新当前这张卡，不另起一张。 */
+    工具进度(事件) {
+      if (当前工具 === null) 当前工具 = 取或建尾('tool');
+      当前工具.进展 = {
+        秒: Number(事件?.秒 ?? 0),
+        参: String(事件?.参 ?? ''),
+        状态: String(事件?.状态 ?? ''),
+        出: String(事件?.出 ?? '')
+      };
+    },
     /** 工具出结果 */
     工具结果(出, 失败 = false) {
       if (当前工具 === null) 当前工具 = 取或建尾('tool');
@@ -8670,7 +8687,8 @@ function use发送({
             参: x.args,
             出: x.result,
             态: x.state,
-            失败: x.failed === true
+            失败: x.failed === true,
+            进展: x.进展 ?? null
           };
         }
         return {
@@ -8812,6 +8830,10 @@ function use发送({
             }
             报状态('在调 ' + obj.名);
             装配.开始工具(obj.名, obj.参);
+            收流();
+          } else if (obj.kind === 'tool进度') {
+            // 长命令跑着时的实时进展（2026-12-22）：只更新当前这张卡，不新开一张。
+            装配.工具进度(obj);
             收流();
           } else if (obj.kind === 'tool结果') {
             装配.工具结果(obj.出, obj.失败 === true);

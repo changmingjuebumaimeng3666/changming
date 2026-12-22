@@ -228,8 +228,17 @@ function pickRange(session, measurement, retainTokens, totalTokens, options) {
   const baseHours = Math.max(0, Number(options?.keepRecentHours ?? 24))
   const minHours = Math.max(0, Number(options?.minKeepRecentHours ?? 3))
   const hourTries = []
-  for (let hours = baseHours; hours >= minHours; hours = Math.floor(hours / 2)) hourTries.push(hours)
-  hourTries.push(minHours)
+  // 时间闸关着（keepRecentHours = 0）就真的一小时都不挡。
+  // 2026-12-22 修：以前 baseHours=0 时那个 for 循环一次都不进（0 >= minHours 不成立），
+  // 接着又把 minHours 塞进去——于是「闸关着」实际变成了「挡最近 minHours 小时」。
+  // 宿主配的是 keepRecentHours: 0、minKeepRecentHours: 1，所以手动收段在一小时内的新内容上
+  // 永远挑不出段（看着像「压不动」）。另外 minHours 也是 0 的话那个 for 是死循环。
+  if (baseHours <= 0) {
+    hourTries.push(0) // hours=0 表示不按时间挡（下面 if (hours > 0) 那一段整段跳过）
+  } else {
+    for (let hours = baseHours; hours >= minHours; hours = Math.floor(hours / 2)) hourTries.push(hours)
+    hourTries.push(minHours)
+  }
 
   let endIdx = -1
   let usedHours = 0

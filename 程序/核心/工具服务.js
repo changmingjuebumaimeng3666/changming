@@ -191,8 +191,13 @@ export class ToolService {
     return 行.join('\n')
   }
 
-  /** 执行一次工具调用。异步；出错也返回文本，不抛。 */
-  async 执行(名字, 参数) {
+  /**
+   * 执行一次工具调用。异步；出错也返回文本，不抛。
+   * @param {object} [上下文] { 已批准, 该停, 进度 }
+   *   该停：() => boolean，用户按了停止。长命令的工具靠它提前收手（2026-12-22）。
+   *   进度：(事件) => void，长命令的工具靠它往页面推进度。
+   */
+  async 执行(名字, 参数, 上下文 = {}) {
     const 名 = String(名字)
     const 项 = this.#表.get(名)
     if (项 === undefined) return `没有这个工具：${名字}（可用的有：${this.名字表().sort().join('、')}）`
@@ -240,7 +245,7 @@ export class ToolService {
       const 限时 = new Promise((_, 拒) => { 闹钟 = setTimeout(() => 拒(new Error('超时')), 项.超时) })
       限时.catch(() => {})
       try {
-        const 果 = String(await Promise.race([项.执行(参数对象, { 已批准 }), 限时]))
+        const 果 = String(await Promise.race([项.执行(参数对象, { ...上下文, 已批准 }), 限时]))
         return this.#收口(名, 果)
       } finally {
         if (闹钟 !== null) clearTimeout(闹钟)

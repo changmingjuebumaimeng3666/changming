@@ -58,6 +58,24 @@ function 存一条(记录) {
   写表(表)
 }
 
+/**
+ * 杀进程树（2026-12-22）。
+ * 为什么不用 kill()：Windows 上 kill() 只断直接那个子进程（pwsh 壳），
+ * 壳里面再起的进程（npm、node、python…）还活着，照样占着盘、跑着活。
+ * 市面工作台的停止都是「整棵树一起倒」，所以走 taskkill /T /F。
+ * taskkill 不可用（没装）就退回 kill()，至少把壳收了。
+ */
+function 杀树(pid) {
+  const 号 = Number(pid)
+  if (!Number.isFinite(号) || 号 <= 0) return false
+  try {
+    const r = spawnSync('taskkill', ['/PID', String(号), '/T', '/F'], { windowsHide: true, stdio: 'ignore' })
+    return r.status === 0
+  } catch (e) { 静默(e, '后台任务') }
+  try { process.kill(号) } catch (e) { 静默(e, '后台任务') }
+  return false
+}
+
 /** 进程还在不在（拿 pid 试）；Windows 上用 process.kill(pid, 0)。 */
 function 进程还在(pid) {
   if (typeof pid !== 'number' || pid <= 0) return false
@@ -261,11 +279,14 @@ export function 读(编号) {
 }
 
 /** 停任务。 */
+export { 杀树 }
+
 export function 停(编号) {
   const 号 = String(编号)
   const r = 内存表.get(号)
   if (r !== undefined) {
-    try { r.子.kill() } catch (e) { 静默(e, '后台任务') }
+    // 整棵树一起杀：只杀壳的话，壳里起的进程还在跑（2026-12-22）
+    杀树(r.子?.pid ?? r.pid)
     r.状态 = '被杀'
     r.止于 = Date.now()
     存一条(r)
@@ -274,8 +295,8 @@ export function 停(编号) {
   const 磁盘 = 读表().find((x) => x.编号 === 号)
   if (磁盘 === undefined) return { 错误: '没有这个任务：' + 编号 }
   if (磁盘.状态 !== '跑着') return { 结果: '这个任务早就结束了：' + 磁盘.状态 }
-  // 进程还在的话直接杀
-  try { process.kill(磁盘.pid) } catch (e) { 静默(e, '后台任务') }
+  // 进程还在的话直接杀（连它起的子进程一起）
+  杀树(磁盘.pid)
   磁盘.状态 = '被杀'
   磁盘.止于 = Date.now()
   const 表 = 读表().map((x) => (x.编号 === 号 ? 磁盘 : x))
