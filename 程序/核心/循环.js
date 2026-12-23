@@ -36,10 +36,26 @@ async function 补捞(你说, archiveRoot, log) {
 }
 
 /**
+ * 对话轮的收工判定：模型不再要工具就是收工（闭嘴即收工）。
+ * 干活轮会传自己的判定（闭嘴 + 改文件必验证）。
+ */
+const 闭嘴收工 = async ({ 内容 }) => ({ 收工: true, 回复: 内容 })
+
+/**
+ * 工具结果的成败判定（2026-12-23 抽出来可测）：
+ * 开头锚定的失败前缀（工具自己抛的）+ 退出码非零（命令失败也看得见）。
+ */
+export function 判失败(结果) {
+  const 文 = String(结果 ?? '')
+  return /^(参数错了|被拦住了|执行出错|超时了|没有这个工具|找不到|（你叫停了)/.test(文)
+    || /出错（码 \d+）/.test(文)
+}
+
+/**
  * 跑工具循环。
  * @returns {Promise<{回复:string, 圈数:number}>}
  */
-export async function 跑工具循环({ 会话, 稳定, 带用法, 选项, ctx, 你说, archiveRoot, 调模型, 通知, 该停, log }) {
+export async function 跑工具循环({ 会话, 稳定, 带用法, 选项, ctx, 你说, archiveRoot, 调模型, 通知, 该停, log, 收工判定 = 闭嘴收工 }) {
   // 工具优先从根上拿（ctx.tools）；没有根的场景（影子、脚本）退回模块默认实例
   const 工具服务 = ctx?.tools ?? null
   const 声明 = 工具服务 ? 工具服务.声明() : 工具声明()
@@ -72,6 +88,8 @@ export async function 跑工具循环({ 会话, 稳定, 带用法, 选项, ctx, 
   let 补块 = ''
   let 上一圈工具们 = []
   let 补次数 = 0
+  // 整轮的工具轨迹（跨圈累积）：收工判定靠它判断「改过文件吗、验证过吗」
+  let 工具记录 = []
   try {
     // 长任务一路跑：不按圈数刹车，由我自己判断什么时候收尾（2026-12-01 用户定）。
     // 留一个很高的硬顶，只为防死循环，正常碰不到。
@@ -124,6 +142,21 @@ export async function 跑工具循环({ 会话, 稳定, 带用法, 选项, ctx, 
       if (本段思考 !== '') 思考全文 += 本段思考
       const 调用 = Array.isArray(消息?.tool_calls) ? 消息.tool_calls : []
       if (调用.length === 0) {
+        // 想收工：问收工判定（对话=闭嘴即收工；干活=闭嘴+改文件必验证）
+        const 判 = await 收工判定({ 内容, 调用, 工具记录 })
+        if (判.收工) {
+          回复 = 判.回复 ?? 内容
+          会话.append('assistant/message', { message: { content: [{ type: 'text', text: 回复 }] }, reasoning: 本段思考 })
+          break
+        }
+        // 被拦（干活轮：改过文件没验证）：把注入塞进补块，这一圈不执行工具，下一圈带着提示继续
+        if (判.注入) {
+          会话.append('assistant/message', { message: { content: [{ type: 'text', text: 内容 }] }, reasoning: 本段思考 })
+          补块 = 补块 === '' ? 判.注入 : 补块 + '\n' + 判.注入
+          log('info', '收工被拦：' + (判.为什么 ?? '收工判定不放行'))
+          continue
+        }
+        // 没收工也没注入：按收工处理
         回复 = 内容
         会话.append('assistant/message', { message: { content: [{ type: 'text', text: 回复 }] }, reasoning: 本段思考 })
         break
@@ -168,8 +201,9 @@ export async function 跑工具循环({ 会话, 稳定, 带用法, 选项, ctx, 
         // 成败由内核判断，别让页面靠关键词猜（2026-11-30）
         // 「被叫停」也算没成功（2026-12-22）：命令被掐断时返回的是一句人话，
         // 不加这条，卡片上会显示成绿的 ✓，看着像跑成功了。
-        const 失败 = /^(参数错了|被拦住了|执行出错|超时了|没有这个工具|找不到|\(你叫停了)/.test(String(结果))
+        const 失败 = 判失败(结果)
         if (失败) 本圈有失败 = true
+        工具记录.push({ 名: 名字, 失败 })
         try { 通知?.({ kind: 'tool结果', 名: 名字, 出: String(结果).slice(0, 1500), 失败 }) } catch (e) { 静默(e, '一轮') }
         // 从茅房展开回来的原文（2026-12-12）：打个「不压」记号，压缩归档时跳过它，
         // 不然同一件事会在茅房里存两份（11-20 那次就剪掉过八千多条重复原文）。

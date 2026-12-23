@@ -8089,7 +8089,9 @@ function 输入区({
   自动念,
   设自动念,
   专注 = 0,
-  改专注 = () => {}
+  改专注 = () => {},
+  干活档 = false,
+  设干活档 = () => {}
 }) {
   // 数字栏默认只露速度和上下文，其余点「详情」才看（2026-12-02）
   const [详, 设详] = reactExports.useState(false);
@@ -8243,6 +8245,15 @@ function 输入区({
             },
             title: "说完自动念出来",
             children: 自动念 ? "自动念：开" : "自动念：关"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            className: "workchip" + (干活档 ? " on" : ""),
+            onClick: () => {
+              const 新 = !干活档;
+              设干活档(新);
+              localStorage.setItem("干活档", 新 ? "开" : "关");
+            },
+            title: 干活档 ? "干活档：开。改文件会先验证再收工。" : "干活档：关。普通对话。",
+            children: 干活档 ? "干活：开" : "干活：关"
           }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
             children: "回车发送，Shift+回车换行；文档和文本可以直接拖进来"
           })]
@@ -8613,7 +8624,8 @@ function use发送({
   刷新,
   自动念,
   排队念,
-  切句
+  切句,
+  干活档
 }) {
   const 发 = reactExports.useCallback(async 覆盖文 => {
     const 文 = String(覆盖文 ?? 输入 ?? '').trim();
@@ -8725,7 +8737,8 @@ function use发送({
             role: 'user',
             content: 文 === '' ? '（看附件）' : 文
           }],
-          图片们: [...图片们.map(x => x.路径), ...文件们.map(x => x.路径), ...输入里的路径]
+          图片们: [...图片们.map(x => x.路径), ...文件们.map(x => x.路径), ...输入里的路径],
+          mode: 干活档 ? 'work' : 'chat'
         })
       });
       if (!res.ok || !res.body) {
@@ -9195,6 +9208,8 @@ function 对话({
   } = use收件(通知状态);
   // 自动念：说完就念，不用点（2026-11-30 用户要的）；默认开，记在浏览器里
   const [自动念, 设自动念] = reactExports.useState(() => localStorage.getItem('自动念') !== '关');
+  // 干活档位（2026-12-23）：'work' 走任务闭环（改文件必验证），'chat' 走对话轮。默认关。
+  const [干活档, 设干活档] = reactExports.useState(() => localStorage.getItem('干活档') === '开');
   const 底 = reactExports.useRef(null);
   // 滚动探针（2026-12-03）留下的空壳：2026-12-06 拆掉，别再留一条死声明
   // 计数（2026-12-03 临时诊断）：分清是「我们自己贴底」还是「浏览器/别处」在动
@@ -9546,7 +9561,8 @@ function 对话({
     切句,
     设用量,
     设框,
-    设提醒
+    设提醒,
+    干活档
   });
   // 重发（2026-12-13 M5）：错误卡、起手句要「原样再发一次」，走一个稳定壳指向最新的 发，
   // 否则把会变的 发 直接传下去，消息列表的 memo 就废了。
@@ -9693,7 +9709,9 @@ function 对话({
       发: 发,
       用量: 用量,
       自动念: 自动念,
-      设自动念: 设自动念
+      设自动念: 设自动念,
+      干活档: 干活档,
+      设干活档: 设干活档
     })]
   });
 }function 内核页() {

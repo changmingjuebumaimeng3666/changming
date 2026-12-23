@@ -25,7 +25,7 @@ export function 中断本轮() {
 }
 
 export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
-  条们, 设条们, 忙, 设忙, 输入, 设输入, 图片们, 设图片们, 文件们, 设文件们, 通知状态, 刷新, 自动念, 排队念, 切句,
+  条们, 设条们, 忙, 设忙, 输入, 设输入, 图片们, 设图片们, 文件们, 设文件们, 通知状态, 刷新, 自动念, 排队念, 切句, 干活档,
 }) {
 
   const 发 = useCallback(async (覆盖文) => {
@@ -108,7 +108,7 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         signal: 本轮控?.signal,
-        body: JSON.stringify({ messages: [{ role: 'user', content: 文 === '' ? '（看附件）' : 文 }], 图片们: [...图片们.map((x) => x.路径), ...文件们.map((x) => x.路径), ...输入里的路径] }),
+        body: JSON.stringify({ messages: [{ role: 'user', content: 文 === '' ? '（看附件）' : 文 }], 图片们: [...图片们.map((x) => x.路径), ...文件们.map((x) => x.路径), ...输入里的路径], mode: 干活档 ? 'work' : 'chat' }),
       })
       if (!res.ok || !res.body) {
         // 409 是「上一轮还在收尾」，不是连不上（2026-12-11）：把服务端那句话原样给人看。
@@ -265,7 +265,6 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
 
   return 发
 }
-
 
 
 

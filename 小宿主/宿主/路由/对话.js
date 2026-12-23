@@ -35,7 +35,7 @@ export function 注册对话(表, 依赖) {
   const {
     取轮状态, 设叫停, 设轮在跑, 设本轮中断, 答问题, 答审批, readBody,
     工作篮, 设推送, 取根, 取会话, 取选项, 存账本,
-    跑一轮, 调模型稳, 清配对, 判模型,
+    跑一轮, 干活, 调模型稳, 清配对, 判模型,
     取用量, 取上次提示, 设上次提示, 设最近注入, 设上次清单,
     算这一轮, 记一笔, 默认单价, 取真家根, 日志们,
   } = 依赖
@@ -117,6 +117,8 @@ export function 注册对话(表, 依赖) {
       const messages = Array.isArray(body.messages) ? body.messages : []
       const last = messages[messages.length - 1]
       const 你说 = last && last.role === 'user' ? String(last.content ?? '') : ''
+      // 干活档位（2026-12-23）：'work' 走任务闭环（改文件必验证），否则走对话轮
+      const mode = body?.mode === 'work' ? 'work' : 'chat'
       // 拖进来的附件（2026-12-04 修）：Electron 给的是真实路径（可能在桌面）。
       // 2026-12-11 收口：只认地盘与桌面/下载/图片/文档，别的路径一律不收（审计 P1-1）。
       const 附件根们 = 算附件根们(工作篮)
@@ -171,7 +173,7 @@ export function 注册对话(表, 依赖) {
       try { 取根()?.heartbeat?.让路() } catch (e) { 静默(e, '对话') }
       const 会话 = 取会话()
       const 选项这轮 = { ...取选项(), 实测提示: 取上次提示() }
-      const 结果 = await 跑一轮(取根(), {
+      const 结果 = await (mode === 'work' ? 干活 : 跑一轮)(取根(), {
         该停: () => 取轮状态().叫停了 === true,
         你说,
         附件们: 图片们,
@@ -263,7 +265,7 @@ export function 注册对话(表, 依赖) {
       res.write('data: [DONE]\n\n')
       res.end()
     } catch (error) {
-      console.error('[chat] ' + (error?.message ?? error))
+      console.error('[chat] ' + (error?.message ?? error) + '\n' + (error?.stack ?? ''))
       // 这一轮崩了，也别把已经发生的事丢了：先把账本存下去（2026-12-12）。
       // 以前这里直接回错误页，用户那句话和已经跑完的工具结果就只留在内存里。
       try { 存账本?.(取会话()) } catch (e) { 静默(e, '对话') }

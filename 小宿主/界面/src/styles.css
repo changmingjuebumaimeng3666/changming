@@ -806,12 +806,12 @@ body, textarea { font-family: var(--font-chat); }
 }
 .focuschip:hover { color: var(--accent); border-color: var(--accent); }
 .focuschip.lv2 { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
-.autospeak {
+.autospeak, .workchip {
   flex: none; border: 1px solid var(--line2); background: var(--panel);
   color: var(--dim2); border-radius: 6px; padding: 2px 8px;
   font: inherit; font-size: 12px; cursor: pointer;
 }
-.autospeak.on { color: var(--accent); border-color: var(--me-line); background: var(--accent-soft); }
+.autospeak.on, .workchip.on { color: var(--accent); border-color: var(--me-line); background: var(--accent-soft); }
 .speakbtn { border: 0; background: transparent; color: var(--dim2); cursor: pointer; font-size: 14px; line-height: 1; padding: 0 3px; }
 .speakbtn:hover { color: var(--text); }
 .speakbtn.on { color: var(--accent); }
