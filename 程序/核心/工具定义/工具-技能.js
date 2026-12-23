@@ -6,7 +6,7 @@ import { 干活, 看地盘, 设额外根, 设地盘 as 设工作台地盘 } from
 import { search, renderHits } from '../../dsh-metabolism/recall.js'
 import { info, warn } from '../../核心/日志.js'
 import { 已放行 } from '../../核心/守门.js'
-import { 列技能, 读技能 } from '../../核心/技能.js'
+import { 列技能, 读技能, 写技能 } from '../../核心/技能.js'
 import { 用 as 用能力 } from '../../核心/插件表.js'
 import { 问用户 } from '../../核心/问答.js'
 import { 安全检查, 最大字数, 看自留地, 走目录, 模式转正则, 挡宪法, 取后台服务 } from '../../核心/工具.js'
@@ -53,5 +53,27 @@ export function 注册(服务) {
       return r.文本 + '\n\n（' + r.提醒 + '）'
     },
     { 用法: '按需读手册用 read_skill；读完照着做，跟实测不符就回头改这份技能。', 超时: 5000 },
+  )
+
+  注册工具(
+    {
+      name: 'write_skill',
+      description: '写一份技能进书架（落成 md 手册）。子智能体收工自报的「技能候选」，主脑审过之后用它落库。',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: '技能名，不带 .md，别和现有的重名' },
+          content: { type: 'string', description: '手册正文：这类事怎么做、有哪些坑。可含「最后核对：YYYY-MM-DD」' },
+        },
+        required: ['name', 'content'],
+      },
+    },
+    ({ name: 名, content: 正文 }, 上下文 = {}) => {
+      const 环 = 上下文?.环境 ?? 默认环境
+      const r = 写技能(环.家, 名, 正文)
+      if (!r.ok) return r.错误
+      return '已落库：' + r.文件
+    },
+    { 用法: '把「这类事怎么做」沉淀成手册用 write_skill；只写经过实测的，别写没验证过的。', 超时: 5000 },
   )
 }

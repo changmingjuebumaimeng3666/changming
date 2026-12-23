@@ -373,10 +373,11 @@ await 装插件()
   读配置: readConfig,
   总用量,
   选项,
+  archiveRoot,
   角色根: resolve(dirname(archiveRoot), '角色型'),
   项目根: resolve(dirname(archiveRoot), '项目'),
   问批准: async (问题, 选项们) => await 问页面一句({ 问题, 选项们 }),
- })
+})
 // 项目库接上（2026-12-23）：项目卡是主脑写的单一真值，项目根跟角色型平级（家目录\项目）。
 取项目管理器().设家当({
   项目根: resolve(dirname(archiveRoot), '项目'),
@@ -677,7 +678,6 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`[小宿主] 起来了：http://127.0.0.1:${PORT}`)
   console.log(`[小宿主] 家在：${假家根}（真家副本，真库没动）`)
 })
-
 
 
 
