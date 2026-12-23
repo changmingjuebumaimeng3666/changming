@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { 判失败 } from '../核心/循环.js'
-import { 造干活收工判定 } from '../核心/干活.js'
+import { 造干活收工判定, 过critic } from '../核心/干活.js'
 
 test('判失败：失败前缀认出来', () => {
   assert.equal(判失败('执行出错：xxx'), true)
@@ -73,4 +73,46 @@ test('干活收工判定：最多拦两次，第三次放行', async () => {
   const 三 = await 判({ 内容: '三', 调用: [], 工具记录: 改过 })
   assert.equal(三.收工, true)
   assert.equal(三.回复, '三')
+})
+
+// —— 阶段2：critic 收口 ——
+
+test('critic：PASS 放行', async () => {
+  const 判 = await 过critic({ 内容: '改好了', 验收标准: '求和函数正确', 你说: '修求和', 调模型静: async () => 'PASS' })
+  assert.equal(判.过, true)
+})
+
+test('critic：FAIL 拆出为什么', async () => {
+  const 判 = await 过critic({ 内容: '改好了', 验收标准: '求和函数正确', 你说: '修求和', 调模型静: async () => 'FAIL 没跑测试，没法确认' })
+  assert.equal(判.过, false)
+  assert.equal(判.为什么, '没跑测试，没法确认')
+})
+
+test('critic：调模型静挂了兜底放行', async () => {
+  const 判 = await 过critic({ 内容: '改好了', 验收标准: '求和函数正确', 你说: '修求和', 调模型静: async () => { throw new Error('挂了') } })
+  assert.equal(判.过, true)
+})
+
+test('干活收工判定：干过活 + critic PASS → 收工', async () => {
+  const 判 = 造干活收工判定({ 验收标准: '求和函数正确', 你说: '修求和', 调模型静: async () => 'PASS' })
+  const 果 = await 判({ 内容: '改好了', 调用: [], 工具记录: [{ 名: 'edit_file', 失败: false }, { 名: 'run_command', 失败: false }] })
+  assert.equal(果.收工, true)
+})
+
+test('干活收工判定：干过活 + critic FAIL → 拦，最多三次第四次放行', async () => {
+  const 判 = 造干活收工判定({ 验收标准: '求和函数正确', 你说: '修求和', 调模型静: async () => 'FAIL 测试还没跑' })
+  const 干过 = [{ 名: 'edit_file', 失败: false }, { 名: 'run_command', 失败: false }]
+  assert.equal((await 判({ 内容: '一', 调用: [], 工具记录: 干过 })).为什么, 'critic 否决')
+  assert.equal((await 判({ 内容: '二', 调用: [], 工具记录: 干过 })).收工, false)
+  assert.equal((await 判({ 内容: '三', 调用: [], 工具记录: 干过 })).收工, false)
+  const 四 = await 判({ 内容: '四', 调用: [], 工具记录: 干过 })
+  assert.equal(四.收工, true)
+})
+
+test('干活收工判定：纯读不算干过活，不触发 critic', async () => {
+  let 审过 = false
+  const 判 = 造干活收工判定({ 验收标准: 'x', 你说: 'y', 调模型静: async () => { 审过 = true; return 'FAIL' } })
+  const 果 = await 判({ 内容: '答案是 3', 调用: [], 工具记录: [{ 名: 'read_file', 失败: false }] })
+  assert.equal(果.收工, true)
+  assert.equal(审过, false)
 })
