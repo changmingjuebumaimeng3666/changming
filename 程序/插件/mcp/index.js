@@ -23,7 +23,9 @@ export default {
         const 卸 = ctx.tools.注册(
           { name: 工具.全名, description: 工具.description, parameters: 工具.parameters },
           (参数) => 管理器.调(工具.server名, 工具.tool名, 参数),
-          { 用法: '外部工具（MCP · ' + 工具.server名 + '）。', 超时: 工具.超时毫秒 }
+          // 用法留空（2026-12-23）：MCP 工具的描述已经在声明（function schema）里喂给模型，
+          // 再写「外部工具（MCP · x）」只会让【工具用法】提示词里重复 76 行废话。
+          { 用法: '', 超时: 工具.超时毫秒 }
         )
         卸们.push(卸)
       } catch (e) {

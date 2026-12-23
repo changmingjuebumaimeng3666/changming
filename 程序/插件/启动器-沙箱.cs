@@ -432,13 +432,17 @@ public static class 沙箱 {
     string 能力文本 = 路径转SID文本(工作区);
     IntPtr 能力SID = 造SID(能力文本);
 
-    // 诊断（2026-12-08）：授权之前先自报身份，并拿一个临时目录试写 DACL，看令牌到底有没有这个权利
-    try {
-      string 试 = System.IO.Path.Combine(临时根 ?? "", "acl试");
-      System.IO.Directory.CreateDirectory(试);
-      int 试码 = 授目录只允许(试);
-      Console.Error.WriteLine("[诊断] 身份=" + System.Security.Principal.WindowsIdentity.GetCurrent().Name + " 临时目录授权码=" + 试码);
-    } catch (Exception e) { Console.Error.WriteLine("[诊断] 失败：" + e.Message); }
+    // 诊断（2026-12-08）：授权之前先自报身份，并拿一个临时目录试写 DACL，看令牌到底有没有这个权利。
+    // 2026-12-23：以前每次跑命令都打这一行（stderr 被 run_command 标成 [错]，污染模型判断）。
+    // 改成只在 CM_SANDBOX_DIAG=1 时打，平时静默。
+    if (Environment.GetEnvironmentVariable("CM_SANDBOX_DIAG") == "1") {
+      try {
+        string 试 = System.IO.Path.Combine(临时根 ?? "", "acl试");
+        System.IO.Directory.CreateDirectory(试);
+        int 试码 = 授目录只允许(试);
+        Console.Error.WriteLine("[诊断] 身份=" + System.Security.Principal.WindowsIdentity.GetCurrent().Name + " 临时目录授权码=" + 试码);
+      } catch (Exception e) { Console.Error.WriteLine("[诊断] 失败：" + e.Message); }
+    }
 
     // 4) 授权目录
     // 已授权就不再写（2026-12-06）：每次重写四个目录要 1.7 秒，只回读核对就快得多。
