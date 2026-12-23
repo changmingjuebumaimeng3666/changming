@@ -11180,7 +11180,7 @@ function 提示词页() {
           children: 项.说明
         }), 开着 === 项.名 ? /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
           children: [/*#__PURE__*/jsxRuntimeExports.jsx("textarea", {
-            className: "sinput",
+            className: "stextarea",
             value: 草,
             rows: 12,
             onChange: e => 设草(e.target.value)

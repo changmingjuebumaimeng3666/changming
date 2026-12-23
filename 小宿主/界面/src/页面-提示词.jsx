@@ -85,7 +85,7 @@ export function 提示词页() {
             {开着 === 项.名 ? (
               <>
                 <textarea
-                  className="sinput"
+                  className="stextarea"
                   value={草}
                   rows={12}
                   onChange={(e) => 设草(e.target.value)}
