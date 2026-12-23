@@ -20,12 +20,14 @@ export default {
     卸们.push(ctx.tools.注册(
       {
         name: 'make_agent',
-        description: '建一个角色型子智能体（长期下属，不是用完就丢的临时工）。给它起个名、写张角色卡（职责/边界/汇报/默认模型）。建好是「冻结」状态，派活时自动唤醒。',
+        description: '建一个角色型子智能体（长期下属，不是用完就丢的临时工）。给它起个名、写张角色卡（职责/边界/汇报/默认模型）。建好是「冻结」状态，派活时自动唤醒。可选工具白名单/允许根收窄权限。',
         parameters: {
           type: 'object',
           properties: {
             名: { type: 'string', description: '角色名，例如「前端」「后端」「测试」。' },
             角色卡: { type: 'string', description: '角色的职位说明：职责是什么、边界到哪（越界先问）、怎么汇报。可加一行「默认模型：xxx」指定它用哪个模型。' },
+            工具白名单: { type: 'array', items: { type: 'string' }, description: '可选：只许它用的工具名。不给=全放行。' },
+            允许根: { type: 'array', items: { type: 'string' }, description: '可选：只许它动的目录。不给=主脑允许根。' },
           },
           required: ['名'],
         },
@@ -64,7 +66,7 @@ export default {
     卸们.push(ctx.tools.注册(
       {
         name: 'delete_agent',
-        description: '删一个角色型子智能体（目录留档不物理删，施工记录还在；再用同名建会接着老账干）。',
+        description: '删一个角色型子智能体（会先问用户确认；目录留档不物理删，施工记录还在；再用同名建会接着老账干）。',
         parameters: {
           type: 'object',
           properties: {
@@ -75,6 +77,56 @@ export default {
       },
       async (参) => await 管理器.删角色(参),
       { 用法: '角色用不上了用 delete_agent 删。', 超时: 30000 }
+    ))
+
+    卸们.push(ctx.tools.注册(
+      {
+        name: 'freeze_agent',
+        description: '冻结一个角色：释放它的进程（丢表层），施工记录都落盘在。复活或再派活会重建、接着老账干。',
+        parameters: {
+          type: 'object',
+          properties: {
+            名: { type: 'string', description: '要冻结哪个角色。' },
+          },
+          required: ['名'],
+        },
+      },
+      async (参) => await 管理器.冻结(参),
+      { 用法: '角色暂时不用了用 freeze_agent 冻起来省资源，别删。', 超时: 30000 }
+    ))
+
+    卸们.push(ctx.tools.注册(
+      {
+        name: 'revive_agent',
+        description: '复活一个冻结的角色（派活时自动重建根，施工尾部会接上，上下文连续）。',
+        parameters: {
+          type: 'object',
+          properties: {
+            名: { type: 'string', description: '要复活哪个角色。' },
+          },
+          required: ['名'],
+        },
+      },
+      async (参) => await 管理器.复活(参),
+      { 用法: '把冻结的角色唤醒用 revive_agent。', 超时: 30000 }
+    ))
+
+    卸们.push(ctx.tools.注册(
+      {
+        name: 'authorize_agent',
+        description: '改一个角色的权限：工具白名单（只许它用这几个工具）+ 允许根（只许它动这几个目录）。白名单实时生效，允许根下次派活生效。',
+        parameters: {
+          type: 'object',
+          properties: {
+            名: { type: 'string', description: '给哪个角色授权。' },
+            工具白名单: { type: 'array', items: { type: 'string' }, description: '只许它用的工具名，例如 ["read_file","list_dir"]。不给=全放行。' },
+            允许根: { type: 'array', items: { type: 'string' }, description: '只许它动的目录（绝对路径）。不给=主脑允许根。' },
+          },
+          required: ['名'],
+        },
+      },
+      async (参) => await 管理器.授权(参),
+      { 用法: '要收窄角色权限用 authorize_agent（安全第一：角色权限 ⊆ 主脑权限）。', 超时: 30000 }
     ))
 
     ctx.effect(() => () => {

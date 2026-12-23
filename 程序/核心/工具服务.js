@@ -70,6 +70,8 @@ export class ToolService {
   #落盘 = ''
   /** 环境（2026-12-22）：执行工具时跟着上下文交下去，工具各读各的环境。 */
   #环境 = null
+  /** 工具白名单（2026-12-23）：角色型的工具暴露面。null = 全部放行；非 null 时只有名单里的工具可见、可调。 */
+  #白名单 = null
 
   设落盘(目录) {
     this.#落盘 = String(目录 ?? '')
@@ -108,6 +110,16 @@ export class ToolService {
 
   设环境(环) {
     this.#环境 = 环
+  }
+
+  /** 设工具白名单：只影响「暴露面」（声明/用法/名字表/执行），注册照旧，运行时改白名单不用重装插件。 */
+  设白名单(名单) {
+    this.#白名单 = Array.isArray(名单) ? new Set(名单.map(String)) : null
+  }
+
+  /** 这个工具在不在当前暴露面里。 */
+  #见(名) {
+    return this.#白名单 === null || this.#白名单.has(String(名))
   }
 
   有守门() {
@@ -163,16 +175,17 @@ export class ToolService {
   }
 
   有(名) {
-    return this.#表.has(String(名))
+    return this.#表.has(String(名)) && this.#见(名)
   }
 
   名字表() {
-    return [...this.#表.keys()]
+    return [...this.#表.keys()].filter((名) => this.#见(名))
   }
 
   /** 给模型看的工具声明。**按名字排序**，谁先注册都一样，前缀才稳。 */
   声明() {
     return [...this.#表.keys()]
+      .filter((名) => this.#见(名))
       .sort()
       .map((名) => this.#表.get(名).定义)
   }
@@ -181,6 +194,7 @@ export class ToolService {
   用法表() {
     const 出 = {}
     for (const 名 of this.#表.keys()) {
+      if (!this.#见(名)) continue
       const 用 = this.#表.get(名).用法
       if (用 !== '') 出[名] = 用
     }
@@ -191,6 +205,7 @@ export class ToolService {
   用法() {
     const 行 = ['【工具用法】']
     for (const 名 of [...this.#表.keys()].sort()) {
+      if (!this.#见(名)) continue
       const 用法 = this.#表.get(名).用法
       if (用法 !== '') 行.push('· ' + 用法)
     }
@@ -207,6 +222,7 @@ export class ToolService {
     const 名 = String(名字)
     const 项 = this.#表.get(名)
     if (项 === undefined) return `没有这个工具：${名字}（可用的有：${this.名字表().sort().join('、')}）`
+    if (!this.#见(名)) return `这个工具不在白名单里：${名字}（白名单：${[...(this.#白名单 ?? [])].sort().join('、')}）`
 
     let 参数对象
     try {

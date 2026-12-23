@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { 追加施工记录, 列施工记录, 读施工尾部 } from '../核心/施工记录.js'
+import { ToolService } from '../核心/工具服务.js'
 import { 取角色管理器, 重置角色管理器 } from '../../小宿主/宿主/角色.js'
 
 test('施工记录：追加 + 列（最新在前）+ 读尾部', () => {
@@ -59,6 +60,65 @@ test('角色管理器：删不存在的角色 / 建重名的角色', async () =>
     await 管理器.建角色({ 名: '测试' })
     const 重 = await 管理器.建角色({ 名: '测试' })
     assert.ok(重.includes('已经有这个角色'))
+  } finally {
+    rmSync(根, { recursive: true, force: true })
+    重置角色管理器()
+  }
+})
+
+test('工具白名单：白名单外不可见 + 调用被拒 + 撤销恢复', async () => {
+  const s = new ToolService()
+  s.注册({ name: 'read_file', description: '读', parameters: {} }, () => '读到了')
+  s.注册({ name: 'write_file', description: '写', parameters: {} }, () => '写好了')
+  assert.equal(s.声明().length, 2) // 没设白名单全可见
+
+  s.设白名单(['read_file'])
+  assert.equal(s.声明().length, 1)
+  assert.equal(s.声明()[0].function.name, 'read_file')
+  assert.deepEqual(s.名字表(), ['read_file'])
+  // 白名单外调用被拒
+  const 拒 = await s.执行('write_file', {})
+  assert.ok(拒.includes('不在白名单'))
+  // 白名单内照常
+  assert.equal(await s.执行('read_file', {}), '读到了')
+  // 撤销白名单恢复全放行
+  s.设白名单(null)
+  assert.equal(s.声明().length, 2)
+})
+
+test('角色管理器：冻结 / 复活 / 授权改白名单', async () => {
+  const 根 = mkdtempSync(join(tmpdir(), '长命-角色3-'))
+  try {
+    重置角色管理器()
+    const 管理器 = 取角色管理器()
+    管理器.设家当({ 角色根: join(根, '角色型') })
+    await 管理器.建角色({ 名: '前端', 工具白名单: ['read_file'] })
+    // 建好就是冻结态，冻结返回「本来就是冻结的」
+    const 冻 = await 管理器.冻结({ 名: '前端' })
+    assert.ok(冻.includes('本来就是冻结的'))
+    const 活 = await 管理器.复活({ 名: '前端' })
+    assert.ok(活.includes('复活'))
+    const 授 = await 管理器.授权({ 名: '前端', 工具白名单: ['read_file', 'list_dir'], 允许根: ['E:/长命/工作篮'] })
+    assert.ok(授.includes('改了'))
+  } finally {
+    rmSync(根, { recursive: true, force: true })
+    重置角色管理器()
+  }
+})
+
+test('角色管理器：删角色问用户（拒 / 准）', async () => {
+  const 根 = mkdtempSync(join(tmpdir(), '长命-角色4-'))
+  try {
+    重置角色管理器()
+    const 管理器 = 取角色管理器()
+    const 答们 = ['不删', '删']
+    let i = 0
+    管理器.设家当({ 角色根: join(根, '角色型'), 问批准: async () => 答们[i++] })
+    await 管理器.建角色({ 名: '前端' })
+    const 拒 = await 管理器.删角色({ 名: '前端' })
+    assert.ok(拒.includes('没删'))
+    const 准 = await 管理器.删角色({ 名: '前端' })
+    assert.ok(准.includes('删掉'))
   } finally {
     rmSync(根, { recursive: true, force: true })
     重置角色管理器()
