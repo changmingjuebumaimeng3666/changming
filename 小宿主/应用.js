@@ -7,6 +7,7 @@
 //   插件（以后）—— 家具，可挂可卸，坏了搬走就是。
 
 import { Context, Service } from '@deepseek-ai/cordis'
+import { readFileSync } from 'node:fs'
 import { 原生会话 } from '../程序/核心/会话.js'
 import { 查完整性漂移, 代码目录们 } from '../程序/核心/完整性.js'
 import { 静默统计, 静默 } from '../程序/核心/日志.js'
@@ -71,9 +72,20 @@ export class PersonaService extends Service {
   constructor(ctx, options = {}) {
     super(ctx, 'persona')
     this.archiveRoot = options.archiveRoot ?? ''
+    // 角色型（2026-12-23）：有角色卡就只读角色卡，不读主脑的宪法/画像。
+    this.角色卡 = typeof options.角色卡 === 'string' ? options.角色卡 : ''
   }
   /** 读宪法与画像（带封顶）。服务没建好时调用方自己兜底。 */
   读画像(log) {
+    if (this.角色卡 !== '') {
+      try {
+        const 文 = readFileSync(this.角色卡, 'utf8').trim()
+        return { 宪法: '', 其余: 文 }
+      } catch (e) {
+        静默(e, '应用-角色卡')
+        return { 宪法: '', 其余: '（角色卡读不到：' + this.角色卡 + '）' }
+      }
+    }
     return 读画像两份(this.archiveRoot, log)
   }
   /** 人格水合：从判断库里挑这轮相关的。 */

@@ -33,6 +33,7 @@ import { 造配置, 看模型们, 看默认模型, 设默认模型 } from '../�
 import { 首启整家 } from './宿主/首启.js'
 import { 迁移配置 } from '../程序/核心/配置迁移.js'
 import { 取蜂群管理器 } from './宿主/子智能体.js'
+import { 取角色管理器 } from './宿主/角色.js'
 
 
 /** 叫停：用户按停，这一轮就松手（2026-12-01）。一次一轮，进来就复位。 */
@@ -343,6 +344,30 @@ await 装插件()
   总用量,
   选项,
 })
+// 角色型（长期下属）接上（2026-12-23）：跟蜂群同一个建根/装插件/模型调用，多挂 persona 读角色卡。
+// 角色根 = 家目录\角色型\<名>，archiveRoot 指它自己的茅房（技能目录推导自动对）。
+取角色管理器().设家当({
+  建角色根: async (环, { archiveRoot: 角色茅房, 角色卡 }) => 建根({
+    id: 'role-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    archiveRoot: 角色茅房,
+    允许根: 位置.允许根,
+    设应答方: 问页面,
+    设问答: 问页面一句,
+    宿主根: ROOT,
+    命令行程序: (位置.命令行程序 ?? 'pwsh'),
+    沙箱: { 开: (位置.沙箱开 === true), 执行器: (位置.沙箱执行器 || join(位置.搬家根, '插件', '启动器-沙箱.exe')), 模式: (位置.沙箱模式 ?? 'workspace-write'), 额外根: (Array.isArray(位置.沙箱额外根) ? 位置.沙箱额外根 : []) },
+    服务们: ['session', 'tools', 'models', 'approval', 'persona'],
+    角色卡,
+    环境: 环,
+    ...选项,
+  }),
+  装插件,
+  造模型调用,
+  读配置: readConfig,
+  总用量,
+  选项,
+  角色根: resolve(dirname(archiveRoot), '角色型'),
+})
 启动记({ 家: archiveRoot, 表层: 会话.surface.nodes.length, 账本: 会话.allEvents().length })
 
 /**
@@ -639,7 +664,6 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`[小宿主] 起来了：http://127.0.0.1:${PORT}`)
   console.log(`[小宿主] 家在：${假家根}（真家副本，真库没动）`)
 })
-
 
 
 
