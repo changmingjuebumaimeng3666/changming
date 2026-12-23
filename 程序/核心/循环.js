@@ -169,51 +169,63 @@ export async function 跑工具循环({ 会话, 稳定, 带用法, 选项, ctx, 
         },
         reasoning: 本段思考,
       })
+      // 同一圈的多个工具调用并发执行（2026-12-23 蜂群并发，照 ZCode scheduled_graph）：
+      // 模型一轮可以派多件互不相干的活（比如同时派几个子代理），串行跑是白白排队。
+      // 分批复用 Promise.all：批内并发、批间串行；上限=选项.最大并发（默认 3）。
+      // 「停不停」只在批之间问——批内几个工具已经在跑了，停的粒度就是这一批。
+      // 落账仍按调用顺序（2026-12-23）：tool/result 要按顺序紧跟 assistant，
+      // 并发只在「执行」这一层，账本顺序跟串行时一模一样——配平/接口不炸。
       let 本圈有失败 = false
-      for (const c of 调用) {
+      const 最大并发 = Math.max(1, Number(选项?.最大并发 ?? 3))
+      const 执行一个 = async (c) => {
         const 名字 = c?.function?.name ?? ''
         const 参数 = c?.function?.arguments ?? '{}'
-        // 圈里每个工具之前都问一句停不停（2026-12-22）：
-        // 模型一轮可以发好几个工具调用，用户在第一个跑的时候按了停止，
-        // 后面的就不该接着跑——以前只在圈开头问一次，圈里的第二个照样执行。
-        if (typeof 该停 === 'function' && 该停()) {
-          try {
-            会话.append('tool/result', {
-              callId: c?.id ?? '',
-              name: 名字,
-              message: { content: [{ type: 'text', text: '（用户叫停，这条工具没有执行完）' }] },
-            })
-            通知?.({ kind: 'tool结果', 名: 名字, 出: '（用户叫停，这条工具没有执行完）', 失败: true })
-          } catch (e) { 静默(e, '一轮') }
-          本圈有失败 = true
-          log('info', '用户叫停，这一圈剩下的工具不跑了')
-          break
-        }
         // 通知页面：要调工具了，页面靠这个画工具卡
         try { 通知?.({ kind: 'tool', 名: 名字, 参: String(参数).slice(0, 90) }) } catch (e) { 静默(e, '一轮') }
         // 把「该停」和「推进度」交给工具（2026-12-22）：长命令的工具要能自己收手、
-        // 也要能一边跑一边把进展告诉页面。以前工具执行期间这两样都是断的——
-        // 所以命令跑起来是个黑盒，用户按停止也停不下来。
+        // 也要能一边跑一边把进展告诉页面。
         const 工具上下文 = { 该停, 进度: (事件) => { try { 通知?.(事件) } catch (e) { 静默(e, '一轮') } } }
         const 结果 = 工具服务
           ? await 工具服务.执行(名字, 参数, 工具上下文)
           : await 执行工具(名字, 参数)
         // 成败由内核判断，别让页面靠关键词猜（2026-11-30）
-        // 「被叫停」也算没成功（2026-12-22）：命令被掐断时返回的是一句人话，
-        // 不加这条，卡片上会显示成绿的 ✓，看着像跑成功了。
         const 失败 = 判失败(结果)
-        if (失败) 本圈有失败 = true
-        工具记录.push({ 名: 名字, 失败 })
         try { 通知?.({ kind: 'tool结果', 名: 名字, 出: String(结果).slice(0, 1500), 失败 }) } catch (e) { 静默(e, '一轮') }
-        // 从茅房展开回来的原文（2026-12-12）：打个「不压」记号，压缩归档时跳过它，
-        // 不然同一件事会在茅房里存两份（11-20 那次就剪掉过八千多条重复原文）。
+        // 从茅房展开回来的原文（2026-12-12）：打个「不压」记号，压缩归档时跳过它。
         const 展开来的 = 名字 === 'recall_memory' && String(结果).startsWith(展开标记)
-        会话.append('tool/result', {
-          callId: c?.id ?? '',
-          name: 名字,
-          ...(展开来的 ? { 不压: true } : {}),
-          message: { content: [{ type: 'text', text: 结果 }] },
-        })
+        return { 名: 名字, 失败, callId: c?.id ?? '', 结果, 展开来的 }
+      }
+      for (let 头 = 0; 头 < 调用.length; 头 += 最大并发) {
+        // 批之间问停不停（2026-12-22）：叫停就把这一批往后的都标成没跑完
+        if (typeof 该停 === 'function' && 该停()) {
+          for (let i = 头; i < 调用.length; i += 1) {
+            const c = 调用[i]
+            const 名字 = c?.function?.name ?? ''
+            try {
+              会话.append('tool/result', {
+                callId: c?.id ?? '',
+                name: 名字,
+                message: { content: [{ type: 'text', text: '（用户叫停，这条工具没有执行完）' }] },
+              })
+              通知?.({ kind: 'tool结果', 名: 名字, 出: '（用户叫停，这条工具没有执行完）', 失败: true })
+            } catch (e) { 静默(e, '一轮') }
+          }
+          本圈有失败 = true
+          log('info', '用户叫停，这一圈剩下的工具不跑了')
+          break
+        }
+        const 批 = 调用.slice(头, 头 + 最大并发)
+        const 果们 = await Promise.all(批.map(执行一个))
+        for (const 果 of 果们) {
+          if (果.失败) 本圈有失败 = true
+          工具记录.push({ 名: 果.名, 失败: 果.失败 })
+          会话.append('tool/result', {
+            callId: 果.callId,
+            name: 果.名,
+            ...(果.展开来的 ? { 不压: true } : {}),
+            message: { content: [{ type: 'text', text: 果.结果 }] },
+          })
+        }
       }
 
       // 拐弯了没：换了工具、或者结果出错。变向就补两条，最多两次（2026-11-30）
