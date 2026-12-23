@@ -6,6 +6,9 @@
 // 社区主流（2026-12-23 查过）：编排器-工人模式，子代理零上下文只回摘要——
 //   OpenAI 的 agent.as_tool()、Claude Code 的 Task 工具、ZCode 的 scheduled_graph 都是这个。
 import { 干活 } from '../../程序/核心/干活.js'
+import { 追加施工记录 } from '../../程序/核心/施工记录.js'
+import { 读项目简报 } from '../../程序/核心/项目库.js'
+import { join } from 'node:path'
 
 let 单例 = null
 
@@ -44,6 +47,13 @@ class 蜂群管理器 {
     if (this.#依赖 === null) throw new Error('蜂群没接上：server 没注入依赖')
     const 任务 = String(参?.task ?? '').trim()
     if (任务 === '') return '（没给任务，派不了）'
+    const 项目名 = String(参?.项目 ?? '').trim()
+    // 项目上下文（2026-12-23）：派活挂了项目名，就把项目卡抠成一句话塞进任务，让子代理知道项目现在啥状态。
+    let 说 = 任务
+    if (项目名 !== '' && this.#依赖.项目根) {
+      const 简报 = 读项目简报(this.#依赖.项目根, 项目名)
+      if (简报 !== '') 说 = 简报 + '\n\n任务：' + 任务
+    }
     this.#深度 += 1
     try {
       // 一、建轻量子根：继承主脑环境，只挂 session/tools/models/approval
@@ -57,7 +67,7 @@ class 蜂群管理器 {
       // 四、跑干活（任务闭环 + critic + 改文件必验证）；子代理极简装配、不水合、不天摘要
       const 选项 = { ...this.#依赖.选项, 极简: true, 天摘要: false, 子目标: true }
       const 果 = await 干活(子根, {
-        你说: 任务,
+        你说: 说,
         附件们: [],
         调模型,
         调模型静,
@@ -67,7 +77,12 @@ class 蜂群管理器 {
         通知: null,
         该停: typeof 上下文?.该停 === 'function' ? 上下文.该停 : () => false,
       })
-      return 果?.回复 ?? '（子代理没回话）'
+      const 回复 = 果?.回复 ?? '（子代理没回话）'
+      // 五、收工后记项目施工（原材，不动项目卡状态——那是主脑的活）
+      if (项目名 !== '' && this.#依赖.项目根) {
+        try { 追加施工记录(join(this.#依赖.项目根, 项目名), { 任务, 结果: 回复 }) } catch { /* 记不上不堵 */ }
+      }
+      return 回复
     } finally {
       this.#深度 -= 1
     }

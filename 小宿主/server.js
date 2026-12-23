@@ -34,6 +34,7 @@ import { 首启整家 } from './宿主/首启.js'
 import { 迁移配置 } from '../程序/核心/配置迁移.js'
 import { 取蜂群管理器 } from './宿主/子智能体.js'
 import { 取角色管理器 } from './宿主/角色.js'
+import { 取项目管理器 } from './宿主/项目.js'
 
 
 /** 叫停：用户按停，这一轮就松手（2026-12-01）。一次一轮，进来就复位。 */
@@ -343,6 +344,7 @@ await 装插件()
   读配置: readConfig,
   总用量,
   选项,
+  项目根: resolve(dirname(archiveRoot), '项目'),
 })
 // 角色型（长期下属）接上（2026-12-23）：跟蜂群同一个建根/装插件/模型调用，多挂 persona 读角色卡。
 // 角色根 = 家目录\角色型\<名>，archiveRoot 指它自己的茅房（技能目录推导自动对）。
@@ -372,8 +374,13 @@ await 装插件()
   总用量,
   选项,
   角色根: resolve(dirname(archiveRoot), '角色型'),
+  项目根: resolve(dirname(archiveRoot), '项目'),
   问批准: async (问题, 选项们) => await 问页面一句({ 问题, 选项们 }),
  })
+// 项目库接上（2026-12-23）：项目卡是主脑写的单一真值，项目根跟角色型平级（家目录\项目）。
+取项目管理器().设家当({
+  项目根: resolve(dirname(archiveRoot), '项目'),
+})
 启动记({ 家: archiveRoot, 表层: 会话.surface.nodes.length, 账本: 会话.allEvents().length })
 
 /**
@@ -670,7 +677,6 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`[小宿主] 起来了：http://127.0.0.1:${PORT}`)
   console.log(`[小宿主] 家在：${假家根}（真家副本，真库没动）`)
 })
-
 
 
 
