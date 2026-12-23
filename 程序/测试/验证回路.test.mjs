@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { 判失败 } from '../核心/循环.js'
-import { 造干活收工判定, 过critic } from '../核心/干活.js'
+import { 造干活收工判定, 过critic, 拆步骤, 造任务头 } from '../核心/干活.js'
 
 test('判失败：失败前缀认出来', () => {
   assert.equal(判失败('执行出错：xxx'), true)
@@ -115,4 +115,34 @@ test('干活收工判定：纯读不算干过活，不触发 critic', async () =
   const 果 = await 判({ 内容: '答案是 3', 调用: [], 工具记录: [{ 名: 'read_file', 失败: false }] })
   assert.equal(果.收工, true)
   assert.equal(审过, false)
+})
+
+// —— 阶段1：子目标（HiAgent）纯函数 ——
+
+test('拆步骤：剥编号和列表符号', () => {
+  assert.deepEqual(拆步骤('1. 建文件\n2. 写求和\n3. 跑测试'), ['建文件', '写求和', '跑测试'])
+  assert.deepEqual(拆步骤('- 建文件\n- 写求和'), ['建文件', '写求和'])
+  assert.deepEqual(拆步骤('* 建文件\n• 写求和'), ['建文件', '写求和'])
+  assert.deepEqual(拆步骤('1) 建文件\n2) 写求和'), ['建文件', '写求和'])
+})
+
+test('拆步骤：空行和多余空白剥掉，空输入返回空', () => {
+  assert.deepEqual(拆步骤('建文件\n\n\n写求和\n'), ['建文件', '写求和'])
+  assert.deepEqual(拆步骤(''), [])
+  assert.deepEqual(拆步骤(null), [])
+})
+
+test('造任务头：目标 + 验收标准 + 计划，无已完成段', () => {
+  const 头 = 造任务头({ 你说: '修求和函数', 验收标准: '求和(2,3)=5', 步骤们: ['建文件', '写求和', '跑测试'] })
+  assert.match(头, /【任务】修求和函数/)
+  assert.match(头, /【验收标准】求和\(2,3\)=5/)
+  assert.match(头, /1\. 建文件/)
+  assert.match(头, /3\. 跑测试/)
+  assert.doesNotMatch(头, /已完成/)
+})
+
+test('造任务头：带已完成摘要', () => {
+  const 头 = 造任务头({ 你说: '修求和', 验收标准: '对', 步骤们: ['建文件', '写求和'], 摘要们: ['第 1 步：建好了'] })
+  assert.match(头, /已完成/)
+  assert.match(头, /第 1 步：建好了/)
 })

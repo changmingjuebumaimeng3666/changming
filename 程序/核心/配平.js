@@ -123,11 +123,11 @@ export function 造请求(会话, 稳定, 带用法, 补块 = '') {
       const 调用 = e.data?.message?.tool_calls ?? e.data?.tool_calls
       const 带标 = e.data?.改写 ? '〔这条被用户改过〕' + 文本 : 文本
       const m = { role: 'assistant', content: 带标 === '' ? null : 带标 }
-      // 思考回传（2026-12-03）：DSH 和官方文档都要求把上一步 reasoning_content 带回去。
-      // 不带，模型看不到自己想过什么，每步只能重想一遍——「复述」就是这么来的；
-      // 带工具调用时更是硬要求，不回传会被接口拒（400）。
+      // 思考回传（2026-12-03，2026-12-23 修）：DSH 和官方文档都要求把上一步 reasoning_content 带回去。
+      // 思考模式下这是硬要求——每一条 assistant 都得带，连空字符串都得带：
+      // 模型偶尔「想收工」那一圈 reasoning 是空的，缺了这条下一圈就被接口 400 拒（reasoning_content must be passed back）。
       const 上步思考 = String(e.data?.reasoning ?? '')
-      if (上步思考 !== '') m.reasoning_content = 上步思考
+      m.reasoning_content = 上步思考
       if (Array.isArray(调用) && 调用.length > 0) m.tool_calls = 调用
       消息.push(m)
     } else if (e.type === 'tool/result') {
@@ -177,8 +177,9 @@ export function 造片段请求(会话, 范围, 稳定 = '', 带用法 = '') {
       const 调用 = e.data?.message?.tool_calls ?? e.data?.tool_calls
       const m = { role: 'assistant', content: 文本 === '' ? null : 文本 }
       // 自己的思考要带回去：模型看不到自己想过什么，写出来的东西就会变味。
+      // 2026-12-23：空也带回（thinking 模式硬要求，见 造请求 同处）。
       const 上步思考 = String(e.data?.reasoning ?? '')
-      if (上步思考 !== '') m.reasoning_content = 上步思考
+      m.reasoning_content = 上步思考
       if (Array.isArray(调用) && 调用.length > 0) m.tool_calls = 调用
       消息.push(m)
     } else if (e.type === 'tool/result') {

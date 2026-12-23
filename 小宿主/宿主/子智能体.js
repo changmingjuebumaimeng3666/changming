@@ -55,7 +55,7 @@ class 蜂群管理器 {
       const 调模型 = (msgs, tools) => 模.调模型稳(msgs, tools, 4000, () => {})
       const 调模型静 = (msgs, tools) => 模.调模型稳(msgs, tools, 8000, () => {})
       // 四、跑干活（任务闭环 + critic + 改文件必验证）；子代理极简装配、不水合、不天摘要
-      const 选项 = { ...this.#依赖.选项, 极简: true, 天摘要: false }
+      const 选项 = { ...this.#依赖.选项, 极简: true, 天摘要: false, 子目标: true }
       const 果 = await 干活(子根, {
         你说: 任务,
         附件们: [],

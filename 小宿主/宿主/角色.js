@@ -123,7 +123,7 @@ class 角色管理器 {
       const 模 = this.#依赖.造模型调用({ 读配置: this.#造读配置(条.库根), 取根: () => 条.根, 用量: this.#依赖.总用量 })
       const 调模型 = (msgs, tools) => 模.调模型稳(msgs, tools, 4000, () => {})
       const 调模型静 = (msgs, tools) => 模.调模型稳(msgs, tools, 8000, () => {})
-      const 选项 = { ...this.#依赖.选项, 极简: true, 天摘要: false, archiveRoot: join(条.库根, '茅房') }
+      const 选项 = { ...this.#依赖.选项, 极简: true, 天摘要: false, 子目标: true, archiveRoot: join(条.库根, '茅房') }
       const 果 = await 干活(条.根, {
         你说: 简报,
         附件们: [],
