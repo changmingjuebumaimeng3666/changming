@@ -322,28 +322,31 @@ export async function 建根(选项 = {}) {
       return false
     }
   }
-  await 挂('session', SessionService, { id: 选项.id })
-  await 挂('memory', MemoryService, { archiveRoot: 选项.archiveRoot })
-  await 挂('compaction', CompactionService, 选项)
-  await 挂('hydrate', HydrateService, { archiveRoot: 选项.archiveRoot })
-  await 挂('persona', PersonaService, { archiveRoot: 选项.archiveRoot })
-  // 工具服务：挂上之后把十二个内置的注进去（插件以后也往这儿注）
-  await 挂('approval', ApprovalService, { 记: 选项.记, 策略: 选项.审批策略 })
-  // 模型接口：管钥匙和地址（不进账本、不进上下文）
-  await 挂('models', ModelsService, { 根: 选项.宿主根 })
-  await 挂('tools', ToolsService, { 记: 选项.记 })
-  // 心跳：根上的服务，带开关
-  await 挂('heartbeat', HeartbeatService, { 开关: 选项.心跳开关 !== false })
+  // 服务白名单（2026-12-23）：蜂群子根只挂 4 个（session/tools/models/approval），
+  // 跳过 memory/compaction/hydrate/persona/heartbeat——临时工不记、不压、不水合、不注人格、不心跳。
+  const 服务们 = Array.isArray(选项.服务们) ? new Set(选项.服务们.map(String)) : null
+  const 要挂 = (名) => 服务们 === null || 服务们.has(名)
+  if (要挂('session')) await 挂('session', SessionService, { id: 选项.id })
+  if (要挂('memory')) await 挂('memory', MemoryService, { archiveRoot: 选项.archiveRoot })
+  if (要挂('compaction')) await 挂('compaction', CompactionService, 选项)
+  if (要挂('hydrate')) await 挂('hydrate', HydrateService, { archiveRoot: 选项.archiveRoot })
+  if (要挂('persona')) await 挂('persona', PersonaService, { archiveRoot: 选项.archiveRoot })
+  if (要挂('approval')) await 挂('approval', ApprovalService, { 记: 选项.记, 策略: 选项.审批策略 })
+  if (要挂('models')) await 挂('models', ModelsService, { 根: 选项.宿主根 })
+  if (要挂('tools')) await 挂('tools', ToolsService, { 记: 选项.记 })
+  if (要挂('heartbeat')) await 挂('heartbeat', HeartbeatService, { 开关: 选项.心跳开关 !== false })
   // 守门：越界要点头（2026-11-30）
   // 注意：守门必须在这里造——它要拿根上的审批服务，早一步就没有。
   // 环境挂上根（2026-12-22）：工具执行时从上下文读环境；各根各读各的。
   ctx.环境 = 环
-  ctx.tools.设环境(环)
-  if (选项.守门配置 !== undefined && 选项.守门配置 !== null) {
-    ctx.tools.设守门(做守门({ ...选项.守门配置, 审批: ctx.approval?.审批, 环境: 环 }))
-  } else if (typeof 选项.守门 === 'function') {
-    // 兼容：外面直接给一只守门函数（测试用）
-    ctx.tools.设守门(选项.守门)
+  if (ctx.tools !== undefined) {
+    ctx.tools.设环境(环)
+    if (选项.守门配置 !== undefined && 选项.守门配置 !== null) {
+      ctx.tools.设守门(做守门({ ...选项.守门配置, 审批: ctx.approval?.审批, 环境: 环 }))
+    } else if (typeof 选项.守门 === 'function') {
+      // 兼容：外面直接给一只守门函数（测试用）
+      ctx.tools.设守门(选项.守门)
+    }
   }
   // 后台任务搬成插件（2026-12-04）：内核只问根上要，不再 import
   设后台服务(() => ctx.后台任务)
@@ -361,37 +364,41 @@ export async function 建根(选项 = {}) {
     ctx.approval.设应答方(选项.设应答方)
   }
 
-  // 完整性自检（2026-12-10；2026-12-22 升级为双向漂移）：漂移逐条进体检，带「该是什么 + 修命令」。
-  try {
-    const 漂移 = 查完整性漂移()
-    if (漂移.length > 0) {
-      for (const x of 漂移) {
-        const 短名 = String(x.路径 ?? '').split(/[\\/]/).pop()
-        const 修 = x.该是 === 'Medium'
-          ? 'icacls "' + x.路径 + '" /setintegritylevel Medium'
-          : '删掉 临时\\沙箱标记\\*.txt 后跑一次沙箱命令重授权（别用 icacls /reset，会把能力 SID 一起洗掉）'
-        体检表.push({ 名: '完整性·' + 短名, 好了: false, 错误: x.漂移 + '（该是 ' + x.该是 + '）— 修：' + 修 })
+  // 完整性自检 + 静默统计 + 体检表：只有主根跑（2026-12-23）。
+  // 白名单子根跳过——它是临时工，自检是 IO 开销，还会覆盖主根的 最近体检。
+  if (服务们 === null) {
+    // 完整性自检（2026-12-10；2026-12-22 升级为双向漂移）：漂移逐条进体检，带「该是什么 + 修命令」。
+    try {
+      const 漂移 = 查完整性漂移()
+      if (漂移.length > 0) {
+        for (const x of 漂移) {
+          const 短名 = String(x.路径 ?? '').split(/[\\/]/).pop()
+          const 修 = x.该是 === 'Medium'
+            ? 'icacls "' + x.路径 + '" /setintegritylevel Medium'
+            : '删掉 临时\\沙箱标记\\*.txt 后跑一次沙箱命令重授权（别用 icacls /reset，会把能力 SID 一起洗掉）'
+          体检表.push({ 名: '完整性·' + 短名, 好了: false, 错误: x.漂移 + '（该是 ' + x.该是 + '）— 修：' + 修 })
+        }
+      } else {
+        体检表.push({ 名: '完整性', 好了: true })
       }
-    } else {
-      体检表.push({ 名: '完整性', 好了: true })
+    } catch (e) {
+      体检表.push({ 名: '完整性', 好了: false, 错误: String(e?.message ?? e) })
     }
-  } catch (e) {
-    体检表.push({ 名: '完整性', 好了: false, 错误: String(e?.message ?? e) })
-  }
 
-  // 2026-12-11（复审）：静默日志写进没人看的文件等于没信号。今天静默了几条，摆到体检上、启动也报一行。
-  try {
-    const 静 = 静默统计()
-    if (静.条数 > 0) {
-      体检表.push({ 名: '静默', 好了: true, 错误: '今日静默 ' + 静.条数 + ' 条（最近：' + 静.位置 + '）' })
-      console.log('[静默] 今日 ' + 静.条数 + ' 条，最近：' + 静.位置)
-    } else {
-      体检表.push({ 名: '静默', 好了: true })
+    // 2026-12-11（复审）：静默日志写进没人看的文件等于没信号。今天静默了几条，摆到体检上、启动也报一行。
+    try {
+      const 静 = 静默统计()
+      if (静.条数 > 0) {
+        体检表.push({ 名: '静默', 好了: true, 错误: '今日静默 ' + 静.条数 + ' 条（最近：' + 静.位置 + '）' })
+        console.log('[静默] 今日 ' + 静.条数 + ' 条，最近：' + 静.位置)
+      } else {
+        体检表.push({ 名: '静默', 好了: true })
+      }
+    } catch (e) {
+      体检表.push({ 名: '静默', 好了: false, 错误: String(e?.message ?? e) })
     }
-  } catch (e) {
-    体检表.push({ 名: '静默', 好了: false, 错误: String(e?.message ?? e) })
-  }
 
-  最近体检 = 体检表
+    最近体检 = 体检表
+  }
   return ctx
 }

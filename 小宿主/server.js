@@ -32,6 +32,7 @@ import { 造模型调用 } from '../程序/核心/模型调用.js'
 import { 造配置, 看模型们, 看默认模型, 设默认模型 } from '../程序/核心/配置.js'
 import { 首启整家 } from './宿主/首启.js'
 import { 迁移配置 } from '../程序/核心/配置迁移.js'
+import { 取蜂群管理器 } from './宿主/子智能体.js'
 
 
 /** 叫停：用户按停，这一轮就松手（2026-12-01）。一次一轮，进来就复位。 */
@@ -320,6 +321,28 @@ try {
   for (const [名, 开] of Object.entries(表)) 拨能力(String(名), 开 === true)
 } catch (e) { 静默(e, 'server') }
 await 装插件()
+// 蜂群（任务型子智能体）接上（2026-12-23）：把宿主的建根/装插件/模型调用注入给管理器。
+// 建子根 = 跟主根同参数的轻量根，只挂 session/tools/models/approval，环境继承主脑的。
+取蜂群管理器().设家当({
+  建子根: async (环) => 建根({
+    id: 'sub-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    archiveRoot,
+    允许根: 位置.允许根,
+    设应答方: 问页面,
+    设问答: 问页面一句,
+    宿主根: ROOT,
+    命令行程序: (位置.命令行程序 ?? 'pwsh'),
+    沙箱: { 开: (位置.沙箱开 === true), 执行器: (位置.沙箱执行器 || join(位置.搬家根, '插件', '启动器-沙箱.exe')), 模式: (位置.沙箱模式 ?? 'workspace-write'), 额外根: (Array.isArray(位置.沙箱额外根) ? 位置.沙箱额外根 : []) },
+    服务们: ['session', 'tools', 'models', 'approval'],
+    环境: 环,
+    ...选项,
+  }),
+  装插件,
+  造模型调用,
+  读配置: readConfig,
+  总用量,
+  选项,
+})
 启动记({ 家: archiveRoot, 表层: 会话.surface.nodes.length, 账本: 会话.allEvents().length })
 
 /**
@@ -616,9 +639,6 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`[小宿主] 起来了：http://127.0.0.1:${PORT}`)
   console.log(`[小宿主] 家在：${假家根}（真家副本，真库没动）`)
 })
-
-
-
 
 
 
