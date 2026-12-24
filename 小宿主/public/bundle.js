@@ -3051,6 +3051,83 @@ const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
   });
 });
 
+/**
+ * 委派卡（2026-12-24）：派活给子智能体的专属卡片。
+ * 为什么单独一张：派活的参数是「一整件活」（任务 + 项目 + 角色名），
+ * 跟普通工具的参数（一个路径、一个命令）不是一个形状；
+ * 回报也长——子代理的结论 + 可能的「技能候选」尾注。
+ * 用普通工具卡的话，长回报会把参数/结果两块撑得很乱，看不出派了什么。
+ *
+ * 数据来自工具卡本身（名/参/出），不需要额外接口——所以就算后端的
+ * kind:'agent' 事件还没到位，这张卡也能画出来。
+ */
+const 委派块 = /*#__PURE__*/reactExports.memo(function 委派块({
+  件,
+  开预览
+}) {
+  const [开, 设开] = reactExports.useState(false);
+  const 出 = String(件.出 ?? '');
+  const 参 = String(件.参 ?? '');
+  // 参数摘要：任务第一句 + 角色名/项目名
+  let 派给 = '';
+  let 干了 = '';
+  try {
+    const 解 = JSON.parse(参);
+    if (解 && typeof 解 === 'object') {
+      派给 = String(解.名 ?? '');
+      干了 = String(解.任务 ?? 解.task ?? '');
+    }
+  } catch {/* 不是 JSON 就整段用 */}
+  // 技能候选：子代理收工自报的「值得沉淀成技能」的那一行
+  const 候选行 = 出.split('\n').find(l => l.includes('技能候选'));
+  const 是角色 = 件.名 === 'delegate_to_agent';
+  const 结论 = 出.replace(/\n\n（技能候选[^）]*）\s*$/, '').trim();
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+    className: 'dleg' + (是角色 ? ' role' : ' swarm'),
+    open: 开,
+    onToggle: e => 设开(e.currentTarget.open),
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
+      children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
+        size: 13,
+        className: "foldcaret"
+      }) : /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
+        size: 13,
+        className: "foldcaret"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "foldname",
+        children: 是角色 ? '派给「' + (派给 || '角色') + '」' : '派给子代理'
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(说明, {
+        文: 开 ? '' : 干了 ? 干了.slice(0, 40) + (干了.length > 40 ? '…' : '') : '在派活…'
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "dlegbody",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "t2label",
+        children: "派的活"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "dleg-task",
+        children: 干了 || '（没写任务）'
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "t2label",
+        children: "回报"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: 'dleg-out' + (件.失败 === true ? ' bad' : ''),
+        children: 结论 || (件.态 === '跑着' ? '还在跑……' : '（空）')
+      }), 候选行 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "dleg-cand",
+        children: 候选行.trim()
+      }), 开预览 && 派给 && /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "linkbtn",
+        style: {
+          marginTop: 6
+        },
+        onClick: () => 开预览('/agents?看=' + encodeURIComponent(派给)),
+        children: "看这个角色的施工记录"
+      })]
+    })]
+  });
+});
+
 // ---- 第二步搬过来的三张卡（2026-12-01） ----
 function 注入块({
   清单
@@ -3625,6 +3702,18 @@ function 侧栏({
         数字: 数.人格,
         在: 页 === 'persona',
         点: () => 设页('persona')
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
+        名: "子智能体",
+        在: 页 === 'agents',
+        点: () => 设页('agents')
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
+        名: "项目",
+        在: 页 === 'projects',
+        点: () => 设页('projects')
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
+        名: "技能",
+        在: 页 === 'skills',
+        点: () => 设页('skills')
       })]
     }), 未归档.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
       children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
@@ -7678,6 +7767,14 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
         if (p.type === 'think') return /*#__PURE__*/jsxRuntimeExports.jsx(思考块, {
           文本: p.text
         }, i);
+        // 派活给子智能体的工具卡走专属卡（2026-12-24）：
+        // 派活的参数是一整件活、回报又长，用普通工具卡看不出派了什么。
+        if (p.type === 'tool' && (p.名 === 'spawn_task' || p.名 === 'delegate_to_agent')) {
+          return /*#__PURE__*/jsxRuntimeExports.jsx(委派块, {
+            件: p,
+            开预览: 开预览
+          }, i);
+        }
         if (p.type === 'tool') return /*#__PURE__*/jsxRuntimeExports.jsx(工具块, {
           件: p,
           开预览: 开预览
@@ -11246,6 +11343,399 @@ function 提示词页() {
       }, 项.名))]
     })
   });
+}// 子智能体面板（2026-12-24）
+// 角色型下属的名单：谁在、状态怎么样、接过多少活、能看施工记录。
+//
+// 这一页只「看」和「读」，不「改」——冻结/复活/删/授权都是主脑的活
+// （模型调 freeze_agent / revive_agent / delete_agent / authorize_agent），
+// 面板改了就会绕过账本，留下「谁改的、为什么改」的空白。
+// 所以这里能做的只有：看状态、看施工记录、跳到对应项目。
+//
+// 样式：类名一律带 agt- 前缀，样式写在 样式-子智能体.css 里。
+// 为什么单独开文件：styles.css 已经 7 万多字节，同名选择器写两遍就撑坏版式
+// （2026-12-23 刚犯过：.sinput 被写两遍，设置页输入框被撑成 200px 大方块）。
+function 子智能体页() {
+  const {
+    数据: 表,
+    错} = 用数据('角色表', '/agents', {
+    保鲜: 3000
+  });
+  const [看施工, 设看施工] = reactExports.useState('');
+  const [施工表, 设施工表] = reactExports.useState(null);
+  const [说, 设说] = reactExports.useState('');
+
+  // 拉某个角色的施工记录
+  const 拉施工 = async 名 => {
+    if (看施工 === 名) {
+      设看施工('');
+      设施工表(null);
+      return;
+    }
+    设看施工(名);
+    设施工表(null);
+    try {
+      const r = await fetch(接口('/agent/log?名=' + encodeURIComponent(名)));
+      const d = await r.json();
+      if (d.ok !== true) throw new Error(d.错误 ?? '读不到施工记录');
+      设施工表(d.记录们 ?? []);
+    } catch (e) {
+      设说(String(e?.message ?? e));
+      设施工表([]);
+    }
+  };
+  if (表 === null) {
+    return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "page spage",
+      children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sinner",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("h1", {
+          className: "pagetitle",
+          children: "子智能体"
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "empty",
+          children: 错 ? '读不到角色列表' : '在读……'
+        })]
+      })
+    });
+  }
+  const 角色们 = 表.角色们 ?? [];
+  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "page spage",
+    children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "sinner",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("h1", {
+        className: "pagetitle",
+        children: "子智能体"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "sdesc",
+        children: "角色型是长期下属：有角色卡、有落盘的施工记录，派活时接着老账干。 改它们的权限、冻结、删除，都由长命自己调工具来做——这里只让你看得见。"
+      }), 说 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "sdesc err",
+        children: 说
+      }), 角色们.length === 0 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "empty",
+        children: "还没有角色。让长命用「建角色」建一个（比如叫「前端」「后端」「测试」），它会带角色卡和施工记录。"
+      }) : 角色们.map(角 => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sblock agt-card",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "shead",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: 角.名
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "sp"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: 'agt-state ' + (角.状态 === '启用' ? 'on' : 'off'),
+            children: 角.状态
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "shead-n",
+            children: ["施工记录 ", 角.施工记录页数, " 页"]
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "srow",
+          style: {
+            marginTop: 6
+          },
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            className: "linkbtn",
+            onClick: () => 拉施工(角.名),
+            children: 看施工 === 角.名 ? '收起施工记录' : '看施工记录'
+          }), 角.工具白名单.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "sp"
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              className: "agt-tag",
+              children: ["白名单 ", 角.工具白名单.length, " 个"]
+            })]
+          }), 角.允许根.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "sp"
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              className: "agt-tag",
+              children: ["允许根 ", 角.允许根.length, " 个"]
+            })]
+          })]
+        }), 看施工 === 角.名 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "agt-log",
+          children: 施工表 === null ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "empty",
+            children: "在读施工记录……"
+          }) : 施工表.length === 0 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "empty",
+            children: "这个角色还没接过活。"
+          }) : 施工表.map(记 => /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+            className: "agt-logitem",
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("summary", {
+              children: 记.名.replace(/\.md$/, '')
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
+              className: "agt-logtext",
+              children: 记.内容
+            })]
+          }, 记.文件))
+        })]
+      }, 角.名))]
+    })
+  });
+}// 项目卡面板（2026-12-24）
+// 项目是主脑给一件长期活起的名字。卡上永远只有四行：目标/验收/状态/下一步。
+// 这一页把那四行摆出来，外加施工记录页数（详细进度在盘上，不进上下文）。
+//
+// 状态和下一步能改，但改法是「编辑后提交给长命」——不是前端直接写盘。
+// 为什么：项目卡是主脑写的单一真值，前端直接改就成了第二个写入方，
+// 状态会对不上、账本会缺一笔。要改就让长命调 update_project。
+function 项目页() {
+  const {
+    数据: 表,
+    错} = 用数据('项目表', '/projects', {
+    保鲜: 3000
+  });
+  const [改谁, 设改谁] = reactExports.useState('');
+  const [状态, 设状态] = reactExports.useState('');
+  const [下一步, 设下一步] = reactExports.useState('');
+  const [说, 设说] = reactExports.useState('');
+  if (表 === null) {
+    return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "page spage",
+      children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sinner",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("h1", {
+          className: "pagetitle",
+          children: "项目"
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "empty",
+          children: 错 ? '读不到项目列表' : '在读……'
+        })]
+      })
+    });
+  }
+  const 项目们 = 表.项目们 ?? [];
+  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "page spage",
+    children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "sinner",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("h1", {
+        className: "pagetitle",
+        children: "项目"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "sdesc",
+        children: "一个项目 = 主脑手里一件要跨很多轮的活。卡上四行是唯一真值： 目标、验收、状态、下一步。详细过程沉在施工记录里，不占上下文。"
+      }), 说 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "sdesc",
+        children: 说
+      }), 项目们.length === 0 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "empty",
+        children: "还没有项目。当一件活需要分好几次派、或者好几个角色一起干的时候，长命会建个项目。"
+      }) : 项目们.map(项 => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sblock prj-card",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "shead",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: 项.名
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "sp"
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "shead-n",
+            children: ["施工记录 ", 项.施工记录页数, " 页"]
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "prj-line",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "prj-key",
+            children: "目标"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "prj-val",
+            children: 项.目标 || '（还没写）'
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "prj-line",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "prj-key",
+            children: "验收"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "prj-val",
+            children: 项.验收 || '（还没写）'
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "prj-line",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "prj-key",
+            children: "状态"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "prj-val",
+            children: 项.状态 || '（还没写）'
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "prj-line",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "prj-key",
+            children: "下一步"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "prj-val",
+            children: 项.下一步 || '（还没写）'
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "srow",
+          style: {
+            marginTop: 6
+          },
+          children: 改谁 === 项.名 ? /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("input", {
+              className: "prj-input",
+              value: 状态,
+              placeholder: "新的状态",
+              onChange: e => 设状态(e.target.value)
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "sp"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("input", {
+              className: "prj-input",
+              value: 下一步,
+              placeholder: "新的下一步",
+              onChange: e => 设下一步(e.target.value)
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "sp"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+              className: "linkbtn",
+              onClick: () => 设改谁(''),
+              children: "收起"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+              className: "linkbtn",
+              title: "改状态和下一步得让长命来写（前端不直接改盘，免得状态对不上账）",
+              onClick: () => {
+                // 这页是只读的：把想改的摆出来，让用户去跟长命说。
+                const 话 = '要改「' + 项.名 + '」：状态改成「' + (状态 || 项.状态) + '」，下一步改成「' + (下一步 || 项.下一步) + '」。';
+                设说('把这句话发给长命，它调 update_project 落盘：' + 话);
+              },
+              children: "照这句话改"
+            })]
+          }) : /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            className: "linkbtn",
+            onClick: () => {
+              设改谁(项.名);
+              设状态(项.状态 ?? '');
+              设下一步(项.下一步 ?? '');
+            },
+            children: "改状态 / 下一步"
+          })
+        })]
+      }, 项.名))]
+    })
+  });
+}// 技能书架面板（2026-12-24）
+// 技能 = 一份份「这类事该怎么做、有哪些坑」的 markdown 手册。
+// 用到的时候按关键词召回进上下文，用不到就不占地方。
+//
+// 保鲜提醒是这一页的重点：每份技能自己写「最后核对：YYYY-MM-DD」，
+// 超过 30 天没核对就标红——旧的手册照抄会出事，不如先验一遍。
+function 技能页() {
+  const {
+    数据: 表,
+    错} = 用数据('技能表', '/skills', {
+    保鲜: 5000
+  });
+  const [开着, 设开着] = reactExports.useState('');
+  const [全文, 设全文] = reactExports.useState(null);
+  const 读一份 = async 名 => {
+    if (开着 === 名) {
+      设开着('');
+      设全文(null);
+      return;
+    }
+    设开着(名);
+    设全文(null);
+    try {
+      const r = await fetch(接口('/skill?名=' + encodeURIComponent(名)));
+      const d = await r.json();
+      if (d.ok !== true) throw new Error(d.错误 ?? '读不到');
+      设全文(d);
+    } catch (e) {
+      设全文({
+        文本: '（读不到：' + String(e?.message ?? e) + '）'
+      });
+    }
+  };
+  if (表 === null) {
+    return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "page spage",
+      children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sinner",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("h1", {
+          className: "pagetitle",
+          children: "技能"
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "empty",
+          children: 错 ? '读不到技能列表' : '在读……'
+        })]
+      })
+    });
+  }
+  const 技能们 = 表.技能们 ?? [];
+  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "page spage",
+    children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "sinner",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("h1", {
+        className: "pagetitle",
+        children: "技能"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "sdesc",
+        children: "书架上每份是一本手册：这类活该怎么做、有哪些坑。派活时按关键词自动捞相关的进上下文。 超了一个月没核过的会标红——旧手册别照抄，先照实验一遍。"
+      }), 技能们.length === 0 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "empty",
+        children: "书架还是空的。长命干完活如果发现某套步骤值得复用，会自己写一份上来（写技能要它点头）。"
+      }) : 技能们.map(项 => {
+        const 过期 = Number(项.天数) > 30;
+        return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: 'sblock skl-card' + (过期 ? ' stale' : ''),
+          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "shead",
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "shead-t",
+              children: 项.名
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "sp"
+            }), 项.天数 === null ? /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "skl-day warn",
+              children: "没写核对日期"
+            }) : 过期 ? /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              className: "skl-day bad",
+              children: [项.天数, " 天没核对"]
+            }) : /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              className: "skl-day",
+              children: [项.天数, " 天前核对"]
+            })]
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "sdesc",
+            children: 项.说明 || '（没写说明）'
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "srow",
+            style: {
+              marginTop: 6
+            },
+            children: /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+              className: "linkbtn",
+              onClick: () => 读一份(项.名),
+              children: 开着 === 项.名 ? '收起' : '读全文'
+            })
+          }), 开着 === 项.名 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "skl-body",
+            children: 全文 === null ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "empty",
+              children: "在读……"
+            }) : /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+              children: [全文.提醒 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+                className: 'skl-remind' + (Number(全文.天数) > 30 ? ' bad' : ''),
+                children: 全文.提醒
+              }), /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
+                className: "skl-text",
+                children: 全文.文本
+              })]
+            })
+          })]
+        }, 项.名);
+      })]
+    })
+  });
 }// 插件 SDK（2026-12-01）：插件不自己引 React，从这儿拿，保证跟壳共用一份。
 function 建SDK() {
   const sdk = {
@@ -11744,7 +12234,7 @@ function App() {
             设框: 设框
           }) : 页 === 'plugins' ? /*#__PURE__*/jsxRuntimeExports.jsx(插件页, {
             设框: 设框
-          }) : 页 === 'kernel' ? /*#__PURE__*/jsxRuntimeExports.jsx(内核页, {}) : 页 === 'prompts' ? /*#__PURE__*/jsxRuntimeExports.jsx(提示词页, {}) : 页 === 'memory' ? /*#__PURE__*/jsxRuntimeExports.jsx(记忆, {}) : /*#__PURE__*/jsxRuntimeExports.jsx(设置, {
+          }) : 页 === 'kernel' ? /*#__PURE__*/jsxRuntimeExports.jsx(内核页, {}) : 页 === 'prompts' ? /*#__PURE__*/jsxRuntimeExports.jsx(提示词页, {}) : 页 === 'memory' ? /*#__PURE__*/jsxRuntimeExports.jsx(记忆, {}) : 页 === 'agents' ? /*#__PURE__*/jsxRuntimeExports.jsx(子智能体页, {}) : 页 === 'projects' ? /*#__PURE__*/jsxRuntimeExports.jsx(项目页, {}) : 页 === 'skills' ? /*#__PURE__*/jsxRuntimeExports.jsx(技能页, {}) : /*#__PURE__*/jsxRuntimeExports.jsx(设置, {
             模型们: 模型们,
             当前模型: 当前模型,
             换模型: 换模型,

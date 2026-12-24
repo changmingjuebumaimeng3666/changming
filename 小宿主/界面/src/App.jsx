@@ -18,7 +18,7 @@ import { 对话 } from './部件-对话.jsx'
 import { 预览面板 } from './部件-预览.jsx'
 import { 排队念, 切句, 设报语音错 } from './语音门面.js'
 import { use发送 } from './发送.js'
-import { 内核页, 插件页, 记忆, 人格页, 提示词页 } from './部件-页面.jsx'
+import { 内核页, 插件页, 记忆, 人格页, 提示词页, 子智能体页, 项目页, 技能页 } from './部件-页面.jsx'
 import { 建SDK } from './插件SDK.js'
 
 // 所有请求走这一个口子。将来打包成 app，只要改 index.html 里的 window.__API_BASE__，
@@ -352,6 +352,12 @@ export default function App() {
           <提示词页 />
         ) : 页 === 'memory' ? (
           <记忆 />
+        ) : 页 === 'agents' ? (
+          <子智能体页 />
+        ) : 页 === 'projects' ? (
+          <项目页 />
+        ) : 页 === 'skills' ? (
+          <技能页 />
         ) : (
           <设置 模型们={模型们} 当前模型={当前模型} 换模型={换模型} 清屏={清屏} 字号={字号} 设字号={设字号} 字体={字体} 设字体={设字体} />
             ))}

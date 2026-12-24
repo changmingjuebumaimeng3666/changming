@@ -6,10 +6,12 @@
 // 形状一变前端就白屏或空列表，而前端是后面才写的、当时未必立刻发现。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readdirSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import { join, resolve, dirname } from 'node:path'
 import { 路由表 } from '../../小宿主/宿主/路由表.js'
+const 这目录 = dirname(fileURLToPath(import.meta.url))
 import { 注册下属 } from '../../小宿主/宿主/路由/下属.js'
 import { 取角色管理器, 重置角色管理器 } from '../../小宿主/宿主/角色.js'
 import { 取项目管理器, 重置项目管理器 } from '../../小宿主/宿主/项目.js'
@@ -40,7 +42,7 @@ function 装路由(archiveRoot) {
     const res = { writeHead() {}, end(体) { 出的 = 体 } }
     const url = { searchParams: new URLSearchParams(查询) }
     await 处理({ method: 'GET' }, res, url)
-    try { return JSON.parse(出的) } catch { return { ok: false, 错误: '不是 JSON：' + 出 } }
+    try { return JSON.parse(出的) } catch { return { ok: false, 错误: '不是 JSON：' + 出的 } }
   }
 }
 
@@ -50,7 +52,7 @@ test('路由都登记上了：四个只读接口 + 读一份技能', async () =>
     const 表 = new 路由表()
     注册下属(表, { archiveRoot: 家.archiveRoot })
     const 路径们 = 表.路径们()
-    for (const p of ['/agents', '/projects', '/skills', '/skill', '/agent/施工']) {
+    for (const p of ['/agents', '/projects', '/skills', '/skill', '/agent/log']) {
       assert.ok(路径们.includes(p), '少了路由：' + p)
     }
   } finally {
@@ -107,7 +109,7 @@ test('扫盘恢复：盘上有角色卡就认，没角色卡不认', async () =>
   }
 })
 
-test('/agent/施工 能读到施工记录全文；不存在的角色报错', async () => {
+test('/agent/log 能读到施工记录全文；不存在的角色报错', async () => {
   const 家 = 造家()
   try {
     const 库根 = join(家.角色根, '前端')
@@ -120,12 +122,12 @@ test('/agent/施工 能读到施工记录全文；不存在的角色报错', asy
     取角色管理器().扫盘恢复()
 
     const 调 = 装路由(家.archiveRoot)
-    const r = await 调('/agent/施工', '名=前端')
+    const r = await 调('/agent/log', '名=前端')
     assert.equal(r.ok, true)
     assert.equal(r.记录们.length, 1)
     assert.ok(String(r.记录们[0].内容).includes('原样这句话。'))
 
-    const 没有 = await 调('/agent/施工', '名=压根没有')
+    const 没有 = await 调('/agent/log', '名=压根没有')
     assert.equal(没有.ok, false)
     assert.ok(String(没有.错误).includes('没有这个角色'))
   } finally {
@@ -213,4 +215,23 @@ test('没有角色/项目/技能时不报错，返回空列表（前端要能直
     重置项目管理器()
     rmSync(家.家, { recursive: true, force: true })
   }
+})
+
+// 这条是 2026-12-24 浏览器实测时踩出来的坑：
+// 服务端拿 URL.pathname 做精确匹配，而中文路径在 URL 里是编码态
+// （/agent/施工 → /agent/%E6%96%BD%E5%B7%A5），跟路由表里登记的原文对不上
+// → 掉进老路由 → 页面报 not found。
+// 所以登记的路径必须全 ASCII；要中文就放查询参数（?名=xxx，服务端会自动解码）。
+test('所有路由路径都必须是 ASCII：中文路径会被 URL 编码，精确匹配必然落空', () => {
+  const 路由目录 = join(这目录, '..', '..', '小宿主', '宿主', '路由')
+  const 文件们 = readdirSync(路由目录).filter((f) => f.endsWith('.js'))
+  const 毛病 = []
+  for (const f of 文件们) {
+    const 文本 = readFileSync(join(路由目录, f), 'utf8')
+    for (const m of 文本.matchAll(/登记\(\s*'([^']+)'/g)) {
+      const 有非ascii = Array.from(m[1]).some((c) => c.codePointAt(0) > 127)
+      if (有非ascii) 毛病.push(f + ' → ' + m[1])
+    }
+  }
+  assert.deepEqual(毛病, [], '路由路径不能有中文（中文放查询参数里）：' + 毛病.join('；'))
 })

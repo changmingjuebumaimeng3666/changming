@@ -124,6 +124,57 @@ export const 工具块 = memo(function 工具块({ 件, 开预览 }) {
 })
 
 
+/**
+ * 委派卡（2026-12-24）：派活给子智能体的专属卡片。
+ * 为什么单独一张：派活的参数是「一整件活」（任务 + 项目 + 角色名），
+ * 跟普通工具的参数（一个路径、一个命令）不是一个形状；
+ * 回报也长——子代理的结论 + 可能的「技能候选」尾注。
+ * 用普通工具卡的话，长回报会把参数/结果两块撑得很乱，看不出派了什么。
+ *
+ * 数据来自工具卡本身（名/参/出），不需要额外接口——所以就算后端的
+ * kind:'agent' 事件还没到位，这张卡也能画出来。
+ */
+export const 委派块 = memo(function 委派块({ 件, 开预览 }) {
+  const [开, 设开] = useState(false)
+  const 出 = String(件.出 ?? '')
+  const 参 = String(件.参 ?? '')
+  // 参数摘要：任务第一句 + 角色名/项目名
+  let 派给 = ''
+  let 干了 = ''
+  try {
+    const 解 = JSON.parse(参)
+    if (解 && typeof 解 === 'object') {
+      派给 = String(解.名 ?? '')
+      干了 = String(解.任务 ?? 解.task ?? '')
+    }
+  } catch { /* 不是 JSON 就整段用 */ }
+  // 技能候选：子代理收工自报的「值得沉淀成技能」的那一行
+  const 候选行 = 出.split('\n').find((l) => l.includes('技能候选'))
+  const 是角色 = 件.名 === 'delegate_to_agent'
+  const 结论 = 出.replace(/\n\n（技能候选[^）]*）\s*$/, '').trim()
+  return (
+    <details className={'dleg' + (是角色 ? ' role' : ' swarm')} open={开} onToggle={(e) => 设开(e.currentTarget.open)}>
+      <summary>
+        {开 ? <ChevronDown size={13} className="foldcaret" /> : <ChevronRight size={13} className="foldcaret" />}
+        <span className="foldname">{是角色 ? ('派给「' + (派给 || '角色') + '」') : '派给子代理'}</span>
+        <说明 文={开 ? '' : (干了 ? 干了.slice(0, 40) + (干了.length > 40 ? '…' : '') : '在派活…')} />
+      </summary>
+      <div className="dlegbody">
+        <div className="t2label">派的活</div>
+        <div className="dleg-task">{干了 || '（没写任务）'}</div>
+        <div className="t2label">回报</div>
+        <div className={'dleg-out' + (件.失败 === true ? ' bad' : '')}>{结论 || (件.态 === '跑着' ? '还在跑……' : '（空）')}</div>
+        {候选行 && <div className="dleg-cand">{候选行.trim()}</div>}
+        {开预览 && 派给 && (
+          <button className="linkbtn" style={{ marginTop: 6 }} onClick={() => 开预览('/agents?看=' + encodeURIComponent(派给))}>
+            看这个角色的施工记录
+          </button>
+        )}
+      </div>
+    </details>
+  )
+})
+
 // ---- 第二步搬过来的三张卡（2026-12-01） ----
 export function 注入块({ 清单 }) {
   const [开, 设开] = useState(false)

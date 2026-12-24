@@ -14,7 +14,19 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 const 界面根 = 'E:/长命/小宿主/界面/src'
-const 样式文 = readFileSync(join(界面根, 'styles.css'), 'utf8')
+
+/**
+ * 所有样式文件（2026-12-24）：不只 styles.css。
+ * 为什么：新的样式开始单独开文件了（样式-*.css），打包时拼在 styles.css 后面。
+ * 只测 styles.css 的话，新文件里的撞车就漏了——那正好是最容易出事的地方
+ * （新写的类名跟旧的选择器撞上，页面看着像没样式）。
+ * 拼起来的顺序 = 打包顺序（styles.css 在前，样式-*.css 按文件名排序在后），
+ * 所以后写的赢这条规矩在这里照样成立。
+ */
+const 样式们 = readdirSync(界面根)
+  .filter((名) => 名.endsWith('.css'))
+  .sort((a, b) => (a === 'styles.css' ? -1 : b === 'styles.css' ? 1 : a.localeCompare(b)))
+const 样式文 = 样式们.map((名) => readFileSync(join(界面根, 名), 'utf8')).join('\n')
 
 /** 去掉注释，免得把注释里的花括号算进去。 */
 const 干净 = (文) => String(文).replace(/\/\*[\s\S]*?\*\//g, '')
@@ -87,4 +99,61 @@ test('提示词页的长文本框有自己的类名，且样式里有定义', ()
   assert.ok(提示词.includes('className="stextarea"'), '提示词页的长文本框该用 .stextarea，别再抢 .sinput')
   assert.ok(!/className="sinput"[\s\S]{0,80}<\/textarea>/.test(提示词), 'textarea 不该用 .sinput')
   assert.ok(/\.stextarea\s*\{/.test(样式文), '样式里没有 .stextarea 的定义')
+})
+
+test('新页面的类名必须带前缀（agt- / prj- / skl- / dleg-），不许裸用通用名', () => {
+  // 为什么：共用类名不许各自改版式（上面那条测试），但更好的做法是从根上避免共用。
+  // 这几页是 2026-12-24 新加的，类名都带前缀——守住这个规矩，以后加页照着做。
+  //
+  // 例外：公共布局类（page / sinner / spage / pagetitle / sdesc / sblock / shead /
+  // linkbtn / empty / shint / srow / sp / sdesc 等）是所有页面都在用的骨架，
+  // 新页复用它们是对的——它们在旧页里已经定型，不带版式改动。
+  // 禁的是「新页自己新造的通用名」（比如自己写个 className="card"）。
+  const 带前缀 = /^(agt|prj|skl|dleg)-/
+  const 公共类 = new Set([
+    'page', 'spage', 'sinner', 'pagetitle', 'sdesc', 'sblock', 'shead', 'shead-t',
+    'shead-n', 'srow', 'sp', 'linkbtn', 'empty', 'shint', 'ok', 'err', 'warn', 'bad',
+    'stextarea', 'sinput', 'arch', 'nav', 'sect', 'navitem', 'grow', 'n', 'num', 'ico',
+  ])
+  const 新页们 = ['页面-子智能体.jsx', '页面-项目.jsx', '页面-技能.jsx']
+  for (const 页 of 新页们) {
+    const 源 = readFileSync(join(界面根, 页), 'utf8')
+    // 两种写法都要收：
+    //   className="agt-card"          —— 静态
+    //   className={'sdesc' + ' err'}   —— 拼接（页面里两种都有）
+    for (const m of 源.matchAll(/className=\{?\s*["']([^"']+)["']/g)) {
+      for (const c of m[1].split(/\s+/)) {
+        const 名 = c.replace(/\{.*$/, '').trim()
+        if (名 === '') continue
+        if (公共类.has(名)) continue
+        assert.ok(带前缀.test(名), 页 + ' 里的类名「' + 名 + '」没带前缀（agt-/prj-/skl-/dleg-），也没在公共类白名单里')
+      }
+    }
+  }
+})
+
+test('新样式文件里的类名不许在 styles.css 里也有同名定义（撞名 = 后写的赢）', () => {
+  // 为什么要单独查：新样式文件按文件名排在 styles.css 后面，后写的赢。
+  // 新文件里的 .agt-x 如果 styles.css 里已经有个 .agt-x，两边都能改版式 = 迟早出事。
+  const 旧 = 干净(readFileSync(join(界面根, 'styles.css'), 'utf8'))
+  const 旧规则 = 顶层规则(旧).map(([头]) => 头)
+  const 旧类 = new Set()
+  for (const 头 of 旧规则) {
+    for (const 一 of 头.split(',')) {
+      const m = 一.trim().match(/^\.([A-Za-z0-9_-]+)$/)
+      if (m) 旧类.add(m[1])
+    }
+  }
+  const 撞 = []
+  for (const 名 of 样式们) {
+    if (名 === 'styles.css') continue
+    const 文 = 干净(readFileSync(join(界面根, 名), 'utf8'))
+    for (const [头] of 顶层规则(文)) {
+      for (const 一 of 头.split(',')) {
+        const m = 一.trim().match(/^\.([A-Za-z0-9_-]+)$/)
+        if (m && 旧类.has(m[1])) 撞.push(名 + ' 里的 .' + m[1] + ' 在 styles.css 里也有')
+      }
+    }
+  }
+  assert.deepEqual(撞, [], '新样式文件跟 styles.css 撞名了：\n' + 撞.join('\n'))
 })

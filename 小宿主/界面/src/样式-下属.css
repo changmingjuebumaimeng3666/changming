@@ -1,0 +1,207 @@
+/* 样式 · 子智能体 / 项目 / 技能（2026-12-24）
+ *
+ * 为什么要单独开文件：styles.css 已经 7 万多字节，而且历史上同一个选择器写两遍
+ * 就把界面撑坏过——2026-12-23 设置页的输入框被撑成 200px 大方块，
+ * 因为 .sinput 被「设置页那条」和「提示词页那条（带 min-height:200px）」写了两遍，
+ * 后写的赢。css 规矩是后写的赢，写两遍就出事。
+ *
+ * 所以这里的规矩（2026-12-24）：
+ *   1. 这一页的类名一律带前缀：agt- / prj- / skl-，不跟别的页撞。
+ *   2. 新类名不许改别处的版式（height / min-height / display / flex / position）。
+ *   3. 程序/测试/界面类名.test.mjs 会盯这条。
+ */
+
+/* ---------- 子智能体 ---------- */
+.agt-card .agt-state {
+  font-size: 12px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+}
+.agt-card .agt-state.on {
+  color: var(--dot-ok, #6fcf97);
+}
+.agt-card .agt-state.off {
+  color: var(--dim2, #888);
+}
+.agt-card .agt-tag {
+  font-size: 12px;
+  color: var(--dim2, #888);
+}
+.agt-log {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+}
+.agt-logitem {
+  margin: 4px 0;
+}
+.agt-logitem > summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--dim, #aaa);
+  padding: 3px 0;
+  list-style: none;
+}
+.agt-logitem > summary::-webkit-details-marker {
+  display: none;
+}
+.agt-logitem > summary::before {
+  content: '▸ ';
+  color: var(--dim2, #888);
+}
+.agt-logitem[open] > summary::before {
+  content: '▾ ';
+}
+.agt-logtext {
+  margin: 4px 0 8px 14px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 4px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 460px;
+  overflow: auto;
+}
+
+/* ---------- 项目 ---------- */
+.prj-card .prj-line {
+  display: flex;
+  gap: 10px;
+  padding: 3px 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.prj-card .prj-key {
+  flex: 0 0 3.4em;
+  color: var(--dim2, #888);
+  font-size: 12.5px;
+}
+.prj-card .prj-val {
+  flex: 1 1 auto;
+  word-break: break-word;
+}
+.prj-card .prj-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  border-radius: 4px;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  padding: 3px 7px;
+  outline: none;
+}
+.prj-card .prj-input:focus {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+/* ---------- 技能 ---------- */
+.skl-card.stale {
+  border-color: rgba(214, 122, 122, 0.4);
+}
+.skl-card .skl-day {
+  font-size: 12px;
+  color: var(--dim2, #888);
+}
+.skl-card .skl-day.warn {
+  color: #d3b06a;
+}
+.skl-card .skl-day.bad {
+  color: #d67a7a;
+  font-weight: 600;
+}
+.skl-body {
+  margin-top: 10px;
+}
+.skl-remind {
+  font-size: 12.5px;
+  color: var(--dim2, #999);
+  margin-bottom: 8px;
+  padding: 6px 9px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 4px;
+}
+.skl-remind.bad {
+  color: #e0a0a0;
+  background: rgba(214, 122, 122, 0.08);
+}
+.skl-text {
+  margin: 0;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 4px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 560px;
+  overflow: auto;
+}
+
+/* ---------- 委派卡（派活给子智能体） ---------- */
+.dleg {
+  margin: 2px 0;
+  border-left: 2px solid rgba(140, 170, 210, 0.4);
+  padding-left: 10px;
+}
+.dleg.role {
+  border-left-color: rgba(160, 200, 160, 0.45);
+}
+.dleg.swarm {
+  border-left-color: rgba(200, 180, 140, 0.4);
+}
+.dleg > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  color: var(--dim, #bbb);
+  font-size: 13px;
+}
+.dleg > summary::-webkit-details-marker {
+  display: none;
+}
+.dleg > summary:hover {
+  color: var(--fg, #eee);
+}
+.dleg .foldname {
+  font-size: 13px;
+}
+.dlegbody {
+  margin-top: 4px;
+  padding: 2px 0 4px 0;
+}
+.dleg-task {
+  font-size: 13.5px;
+  line-height: 1.55;
+  margin-bottom: 8px;
+  word-break: break-word;
+}
+.dleg-out {
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 4px;
+}
+.dleg-out.bad {
+  color: #d98a8a;
+  background: rgba(214, 122, 122, 0.08);
+}
+.dleg-cand {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: #d9c07a;
+  padding: 5px 9px;
+  background: rgba(217, 192, 122, 0.08);
+  border-radius: 4px;
+  word-break: break-word;
+}

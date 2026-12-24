@@ -7,7 +7,7 @@ import nodeResolve from '@rollup/plugin-node-resolve'
 import commonjs from '@rollup/plugin-commonjs'
 import babel from '@rollup/plugin-babel'
 import replace from '@rollup/plugin-replace'
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -48,7 +48,23 @@ const 包 = await rollup({
 await 包.write({ file: join(出, 'bundle.js'), format: 'iife', compact: true, sourcemap: false })
 await 包.close()
 
-writeFileSync(join(出, 'styles.css'), readFileSync(join(这里, 'src', 'styles.css'), 'utf8'), 'utf8')
+// 样式（2026-12-24）：styles.css 之外，还收所有「样式-*.css」。
+// 为什么收多个：styles.css 已经 7 万多字节，再往里堆不好维护；
+// 而新样式单独开文件（类名带 agt-/prj-/skl- 前缀）就不会跟旧选择器撞车。
+// 顺序：styles.css 在前，样式-*.css 按文件名排序跟在后面——
+// 后写的赢，所以新样式要能覆盖旧样式时，得确认自己的文件排在后面。
+{
+  const 样式们 = readdirSync(join(这里, 'src'))
+    .filter((名) => /^样式-.+\.css$/.test(名))
+    .sort()
+  const 段 = [readFileSync(join(这里, 'src', 'styles.css'), 'utf8')]
+  for (const 名 of 样式们) {
+    段.push('\n/* ---- ' + 名 + ' ---- */\n')
+    段.push(readFileSync(join(这里, 'src', 名), 'utf8'))
+  }
+  writeFileSync(join(出, 'styles.css'), 段.join('\n'), 'utf8')
+  if (样式们.length > 0) console.log('样式拼了 ' + 样式们.length + ' 个：' + 样式们.join('、'))
+}
 // 引导脚本单独出文件（2026-12-11）：CSP 不许内联脚本，所以它不能再写在 HTML 里。
 writeFileSync(join(出, 'boot.js'), readFileSync(join(这里, 'src', 'boot.js'), 'utf8'), 'utf8')
 

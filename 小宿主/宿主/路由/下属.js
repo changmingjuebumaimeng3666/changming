@@ -32,7 +32,8 @@ export function 注册下属(表, 依赖) {
   })
 
   // 某个角色的施工记录页（只追加不压缩，所以要限页数）
-  表.登记('/agent/施工', async (req, res, url) => {
+  // 路径必须是 ASCII：服务端拿 URL.pathname 做精确匹配，中文路径在 URL 里是编码态，匹配不上
+  表.登记('/agent/log', async (req, res, url) => {
     const 名 = String(url?.searchParams?.get('名') ?? '').trim()
     const 页 = Number(url?.searchParams?.get('页') ?? '') || 20
     if (名 === '') {
