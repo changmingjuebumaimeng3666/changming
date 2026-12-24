@@ -179,6 +179,10 @@ export const 委派块 = memo(function 委派块({ 件, 开预览, 全量 = fals
   const 给全 = 全量 || 看全
   const 出错 = 件.失败 === true
   const { 开, 切换 } = use折叠卡(出错 ? true : 全量, 全量)
+  // 子代理的过程（2026-12-24）：步骤 + 工具，从 派活过程.js 的仓里读（发送.js 每帧带过来）
+  const 过程 = 件.过程 ?? null
+  const 步们 = Array.isArray(过程?.步们) ? 过程.步们 : []
+  const 工具们 = Array.isArray(过程?.工具们) ? 过程.工具们 : []
   return (
     <details className={'dleg' + (是角色 ? ' role' : ' swarm')} open={开}>
       <summary onClick={切换}>
@@ -191,6 +195,24 @@ export const 委派块 = memo(function 委派块({ 件, 开预览, 全量 = fals
       <div className="dlegbody">
         <div className="t2label">派的活</div>
         <div className="dleg-task">{干了 || '（没写任务）'}</div>
+        {(步们.length > 0 || 工具们.length > 0) && (
+          <div className="dleg-proc">
+            {步们.map((s) => (
+              <div key={'步' + s.序} className={'dleg-prow' + (s.状态 === '完成' ? ' done' : s.状态 === '跑着' ? ' run' : '')}>
+                <span className="dleg-pst">{s.状态 === '完成' ? '✓' : s.状态 === '跑着' ? '●' : '○'}</span>
+                <span className="dleg-ptx">{s.序}. {s.步}</span>
+                {s.摘要 ? <span className="dleg-psum">{s.摘要}</span> : null}
+              </div>
+            ))}
+            {工具们.map((t, i) => (
+              <div key={t.id || ('工' + i)} className={'dleg-prow tool' + (t.态 === '跑着' ? ' run' : t.失败 ? ' bad' : ' done')}>
+                <span className="dleg-pst">{t.态 === '跑着' ? '◌' : t.失败 ? '✗' : '✓'}</span>
+                <span className="dleg-ptx">{t.名}</span>
+                <span className="dleg-psum">{参数摘要(t.参)}</span>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="t2label">回报</div>
         <div className={'dleg-out' + (出错 ? ' bad' : '')}>{给全 ? 结论 : (档.显示 || (件.态 === '跑着' ? '还在跑……' : '（空）'))}</div>
         {!给全 && 档.还有 > 0 ? (

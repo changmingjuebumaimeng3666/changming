@@ -5,6 +5,7 @@ import { 接口 } from './接口.js'
 import { 流 } from './流缓冲.js'
 import { 建装配器 } from './流装配.js'
 import { 流块类, 换流块 } from './消息块.js'
+import { 记派活, 记子事件, 读过程 } from './派活过程.js'
 import { 静默 } from './静默.js'
 
 /** 这一轮念到第几个字了（边写边念用）。只在这条流程里用。 */
@@ -82,7 +83,7 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
     const 收流 = () => {
       const 块们 = 装配.快照().map((x) => {
         if (x.kind === 'tool') {
-          return { type: 'tool', 名: x.name, 参: x.args, 出: x.result, 态: x.state, 失败: x.failed === true, 进展: x.进展 ?? null, id: x.callId ?? '' }
+          return { type: 'tool', 名: x.name, 参: x.args, 出: x.result, 态: x.state, 失败: x.failed === true, 进展: x.进展 ?? null, id: x.callId ?? '', 过程: 读过程(x.callId) ?? null }
         }
         return { type: x.kind === 'think' ? 'think' : 'text', text: x.text }
       })
@@ -141,6 +142,16 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
           try { obj = JSON.parse(载) } catch { continue }
           if (obj.kind === 'error') {
             改末条(它id, (条) => { 条.流式 = false; 条.parts.push({ type: 'error', text: '出错了：' + obj.delta, 原话: 文 }) })
+          } else if (obj.源) {
+            // 子代理内部的事件（2026-12-24）：不进主流，归到对应委派卡的「过程」里。
+            // 为什么先判 源：子代理的工具事件跟主脑的长得一样（kind:'tool'），
+            // 不先拦一道，装配器会把它当成主脑的工具，在主流里多画一张卡。
+            记子事件(obj.id, obj)
+            收流()
+          } else if (obj.kind === 'agent') {
+            // 派活生命周期（2026-12-24）：后端早就在推，前端以前收到就丢。
+            记派活(obj.id, obj)
+            收流()
           } else if (obj.kind === 'reason') {
             报状态('在想')
             流.写思(obj.delta)
