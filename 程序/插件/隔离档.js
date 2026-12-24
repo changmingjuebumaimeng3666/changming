@@ -87,6 +87,31 @@ export function 容器包目录() {
   return join(基, 'Packages', 'changming.box9', 'LocalState')
 }
 
+/**
+ * 子进程环境白名单（2026-12-24）：容器/受限令牌子进程不准直接继承 process.env。
+ * 为什么：内核 readEnv() 把 小宿主/.env 读进了 process.env，模型钥匙（DEEPSEEK_API_KEY 等）
+ * 顺着 启动器-容器 → CreateProcessAsUser(lpEnvironment=0) 整份漏进了「离网、不可信」的容器。
+ * 只留系统跑 node 必需的几个键；USERPROFILE/LOCALAPPDATA/APPDATA 指到临时目录（容器自己的根/工作区），
+ * 别指真用户目录。实测缺这三个之一时 CreateProcessAsUser 报 203（ERROR_ENVVAR_NOT_FOUND）。
+ */
+export function 容器环境(额外 = {}, 临时目录 = '') {
+  const 键们 = ['SystemRoot', 'windir', 'SystemDrive', 'ComSpec', 'PATHEXT', 'NUMBER_OF_PROCESSORS', 'PROCESSOR_ARCHITECTURE', 'OS']
+  const 出 = {}
+  for (const k of 键们) {
+    const v = process.env[k]
+    if (typeof v === 'string' && v !== '') 出[k] = v
+  }
+  const 家 = String(临时目录 ?? '')
+  if (家 !== '') {
+    出.USERPROFILE = 家
+    出.LOCALAPPDATA = 家
+    出.APPDATA = 家
+    出.TEMP = 家
+    出.TMP = 家
+  }
+  return { ...出, ...额外 }
+}
+
 /** 插件专用 node 副本：防火墙规则 changming-plugin-block 只挡这个 exe。 */
 export function 专用node路径() {
   return join(这里, '..', '..', '工作篮', '插件运行时', '插件node.exe')
@@ -107,7 +132,7 @@ function 跑探针(命令, 参数们, 环境, 毫秒 = 40000) {
     let 子 = null
     try {
       子 = spawn(命令, 参数们, {
-        env: { ...process.env, ...环境 },
+        env: 环境,
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
       })
@@ -177,7 +202,7 @@ export async function 探容器({ 毫秒 = 60000 } = {}) {
 
   const 工作区 = 备临时('工作区')
   const 外部 = 备外部()
-  const 环境 = { DSH_PROBE_WORK: 根, DSH_PROBE_OUT: 外部.根, DSH_PROBE_FILE: 外部.文件 }
+  const 环境 = 容器环境({ DSH_PROBE_WORK: 根, DSH_PROBE_OUT: 外部.根, DSH_PROBE_FILE: 外部.文件 }, 根)
   const 果 = await 跑探针(启动器, ['--cwd', 根, '--', node副本, '--input-type=module', '-e', 探针引导()], 环境, 毫秒)
   const 事 = 果.事实
   const 判 = 判档('容器', 事)
@@ -221,7 +246,7 @@ export async function 探受限令牌({ 毫秒 = 45000 } = {}) {
 
   const 工作区 = 备临时('工作区')
   const 外部 = 备外部()
-  const 环境 = { DSH_PROBE_WORK: 工作区, DSH_PROBE_OUT: 外部.根, DSH_PROBE_FILE: 外部.文件 }
+  const 环境 = 容器环境({ DSH_PROBE_WORK: 工作区, DSH_PROBE_OUT: 外部.根, DSH_PROBE_FILE: 外部.文件 }, 工作区)
   const 果 = await 跑探针(启动器, ['--cwd', 工作区, '--', node, '--input-type=module', '-e', 探针引导()], 环境, 毫秒)
   const 事 = 果.事实
   // 受限令牌档的子进程本来就不该直接写盘——写盘由父进程裁决代劳（加载.js:93）。
@@ -251,7 +276,7 @@ export async function 探受限令牌({ 毫秒 = 45000 } = {}) {
 export async function 探放行({ 毫秒 = 30000 } = {}) {
   const 工作区 = 备临时('工作区')
   const 外部 = 备外部()
-  const 环境 = { DSH_PROBE_WORK: 工作区, DSH_PROBE_OUT: 外部.根, DSH_PROBE_FILE: 外部.文件 }
+  const 环境 = { ...process.env, DSH_PROBE_WORK: 工作区, DSH_PROBE_OUT: 外部.根, DSH_PROBE_FILE: 外部.文件 }
   const 果 = await 跑探针(process.execPath, ['--input-type=module', '-e', 探针引导()], 环境, 毫秒)
   try {
     rmSync(工作区, { recursive: true, force: true })

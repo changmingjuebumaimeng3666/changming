@@ -16,7 +16,7 @@ import { existsSync, mkdirSync, copyFileSync, cpSync, readFileSync, appendFileSy
 import { fileURLToPath } from 'node:url'
 import { 静默 } from '../核心/日志.js'
 // 退档链（2026-12-13）：档位探测 + 一档一档往下退。
-import { 链档们, 走退档链, 探缓存, 容器备料, 专用node路径 } from './隔离档.js'
+import { 链档们, 走退档链, 探缓存, 容器备料, 专用node路径, 容器环境 } from './隔离档.js'
 
 const 这里 = dirname(fileURLToPath(import.meta.url))
 
@@ -251,7 +251,8 @@ export class 子进程插件 {
       this.#服务 = 服务
       服务.listen(0, '127.0.0.1', () => {
         const 端口 = 服务.address().port
-        const 子 = spawn(join(这里, '启动器-受限令牌.exe'), ['--cwd', dirname(this.入口), '--', 插件node, join(这里, '子入口.mjs'), '--桥', '127.0.0.1:' + 端口, '--令', 令牌], { stdio: ['ignore', 'inherit', 'inherit'] })
+        // 2026-12-24：受限令牌子进程同样不继承内核环境（别漏模型钥匙）
+        const 子 = spawn(join(这里, '启动器-受限令牌.exe'), ['--cwd', dirname(this.入口), '--', 插件node, join(这里, '子入口.mjs'), '--桥', '127.0.0.1:' + 端口, '--令', 令牌], { stdio: ['ignore', 'inherit', 'inherit'], env: 容器环境({}, dirname(this.入口)) })
         this.#子 = 子
         子.on('exit', (码) => {
           this.log('warn', '[进程桥] ' + this.名 + ' 受限进程退出了（码 ' + 码 + '）')
@@ -302,7 +303,7 @@ export class 子进程插件 {
       const 子 = spawn(join(这里, '启动器-容器.exe'), [
         '--cwd', this.容器文件.根, '--',
         this.容器文件.node副本, '--input-type=module', '-e', 引导,
-      ], { stdio: ['pipe', 'pipe', 'inherit'] })
+      ], { stdio: ['pipe', 'pipe', 'inherit'], env: 容器环境({}, this.容器文件.根) })
       this.#子 = 子
       const 发 = (x) => { try { 子.stdin.write(JSON.stringify(x) + '\n') } catch (e) { 静默(e, '进程桥') } }
       this.#发 = 发

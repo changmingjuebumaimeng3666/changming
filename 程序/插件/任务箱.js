@@ -10,6 +10,7 @@ import { join, dirname } from 'node:path'
 import { 报一次, 静默 } from '../核心/日志.js'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { 容器环境 } from './隔离档.js'
 
 const 这里 = dirname(fileURLToPath(import.meta.url))
 
@@ -66,7 +67,8 @@ export class 任务箱 {
     let 起错 = null
     try {
       this.log('[任务箱] 根=' + this.根 + ' node=' + node副本)
-      this.子 = spawn(join(这里, '启动器-容器.exe'), 参们, { stdio: ['ignore', 'inherit', 'inherit'], detached: true, windowsHide: true })
+      // 2026-12-24：环境白名单化——别把内核 .env 里的模型钥匙带进容器
+      this.子 = spawn(join(这里, '启动器-容器.exe'), 参们, { stdio: ['ignore', 'inherit', 'inherit'], detached: true, windowsHide: true, env: 容器环境({}, this.根) })
     } catch (e) { 起错 = e; this.子 = null }
     if (this.子 === null) { this.log('[任务箱] 起不来：' + (起错 === null ? 'spawn 返回空' : (起错.code ?? '') + ' ' + (起错.message ?? 起错))); return false }
     this.子.on('exit', (码) => this.log('[任务箱] 容器退出（码 ' + 码 + '）'))
