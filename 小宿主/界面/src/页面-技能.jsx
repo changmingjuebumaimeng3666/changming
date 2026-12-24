@@ -7,7 +7,7 @@
 import { useState } from 'react'
 import { 用数据 } from './状态.js'
 import { 接口 } from './接口.js'
-import { 静默 } from './静默.js'
+import { 页 } from './页壳.jsx'
 
 export function 技能页() {
   const { 数据: 表, 错, 重取 } = 用数据('技能表', '/skills', { 保鲜: 5000 })
@@ -32,31 +32,20 @@ export function 技能页() {
     }
   }
 
-  if (表 === null) {
-    return (
-      <div className="page spage">
-        <div className="sinner">
-          <h1 className="pagetitle">技能</h1>
-          <div className="empty">{错 ? '读不到技能列表' : '在读……'}</div>
-        </div>
-      </div>
-    )
-  }
-
-  const 技能们 = 表.技能们 ?? []
+  const 技能们 = 表?.技能们 ?? []
 
   return (
-    <div className="page spage">
-      <div className="sinner">
-        <h1 className="pagetitle">技能</h1>
-        <div className="sdesc">
-          书架上每份是一本手册：这类活该怎么做、有哪些坑。派活时按关键词自动捞相关的进上下文。
-          超了一个月没核过的会标红——旧手册别照抄，先照实验一遍。
-        </div>
+    <页
+      名="技能"
+      说明="书架上每份是一本手册：这类活该怎么做、有哪些坑。派活时按关键词自动捞相关的进上下文。超了一个月没核过的会标红——旧手册别照抄，先照实验一遍。"
+      错={错 ? '读不到技能列表（' + String(错?.message ?? 错) + '）' : ''}
+      重取={重取}
+      表={表}
+    >
 
         {技能们.length === 0 ? (
           <div className="empty">
-            书架还是空的。长命干完活如果发现某套步骤值得复用，会自己写一份上来（写技能要它点头）。
+            书架还是空的。长命干完活如果发现某套步骤值得复用，会自己写一份上来（这一页只读——写不进也改不了，都得长命自己来）。
           </div>
         ) : (
           技能们.map((项) => {
@@ -98,7 +87,6 @@ export function 技能页() {
             )
           })
         )}
-      </div>
-    </div>
+    </页>
   )
 }

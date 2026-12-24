@@ -11,9 +11,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+// 界面根从自己位置推（2026-12-24）：以前写死 'E:/长命/小宿主/界面/src'——
+// 换台机器、换个盘，这条测试直接找不到目录，守卫等于没跑。
+import { 按码位排 } from '../../小宿主/界面/排序.js'
 
-const 界面根 = 'E:/长命/小宿主/界面/src'
+const 界面根 = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '小宿主', '界面', 'src')
 
 /**
  * 所有样式文件（2026-12-24）：不只 styles.css。
@@ -25,7 +29,10 @@ const 界面根 = 'E:/长命/小宿主/界面/src'
  */
 const 样式们 = readdirSync(界面根)
   .filter((名) => 名.endsWith('.css'))
-  .sort((a, b) => (a === 'styles.css' ? -1 : b === 'styles.css' ? 1 : a.localeCompare(b)))
+  // 排序跟打包（打包.mjs）用同一个比较函数（2026-12-24）：
+  // 以前这里用 localeCompare、打包那边用默认 .sort()，中文文件名下两个顺序不一样，
+  // 守卫「拼起来的顺序 = 打包顺序」这个前提根本不成立。
+  .sort((a, b) => (a === 'styles.css' ? -1 : b === 'styles.css' ? 1 : 按码位排(a, b)))
 const 样式文 = 样式们.map((名) => readFileSync(join(界面根, 名), 'utf8')).join('\n')
 
 /** 去掉注释，免得把注释里的花括号算进去。 */

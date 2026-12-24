@@ -162,6 +162,24 @@ test('判直连：登记过就放行，没登记就拒，外来一律拒', () =>
   assert.equal(判直连({ 名: '丁', 来源: 'self', 直连们: [], 能力们: [] }).挂, true)
 })
 
+test('装插件时把地盘传给插件（落盘表得跟着地盘走）', async () => {
+  // 2026-12-24 真机实测发现的：隔离宿主（DSH_WORK_ROOT 指到临时目录）照样读到了真地盘的
+  // 后台任务表。病根是加载器压根没把地盘传给插件，插件只能用它模块里写死的相对路径。
+  const 目录 = mkdtempSync(join(tmpdir(), '插件地盘-'))
+  try {
+    mkdirSync(join(目录, '甲'))
+    writeFileSync(join(目录, '甲', 'index.js'), "export default { apply(ctx, config) { ctx.收到 = config } }\n", 'utf8')
+    writeFileSync(join(目录, '甲', '清单.json'), JSON.stringify({ 名: '甲', 来源: 'self', 能力: [] }), 'utf8')
+
+    const 收到 = []
+    const 根 = { plugin: (插件, 配置) => { 收到.push(配置) } }
+    await 装插件们(根, 目录, () => {}, { 地盘: 'D:\\临时地盘' })
+    assert.equal(收到.length, 1, '插件该挂上')
+    assert.equal(收到[0]?.配置?.地盘, 'D:\\临时地盘', '插件得拿到地盘，不然落盘位置钉死在插件目录边上')
+  } finally {
+    rmSync(目录, { recursive: true, force: true })
+  }
+})
 test('加载器真的会拒：没登记的插件不挂，登记过的照挂', async () => {
   const 目录 = mkdtempSync(join(tmpdir(), '插件声明-'))
   try {

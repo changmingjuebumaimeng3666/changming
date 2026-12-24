@@ -10,6 +10,9 @@ import replace from '@rollup/plugin-replace'
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+// 样式文件的排序跟界面类名守卫用同一个比较函数（2026-12-24）：
+// 守卫的前提就是「拼起来的顺序 = 打包顺序」，两边排序不一样，前提就是错的。
+import { 按码位排 } from './排序.js'
 
 const 这里 = dirname(fileURLToPath(import.meta.url))
 const 出 = join(这里, '..', 'public')

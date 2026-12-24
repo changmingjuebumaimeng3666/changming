@@ -7,6 +7,8 @@ import { 槽位 } from './挂点.jsx'
 import { 思考块, 工具块, 注入块, 心跳块, 摘要块卡, 错误卡, 委派块 } from './部件.jsx'
 import { 审批卡 } from './部件-审批.jsx'
 import { 目标块 } from './部件-目标.jsx'
+import { 工具组块 } from './部件-分组.jsx'
+import { 算分组 } from './分组.js'
 import { 流尾巴 } from './部件-流式.jsx'
 
 /**
@@ -102,6 +104,9 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 })
   // 既不折进过程里，也不跟正文混排——用户盯着的是「走到第几步、哪步成了」。
   const 目标们 = 全部们.filter((p) => p.type === 'goal')
   const 过程们 = 全部们.filter((p) => (p.type === 'think' || p.type === 'tool') && !是委派(p))
+  // 过程按工具归组（2026-12-24）：连续的同名工具合成一组，
+  // 组头一句人话概括（「读了 3 个文件」）。展开后是几条能扫的轨，不是一堵墙。
+  const 组们 = 算分组(过程们)
   const 其余们 = 全部们.filter((p) => p.type !== 'goal' && (!(p.type === 'think' || p.type === 'tool') || 是委派(p)))
   const 秒 = 共执行秒(条)
   const 折过程 = 走流 === false && 过程们.length >= 2
@@ -160,7 +165,9 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 })
               <span className="rf-sub">{过程摘要}</span>
             </summary>
             <div className="runfoldbody">
-              {过程们.map((p, i) => 画块(p, '过' + i, 传))}
+              {组们.map((组, i) => (组.类型 === '工具'
+                ? <工具组块 key={'组' + i} 组={组} 开预览={开预览} 全量={全开} />
+                : 画块(组.块们[0], '过' + i, 传)))}
             </div>
           </details>
         )}

@@ -7,7 +7,7 @@
 // 状态会对不上、账本会缺一笔。要改就让长命调 update_project。
 import { useState } from 'react'
 import { 用数据 } from './状态.js'
-import { 静默 } from './静默.js'
+import { 页 } from './页壳.jsx'
 
 export function 项目页() {
   const { 数据: 表, 错, 重取 } = 用数据('项目表', '/projects', { 保鲜: 3000 })
@@ -16,27 +16,16 @@ export function 项目页() {
   const [下一步, 设下一步] = useState('')
   const [说, 设说] = useState('')
 
-  if (表 === null) {
-    return (
-      <div className="page spage">
-        <div className="sinner">
-          <h1 className="pagetitle">项目</h1>
-          <div className="empty">{错 ? '读不到项目列表' : '在读……'}</div>
-        </div>
-      </div>
-    )
-  }
-
-  const 项目们 = 表.项目们 ?? []
+  const 项目们 = 表?.项目们 ?? []
 
   return (
-    <div className="page spage">
-      <div className="sinner">
-        <h1 className="pagetitle">项目</h1>
-        <div className="sdesc">
-          一个项目 = 主脑手里一件要跨很多轮的活。卡上四行是唯一真值：
-          目标、验收、状态、下一步。详细过程沉在施工记录里，不占上下文。
-        </div>
+    <页
+      名="项目"
+      说明="一个项目 = 主脑手里一件要跨很多轮的活。卡上四行是唯一真值：目标、验收、状态、下一步。详细过程沉在施工记录里，不占上下文。"
+      错={错 ? '读不到项目列表（' + String(错?.message ?? 错) + '）' : ''}
+      重取={重取}
+      表={表}
+    >
         {说 !== '' && <div className="sdesc">{说}</div>}
 
         {项目们.length === 0 ? (
@@ -115,7 +104,6 @@ export function 项目页() {
             </div>
           ))
         )}
-      </div>
-    </div>
+    </页>
   )
 }

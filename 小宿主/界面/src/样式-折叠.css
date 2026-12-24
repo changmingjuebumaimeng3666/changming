@@ -37,6 +37,41 @@
   margin: 2px 0 4px 14px;
 }
 
+/* 过程按工具归组（2026-12-24）：连续同名的工具合成一组，
+ * 组头一句人话概括（「读了 3 个文件」），点开才看里面每张卡。
+ * 类名一律 pg- 前缀，防跟旧选择器撞名。 */
+.pg {
+  margin: 1px 0;
+}
+.pg > summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  list-style: none;
+  padding: 1px 0 1px 14px;
+  border-left: 2px solid var(--line);
+  font-size: 13px;
+  color: var(--dim);
+}
+.pg > summary::-webkit-details-marker { display: none; }
+.pg > summary:hover { color: var(--ink-5); }
+.pg[open] > summary { border-left-color: var(--line2); }
+.pg.run > summary { color: var(--accent); }
+.pg.bad > summary { color: var(--err); }
+.pg-st {
+  flex: none;
+}
+.pg.run .pg-st { color: var(--accent); }
+.pg.bad .pg-st { color: var(--err); }
+.pg-ti {
+  flex: none;
+  color: var(--ink-5);
+}
+.pg-body {
+  margin: 1px 0 2px 8px;
+}
+
 /* 折叠档位（2026-12-24）：一行摘要 → 前 N 行 → 全量。
  *
  * 为什么单独开文件：styles.css 已经 7 万多字节，同名选择器写两遍就撑坏版式
