@@ -154,6 +154,8 @@ export function 造配置(ROOT) {
   /** 读 .env 到 process.env（没有也能起）。 */
   function readEnv() {
     try {
+      // 没有 .env（新包首启还没填钥匙）不是错，别记进静默（2026-12-24）
+      if (!existsSync(join(ROOT, '.env'))) return
       const raw = readFileSync(join(ROOT, '.env'), 'utf8')
       for (const line of raw.split('\n')) {
         const m = line.match(/^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*)\s*$/)
