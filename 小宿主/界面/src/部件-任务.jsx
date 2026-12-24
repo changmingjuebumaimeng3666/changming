@@ -67,8 +67,9 @@ export function 后台任务条() {
     }
   }
 
-  // 一个任务都没有、也没展开：这条不占地方
-  if (任务们.length === 0 && !开) return null
+  // 只有在跑的任务才常驻（2026-12-24）：一条不动的条占着地方，
+  // 让人以为有事在跑。跑完了就收起来；用户自己点开过就还留着。
+  if (跑着 === 0 && !开) return null
 
   return (
     <div className="jobwrap">

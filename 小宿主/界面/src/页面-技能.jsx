@@ -51,9 +51,9 @@ export function 技能页() {
           技能们.map((项) => {
             const 过期 = Number(项.天数) > 30
             return (
-              <div className={'sblock skl-card' + (过期 ? ' stale' : '')} key={项.名}>
+              <div className={'skl-card' + (过期 ? ' stale' : '')} key={项.名}>
                 <div className="shead">
-                  <span className="shead-t">{项.名}</span>
+                  <span className="skl-name">{项.名}</span>
                   <span className="sp" />
                   {项.天数 === null ? (
                     <span className="skl-day warn">没写核对日期</span>

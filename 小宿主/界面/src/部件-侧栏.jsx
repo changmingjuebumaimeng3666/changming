@@ -11,14 +11,13 @@ import { 用数据 } from './状态.js'
 import { 槽位 } from './挂点.jsx'
 import { 静默 } from './静默.js'
 
-/** 侧栏一行：白方框 + 名字 + 右边的数字。
- *  2026-12-13：用户原话「左侧侧边栏不要挂图标了，太土，直接跟这个素面渲染图里面一样。
- *  就来个白方框就行」——所以这里不再挂 lucide 图标，只留一个白方框。
+/** 侧栏一行：名字 + 右边的数字。
+ *  2026-12-24：连白方框也撤了。十个一模一样的空心方框排下来，
+ *  像十个没画完的复选框，认不出任何语义。纯文字 + 数字，靠留白和选中态分层。
  */
 function 一行({ 名, 数字, 在, 点 }) {
   return (
     <button className={'navitem' + (在 ? ' on' : '')} onClick={点} title={名}>
-      <span className="ico" aria-hidden="true" />
       <span className="grow">{名}</span>
       {数字 !== null && 数字 !== undefined && 数字 !== '' ? <span className="n num">{数字}</span> : null}
     </button>

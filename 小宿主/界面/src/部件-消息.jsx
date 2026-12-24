@@ -5,7 +5,7 @@ import { 接口 } from './接口.js'
 import { 渲染 } from './渲染.js'
 import { 槽位 } from './挂点.jsx'
 import { 思考块, 工具块, 注入块, 心跳块, 摘要块卡, 错误卡, 委派块 } from './部件.jsx'
-import { 审批卡 } from './部件-审批.jsx'
+
 import { 目标块 } from './部件-目标.jsx'
 import { 工具组块 } from './部件-分组.jsx'
 import { 算分组 } from './分组.js'
@@ -46,24 +46,30 @@ export const 折叠条 = memo(function 折叠条({ 条, 删, 改, 开预览, 重
  */
 function 画块(p, i, 传) {
   const { 开预览, 重发, 全开 } = 传
+  // 键要稳（2026-12-25）：拿数组下标当键，前面多插一个块（心跳标记塞在开头…），
+  // 后面那个块的键就变了 → React 把它拆了重建 → 卡片跳一下，连已点的状态都丢。
+  // 审批卡、工具卡自带 id，就用 id 当键；没 id 的块才退回下标。
+  const 键 = p.type === 'approval' ? '审' + String(p.id ?? i)
+    : p.type === 'tool' ? '工' + String(p.id ?? i)
+    : i
   // 思考卡片一律默认收起（2026-12-02 照 DSH 改）：流式时不自动展开，
   // 不然它会一边写一边把卡片撑开，看着一直在跳。想看自己点。
   // 目标卡（2026-12-24）：这一轮的头，不折、不进过程折叠里
-  if (p.type === 'goal') return <目标块 key={i} 件={p} />
-  if (p.type === 'think') return <思考块 key={i} 文本={p.text} 全量={全开} />
+  if (p.type === 'goal') return <目标块 key={键} 件={p} />
+  if (p.type === 'think') return <思考块 key={键} 文本={p.text} 全量={全开} />
   // 派活给子智能体的工具卡走专属卡（2026-12-24）：
   // 派活的参数是一整件活、回报又长，用普通工具卡看不出派了什么。
   if (p.type === 'tool' && (p.名 === 'spawn_task' || p.名 === 'delegate_to_agent')) {
-    return <委派块 key={i} 件={p} 开预览={开预览} 全量={全开} />
+    return <委派块 key={键} 件={p} 开预览={开预览} 全量={全开} />
   }
-  if (p.type === 'tool') return <工具块 key={i} 件={p} 开预览={开预览} 全量={全开} />
-  if (p.type === 'note') return <div key={i} className={'note ' + (p.级 ?? 'cut')}>{p.text}</div>
-  if (p.type === 'error') return <错误卡 key={i} 件={p} 重发={重发} />
-  if (p.type === 'approval') return <审批卡 key={i} 件={p} />
-  if (p.type === 'summary') return <摘要块卡 key={i} 件={p} />
-  if (p.type === 'heartbeat') return <心跳块 key={i} 件={p} />
-  if (p.type === 'image') return <img key={i} className="msgimg" src={接口('/file?path=' + encodeURIComponent(p.path))} alt="图" />
-  return <div key={i} className="md" dangerouslySetInnerHTML={渲染(p.text)} />
+  if (p.type === 'tool') return <工具块 key={键} 件={p} 开预览={开预览} 全量={全开} />
+  if (p.type === 'note') return <div key={键} className={'note ' + (p.级 ?? 'cut')}>{p.text}</div>
+  if (p.type === 'error') return <错误卡 key={键} 件={p} 重发={重发} />
+  
+  if (p.type === 'summary') return <摘要块卡 key={键} 件={p} />
+  if (p.type === 'heartbeat') return <心跳块 key={键} 件={p} />
+  if (p.type === 'image') return <img key={键} className="msgimg" src={接口('/file?path=' + encodeURIComponent(p.path))} alt="图" />
+  return <div key={键} className="md" dangerouslySetInnerHTML={渲染(p.text)} />
 }
 
 /** 这一轮跑了多久（秒）。
@@ -103,11 +109,13 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 })
   // 目标卡（2026-12-24）：单独拎出来画在最前面。它是这一轮的头，
   // 既不折进过程里，也不跟正文混排——用户盯着的是「走到第几步、哪步成了」。
   const 目标们 = 全部们.filter((p) => p.type === 'goal')
+  // 审批卡（2026-12-25 18:30）不在流里了：改成盖在输入框上面的弹层，
+  // 点完就下去。这儿只负责把它从这条消息里摘出去（别在流里再画一张）。
   const 过程们 = 全部们.filter((p) => (p.type === 'think' || p.type === 'tool') && !是委派(p))
   // 过程按工具归组（2026-12-24）：连续的同名工具合成一组，
   // 组头一句人话概括（「读了 3 个文件」）。展开后是几条能扫的轨，不是一堵墙。
   const 组们 = 算分组(过程们)
-  const 其余们 = 全部们.filter((p) => p.type !== 'goal' && (!(p.type === 'think' || p.type === 'tool') || 是委派(p)))
+  const 其余们 = 全部们.filter((p) => p.type !== 'goal' && p.type !== 'approval' && (!(p.type === 'think' || p.type === 'tool') || 是委派(p)))
   const 秒 = 共执行秒(条)
   const 折过程 = 走流 === false && 过程们.length >= 2
   const 过程摘要 = (() => {
@@ -156,13 +164,16 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 })
         {/* 「在想」挪进流尾巴（2026-12-10 阶段 3C）：缓冲空了才显示，
             不然会跟正在写的字同时出现，看着像多了一行。 */}
         {条.注入 && <注入块 清单={条.注入} />}
+        
         {目标们.map((p, i) => 画块(p, '目' + i, 传))}
         {折过程 && (
           <details className="runfold" open={折开} onToggle={(e) => 设折开(e.currentTarget.open)}>
             <summary>
               {折开 ? <ChevronDown size={13} className="foldcaret" /> : <ChevronRight size={13} className="foldcaret" />}
+              <span className="rf-dot" />
               <span className="rf-title">{秒 > 0 ? '共执行 ' + 时长文(秒) : '执行过程'}</span>
               <span className="rf-sub">{过程摘要}</span>
+              <span className="rf-more">{折开 ? '收起' : '展开'}</span>
             </summary>
             <div className="runfoldbody">
               {组们.map((组, i) => (组.类型 === '工具'

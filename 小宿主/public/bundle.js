@@ -3018,1876 +3018,6 @@ function 参数摘要(原文) {
   if (挑.length === 0) return 参.length > 40 ? 参.slice(0, 40) + '…' : 参;
   const 拼 = 挑.slice(0, 2).join(' · ');
   return 拼.length > 46 ? 拼.slice(0, 46) + '…' : 拼;
-}var jsxRuntime = {exports: {}};var reactJsxRuntime_production_min = {};/**
- * @license React
- * react-jsx-runtime.production.min.js
- *
- * Copyright (c) Facebook, Inc. and its affiliates.
- *
- * This source code is licensed under the MIT license found in the
- * LICENSE file in the root directory of this source tree.
- */
-
-var hasRequiredReactJsxRuntime_production_min;
-
-function requireReactJsxRuntime_production_min () {
-	if (hasRequiredReactJsxRuntime_production_min) return reactJsxRuntime_production_min;
-	hasRequiredReactJsxRuntime_production_min = 1;
-var f=requireReact(),k=Symbol.for("react.element"),l=Symbol.for("react.fragment"),m=Object.prototype.hasOwnProperty,n=f.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentOwner,p={key:true,ref:true,__self:true,__source:true};
-	function q(c,a,g){var b,d={},e=null,h=null;void 0!==g&&(e=""+g);void 0!==a.key&&(e=""+a.key);void 0!==a.ref&&(h=a.ref);for(b in a)m.call(a,b)&&!p.hasOwnProperty(b)&&(d[b]=a[b]);if(c&&c.defaultProps)for(b in a=c.defaultProps,a) void 0===d[b]&&(d[b]=a[b]);return {$$typeof:k,type:c,key:e,ref:h,props:d,_owner:n.current}}reactJsxRuntime_production_min.Fragment=l;reactJsxRuntime_production_min.jsx=q;reactJsxRuntime_production_min.jsxs=q;
-	return reactJsxRuntime_production_min;
-}var hasRequiredJsxRuntime;
-
-function requireJsxRuntime () {
-	if (hasRequiredJsxRuntime) return jsxRuntime.exports;
-	hasRequiredJsxRuntime = 1;
-
-	{
-	  jsxRuntime.exports = requireReactJsxRuntime_production_min();
-	}
-	return jsxRuntime.exports;
-}var jsxRuntimeExports = requireJsxRuntime();// 界面里的小块（2026-12-01 从 App.jsx 拆出来，第一步：思考块、工具块）
-// 拆出来的用处：壳只管布局，卡片自己活着；以后换样式、加挂点都不动主程序。
-//
-// 2026-12-13 定调「素面」：思考块和工具块改成定调稿里的样子——
-// 一条竖线做轴，左边一个 ✓，当中是名字，右边是一小段淡掉的说明。
-// 以前是「箭头 + Brain 图标 + 彩色圆点 + Check 图标」四个小图标挤在一行里，
-// 一眼过去全是图标，看不出哪条是结论。现在轴 + ✓ 一条线，扫得下去。
-function 说明({
-  文
-}) {
-  if (!文) return null;
-  return /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-    className: "foldms num",
-    children: 文
-  });
-}
-
-/** 那一列 ✓：好了是绿的，错了是红的，在跑是转的。 */
-function 勾({
-  态
-}) {
-  if (态 === '跑着') return /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-    className: "foldck run",
-    "aria-hidden": "true",
-    children: "◌"
-  });
-  if (态 === '错') return /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-    className: "foldck bad",
-    "aria-hidden": "true",
-    children: "✗"
-  });
-  return /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-    className: "foldck ok",
-    "aria-hidden": "true",
-    children: "✓"
-  });
-}
-
-/** 思考：一行标题，点开看全文。跑的时候自动摊开。 */
-const 思考块 = /*#__PURE__*/reactExports.memo(function 思考块({
-  文本,
-  自动开 = false,
-  全量 = false
-}) {
-  // 开合归 use折叠卡 管（2026-12-24）：手动值优先，但「全展开 / 全收起」一变就以它为准。
-  const {
-    开,
-    切换
-  } = use折叠卡(自动开 || 全量, 全量);
-  const [看全, 设看全] = reactExports.useState(false);
-  const 原文 = String(文本 ?? '');
-  const 长 = 原文.length;
-  // 收起时只露一行（照 DSH 的样子）：取第一句有内容的，截断加省略号
-  const 行们 = 原文.split('\n').map(x => x.trim()).filter(x => x !== '');
-  const 一句 = 行们[0] ?? '';
-  const 摘要 = 一句.length > 34 ? 一句.slice(0, 34) + '…' : 一句;
-  // 展开后也不是全铺：先给前 15 行，写明还剩多少（2026-12-24，照 Gemini CLI）
-  const 档 = 分档(原文);
-  const 给全 = 全量 || 看全;
-  return /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
-    className: "think2",
-    open: 开,
-    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
-      onClick: 切换,
-      children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
-        size: 15,
-        className: "foldcaret"
-      }) : /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
-        size: 15,
-        className: "foldcaret"
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(勾, {
-        态: 开 ? '好' : '好'
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        className: "foldname",
-        children: "思考"
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(说明, {
-        文: 开 ? 长 + ' 字' : 摘要
-      })]
-    }), 开 ? /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "think2body",
-      children: [给全 ? 原文 : 档.显示, !给全 && 档.还有 > 0 ? /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
-        className: "fl-more",
-        onClick: () => 设看全(true),
-        children: ["还有 ", 档.还有, " 行，点这里看全量"]
-      }) : null]
-    }) : null]
-  });
-});
-
-/** 工具：平时一行（✓ + 名字 + 参数摘要），点开看参数和结果。 */
-const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
-  件,
-  开预览,
-  全量 = false
-}) {
-  const [看全, 设看全] = reactExports.useState(false);
-  const 跑着 = 件.态 === '跑着';
-  const 出错 = 件.失败 === true;
-  const 参 = String(件.参 ?? '').trim();
-  const 摘要 = 参数摘要(参);
-  // 长命令的实时进展（2026-12-22）：命令跑着的时候，那行灰字实时滚。
-  // 以前命令是个黑盒——在干什么、走到哪一步、为什么慢，界面一个字都不显示。
-  const 进展 = 件.进展 ?? null;
-  const 跑着的话 = 跑着 && 进展 && Number(进展.秒) > 0 ? '正在跑 ' + String(进展.参 ?? '').slice(0, 40) + '… 已跑 ' + String(进展.秒) + 's' : '';
-  const 出文 = String(件.出 ?? '');
-  // 展开后也不全铺：先给前 15 行，写明还剩多少（2026-12-24，照 Gemini CLI 的 15 行）
-  const 档 = 分档(出文);
-  const 给全 = 全量 || 看全;
-  // 失败默认展开（2026-12-24）：失败只让边框变红，等于把最该看的藏起来了
-  const {
-    开,
-    切换
-  } = use折叠卡(出错 ? true : 全量, 全量);
-  return /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
-    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("details", {
-      className: 'tool2' + (跑着 ? ' running' : '') + (出错 ? ' failed' : ''),
-      open: 开,
-      children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
-        onClick: 切换,
-        children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
-          size: 12,
-          className: "foldcaret"
-        }) : /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
-          size: 12,
-          className: "foldcaret"
-        }), /*#__PURE__*/jsxRuntimeExports.jsx(勾, {
-          态: 跑着 ? '跑着' : 出错 ? '错' : '好'
-        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-          className: "foldname",
-          children: 件.名
-        }), /*#__PURE__*/jsxRuntimeExports.jsx(说明, {
-          文: 跑着的话 || (开 ? '' : 摘要)
-        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-          className: "fl-size",
-          children: 量级(出文)
-        })]
-      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "tool2body",
-        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "t2label",
-          children: "参数"
-        }), /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
-          className: "t2pre",
-          children: 参 || '（无）'
-        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "t2label",
-          children: "结果"
-        }), /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
-          className: 't2pre' + (出错 ? ' bad' : ''),
-          children: 给全 ? 出文 : 档.显示 || (跑着 ? '还在跑……' : '（空）')
-        }), !给全 && 档.还有 > 0 ? /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
-          className: "fl-more",
-          onClick: () => 设看全(true),
-          children: ["还有 ", 档.还有, " 行，点这里看全量"]
-        }) : null]
-      })]
-    }), 件.名 === 'present' && 开预览 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      className: "deliver",
-      children: String(件.出 ?? '').split('\n').filter(l => l.trim().startsWith('- ')).map((l, i) => {
-        const m = l.match(/^-\s*(.+?)（/);
-        const 路径 = m ? m[1].trim() : '';
-        if (路径 === '') return null;
-        return /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-          className: "filechip",
-          onClick: () => 开预览(路径),
-          title: 路径,
-          children: String(路径).split('\\').pop()
-        }, i);
-      })
-    })]
-  });
-});
-
-/**
- * 委派卡（2026-12-24）：派活给子智能体的专属卡片。
- * 为什么单独一张：派活的参数是「一整件活」（任务 + 项目 + 角色名），
- * 跟普通工具的参数（一个路径、一个命令）不是一个形状；
- * 回报也长——子代理的结论 + 可能的「技能候选」尾注。
- * 用普通工具卡的话，长回报会把参数/结果两块撑得很乱，看不出派了什么。
- *
- * 数据来自工具卡本身（名/参/出），不需要额外接口——所以就算后端的
- * kind:'agent' 事件还没到位，这张卡也能画出来。
- */
-const 委派块 = /*#__PURE__*/reactExports.memo(function 委派块({
-  件,
-  开预览,
-  全量 = false
-}) {
-  const [看全, 设看全] = reactExports.useState(false);
-  const 出 = String(件.出 ?? '');
-  const 参 = String(件.参 ?? '');
-  // 参数摘要：任务第一句 + 角色名/项目名
-  // 抠任务/抠派给 自己扛得住「参被截断」，不用在这儿判 JSON 能不能解析
-  const 派给 = 抠派给(参);
-  const 干了 = 抠任务(参);
-  // 技能候选：子代理收工自报的「值得沉淀成技能」的那一行
-  const 候选行 = 出.split('\n').find(l => l.includes('技能候选'));
-  const 是角色 = 件.名 === 'delegate_to_agent';
-  const 结论 = 出.replace(/\n\n（技能候选[^）]*）\s*$/, '').trim();
-  // 回报也可能很长：同样先给前 15 行（2026-12-24）
-  const 档 = 分档(结论);
-  const 给全 = 全量 || 看全;
-  const 出错 = 件.失败 === true;
-  const {
-    开,
-    切换
-  } = use折叠卡(出错 ? true : 全量, 全量);
-  // 子代理的过程（2026-12-24）：步骤 + 工具，从 派活过程.js 的仓里读（发送.js 每帧带过来）
-  const 过程 = 件.过程 ?? null;
-  const 步们 = Array.isArray(过程?.步们) ? 过程.步们 : [];
-  const 工具们 = Array.isArray(过程?.工具们) ? 过程.工具们 : [];
-  return /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
-    className: 'dleg' + (是角色 ? ' role' : ' swarm'),
-    open: 开,
-    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
-      onClick: 切换,
-      children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
-        size: 13,
-        className: "foldcaret"
-      }) : /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
-        size: 13,
-        className: "foldcaret"
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        className: "foldname",
-        children: 是角色 ? '派给「' + (派给 || '角色') + '」' : '派给子代理'
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(说明, {
-        文: 开 ? '' : 干了 ? 干了.slice(0, 40) + (干了.length > 40 ? '…' : '') : '在派活…'
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        className: "fl-size",
-        children: 量级(结论)
-      }), 抠用时(出) > 0 ? /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-        className: "fl-size",
-        children: ["用了 ", 抠用时(出), " 秒"]
-      }) : null]
-    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "dlegbody",
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "t2label",
-        children: "派的活"
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "dleg-task",
-        children: 干了 || '（没写任务）'
-      }), (步们.length > 0 || 工具们.length > 0) && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "dleg-proc",
-        children: [步们.map(s => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: 'dleg-prow' + (s.状态 === '完成' ? ' done' : s.状态 === '跑着' ? ' run' : s.状态 === '没做成' ? ' bad' : ''),
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "dleg-pst",
-            children: s.状态 === '完成' ? '✓' : s.状态 === '跑着' ? '●' : s.状态 === '没做成' ? '✗' : '○'
-          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-            className: "dleg-ptx",
-            children: [s.序, ". ", s.步]
-          }), s.摘要 ? /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "dleg-psum",
-            children: s.摘要
-          }) : null]
-        }, '步' + s.序)), 工具们.map((t, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: 'dleg-prow tool' + (t.态 === '跑着' ? ' run' : t.失败 ? ' bad' : ' done'),
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "dleg-pst",
-            children: t.态 === '跑着' ? '◌' : t.失败 ? '✗' : '✓'
-          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "dleg-ptx",
-            children: t.名
-          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "dleg-psum",
-            children: 参数摘要(t.参)
-          })]
-        }, t.id || '工' + i))]
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "t2label",
-        children: "回报"
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: 'dleg-out' + (出错 ? ' bad' : ''),
-        children: 给全 ? 结论 : 档.显示 || (件.态 === '跑着' ? '还在跑……' : '（空）')
-      }), !给全 && 档.还有 > 0 ? /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
-        className: "fl-more",
-        onClick: () => 设看全(true),
-        children: ["还有 ", 档.还有, " 行，点这里看全量"]
-      }) : null, 候选行 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "dleg-cand",
-        children: 候选行.trim()
-      }), 开预览 && 派给 && /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-        className: "linkbtn",
-        style: {
-          marginTop: 6
-        },
-        onClick: () => 开预览('/agents?看=' + encodeURIComponent(派给)),
-        children: "看这个角色的施工记录"
-      })]
-    })]
-  });
-});
-
-// ---- 第二步搬过来的三张卡（2026-12-01） ----
-function 注入块({
-  清单
-}) {
-  const [开, 设开] = reactExports.useState(false);
-  if (!清单 || 清单.length === 0) return null;
-  const 总字 = 清单.reduce((s, x) => (Number(x.字) || 0) + s, 0);
-  return /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
-    className: "inject",
-    open: 开,
-    onToggle: e => 设开(e.currentTarget.open),
-    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
-      children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
-        size: 15
-      }) : /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
-        size: 15
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(FileText, {
-        size: 15
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        children: "上下文注入"
-      }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-        style: {
-          color: 'var(--dim2)'
-        },
-        children: [清单.length, " 段 · ", 总字, " 字"]
-      })]
-    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      className: "inject-body",
-      children: 清单.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
-        className: "inject-item",
-        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
-            size: 14
-          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "tag",
-            children: x.类
-          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "nm",
-            children: x.名
-          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-            className: "ct",
-            children: [x.字, " 字"]
-          })]
-        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "inject-text",
-          children: x.文本
-        })]
-      }, i))
-    })]
-  });
-}
-function 心跳块({
-  件
-}) {
-  const 时 = 件.时 ? new Date(件.时).toLocaleTimeString("zh-CN", {
-    hour12: false
-  }) : "";
-  return /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
-    className: "heartbeat",
-    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        className: "hbicon",
-        children: "♥"
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        className: "hbname",
-        children: "心跳"
-      }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-        className: "hbarg",
-        children: ["第 ", 件.第几次, " 次 · ", 时]
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
-        size: 16,
-        className: "chev"
-      })]
-    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "hbout",
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        children: "这是它自己到点醒的一轮，不是用户叫的。"
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        children: 件.余额 === null || 件.余额 === undefined ? '' : `余额 ${Number(件.余额).toFixed(2)} 元`
-      })]
-    })]
-  });
-}
-function 摘要块卡({
-  件
-}) {
-  return /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
-    className: "summary",
-    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        className: "sumicon",
-        children: "▤"
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        className: "sumname",
-        children: "摘要"
-      }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-        className: "sumarg",
-        children: [件.日期, " · ", String(件.text ?? "").length, " 字"]
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
-        size: 13,
-        className: "chev"
-      })]
-    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      className: "sumout",
-      children: 件.text
-    })]
-  });
-}
-function 错误卡({
-  件,
-  重发
-}) {
-  const 文 = String(件?.text ?? '');
-  const 原话 = String(件?.原话 ?? '');
-  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-    className: "errcard",
-    children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      className: "errcard-body",
-      children: 文
-    }), 原话 !== '' && typeof 重发 === 'function' && /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-      className: "errcard-retry",
-      onClick: () => 重发(原话),
-      children: "重试"
-    })]
-  });
-}// 外观（2026-12-05 从 App 抽出来的钩子）
-// 侧栏宽度、字号、字体三样，都记在浏览器里，改完立刻生效（写 CSS 变量，不动结构）。
-const 字体表 = {
-  system: '"HarmonyOS Sans SC", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif',
-  黑体: '"Microsoft YaHei", "PingFang SC", sans-serif',
-  宋体: '"SimSun", "Songti SC", serif',
-  楷体: '"KaiTi", "Kaiti SC", serif',
-  等宽: 'ui-monospace, Consolas, "Cascadia Mono", monospace'
-};
-function use外观() {
-  // 侧边栏宽度：可拖，记在浏览器里
-  // 2026-12-12：默认从 268 收到 232（紧凑档）。老用户浏览器里存着旧的 268，
-  // 用版本标记盖掉——不然样式表改了宽度，他那边看着没变。
-  // 2026-12-13：232 → 240（字号放大后侧栏跟着放宽一档）。
-  const [侧宽, 设侧宽] = reactExports.useState(() => {
-    const 旧的 = Number(localStorage.getItem('侧宽')) || 268;
-    if (localStorage.getItem('侧宽档') !== 'v3') {
-      localStorage.setItem('侧宽档', 'v3');
-      localStorage.setItem('侧宽', '240'); // 要写回新值：删了不写，下次加载又弹回 268
-      return 240;
-    }
-    return 旧的;
-  });
-  const 拖侧栏 = e => {
-    e.preventDefault();
-    const 起 = e.clientX;
-    const 初 = 侧宽;
-    const 动 = ev => {
-      const 新 = Math.min(460, Math.max(180, 初 + ev.clientX - 起));
-      设侧宽(新);
-      document.documentElement.style.setProperty('--side', 新 + 'px');
-    };
-    const 停 = () => {
-      document.removeEventListener('mousemove', 动);
-      document.removeEventListener('mouseup', 停);
-      localStorage.setItem('侧宽', String(Number(document.documentElement.style.getPropertyValue('--side').replace('px', '')) || 268));
-    };
-    document.addEventListener('mousemove', 动);
-    document.addEventListener('mouseup', 停);
-  };
-
-  // 字号、字体
-  // 2026-12-12：默认从 15 收到 14（用户定的「紧凑」档）。
-  // 老用户浏览器里存着旧的 15，这里用一个版本标记把它盖掉——不然改了他那边看着没变。
-  // 2026-12-13：14 → 15（用户说「每一个字都太小了」，整体放大一档）。
-  const [字号, 设字号] = reactExports.useState(() => {
-    const 旧的 = Number(localStorage.getItem('字号')) || 16;
-    if (localStorage.getItem('字号档') !== 'v3') {
-      localStorage.setItem('字号档', 'v3');
-      localStorage.setItem('字号', '15'); // 同样：要写回新值
-      return 15;
-    }
-    return 旧的;
-  });
-  const [字体, 设字体] = reactExports.useState(() => localStorage.getItem('字体') || 'system');
-  reactExports.useEffect(() => {
-    document.documentElement.style.setProperty('--fs-chat', 字号 + 'px');
-    localStorage.setItem('字号', String(字号));
-  }, [字号]);
-  reactExports.useEffect(() => {
-    document.documentElement.style.setProperty('--font-chat', 字体表[字体] ?? 字体表.system);
-    localStorage.setItem('字体', 字体);
-  }, [字体]);
-  reactExports.useEffect(() => {
-    document.documentElement.style.setProperty('--side', 侧宽 + 'px');
-  }, [侧宽]);
-  return {
-    侧宽,
-    设侧宽,
-    拖侧栏,
-    字号,
-    设字号,
-    字体,
-    设字体
-  };
-}// 界面的静默（2026-12-11）
-//
-// 浏览器里没有服务端那套日志，所以这里做两件事：
-//   1. 控制台留一句，开着开发者工具能看见；
-//   2. 同一条报给宿主一次（去重，免得一个循环把服务刷爆）。
-//
-// 为什么要有：界面原来有四十多处空 catch，出事的时候什么都不留。
-// 服务端那条已经有 静默()，界面也得有对应的出口，否则「不许空 catch」这条规矩在界面就落不了地。
-
-const 已报过 = new Set();
-function 静默(e, 位置) {
-  try {
-    const 话 = String(e?.message ?? e ?? '');
-    const 标 = String(位置 ?? '') + '｜' + 话;
-    console.warn('[静默] ' + String(位置 ?? '') + '：' + 话);
-    if (已报过.has(标)) return;
-    已报过.add(标);
-    void fetch('/ui-error', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json'
-      },
-      body: JSON.stringify({
-        消息: 话,
-        栈: String(e?.stack ?? ''),
-        地址: String(位置 ?? '')
-      })
-    }).catch(() => {/* 报错这条路本身失败就算了，不再往上抛 */});
-  } catch {/* 静默自己绝不能抛 */}
-}// 挂点表（2026-12-01）：界面上的具名位置。插件往名字上挂组件，壳只管把挂的东西画出来。
-// 这是「以后加功能不改主程序」的第一步。
-const 表 = new Map(); // 槽位名 → [组件]
-// 服务表（2026-12-03）：插件可以注册「能力」，壳按名字取，不认识具体实现。
-const 服务表 = new Map();
-
-/** 注册一个服务（能力）。返回卸下来的函数。 */
-function 注册服务(名, 东西) {
-  服务表.set(名, 东西);
-  return () => 服务表.delete(名);
-}
-
-/** 卸掉一个服务。 */
-function 卸服务(名) {
-  服务表.delete(名);
-}
-
-/** 取一个服务；没有就返回 null（插件没装/装挂了）。 */
-function 取服务(名) {
-  return 服务表.get(名) ?? null;
-}
-const 听众 = new Set();
-
-/** 往一个槽位挂组件。返回一个「卸下来」的函数。 */
-function 挂(槽位, 组件) {
-  const 列 = 表.get(槽位) ?? [];
-  列.push(组件);
-  表.set(槽位, 列);
-  通知$2();
-  return () => {
-    const 现 = (表.get(槽位) ?? []).filter(x => x !== 组件);
-    表.set(槽位, 现);
-    通知$2();
-  };
-}
-
-/** 列出某个槽位挂了什么（给壳用）。 */
-function 挂了什么(槽位) {
-  return 表.get(槽位) ?? [];
-}
-function 通知$2() {
-  for (const f of 听众) {
-    try {
-      f();
-    } catch (e) {
-      静默(e, '挂点');
-    }
-  }
-}
-
-/** 壳里的槽位：把挂在这个名字上的组件都画出来。 */
-function 槽位({
-  名,
-  外class = '',
-  传 = {}
-}) {
-  const [, 设版] = reactExports.useState(0);
-  reactExports.useEffect(() => {
-    const f = () => 设版(n => n + 1);
-    听众.add(f);
-    return () => 听众.delete(f);
-  }, []);
-  const 们 = 挂了什么(名);
-  if (们.length === 0) return null;
-  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-    className: 'slot ' + 外class,
-    "data-slot": 名,
-    children: 们.map((C, i) => /*#__PURE__*/jsxRuntimeExports.jsx(C, {
-      ...传
-    }, i))
-  });
-}// 请求口子（2026-12-01 从 App.jsx 抽出来）：所有请求都走这一个前缀。
-// 将来打包成 app，只要改 index.html 里的 window.__API_BASE__，代码一个字不用动。
-const 接口 = p => (window.__API_BASE__ ?? '') + p;// 状态仓（2026-12-12）：全界面共用的数据只取一次。
-//
-// 为什么要有：原来 45 处 fetch 各取各的，/models、/ui-plugin 清单、/kernel、/sandbox
-// 这几份数据都被两三处重复取；余额、用量、模型徽标、切完页签的状态因此对不上。
-// 这里只做三件事：同一个键并发只发一个请求（去重）、拿到就广播（谁在看谁跟着变）、
-// 改完能作废重取（别人自动跟上）。
-//
-// 这个文件不依赖 React、也不碰浏览器全局，所以能直接进 node --test。
-
-/** 键 → { 快照, 承诺 }。快照每次写都换新对象，读的人靠引用判断变没变。 */
-const 仓$1 = new Map();
-const 订户 = new Set();
-
-/** 没取过的键统一回这个（引用稳定，读的人不会白渲染）。 */
-const 空快照 = Object.freeze({
-  数据: null,
-  错: null,
-  加载中: false,
-  时刻: 0
-});
-function 通知$1() {
-  for (const 回调 of 订户) 回调();
-}
-function 条$1(键) {
-  let t = 仓$1.get(键);
-  if (t === undefined) {
-    t = {
-      快照: 空快照,
-      承诺: null
-    };
-    仓$1.set(键, t);
-  }
-  return t;
-}
-
-/** 订阅：状态变了就回调（useSyncExternalStore 要的就是这个形状）。 */
-function 订阅(回调) {
-  订户.add(回调);
-  return () => {
-    订户.delete(回调);
-  };
-}
-
-/** 读：当前快照。 */
-function 读(键) {
-  return 仓$1.get(键)?.快照 ?? 空快照;
-}
-
-/** 写：合并补丁，换一个新快照，通知所有订户。 */
-function 写(键, 补丁) {
-  const t = 条$1(键);
-  t.快照 = {
-    ...t.快照,
-    ...补丁
-  };
-  通知$1();
-  return t.快照;
-}
-
-/**
- * 载入：这个键的数据还没有、或者已经作废 / 过了保鲜期，就用 取数 去拿。
- *
- * 同一时刻同一个键只发一个请求，后来的搭同一班车——这就是「只取一次」。
- *
- * @param {string} 键
- * @param {() => Promise<any>} 取数
- * @param {{强制?: boolean, 保鲜?: number}} 选项 保鲜：多少毫秒内不重取；0 = 取过就不再自动重取
- * @returns {Promise<any>} 这次拿到的数据
- */
-function 载入(键, 取数, 选项 = {}) {
-  const t = 条$1(键);
-  const 强制 = 选项.强制 === true;
-  const 保鲜 = Number(选项.保鲜 ?? 0);
-  if (!强制) {
-    if (t.承诺 !== null) return t.承诺; // 有人正在取：搭车
-    if (t.快照.时刻 > 0) {
-      if (保鲜 === 0) return Promise.resolve(t.快照.数据); // 取过了：不自动重取
-      if (Date.now() - t.快照.时刻 < 保鲜) return Promise.resolve(t.快照.数据);
-    }
-  }
-  写(键, {
-    加载中: true
-  });
-  const 承诺 = (async () => {
-    try {
-      const 数据 = await 取数();
-      写(键, {
-        数据,
-        错: null,
-        时刻: Date.now()
-      });
-      return 数据;
-    } catch (e) {
-      写(键, {
-        错: e
-      });
-      throw e;
-    } finally {
-      if (t.承诺 === 承诺) t.承诺 = null;
-      写(键, {
-        加载中: false
-      });
-    }
-  })();
-  t.承诺 = 承诺;
-  return 承诺;
-}// 状态层（2026-12-12）：React 那边的口子。
-// 核心逻辑在 状态仓.js（不依赖 React，能单测）；这里只做三件事：
-//   · 把「键 + 地址」变成一个 hook；
-//   · 默认用 fetch 取 JSON；
-//   · 出错走 静默，不让一个取数失败把整块界面带走。
-
-
-/** 默认取数器：取 JSON；不 ok 就抛，让仓记下错。 */
-async function 取JSON(地址) {
-  const r = await fetch(接口(地址));
-  if (!r.ok) throw new Error(地址 + ' 回了 ' + r.status);
-  return r.json();
-}
-
-/** 取一次（不订阅）：给「我要马上拿到」的地方用，比如启动时、点刷新。 */
-function 取一次(键, 地址, 选项) {
-  return 载入(键, () => 取JSON(地址), 选项).catch(e => {
-    静默(e, '状态层-' + 键);
-    return null;
-  });
-}
-
-/**
- * 用数据：同一个键全界面只取一次；谁改了作废一下，看着它的人自动跟着变。
- *
- * @param {string} 键 仓里的键，比如 '模型表'
- * @param {string} 地址 相对接口地址，比如 '/models'
- * @param {{保鲜?: number, 依赖?: any}} 选项 保鲜：多少毫秒内不重取；依赖：变了就重取
- * @returns {{数据:any, 错:Error|null, 加载中:boolean, 时刻:number, 重取:() => Promise<any>}}
- */
-function 用数据(键, 地址, 选项 = {}) {
-  const 快照 = reactExports.useSyncExternalStore(订阅, () => 读(键));
-  const 保鲜 = Number(选项.保鲜 ?? 0);
-  const 依赖 = 选项.依赖 ?? '';
-  reactExports.useEffect(() => {
-    取一次(键, 地址, {
-      保鲜
-    });
-  }, [键, 地址, 保鲜, 依赖]);
-  const 重取 = reactExports.useCallback(() => 取一次(键, 地址, {
-    强制: true
-  }), [键, 地址]);
-  return {
-    ...快照,
-    重取
-  };
-}
-
-/** 写数据：已经知道结果了（比如刚改完），直接放进仓里，别人立刻跟着变。 */
-function 写数据(键, 数据) {
-  return 写(键, {
-    数据,
-    错: null,
-    时刻: Date.now()
-  });
-}// 侧栏（2026-12-01 从 App.jsx 拆出来）：只管画，状态全由壳传进来。
-// 以后要往侧栏加东西，先看这儿有没有位置，没有再回壳里加槽位。
-//
-// 2026-12-13 定调「素面」：照定调稿重排——
-//   品牌行 → 新会话 → 「日常」组（对话/记忆/人格/待办）→「系统」组（插件/内核/设置）
-//   每行右边一个数字（有多少条），选中的是白底，不是蓝底。
-// 用户原话：「我比较喜欢这个素面的侧栏」。
-// 排布原则：结构靠留白和发丝线承载，不靠框。
-function 一行({
-  名,
-  数字,
-  在,
-  点
-}) {
-  return /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
-    className: 'navitem' + (在 ? ' on' : ''),
-    onClick: 点,
-    title: 名,
-    children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-      className: "ico",
-      "aria-hidden": "true"
-    }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-      className: "grow",
-      children: 名
-    }), 数字 !== null && 数字 !== undefined && 数字 !== '' ? /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-      className: "n num",
-      children: 数字
-    }) : null]
-  });
-}
-function 侧栏({
-  忙,
-  版本,
-  开新会话,
-  页,
-  设页,
-  会话们,
-  当前号,
-  切到会话,
-  改名会话,
-  归档会话,
-  拖侧栏,
-  状态,
-  当前模型
-}) {
-  const 未归档 = 会话们.filter(s => !s.归档);
-  // 各页的条数：现算的，宿主那边一改就跟着变。
-  const {
-    数据: 计数
-  } = 用数据('侧栏计数', '/counts', {
-    保鲜: 5000
-  });
-  const 数 = 计数?.数 ?? {};
-  return /*#__PURE__*/jsxRuntimeExports.jsxs("aside", {
-    className: "side",
-    children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      className: "grip",
-      onMouseDown: 拖侧栏,
-      title: "拖动调宽"
-    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "brand",
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        className: 'dot' + (忙 ? '' : ' off')
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        children: "长命"
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        className: "ver",
-        children: 版本
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-        className: "iconbtn",
-        style: {
-          marginLeft: 'auto'
-        },
-        title: "重新加载页面（F5 在壳里不管用）",
-        onClick: () => {
-          try {
-            location.reload();
-          } catch (e) {
-            静默(e, '部件-侧栏');
-          }
-        },
-        children: /*#__PURE__*/jsxRuntimeExports.jsx(RefreshCw, {
-          size: 16
-        })
-      })]
-    }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-      className: "newbtn",
-      onClick: 开新会话,
-      children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        children: "＋ 新会话"
-      })
-    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      className: "sect",
-      children: "日常"
-    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "nav",
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx(一行, {
-        名: "对话",
-        数字: 数.对话,
-        在: 页 === 'chat',
-        点: () => 设页('chat')
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
-        名: "记忆",
-        数字: 数.记忆,
-        在: 页 === 'memory',
-        点: () => 设页('memory')
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
-        名: "人格",
-        数字: 数.人格,
-        在: 页 === 'persona',
-        点: () => 设页('persona')
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
-        名: "子智能体",
-        在: 页 === 'agents',
-        点: () => 设页('agents')
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
-        名: "项目",
-        在: 页 === 'projects',
-        点: () => 设页('projects')
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
-        名: "技能",
-        在: 页 === 'skills',
-        点: () => 设页('skills')
-      })]
-    }), 未归档.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "sect",
-        children: "会话"
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "nav",
-        style: {
-          maxHeight: 240,
-          overflowY: 'auto'
-        },
-        children: 未归档.map(s => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: 'sess' + (s.号 === 当前号 ? ' on' : ''),
-          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("button", {
-            className: "sessbtn",
-            onClick: () => 切到会话(s.号),
-            title: s.标题,
-            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              className: "grow",
-              children: s.标题
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              className: "badge num",
-              children: s.条
-            })]
-          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-            className: "sessops",
-            children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
-              title: "改名",
-              onClick: () => 改名会话(s),
-              children: /*#__PURE__*/jsxRuntimeExports.jsx(PencilIcon, {})
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-              title: "归档",
-              onClick: () => 归档会话(s, true),
-              children: /*#__PURE__*/jsxRuntimeExports.jsx(ArchiveIcon, {})
-            })]
-          })]
-        }, s.号))
-      })]
-    }), 会话们.some(s => s.归档) && /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
-      className: "arch",
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("summary", {
-        children: /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-          children: ["已归档 ", 会话们.filter(s => s.归档).length]
-        })
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "nav",
-        style: {
-          maxHeight: 200,
-          overflowY: 'auto'
-        },
-        children: 会话们.filter(s => s.归档).map(s => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "sess",
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
-            className: "sessbtn",
-            onClick: () => 切到会话(s.号),
-            title: s.标题,
-            children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              className: "grow",
-              style: {
-                color: 'var(--dim2)'
-              },
-              children: s.标题
-            })
-          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "sessops",
-            children: /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-              title: "取回",
-              onClick: () => 归档会话(s, false),
-              children: /*#__PURE__*/jsxRuntimeExports.jsx(UndoIcon, {})
-            })
-          })]
-        }, s.号))
-      })]
-    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      className: "sect",
-      children: "系统"
-    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "nav",
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx(一行, {
-        名: "插件",
-        数字: 数.插件,
-        在: 页 === 'plugins',
-        点: () => 设页('plugins')
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
-        名: "内核",
-        数字: 数.内核,
-        在: 页 === 'kernel',
-        点: () => 设页('kernel')
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
-        名: "提示词",
-        在: 页 === 'prompts',
-        点: () => 设页('prompts')
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
-        名: "设置",
-        在: 页 === 'settings',
-        点: () => 设页('settings')
-      })]
-    }), /*#__PURE__*/jsxRuntimeExports.jsx(槽位, {
-      名: "侧栏底部",
-      外class: "sidebar-slot"
-    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      className: "bottom",
-      children: "本地跑着，家在这台机器上。"
-    })]
-  });
-}
-
-// 会话那几个小图标：直接用 lucide，但单独包一层，免得每次都写 import 一长串。
-function PencilIcon() {
-  return /*#__PURE__*/jsxRuntimeExports.jsx("svg", {
-    width: "12",
-    height: "12",
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: "2",
-    strokeLinecap: "round",
-    strokeLinejoin: "round",
-    children: /*#__PURE__*/jsxRuntimeExports.jsx("path", {
-      d: "M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"
-    })
-  });
-}
-function ArchiveIcon() {
-  return /*#__PURE__*/jsxRuntimeExports.jsxs("svg", {
-    width: "12",
-    height: "12",
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: "2",
-    strokeLinecap: "round",
-    strokeLinejoin: "round",
-    children: [/*#__PURE__*/jsxRuntimeExports.jsx("rect", {
-      width: "20",
-      height: "5",
-      x: "2",
-      y: "3",
-      rx: "1"
-    }), /*#__PURE__*/jsxRuntimeExports.jsx("path", {
-      d: "M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"
-    }), /*#__PURE__*/jsxRuntimeExports.jsx("path", {
-      d: "M10 12h4"
-    })]
-  });
-}
-function UndoIcon() {
-  return /*#__PURE__*/jsxRuntimeExports.jsxs("svg", {
-    width: "12",
-    height: "12",
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: "2",
-    strokeLinecap: "round",
-    strokeLinejoin: "round",
-    children: [/*#__PURE__*/jsxRuntimeExports.jsx("path", {
-      d: "M3 7v6h6"
-    }), /*#__PURE__*/jsxRuntimeExports.jsx("path", {
-      d: "M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"
-    })]
-  });
-}// 状态右栏（2026-12-13 定调「素面」第 2 步）
-// 常驻在对话页右边的一条窄栏。回答用户随时会问的那几件事：
-// 它现在在干什么、跑在哪一档、今天花了多少、还悬着什么。
-// 数据走 /rail 一次取全（后端那条路由跟 /sandbox、/plugin-tier 同源）。
-//
-// 排版照定调稿：每块上面一条发丝线，块标题小而淡，
-// 数字用大号等宽体摆在那儿，一眼扫得下去。
-const 档名 = {
-  'read-only': '仅可查看',
-  'workspace-write': '工作区内修改',
-  full: '完全权限'
-};
-
-/** 秒数摆成 m:ss（定调稿里是「1:12」）。 */
-function 时长$1(秒) {
-  const n = Math.max(0, Math.round(Number(秒) || 0));
-  const 分 = Math.floor(n / 60);
-  const 余 = n % 60;
-  return 分 + ':' + String(余).padStart(2, '0');
-}
-
-/** 一行「名 —— 值」。右栏里到处是这个。 */
-function 行({
-  名,
-  值,
-  弱,
-  好
-}) {
-  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-    className: "railkv",
-    children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-      className: "k",
-      children: 名
-    }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-      className: 'v' + (弱 ? ' weak' : 好 ? ' ok' : ''),
-      children: 值
-    })]
-  });
-}
-
-/** 块标题。定调稿里是 11px 的淡字。 */
-function 头({
-  文
-}) {
-  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-    className: "railh",
-    children: 文
-  });
-}
-
-/** 发丝线。定调稿里每一块之间都有一条。 */
-function 线() {
-  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-    className: "railhr"
-  });
-}
-
-/** 下次醒还有多久（心跳自己定的时刻，活的）。 */
-function 醒文本(毫秒) {
-  const n = Number(毫秒 ?? 0);
-  if (!n) return '没定';
-  const 差 = Math.round((n - Date.now()) / 60000);
-  if (差 <= 0) return '该醒了';
-  if (差 < 60) return '还有 ' + 差 + ' 分钟';
-  const d = new Date(n);
-  const p = v => String(v).padStart(2, '0');
-  return p(d.getHours()) + ':' + p(d.getMinutes()) + ' 醒';
-}
-
-/** 刚才那句话是什么时候说的。
- * 右栏每五秒拉一次，所以这个「几分钟前」自己会走。
- */
-function 相对时间(毫秒) {
-  const n = Number(毫秒 ?? 0);
-  if (!n) return '不知何时';
-  const 差 = Date.now() - n;
-  if (差 < 60000) return '刚刚';
-  const 分 = Math.floor(差 / 60000);
-  if (分 < 60) return 分 + ' 分钟前';
-  const 时 = Math.floor(分 / 60);
-  if (时 < 24) return 时 + ' 小时前';
-  const d = new Date(n);
-  return d.getMonth() + 1 + '-' + String(d.getDate()).padStart(2, '0');
-}
-
-/** 今日归档里新增了几条。 */
-function 今日块({
-  今日
-}) {
-  if (!今日) return null;
-  const 归档 = Number(今日.归档 ?? 0);
-  const 说了 = Number(今日.说了 ?? 0);
-  const 心跳次数 = Number(今日.心跳次数 ?? 0);
-  const 下次醒 = Number(今日.下次醒 ?? 0);
-  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-    children: [/*#__PURE__*/jsxRuntimeExports.jsx(头, {
-      文: "今日"
-    }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
-      名: "说了",
-      值: 说了 + ' 句'
-    }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
-      名: "心跳",
-      值: 心跳次数 + ' 次'
-    }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
-      名: "归档",
-      值: 归档 + ' 条'
-    }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
-      名: "下次醒",
-      值: 醒文本(下次醒)
-    })]
-  });
-}
-
-/** 待办：不是打勾清单——字段是「标题 / 卡在哪 / 下一步 / 截止」。 */
-function 待办块({
-  待办们
-}) {
-  // 折叠状态放这儿，不放外头——外头那个函数看不到。
-  const [全开, 设全开] = reactExports.useState(false);
-  if (!Array.isArray(待办们) || 待办们.length === 0) return null;
-  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-    children: [/*#__PURE__*/jsxRuntimeExports.jsx(头, {
-      文: '待办 · ' + 待办们.length
-    }), 待办们.slice(0, 全开 ? 待办们.length : 3).map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "railtodo",
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "td-h",
-        children: x.标题
-      }), x.卡在哪 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "td-w",
-        children: x.卡在哪
-      }), x.下一步 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "td-n",
-        children: x.下一步
-      }), x.截止 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "td-d",
-        children: x.截止
-      })]
-    }, i)), !全开 && 待办们.length > 3 && /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
-      className: "td-more",
-      onClick: () => 设全开(true),
-      children: ["还有 ", 待办们.length - 3, " 条 · 展开"]
-    }), 全开 && 待办们.length > 3 && /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-      className: "td-more",
-      onClick: () => 设全开(false),
-      children: "收起"
-    })]
-  });
-}
-function 右栏({
-  忙,
-  状态,
-  用量,
-  页
-}) {
-  const {
-    数据
-  } = 用数据('右栏', '/rail', {
-    保鲜: 5000
-  });
-  // 右栏得自己会动（2026-12-13）：以前只在进页面时取一次，数字全是死的——
-  // 「0:00 这一轮」永远停在那儿。每 5 秒取一次，这一轮秒数、说了几句、归档几条都会跟着变。
-  reactExports.useEffect(() => {
-    if (typeof globalThis.fetch !== 'function') return;
-    const 表 = setInterval(() => {
-      取一次('右栏', '/rail', {
-        保鲜: 0
-      });
-    }, 5000);
-    return () => clearInterval(表);
-  }, []);
-  // 朗读状态（2026-12-13）：语音插件在 Electron 的渲染进程里，把状态挂在 window 上。
-  const [念着, 设念着] = reactExports.useState(false);
-  reactExports.useEffect(() => {
-    const 看 = () => {
-      try {
-        设念着(globalThis.__念状态?.()?.在念 === true);
-      } catch (e) {
-        设念着(false);
-      }
-    };
-    看();
-    const 表 = setInterval(看, 1000);
-    return () => clearInterval(表);
-  }, []);
-  // 上下文用量走共享状态（跟底部那颗气泡同一份，别自己再算一遍）。
-  const {
-    数据: 用量数
-  } = 用数据('上下文用量', '/usage');
-  const [近话, 设近话] = reactExports.useState([]);
-  // 最近说过的话：真·对话记录最近三句（2026-12-13）。
-  // 以前读的是记忆时间线，停在 12-07 不动——那是「记忆」，不是「刚才说过的话」。
-  const 拉话 = reactExports.useCallback(async () => {
-    try {
-      const r = await fetch(接口('/recent-sayings'));
-      if (!r.ok) return;
-      const d = await r.json();
-      if (d.ok === true) 设近话(d.条 ?? []);
-    } catch (e) {
-      静默(e, '右栏');
-    }
-  }, []);
-  // 最近说过：以前只拉一次，等于死的（2026-12-13）。跟右栏一个节奏，五秒一次。
-  reactExports.useEffect(() => {
-    拉话();
-    const 表 = setInterval(拉话, 5000);
-    return () => clearInterval(表);
-  }, [拉话]);
-  const 沙 = 数据?.沙箱 ?? null;
-  const 插件档 = String(数据?.插件档 ?? '');
-  const 命令行档 = String(数据?.命令行档 ?? '');
-  const 缺口们 = Array.isArray(数据?.缺口) ? 数据.缺口 : [];
-  const 本轮 = 数据?.本轮 ?? {
-    在跑: false,
-    秒: 0,
-    上一轮秒: 0
-  };
-  // 跑着就显示这一轮（秒数会动），闲着就显示上一轮跑了多久——
-  // 不再显示一个永远不动的 0:00。
-  const 本轮秒 = 本轮.在跑 === true ? Number(本轮.秒 ?? 0) : Number(本轮.上一轮秒 ?? 0);
-  const 窗口 = Number(用量数?.窗口) || 1000000;
-  const 上下文 = Number(用量数?.已用) || Number(用量?.上下文) || 0;
-  const 占比 = 窗口 > 0 ? Math.min(100, Math.round(上下文 / 窗口 * 100)) : null;
-  const 档文字 = 沙 ? 沙.开 === false ? '完全权限' : 档名[沙.模式] ?? 沙.模式 : '';
-  return /*#__PURE__*/jsxRuntimeExports.jsxs("aside", {
-    className: "rail",
-    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "railtop",
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        className: "railname",
-        children: "长命"
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        className: "railsep",
-        children: "·"
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        className: "railstate",
-        children: 忙 ? 状态 || '在忙' : '空闲'
-      })]
-    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "railstat",
-        children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-          className: "big num",
-          children: 时长$1(本轮秒)
-        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-          className: "lab",
-          children: 本轮.在跑 === true ? '这一轮' : '上一轮'
-        })]
-      })
-    }), /*#__PURE__*/jsxRuntimeExports.jsx(线, {}), 占比 !== null && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx(头, {
-        文: "上下文"
-      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "railstat",
-        children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-          className: "big num",
-          children: 上下文 >= 10000 ? Math.round(上下文 / 10000) + ' 万' : 上下文
-        }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-          className: "lab",
-          children: [占比, "%"]
-        })]
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "railmeter",
-        children: /*#__PURE__*/jsxRuntimeExports.jsx("i", {
-          style: {
-            width: 占比 + '%'
-          }
-        })
-      })]
-    }), /*#__PURE__*/jsxRuntimeExports.jsx(线, {}), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx(头, {
-        文: "档位"
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
-        名: "沙箱",
-        值: 档文字 || '读不到',
-        好: !!沙 && 沙.开 !== false,
-        弱: !沙 || 沙.开 === false
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
-        名: "外来代码",
-        值: 插件档 || '无外来插件'
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
-        名: "命令行",
-        值: 命令行档 || '没探过',
-        好: 命令行档 === '沙箱',
-        弱: 命令行档 !== '' && 命令行档 !== '沙箱'
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
-        名: "这台机器",
-        值: 缺口们.length === 0 ? '全好' : '还差 ' + 缺口们.length + ' 件',
-        弱: 缺口们.length > 0
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
-        名: "朗读",
-        值: 念着 ? '正在念' : '闲着',
-        好: 念着
-      })]
-    }), /*#__PURE__*/jsxRuntimeExports.jsx(线, {}), /*#__PURE__*/jsxRuntimeExports.jsx(今日块, {
-      今日: 数据?.今日
-    }), /*#__PURE__*/jsxRuntimeExports.jsx(线, {}), /*#__PURE__*/jsxRuntimeExports.jsx(待办块, {
-      待办们: 数据?.待办们
-    }), 近话.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx(线, {}), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        children: [/*#__PURE__*/jsxRuntimeExports.jsx(头, {
-          文: "最近说过"
-        }), 近话.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "railquote",
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "qd num",
-            children: 相对时间(x.时间)
-          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-            className: "qt",
-            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              className: "qw",
-              children: x.谁
-            }), String(x.文 ?? '').slice(0, 44)]
-          })]
-        }, i))]
-      })]
-    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      className: "railfoot",
-      children: 沙?.工作区 ? /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-        children: ["工作区 ", 沙.工作区]
-      }) : null
-    })]
-  });
-}// 顶栏（2026-12-13 定调「素面」）：内容区顶端一条 44px 的窄条。
-// 为什么要有：以前模型、沙箱档、插件档这些「我现在跑在哪一档」只藏在输入框那一行，
-// 用户得往下看才知道。现在它们常驻在顶上，一眼就看见。
-//
-// 排版照定调稿：左起是「模型 · 名字」，然后药丸（沙箱 / 插件档），右端是快捷键提示。
-// 药丸是只读的状态显示——真要改档位还是点输入框那颗标签（那边才是能点的）。
-const 沙箱名 = {
-  'read-only': '仅可查看',
-  'workspace-write': '工作区内修改',
-  full: '完全权限'
-};
-
-/** 一颗药丸：一个小圆点 + 一句话。点不动，纯状态。 */
-function 药丸({
-  状态,
-  文字,
-  弱
-}) {
-  return /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-    className: 'toppill' + (弱 ? ' weak' : ''),
-    title: 状态,
-    children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-      className: "d"
-    }), 文字]
-  });
-}
-function 顶栏({
-  当前模型
-}) {
-  // 沙箱档位：跟输入框那颗标签读同一个接口，不另开一份——免得两处说法不一致。
-  const {
-    数据: 沙箱数
-  } = 用数据('沙箱', '/sandbox', {
-    保鲜: 3000
-  });
-  // 插件档位：外来代码整段关在哪一档。
-  const {
-    数据: 插件数
-  } = 用数据('插件档位', '/plugin-tier', {
-    保鲜: 3000
-  });
-  reactExports.useEffect(() => {
-    if (typeof globalThis.fetch !== 'function') return;
-    const 表 = setInterval(() => {
-      取一次('沙箱', '/sandbox', {
-        保鲜: 3000
-      });
-      取一次('插件档位', '/plugin-tier', {
-        保鲜: 3000
-      });
-    }, 3000);
-    return () => clearInterval(表);
-  }, []);
-
-  // 沙箱：开 = 沙箱档，关 = 完全权限。两种都说人话。
-  const 沙 = 沙箱数 ? 沙箱数.开 === false ? 'full' : 沙箱数.模式 ?? 'workspace-write' : null;
-  const 沙文字 = 沙 === null ? '读不到' : 沙箱名[沙] ?? 沙;
-  const 沙弱 = 沙 === null;
-
-  // 插件档：没有外来插件就是「无外来插件」，这是好事，不压成弱色。
-  const 插件档 = 插件数?.档位?.档位 ?? null;
-  const 插件文字 = 插件档 === null ? '无外来插件' : '插件档 · ' + String(插件档);
-  const 插件弱 = 插件档 !== null && (插件档 === '放行' || 插件档 === '混合');
-  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-    className: "topbar",
-    children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-      className: "k",
-      children: "模型"
-    }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-      className: "v",
-      children: 当前模型 || '没定'
-    }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-      className: "sep"
-    }), /*#__PURE__*/jsxRuntimeExports.jsx(药丸, {
-      状态: '沙箱：' + 沙文字,
-      文字: '沙箱 · ' + 沙文字,
-      弱: 沙弱
-    }), /*#__PURE__*/jsxRuntimeExports.jsx(药丸, {
-      状态: '外来代码：' + 插件文字,
-      文字: 插件文字,
-      弱: 插件弱
-    }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-      className: "sp"
-    })]
-  });
-}// 新版本提示条（2026-12-13，M5-f 配套）
-// 为什么要有：壳里的窗口不会自己刷新。用户手动起宿主、自己开窗口，
-// 我这边把包换掉之后，他看到的还是旧界面——上一回就误判成「界面没变化」。
-// 这条自己盯：宿主那边的 bundle.js 换了新的，就提示一句「有新界面了，点这里换」。
-// 换的动作就是 location.reload()——壳里 F5 不管用，但页面自己 reload 管用
-// （侧栏那个刷新按钮就是同一个动作）。
-function 本页版本() {
-  try {
-    const 脚本 = Array.from(document.querySelectorAll('script[src]')).find(x => x.src.includes('bundle.js'));
-    if (!脚本) return 0;
-    const 问 = 脚本.src.split('?')[1];
-    if (!问) return 0;
-    const 戳 = 问.split('&').find(x => x.startsWith('v='));
-    return 戳 ? Number(戳.slice(2)) || 0 : 0;
-  } catch (e) {
-    静默(e, '新版本');
-    return 0;
-  }
-}
-function 新版本条() {
-  const [有新, 设有新] = reactExports.useState(false);
-  reactExports.useEffect(() => {
-    const 本页 = 本页版本();
-    let 停了 = false;
-    const 看 = async () => {
-      try {
-        const r = await fetch(接口('/build'), {
-          cache: 'no-store'
-        });
-        if (!r.ok) return;
-        const d = await r.json();
-        if (d.ok !== true) return;
-        const 服务器 = Number(d.版本) || 0;
-        // 服务器那边没版本号（读不到包），就当没有新版本，不乱提示。
-        if (服务器 === 0) return;
-        // 本页版本是 0（没读到戳）也不提示——宁可漏报，不要误报。
-        if (本页 !== 0 && 服务器 !== 本页 && !停了) 设有新(true);
-      } catch (e) {
-        静默(e, '新版本');
-      }
-    };
-    看();
-    const 钟 = setInterval(看, 20000);
-    return () => {
-      停了 = true;
-      clearInterval(钟);
-    };
-  }, []);
-  if (!有新) return null;
-  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-    className: "newver",
-    children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-      children: "有新界面了"
-    }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-      className: "newverb",
-      onClick: () => {
-        try {
-          location.reload();
-        } catch (e) {
-          静默(e, '新版本');
-        }
-      },
-      children: "点这里换"
-    }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-      className: "newverb ghost",
-      onClick: () => 设有新(false),
-      title: "先不换",
-      children: "稍后"
-    })]
-  });
-}function 模型面板() {
-  const [配置, 设配置] = reactExports.useState(null);
-  const [话, 设话] = reactExports.useState("");
-  const 拉 = reactExports.useCallback(async () => {
-    try {
-      const r = await fetch(接口('/modelcfg'));
-      设配置(await r.json());
-    } catch {
-      设话("拉不到配置");
-    }
-  }, []);
-  reactExports.useEffect(() => {
-    拉();
-  }, [拉]);
-  if (配置 === null) return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-    className: "sblock",
-    children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      className: "sdesc",
-      children: "在读配置……"
-    })
-  });
-  const 接口们 = 配置.接口们 ?? [];
-  const 改一条 = (i, 键, 值) => {
-    const 新 = [...接口们];
-    新[i] = {
-      ...新[i],
-      [键]: 值
-    };
-    设配置({
-      ...配置,
-      接口们: 新
-    });
-  };
-  const 存 = async () => {
-    try {
-      const r = await fetch(接口('/modelcfg/save'), {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json'
-        },
-        body: JSON.stringify({
-          接口们,
-          默认: 配置.默认,
-          用途: 配置.用途
-        })
-      });
-      const d = await r.json();
-      设话(d.说明 ?? (d.ok ? "存好了" : "没存上"));
-      await 拉();
-    } catch (e) {
-      设话("存不上：" + e.message);
-    }
-  };
-  const 测一条 = async x => {
-    设话("在测……");
-    try {
-      const r = await fetch(接口('/modelcfg/test'), {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json'
-        },
-        body: JSON.stringify({
-          名: x.名,
-          地址: x.地址,
-          模型: x.模型,
-          钥匙: x.钥匙 ?? ''
-        })
-      });
-      const d = await r.json();
-      设话((d.ok ? "通了：" : "不通：") + (d.说明 ?? "") + (d.毫秒 ? `（${d.毫秒}ms）` : ""));
-    } catch (e) {
-      设话("测不了：" + e.message);
-    }
-  };
-  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-    className: "sblock",
-    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "shead",
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        className: "shead-t",
-        children: "模型接口"
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        className: "sp"
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-        className: "linkbtn",
-        onClick: () => 设配置({
-          ...配置,
-          接口们: [...接口们, {
-            名: "",
-            地址: "",
-            模型: "",
-            钥匙: ""
-          }]
-        }),
-        children: "＋ 加一条"
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-        className: "linkbtn",
-        onClick: 存,
-        children: "保存"
-      })]
-    }), 接口们.length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      className: "sdesc",
-      children: "还没有接口。点「加一条」，填名字、地址、模型名、钥匙。"
-    }), 接口们.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "sitem",
-      children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "sfields",
-        children: [/*#__PURE__*/jsxRuntimeExports.jsx("input", {
-          className: "sinput w1",
-          placeholder: "名字",
-          value: x.名 ?? "",
-          onChange: e => 改一条(i, "名", e.target.value)
-        }), /*#__PURE__*/jsxRuntimeExports.jsx("input", {
-          className: "sinput",
-          placeholder: "地址，例如 https://api.deepseek.com/v1",
-          value: x.地址 ?? "",
-          onChange: e => 改一条(i, "地址", e.target.value)
-        }), /*#__PURE__*/jsxRuntimeExports.jsx("input", {
-          className: "sinput w2",
-          placeholder: "模型名",
-          value: x.模型 ?? "",
-          onChange: e => 改一条(i, "模型", e.target.value)
-        })]
-      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "sfields",
-        style: {
-          marginTop: 'var(--sp-2)'
-        },
-        children: [/*#__PURE__*/jsxRuntimeExports.jsx("input", {
-          className: "sinput",
-          type: "password",
-          placeholder: x.有钥匙 ? `钥匙已存（尾号 ${x.钥匙尾巴}），要换就填新的` : "填钥匙",
-          value: x.钥匙 ?? "",
-          onChange: e => 改一条(i, "钥匙", e.target.value)
-        }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-          className: "stoggle",
-          onClick: () => 测一条(x),
-          children: "测"
-        }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-          className: "stoggle",
-          onClick: () => {
-            const 新 = 接口们.filter((_, j) => j !== i);
-            设配置({
-              ...配置,
-              接口们: 新
-            });
-          },
-          children: "删"
-        })]
-      })]
-    }, i)), 话 !== "" && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      className: "sdesc",
-      style: {
-        marginTop: 'var(--sp-3)'
-      },
-      children: 话
-    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      className: "shint",
-      children: "钥匙只存在本地文件里，不进账本、不进上下文。"
-    })]
-  });
-}
-function 设置({
-  模型们,
-  当前模型,
-  换模型,
-  清屏,
-  字号,
-  设字号,
-  字体,
-  设字体
-}) {
-  const [日志, 设日志] = reactExports.useState(null);
-  const 拉日志 = reactExports.useCallback(async () => {
-    try {
-      const r = await fetch(接口('/logs?n=60'));
-      const d = await r.json();
-      设日志((d.行们 ?? []).map(x => {
-        // 每行带上本地日期和来源（2026-12-11）：以前只有级别和事情，看不出哪天、谁记的
-        const 时 = x.本地 ?? String(x.时 ?? '').replace('T', ' ').slice(0, 19);
-        const 源 = x.来源 ? '[' + x.来源 + '] ' : '';
-        return `${时} [${x.级}] ${源}${x.事}${x.细?.错误 ? '｜' + x.细.错误 : ''}`;
-      }).reverse().join('\n') || '（没有日志）');
-    } catch {
-      设日志('日志读不到');
-    }
-  }, []);
-  reactExports.useEffect(() => {
-    拉日志();
-  }, [拉日志]);
-  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-    className: "page spage",
-    children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "sinner",
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("h1", {
-        className: "pagetitle",
-        children: "设置"
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(模型面板, {}), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "sblock",
-        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "shead",
-          children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "shead-t",
-            children: "外观"
-          })
-        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "srow",
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "srow-k",
-            children: "字体"
-          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "srow-v",
-            children: /*#__PURE__*/jsxRuntimeExports.jsxs("select", {
-              className: "sel",
-              value: 字体,
-              onChange: e => 设字体(e.target.value),
-              children: [/*#__PURE__*/jsxRuntimeExports.jsx("option", {
-                value: "system",
-                children: "系统默认"
-              }), /*#__PURE__*/jsxRuntimeExports.jsx("option", {
-                value: "黑体",
-                children: "黑体"
-              }), /*#__PURE__*/jsxRuntimeExports.jsx("option", {
-                value: "宋体",
-                children: "宋体"
-              }), /*#__PURE__*/jsxRuntimeExports.jsx("option", {
-                value: "楷体",
-                children: "楷体"
-              }), /*#__PURE__*/jsxRuntimeExports.jsx("option", {
-                value: "等宽",
-                children: "等宽"
-              })]
-            })
-          })]
-        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "srow",
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "srow-k",
-            children: "字号"
-          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-            className: "srow-v",
-            children: [/*#__PURE__*/jsxRuntimeExports.jsx("input", {
-              className: "srange",
-              type: "range",
-              min: "14",
-              max: "22",
-              step: "1",
-              value: 字号,
-              onChange: e => 设字号(Number(e.target.value))
-            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-              className: "srow-v num",
-              style: {
-                marginLeft: 'var(--sp-3)'
-              },
-              children: [字号, "px"]
-            })]
-          })]
-        })]
-      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "sblock",
-        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "shead",
-          children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "shead-t",
-            children: "模型"
-          })
-        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "srow",
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "srow-k",
-            children: "默认模型"
-          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "srow-v",
-            children: /*#__PURE__*/jsxRuntimeExports.jsx("select", {
-              className: "sel",
-              value: 当前模型,
-              onChange: e => 换模型(e.target.value),
-              children: (模型们.length ? 模型们 : [当前模型]).filter(Boolean).map(m => /*#__PURE__*/jsxRuntimeExports.jsx("option", {
-                value: m,
-                children: m
-              }, m))
-            })
-          })]
-        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "srow",
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "srow-k",
-            children: "对话"
-          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "srow-v",
-            children: /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
-              className: "linkbtn",
-              onClick: 清屏,
-              children: [/*#__PURE__*/jsxRuntimeExports.jsx(Trash2, {
-                size: 15
-              }), "清屏（只清页面）"]
-            })
-          })]
-        })]
-      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "sblock",
-        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "shead",
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "shead-t",
-            children: "日志"
-          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "sp"
-          }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
-            className: "linkbtn",
-            onClick: 拉日志,
-            children: [/*#__PURE__*/jsxRuntimeExports.jsx(RefreshCw, {
-              size: 15
-            }), "刷新"]
-          })]
-        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "logbox",
-          children: 日志 === null ? '正在读……' : 日志
-        })]
-      })]
-    })
-  });
 }/*! @license DOMPurify 3.5.1 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/3.5.1/LICENSE */
 function _arrayLikeToArray(r, a) {
 	(null == a || a > r.length) && (a = r.length);
@@ -7485,16 +5615,59 @@ marked.setOptions({
 });
 
 // 段落级缓存（2026-12-10 阶段 3A）：同一个字符串只解析一次。
-// 改造前实测 marked.parse 每秒 150 次，全是同一批已落定的块被反复重解析。
 const 缓存$1 = new Map();
 const 上限$1 = 400;
 
-// 2026-12-11（第三方审计 P0-2）：渲染前先洗一遍。模型读进来的字（网页、文档）不能直接当 HTML 执行，
-// 一段 <img src=x onerror=...> 就能在页面里跑起来。洗净规则用 html 白名单，事件属性和 javascript: 都会被去掉。
+// 2026-12-11（第三方审计 P0-2）：渲染前先洗一遍。模型读进来的字不能直接当 HTML 执行。
 const 洗干净 = html => purify_default.sanitize(html, {
   USE_PROFILES: {
     html: true
   }
+});
+
+/**
+ * 代码高亮（2026-12-24）。
+ *
+ * 为什么自己写而不引 highlight.js：那是几十 KB 的依赖，还得等它加载完才不闪。
+ * 这里只要四类记号——注释、字符串、关键字、数字——一个正则扫一遍就够。
+ *
+ * 安全：所有文本先转义再包 span，转义之前不碰任何标签；
+ * 再经 DOMPurify 洗一遍，html 白名单放行 span 和 class。
+ */
+const 关键字 = ['const', 'let', 'var', 'function', 'return', 'if', 'else', 'for', 'while', 'class', 'new', 'await', 'async', 'import', 'export', 'from', 'default', 'try', 'catch', 'finally', 'throw', 'typeof', 'instanceof', 'null', 'true', 'false', 'this', 'of', 'in', 'break', 'continue', 'switch', 'case', 'do', 'extends', 'super', 'yield', 'delete', 'void', 'static', 'get', 'set'];
+const 双 = String.fromCharCode(34);
+const 单 = String.fromCharCode(39);
+const 反引 = String.fromCharCode(96);
+// 四组记号：1 注释 2 字符串 3 关键字 4 数字
+// 正则一律用 String.raw 拼：普通字符串字面量会把转义吃掉（\n 变换行、\b 变退格），正则就废了。
+// \ 是写文件时的占位符，落地后就是一个反斜杠。
+const 引号类 = '[' + 双 + 单 + 反引 + ']';
+const 记号源 = [String.raw`(\/\[^\n]*|\/\*[\s\S]*?\*\/)`, '|(' + 引号类 + '[^' + 双 + 单 + 反引 + ']*' + 引号类 + ')', String.raw`|\b(` + 关键字.join('|') + String.raw`)\b|`, String.raw`|\b(\d+(?:\.\d+)?)\b|`].join('');
+const 记号 = new RegExp(记号源, 'g');
+
+/** 转义：只放行文本本身。 */
+const 转义 = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** 一段代码 → 带 span 的 HTML 片段。 */
+const 高亮代码 = 原文 => {
+  const 文 = String(原文 ?? '');
+  let 出 = '';
+  let 位 = 0;
+  for (const m of 文.matchAll(记号)) {
+    出 += 转义(文.slice(位, m.index));
+    const [全, 注, 串, 键, 数] = m;
+    if (注) 出 += '<span class="hl-cmt">' + 转义(注) + '</span>';else if (串) 出 += '<span class="hl-str">' + 转义(串) + '</span>';else if (键) 出 += '<span class="hl-kw">' + 转义(键) + '</span>';else if (数) 出 += '<span class="hl-num">' + 转义(数) + '</span>';else 出 += 转义(全);
+    位 = m.index + 全.length;
+  }
+  出 += 转义(文.slice(位));
+  return 出;
+};
+
+/** markdown 里的代码块：把内容换成高亮版。 */
+const 高亮代码块 = html => String(html).replace(/<pre><code([^>]*)>([\s\S]*?)<\/code><\/pre>/g, (全, 属性, 正文) => {
+  // marked 已经转义过一轮，这里先还原再高亮
+  const 文 = String(正文).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  return '<pre><code' + 属性 + '>' + 高亮代码(文) + '</code></pre>';
 });
 const 渲染 = 文本 => {
   const 键 = String(文本 ?? '');
@@ -7503,7 +5676,7 @@ const 渲染 = 文本 => {
   let 果;
   try {
     果 = {
-      __html: 洗干净(marked.parse(键))
+      __html: 洗干净(高亮代码块(marked.parse(键)))
     };
   } catch {
     // 洗挂了宁可当纯文本，也不要原样塞进去
@@ -7518,22 +5691,1887 @@ const 渲染 = 文本 => {
   if (缓存$1.size > 上限$1) 缓存$1.clear();
   缓存$1.set(键, 果);
   return 果;
-};// 滚动跟随（2026-12-03 照 DSH 的 ScrollFollow 重写，不做简化）
-//
-// 三条事实驱动，不靠「跟不跟」这种随手改的标记：
-//   1. ackTop：上一次「认定」的滚动位置。程序贴底后也会更新它，
-//      所以程序滚动天然不算「用户动了」。
-//   2. pending：用户动过手、但还没采样定论。这期间不贴、不判。
-//   3. following：只有「采样后确认在离底 25 像素内」才为真。
-//
-// 采样时机：scrollend 立刻采；否则 500 毫秒后采（DSH 就是这两个时机）。
+};var jsxRuntime = {exports: {}};var reactJsxRuntime_production_min = {};/**
+ * @license React
+ * react-jsx-runtime.production.min.js
+ *
+ * Copyright (c) Facebook, Inc. and its affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
 
-const 底阈值 = 25;
-function 用滚动跟随(锚点) {
+var hasRequiredReactJsxRuntime_production_min;
+
+function requireReactJsxRuntime_production_min () {
+	if (hasRequiredReactJsxRuntime_production_min) return reactJsxRuntime_production_min;
+	hasRequiredReactJsxRuntime_production_min = 1;
+var f=requireReact(),k=Symbol.for("react.element"),l=Symbol.for("react.fragment"),m=Object.prototype.hasOwnProperty,n=f.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentOwner,p={key:true,ref:true,__self:true,__source:true};
+	function q(c,a,g){var b,d={},e=null,h=null;void 0!==g&&(e=""+g);void 0!==a.key&&(e=""+a.key);void 0!==a.ref&&(h=a.ref);for(b in a)m.call(a,b)&&!p.hasOwnProperty(b)&&(d[b]=a[b]);if(c&&c.defaultProps)for(b in a=c.defaultProps,a) void 0===d[b]&&(d[b]=a[b]);return {$$typeof:k,type:c,key:e,ref:h,props:d,_owner:n.current}}reactJsxRuntime_production_min.Fragment=l;reactJsxRuntime_production_min.jsx=q;reactJsxRuntime_production_min.jsxs=q;
+	return reactJsxRuntime_production_min;
+}var hasRequiredJsxRuntime;
+
+function requireJsxRuntime () {
+	if (hasRequiredJsxRuntime) return jsxRuntime.exports;
+	hasRequiredJsxRuntime = 1;
+
+	{
+	  jsxRuntime.exports = requireReactJsxRuntime_production_min();
+	}
+	return jsxRuntime.exports;
+}var jsxRuntimeExports = requireJsxRuntime();// 界面里的小块（2026-12-01 从 App.jsx 拆出来，第一步：思考块、工具块）
+// 拆出来的用处：壳只管布局，卡片自己活着；以后换样式、加挂点都不动主程序。
+//
+// 2026-12-13 定调「素面」：思考块和工具块改成定调稿里的样子——
+// 一条竖线做轴，左边一个 ✓，当中是名字，右边是一小段淡掉的说明。
+// 以前是「箭头 + Brain 图标 + 彩色圆点 + Check 图标」四个小图标挤在一行里，
+// 一眼过去全是图标，看不出哪条是结论。现在轴 + ✓ 一条线，扫得下去。
+function 说明({
+  文
+}) {
+  if (!文) return null;
+  return /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+    className: "foldms num",
+    children: 文
+  });
+}
+
+/** 那一列 ✓：好了是绿的，错了是红的，在跑是转的。 */
+function 勾({
+  态
+}) {
+  if (态 === '跑着') return /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+    className: "foldck run",
+    "aria-hidden": "true",
+    children: "◌"
+  });
+  if (态 === '错') return /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+    className: "foldck bad",
+    "aria-hidden": "true",
+    children: "✗"
+  });
+  return /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+    className: "foldck ok",
+    "aria-hidden": "true",
+    children: "✓"
+  });
+}
+
+/** 思考：一行标题，点开看全文。跑的时候自动摊开。 */
+const 思考块 = /*#__PURE__*/reactExports.memo(function 思考块({
+  文本,
+  自动开 = false,
+  全量 = false
+}) {
+  // 开合归 use折叠卡 管（2026-12-24）：手动值优先，但「全展开 / 全收起」一变就以它为准。
+  const {
+    开,
+    切换
+  } = use折叠卡(自动开 || 全量, 全量);
+  const [看全, 设看全] = reactExports.useState(false);
+  const 原文 = String(文本 ?? '');
+  const 长 = 原文.length;
+  // 收起时只露一行（照 DSH 的样子）：取第一句有内容的，截断加省略号
+  const 行们 = 原文.split('\n').map(x => x.trim()).filter(x => x !== '');
+  const 一句 = 行们[0] ?? '';
+  const 摘要 = 一句.length > 34 ? 一句.slice(0, 34) + '…' : 一句;
+  // 展开后也不是全铺：先给前 15 行，写明还剩多少（2026-12-24，照 Gemini CLI）
+  const 档 = 分档(原文);
+  const 给全 = 全量 || 看全;
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+    className: "think2",
+    open: 开,
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
+      onClick: 切换,
+      children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
+        size: 15,
+        className: "foldcaret"
+      }) : /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
+        size: 15,
+        className: "foldcaret"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(勾, {
+        态: 开 ? '好' : '好'
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "foldname",
+        children: "思考"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(说明, {
+        文: 开 ? 长 + ' 字' : 摘要
+      })]
+    }), 开 ? /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "think2body",
+      children: [给全 ? 原文 : 档.显示, !给全 && 档.还有 > 0 ? /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+        className: "fl-more",
+        onClick: () => 设看全(true),
+        children: ["还有 ", 档.还有, " 行，点这里看全量"]
+      }) : null]
+    }) : null]
+  });
+});
+
+/** 工具：平时一行（✓ + 名字 + 参数摘要），点开看参数和结果。 */
+const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
+  件,
+  开预览,
+  全量 = false
+}) {
+  const [看全, 设看全] = reactExports.useState(false);
+  const 跑着 = 件.态 === '跑着';
+  const 出错 = 件.失败 === true;
+  const 参 = String(件.参 ?? '').trim();
+  const 摘要 = 参数摘要(参);
+  // 长命令的实时进展（2026-12-22）：命令跑着的时候，那行灰字实时滚。
+  // 以前命令是个黑盒——在干什么、走到哪一步、为什么慢，界面一个字都不显示。
+  const 进展 = 件.进展 ?? null;
+  const 跑着的话 = 跑着 && 进展 && Number(进展.秒) > 0 ? '正在跑 ' + String(进展.参 ?? '').slice(0, 40) + '… 已跑 ' + String(进展.秒) + 's' : '';
+  const 出文 = String(件.出 ?? '');
+  // 展开后也不全铺：先给前 15 行，写明还剩多少（2026-12-24，照 Gemini CLI 的 15 行）
+  const 档 = 分档(出文);
+  const 给全 = 全量 || 看全;
+  // 失败默认展开（2026-12-24）：失败只让边框变红，等于把最该看的藏起来了
+  const {
+    开,
+    切换
+  } = use折叠卡(出错 ? true : 全量, 全量);
+  return /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+      className: 'tool2' + (跑着 ? ' running' : '') + (出错 ? ' failed' : ''),
+      open: 开,
+      children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
+        onClick: 切换,
+        children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
+          size: 12,
+          className: "foldcaret"
+        }) : /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
+          size: 12,
+          className: "foldcaret"
+        }), /*#__PURE__*/jsxRuntimeExports.jsx(勾, {
+          态: 跑着 ? '跑着' : 出错 ? '错' : '好'
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "foldname",
+          children: 件.名
+        }), /*#__PURE__*/jsxRuntimeExports.jsx(说明, {
+          文: 跑着的话 || (开 ? '' : 摘要)
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "fl-size",
+          children: 量级(出文)
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "tool2body",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "t2label",
+          children: "参数"
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
+          className: "t2pre",
+          dangerouslySetInnerHTML: {
+            __html: 高亮代码(参 || '（无）')
+          }
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "t2label",
+          children: "结果"
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
+          className: 't2pre' + (出错 ? ' bad' : ''),
+          dangerouslySetInnerHTML: {
+            __html: 高亮代码(给全 ? 出文 : 档.显示 || (跑着 ? '还在跑……' : '（空）'))
+          }
+        }), !给全 && 档.还有 > 0 ? /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+          className: "fl-more",
+          onClick: () => 设看全(true),
+          children: ["还有 ", 档.还有, " 行，点这里看全量"]
+        }) : null]
+      })]
+    }), 件.名 === 'present' && 开预览 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "deliver",
+      children: String(件.出 ?? '').split('\n').filter(l => l.trim().startsWith('- ')).map((l, i) => {
+        const m = l.match(/^-\s*(.+?)（/);
+        const 路径 = m ? m[1].trim() : '';
+        if (路径 === '') return null;
+        return /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          className: "filechip",
+          onClick: () => 开预览(路径),
+          title: 路径,
+          children: String(路径).split('\\').pop()
+        }, i);
+      })
+    })]
+  });
+});
+
+/**
+ * 委派卡（2026-12-24）：派活给子智能体的专属卡片。
+ * 为什么单独一张：派活的参数是「一整件活」（任务 + 项目 + 角色名），
+ * 跟普通工具的参数（一个路径、一个命令）不是一个形状；
+ * 回报也长——子代理的结论 + 可能的「技能候选」尾注。
+ * 用普通工具卡的话，长回报会把参数/结果两块撑得很乱，看不出派了什么。
+ *
+ * 数据来自工具卡本身（名/参/出），不需要额外接口——所以就算后端的
+ * kind:'agent' 事件还没到位，这张卡也能画出来。
+ */
+const 委派块 = /*#__PURE__*/reactExports.memo(function 委派块({
+  件,
+  开预览,
+  全量 = false
+}) {
+  const [看全, 设看全] = reactExports.useState(false);
+  const 出 = String(件.出 ?? '');
+  const 参 = String(件.参 ?? '');
+  // 参数摘要：任务第一句 + 角色名/项目名
+  // 抠任务/抠派给 自己扛得住「参被截断」，不用在这儿判 JSON 能不能解析
+  const 派给 = 抠派给(参);
+  const 干了 = 抠任务(参);
+  // 技能候选：子代理收工自报的「值得沉淀成技能」的那一行
+  const 候选行 = 出.split('\n').find(l => l.includes('技能候选'));
+  const 是角色 = 件.名 === 'delegate_to_agent';
+  const 结论 = 出.replace(/\n\n（技能候选[^）]*）\s*$/, '').trim();
+  // 回报也可能很长：同样先给前 15 行（2026-12-24）
+  const 档 = 分档(结论);
+  const 给全 = 全量 || 看全;
+  const 出错 = 件.失败 === true;
+  const {
+    开,
+    切换
+  } = use折叠卡(出错 ? true : 全量, 全量);
+  // 子代理的过程（2026-12-24）：步骤 + 工具，从 派活过程.js 的仓里读（发送.js 每帧带过来）
+  const 过程 = 件.过程 ?? null;
+  const 步们 = Array.isArray(过程?.步们) ? 过程.步们 : [];
+  const 工具们 = Array.isArray(过程?.工具们) ? 过程.工具们 : [];
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+    className: 'dleg' + (是角色 ? ' role' : ' swarm'),
+    open: 开,
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
+      onClick: 切换,
+      children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
+        size: 13,
+        className: "foldcaret"
+      }) : /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
+        size: 13,
+        className: "foldcaret"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "foldname",
+        children: 是角色 ? '派给「' + (派给 || '角色') + '」' : '派给子代理'
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: 'dleg-pill' + (件.态 === '跑着' ? ' run' : 出错 ? ' bad' : ''),
+        children: 件.态 === '跑着' ? '在跑' : 出错 ? '没成' : '完了'
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(说明, {
+        文: 开 ? '' : 干了 ? 干了.slice(0, 40) + (干了.length > 40 ? '…' : '') : '在派活…'
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "fl-size",
+        children: 量级(结论)
+      }), 抠用时(出) > 0 ? /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        className: "fl-size",
+        children: ["用了 ", 抠用时(出), " 秒"]
+      }) : null]
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "dlegbody",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "t2label",
+        children: "派的活"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "dleg-task",
+        children: 干了 || '（没写任务）'
+      }), (步们.length > 0 || 工具们.length > 0) && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "dleg-proc",
+        children: [步们.map(s => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: 'dleg-prow' + (s.状态 === '完成' ? ' done' : s.状态 === '跑着' ? ' run' : s.状态 === '没做成' ? ' bad' : ''),
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "dleg-pst",
+            children: s.状态 === '完成' ? '✓' : s.状态 === '跑着' ? '●' : s.状态 === '没做成' ? '✗' : '○'
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "dleg-ptx",
+            children: [s.序, ". ", s.步]
+          }), s.摘要 ? /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "dleg-psum",
+            children: s.摘要
+          }) : null]
+        }, '步' + s.序)), 工具们.map((t, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: 'dleg-prow tool' + (t.态 === '跑着' ? ' run' : t.失败 ? ' bad' : ' done'),
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "dleg-pst",
+            children: t.态 === '跑着' ? '◌' : t.失败 ? '✗' : '✓'
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "dleg-ptx",
+            children: t.名
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "dleg-psum",
+            children: 参数摘要(t.参)
+          })]
+        }, t.id || '工' + i))]
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "t2label",
+        children: "回报"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: 'dleg-out' + (出错 ? ' bad' : ''),
+        children: 给全 ? 结论 : 档.显示 || (件.态 === '跑着' ? '还在跑……' : '（空）')
+      }), !给全 && 档.还有 > 0 ? /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+        className: "fl-more",
+        onClick: () => 设看全(true),
+        children: ["还有 ", 档.还有, " 行，点这里看全量"]
+      }) : null, 候选行 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "dleg-cand",
+        children: 候选行.trim()
+      }), 开预览 && 派给 && /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "linkbtn",
+        style: {
+          marginTop: 6
+        },
+        onClick: () => 开预览('/agents?看=' + encodeURIComponent(派给)),
+        children: "看这个角色的施工记录"
+      })]
+    })]
+  });
+});
+
+// ---- 第二步搬过来的三张卡（2026-12-01） ----
+function 注入块({
+  清单
+}) {
+  const [开, 设开] = reactExports.useState(false);
+  if (!清单 || 清单.length === 0) return null;
+  const 总字 = 清单.reduce((s, x) => (Number(x.字) || 0) + s, 0);
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+    className: "inject",
+    open: 开,
+    onToggle: e => 设开(e.currentTarget.open),
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
+      children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
+        size: 15
+      }) : /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
+        size: 15
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(FileText, {
+        size: 15
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        children: "上下文注入"
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        style: {
+          color: 'var(--dim2)'
+        },
+        children: [清单.length, " 段 · ", 总字, " 字"]
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "inject-body",
+      children: 清单.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+        className: "inject-item",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
+            size: 14
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "tag",
+            children: x.类
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "nm",
+            children: x.名
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "ct",
+            children: [x.字, " 字"]
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "inject-text",
+          children: x.文本
+        })]
+      }, i))
+    })]
+  });
+}
+function 心跳块({
+  件
+}) {
+  const 时 = 件.时 ? new Date(件.时).toLocaleTimeString("zh-CN", {
+    hour12: false
+  }) : "";
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+    className: "heartbeat",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "hbicon",
+        children: "♥"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "hbname",
+        children: "心跳"
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        className: "hbarg",
+        children: ["第 ", 件.第几次, " 次 · ", 时]
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
+        size: 16,
+        className: "chev"
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "hbout",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        children: "这是它自己到点醒的一轮，不是用户叫的。"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        children: 件.余额 === null || 件.余额 === undefined ? '' : `余额 ${Number(件.余额).toFixed(2)} 元`
+      })]
+    })]
+  });
+}
+function 摘要块卡({
+  件
+}) {
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+    className: "summary",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "sumicon",
+        children: "▤"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "sumname",
+        children: "摘要"
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        className: "sumarg",
+        children: [件.日期, " · ", String(件.text ?? "").length, " 字"]
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
+        size: 13,
+        className: "chev"
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "sumout",
+      children: 件.text
+    })]
+  });
+}
+function 错误卡({
+  件,
+  重发
+}) {
+  const 文 = String(件?.text ?? '');
+  const 原话 = String(件?.原话 ?? '');
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "errcard",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "errcard-body",
+      children: 文
+    }), 原话 !== '' && typeof 重发 === 'function' && /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+      className: "errcard-retry",
+      onClick: () => 重发(原话),
+      children: "重试"
+    })]
+  });
+}// 外观（2026-12-05 从 App 抽出来的钩子）
+// 侧栏宽度、字号、字体三样，都记在浏览器里，改完立刻生效（写 CSS 变量，不动结构）。
+const 字体表 = {
+  system: '"HarmonyOS Sans SC", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif',
+  黑体: '"Microsoft YaHei", "PingFang SC", sans-serif',
+  宋体: '"SimSun", "Songti SC", serif',
+  楷体: '"KaiTi", "Kaiti SC", serif',
+  等宽: 'ui-monospace, Consolas, "Cascadia Mono", monospace'
+};
+function use外观() {
+  // 侧边栏宽度：可拖，记在浏览器里
+  // 2026-12-12：默认从 268 收到 232（紧凑档）。老用户浏览器里存着旧的 268，
+  // 用版本标记盖掉——不然样式表改了宽度，他那边看着没变。
+  // 2026-12-13：232 → 240（字号放大后侧栏跟着放宽一档）。
+  const [侧宽, 设侧宽] = reactExports.useState(() => {
+    const 旧的 = Number(localStorage.getItem('侧宽')) || 268;
+    if (localStorage.getItem('侧宽档') !== 'v3') {
+      localStorage.setItem('侧宽档', 'v3');
+      localStorage.setItem('侧宽', '240'); // 要写回新值：删了不写，下次加载又弹回 268
+      return 240;
+    }
+    return 旧的;
+  });
+  const 拖侧栏 = e => {
+    e.preventDefault();
+    const 起 = e.clientX;
+    const 初 = 侧宽;
+    const 动 = ev => {
+      const 新 = Math.min(460, Math.max(180, 初 + ev.clientX - 起));
+      设侧宽(新);
+      document.documentElement.style.setProperty('--side', 新 + 'px');
+    };
+    const 停 = () => {
+      document.removeEventListener('mousemove', 动);
+      document.removeEventListener('mouseup', 停);
+      localStorage.setItem('侧宽', String(Number(document.documentElement.style.getPropertyValue('--side').replace('px', '')) || 268));
+    };
+    document.addEventListener('mousemove', 动);
+    document.addEventListener('mouseup', 停);
+  };
+
+  // 字号、字体
+  // 2026-12-12：默认从 15 收到 14（用户定的「紧凑」档）。
+  // 老用户浏览器里存着旧的 15，这里用一个版本标记把它盖掉——不然改了他那边看着没变。
+  // 2026-12-13：14 → 15（用户说「每一个字都太小了」，整体放大一档）。
+  const [字号, 设字号] = reactExports.useState(() => {
+    const 旧的 = Number(localStorage.getItem('字号')) || 16;
+    if (localStorage.getItem('字号档') !== 'v3') {
+      localStorage.setItem('字号档', 'v3');
+      localStorage.setItem('字号', '15'); // 同样：要写回新值
+      return 15;
+    }
+    return 旧的;
+  });
+  const [字体, 设字体] = reactExports.useState(() => localStorage.getItem('字体') || 'system');
+  reactExports.useEffect(() => {
+    document.documentElement.style.setProperty('--fs-chat', 字号 + 'px');
+    localStorage.setItem('字号', String(字号));
+  }, [字号]);
+  reactExports.useEffect(() => {
+    document.documentElement.style.setProperty('--font-chat', 字体表[字体] ?? 字体表.system);
+    localStorage.setItem('字体', 字体);
+  }, [字体]);
+  reactExports.useEffect(() => {
+    document.documentElement.style.setProperty('--side', 侧宽 + 'px');
+  }, [侧宽]);
+  return {
+    侧宽,
+    设侧宽,
+    拖侧栏,
+    字号,
+    设字号,
+    字体,
+    设字体
+  };
+}// 界面的静默（2026-12-11）
+//
+// 浏览器里没有服务端那套日志，所以这里做两件事：
+//   1. 控制台留一句，开着开发者工具能看见；
+//   2. 同一条报给宿主一次（去重，免得一个循环把服务刷爆）。
+//
+// 为什么要有：界面原来有四十多处空 catch，出事的时候什么都不留。
+// 服务端那条已经有 静默()，界面也得有对应的出口，否则「不许空 catch」这条规矩在界面就落不了地。
+
+const 已报过 = new Set();
+function 静默(e, 位置) {
+  try {
+    const 话 = String(e?.message ?? e ?? '');
+    const 标 = String(位置 ?? '') + '｜' + 话;
+    console.warn('[静默] ' + String(位置 ?? '') + '：' + 话);
+    if (已报过.has(标)) return;
+    已报过.add(标);
+    void fetch('/ui-error', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json'
+      },
+      body: JSON.stringify({
+        消息: 话,
+        栈: String(e?.stack ?? ''),
+        地址: String(位置 ?? '')
+      })
+    }).catch(() => {/* 报错这条路本身失败就算了，不再往上抛 */});
+  } catch {/* 静默自己绝不能抛 */}
+}// 挂点表（2026-12-01）：界面上的具名位置。插件往名字上挂组件，壳只管把挂的东西画出来。
+// 这是「以后加功能不改主程序」的第一步。
+const 表 = new Map(); // 槽位名 → [组件]
+// 服务表（2026-12-03）：插件可以注册「能力」，壳按名字取，不认识具体实现。
+const 服务表 = new Map();
+
+/** 注册一个服务（能力）。返回卸下来的函数。 */
+function 注册服务(名, 东西) {
+  服务表.set(名, 东西);
+  return () => 服务表.delete(名);
+}
+
+/** 卸掉一个服务。 */
+function 卸服务(名) {
+  服务表.delete(名);
+}
+
+/** 取一个服务；没有就返回 null（插件没装/装挂了）。 */
+function 取服务(名) {
+  return 服务表.get(名) ?? null;
+}
+const 听众 = new Set();
+
+/** 往一个槽位挂组件。返回一个「卸下来」的函数。 */
+function 挂(槽位, 组件) {
+  const 列 = 表.get(槽位) ?? [];
+  列.push(组件);
+  表.set(槽位, 列);
+  通知$2();
+  return () => {
+    const 现 = (表.get(槽位) ?? []).filter(x => x !== 组件);
+    表.set(槽位, 现);
+    通知$2();
+  };
+}
+
+/** 列出某个槽位挂了什么（给壳用）。 */
+function 挂了什么(槽位) {
+  return 表.get(槽位) ?? [];
+}
+function 通知$2() {
+  for (const f of 听众) {
+    try {
+      f();
+    } catch (e) {
+      静默(e, '挂点');
+    }
+  }
+}
+
+/** 壳里的槽位：把挂在这个名字上的组件都画出来。 */
+function 槽位({
+  名,
+  外class = '',
+  传 = {}
+}) {
+  const [, 设版] = reactExports.useState(0);
+  reactExports.useEffect(() => {
+    const f = () => 设版(n => n + 1);
+    听众.add(f);
+    return () => 听众.delete(f);
+  }, []);
+  const 们 = 挂了什么(名);
+  if (们.length === 0) return null;
+  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: 'slot ' + 外class,
+    "data-slot": 名,
+    children: 们.map((C, i) => /*#__PURE__*/jsxRuntimeExports.jsx(C, {
+      ...传
+    }, i))
+  });
+}// 请求口子（2026-12-01 从 App.jsx 抽出来）：所有请求都走这一个前缀。
+// 将来打包成 app，只要改 index.html 里的 window.__API_BASE__，代码一个字不用动。
+const 接口 = p => (window.__API_BASE__ ?? '') + p;// 状态仓（2026-12-12）：全界面共用的数据只取一次。
+//
+// 为什么要有：原来 45 处 fetch 各取各的，/models、/ui-plugin 清单、/kernel、/sandbox
+// 这几份数据都被两三处重复取；余额、用量、模型徽标、切完页签的状态因此对不上。
+// 这里只做三件事：同一个键并发只发一个请求（去重）、拿到就广播（谁在看谁跟着变）、
+// 改完能作废重取（别人自动跟上）。
+//
+// 这个文件不依赖 React、也不碰浏览器全局，所以能直接进 node --test。
+
+/** 键 → { 快照, 承诺 }。快照每次写都换新对象，读的人靠引用判断变没变。 */
+const 仓$1 = new Map();
+const 订户 = new Set();
+
+/** 没取过的键统一回这个（引用稳定，读的人不会白渲染）。 */
+const 空快照 = Object.freeze({
+  数据: null,
+  错: null,
+  加载中: false,
+  时刻: 0
+});
+function 通知$1() {
+  for (const 回调 of 订户) 回调();
+}
+function 条$1(键) {
+  let t = 仓$1.get(键);
+  if (t === undefined) {
+    t = {
+      快照: 空快照,
+      承诺: null
+    };
+    仓$1.set(键, t);
+  }
+  return t;
+}
+
+/** 订阅：状态变了就回调（useSyncExternalStore 要的就是这个形状）。 */
+function 订阅(回调) {
+  订户.add(回调);
+  return () => {
+    订户.delete(回调);
+  };
+}
+
+/** 读：当前快照。 */
+function 读(键) {
+  return 仓$1.get(键)?.快照 ?? 空快照;
+}
+
+/** 写：合并补丁，换一个新快照，通知所有订户。 */
+function 写(键, 补丁) {
+  const t = 条$1(键);
+  t.快照 = {
+    ...t.快照,
+    ...补丁
+  };
+  通知$1();
+  return t.快照;
+}
+
+/**
+ * 载入：这个键的数据还没有、或者已经作废 / 过了保鲜期，就用 取数 去拿。
+ *
+ * 同一时刻同一个键只发一个请求，后来的搭同一班车——这就是「只取一次」。
+ *
+ * @param {string} 键
+ * @param {() => Promise<any>} 取数
+ * @param {{强制?: boolean, 保鲜?: number}} 选项 保鲜：多少毫秒内不重取；0 = 取过就不再自动重取
+ * @returns {Promise<any>} 这次拿到的数据
+ */
+function 载入(键, 取数, 选项 = {}) {
+  const t = 条$1(键);
+  const 强制 = 选项.强制 === true;
+  const 保鲜 = Number(选项.保鲜 ?? 0);
+  if (!强制) {
+    if (t.承诺 !== null) return t.承诺; // 有人正在取：搭车
+    if (t.快照.时刻 > 0) {
+      if (保鲜 === 0) return Promise.resolve(t.快照.数据); // 取过了：不自动重取
+      if (Date.now() - t.快照.时刻 < 保鲜) return Promise.resolve(t.快照.数据);
+    }
+  }
+  写(键, {
+    加载中: true
+  });
+  const 承诺 = (async () => {
+    try {
+      const 数据 = await 取数();
+      写(键, {
+        数据,
+        错: null,
+        时刻: Date.now()
+      });
+      return 数据;
+    } catch (e) {
+      写(键, {
+        错: e
+      });
+      throw e;
+    } finally {
+      if (t.承诺 === 承诺) t.承诺 = null;
+      写(键, {
+        加载中: false
+      });
+    }
+  })();
+  t.承诺 = 承诺;
+  return 承诺;
+}// 状态层（2026-12-12）：React 那边的口子。
+// 核心逻辑在 状态仓.js（不依赖 React，能单测）；这里只做三件事：
+//   · 把「键 + 地址」变成一个 hook；
+//   · 默认用 fetch 取 JSON；
+//   · 出错走 静默，不让一个取数失败把整块界面带走。
+
+
+/** 默认取数器：取 JSON；不 ok 就抛，让仓记下错。 */
+async function 取JSON(地址) {
+  const r = await fetch(接口(地址));
+  if (!r.ok) throw new Error(地址 + ' 回了 ' + r.status);
+  return r.json();
+}
+
+/** 取一次（不订阅）：给「我要马上拿到」的地方用，比如启动时、点刷新。 */
+function 取一次(键, 地址, 选项) {
+  return 载入(键, () => 取JSON(地址), 选项).catch(e => {
+    静默(e, '状态层-' + 键);
+    return null;
+  });
+}
+
+/**
+ * 用数据：同一个键全界面只取一次；谁改了作废一下，看着它的人自动跟着变。
+ *
+ * @param {string} 键 仓里的键，比如 '模型表'
+ * @param {string} 地址 相对接口地址，比如 '/models'
+ * @param {{保鲜?: number, 依赖?: any}} 选项 保鲜：多少毫秒内不重取；依赖：变了就重取
+ * @returns {{数据:any, 错:Error|null, 加载中:boolean, 时刻:number, 重取:() => Promise<any>}}
+ */
+function 用数据(键, 地址, 选项 = {}) {
+  const 快照 = reactExports.useSyncExternalStore(订阅, () => 读(键));
+  const 保鲜 = Number(选项.保鲜 ?? 0);
+  const 依赖 = 选项.依赖 ?? '';
+  reactExports.useEffect(() => {
+    取一次(键, 地址, {
+      保鲜
+    });
+  }, [键, 地址, 保鲜, 依赖]);
+  const 重取 = reactExports.useCallback(() => 取一次(键, 地址, {
+    强制: true
+  }), [键, 地址]);
+  return {
+    ...快照,
+    重取
+  };
+}
+
+/** 写数据：已经知道结果了（比如刚改完），直接放进仓里，别人立刻跟着变。 */
+function 写数据(键, 数据) {
+  return 写(键, {
+    数据,
+    错: null,
+    时刻: Date.now()
+  });
+}// 侧栏（2026-12-01 从 App.jsx 拆出来）：只管画，状态全由壳传进来。
+// 以后要往侧栏加东西，先看这儿有没有位置，没有再回壳里加槽位。
+//
+// 2026-12-13 定调「素面」：照定调稿重排——
+//   品牌行 → 新会话 → 「日常」组（对话/记忆/人格/待办）→「系统」组（插件/内核/设置）
+//   每行右边一个数字（有多少条），选中的是白底，不是蓝底。
+// 用户原话：「我比较喜欢这个素面的侧栏」。
+// 排布原则：结构靠留白和发丝线承载，不靠框。
+function 一行({
+  名,
+  数字,
+  在,
+  点
+}) {
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+    className: 'navitem' + (在 ? ' on' : ''),
+    onClick: 点,
+    title: 名,
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      className: "grow",
+      children: 名
+    }), 数字 !== null && 数字 !== undefined && 数字 !== '' ? /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      className: "n num",
+      children: 数字
+    }) : null]
+  });
+}
+function 侧栏({
+  忙,
+  版本,
+  开新会话,
+  页,
+  设页,
+  会话们,
+  当前号,
+  切到会话,
+  改名会话,
+  归档会话,
+  拖侧栏,
+  状态,
+  当前模型
+}) {
+  const 未归档 = 会话们.filter(s => !s.归档);
+  // 各页的条数：现算的，宿主那边一改就跟着变。
+  const {
+    数据: 计数
+  } = 用数据('侧栏计数', '/counts', {
+    保鲜: 5000
+  });
+  const 数 = 计数?.数 ?? {};
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("aside", {
+    className: "side",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "grip",
+      onMouseDown: 拖侧栏,
+      title: "拖动调宽"
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "brand",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: 'dot' + (忙 ? '' : ' off')
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        children: "长命"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "ver",
+        children: 版本
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "iconbtn",
+        style: {
+          marginLeft: 'auto'
+        },
+        title: "重新加载页面（F5 在壳里不管用）",
+        onClick: () => {
+          try {
+            location.reload();
+          } catch (e) {
+            静默(e, '部件-侧栏');
+          }
+        },
+        children: /*#__PURE__*/jsxRuntimeExports.jsx(RefreshCw, {
+          size: 16
+        })
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+      className: "newbtn",
+      onClick: 开新会话,
+      children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        children: "＋ 新会话"
+      })
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "sect",
+      children: "日常"
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "nav",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx(一行, {
+        名: "对话",
+        数字: 数.对话,
+        在: 页 === 'chat',
+        点: () => 设页('chat')
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
+        名: "记忆",
+        数字: 数.记忆,
+        在: 页 === 'memory',
+        点: () => 设页('memory')
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
+        名: "人格",
+        数字: 数.人格,
+        在: 页 === 'persona',
+        点: () => 设页('persona')
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
+        名: "子智能体",
+        在: 页 === 'agents',
+        点: () => 设页('agents')
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
+        名: "项目",
+        在: 页 === 'projects',
+        点: () => 设页('projects')
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
+        名: "技能",
+        在: 页 === 'skills',
+        点: () => 设页('skills')
+      })]
+    }), 未归档.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "sect",
+        children: "会话"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "nav",
+        style: {
+          maxHeight: 240,
+          overflowY: 'auto'
+        },
+        children: 未归档.map(s => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: 'sess' + (s.号 === 当前号 ? ' on' : ''),
+          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+            className: "sessbtn",
+            onClick: () => 切到会话(s.号),
+            title: s.标题,
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "grow",
+              children: s.标题
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "badge num",
+              children: s.条
+            })]
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "sessops",
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
+              title: "改名",
+              onClick: () => 改名会话(s),
+              children: /*#__PURE__*/jsxRuntimeExports.jsx(PencilIcon, {})
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+              title: "归档",
+              onClick: () => 归档会话(s, true),
+              children: /*#__PURE__*/jsxRuntimeExports.jsx(ArchiveIcon, {})
+            })]
+          })]
+        }, s.号))
+      })]
+    }), 会话们.some(s => s.归档) && /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+      className: "arch",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("summary", {
+        children: /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          children: ["已归档 ", 会话们.filter(s => s.归档).length]
+        })
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "nav",
+        style: {
+          maxHeight: 200,
+          overflowY: 'auto'
+        },
+        children: 会话们.filter(s => s.归档).map(s => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "sess",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            className: "sessbtn",
+            onClick: () => 切到会话(s.号),
+            title: s.标题,
+            children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "grow",
+              style: {
+                color: 'var(--dim2)'
+              },
+              children: s.标题
+            })
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "sessops",
+            children: /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+              title: "取回",
+              onClick: () => 归档会话(s, false),
+              children: /*#__PURE__*/jsxRuntimeExports.jsx(UndoIcon, {})
+            })
+          })]
+        }, s.号))
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "sect",
+      children: "系统"
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "nav",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx(一行, {
+        名: "插件",
+        数字: 数.插件,
+        在: 页 === 'plugins',
+        点: () => 设页('plugins')
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
+        名: "内核",
+        数字: 数.内核,
+        在: 页 === 'kernel',
+        点: () => 设页('kernel')
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
+        名: "提示词",
+        在: 页 === 'prompts',
+        点: () => 设页('prompts')
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
+        名: "设置",
+        在: 页 === 'settings',
+        点: () => 设页('settings')
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx(槽位, {
+      名: "侧栏底部",
+      外class: "sidebar-slot"
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "bottom",
+      children: "本地跑着，家在这台机器上。"
+    })]
+  });
+}
+
+// 会话那几个小图标：直接用 lucide，但单独包一层，免得每次都写 import 一长串。
+function PencilIcon() {
+  return /*#__PURE__*/jsxRuntimeExports.jsx("svg", {
+    width: "12",
+    height: "12",
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: "2",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    children: /*#__PURE__*/jsxRuntimeExports.jsx("path", {
+      d: "M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"
+    })
+  });
+}
+function ArchiveIcon() {
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("svg", {
+    width: "12",
+    height: "12",
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: "2",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx("rect", {
+      width: "20",
+      height: "5",
+      x: "2",
+      y: "3",
+      rx: "1"
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("path", {
+      d: "M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("path", {
+      d: "M10 12h4"
+    })]
+  });
+}
+function UndoIcon() {
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("svg", {
+    width: "12",
+    height: "12",
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: "2",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx("path", {
+      d: "M3 7v6h6"
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("path", {
+      d: "M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"
+    })]
+  });
+}// 状态右栏（2026-12-13 定调「素面」第 2 步）
+// 常驻在对话页右边的一条窄栏。回答用户随时会问的那几件事：
+// 它现在在干什么、跑在哪一档、今天花了多少、还悬着什么。
+// 数据走 /rail 一次取全（后端那条路由跟 /sandbox、/plugin-tier 同源）。
+//
+// 排版照定调稿：每块上面一条发丝线，块标题小而淡，
+// 数字用大号等宽体摆在那儿，一眼扫得下去。
+const 档名 = {
+  'read-only': '仅可查看',
+  'workspace-write': '工作区内修改',
+  full: '完全权限'
+};
+
+/** 秒数摆成 m:ss（定调稿里是「1:12」）。 */
+function 时长$2(秒) {
+  const n = Math.max(0, Math.round(Number(秒) || 0));
+  const 分 = Math.floor(n / 60);
+  const 余 = n % 60;
+  return 分 + ':' + String(余).padStart(2, '0');
+}
+
+/** 一行「名 —— 值」。右栏里到处是这个。 */
+function 行({
+  名,
+  值,
+  弱,
+  好
+}) {
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "railkv",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      className: "k",
+      children: 名
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      className: 'v' + (弱 ? ' weak' : 好 ? ' ok' : ''),
+      children: 值
+    })]
+  });
+}
+
+/** 块标题。定调稿里是 11px 的淡字。 */
+function 头({
+  文
+}) {
+  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "railh",
+    children: 文
+  });
+}
+
+/** 发丝线。定调稿里每一块之间都有一条。 */
+function 线() {
+  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "railhr"
+  });
+}
+
+/** 下次醒还有多久（心跳自己定的时刻，活的）。 */
+function 醒文本(毫秒) {
+  const n = Number(毫秒 ?? 0);
+  if (!n) return '没定';
+  const 差 = Math.round((n - Date.now()) / 60000);
+  if (差 <= 0) return '该醒了';
+  if (差 < 60) return '还有 ' + 差 + ' 分钟';
+  const d = new Date(n);
+  const p = v => String(v).padStart(2, '0');
+  return p(d.getHours()) + ':' + p(d.getMinutes()) + ' 醒';
+}
+
+/** 刚才那句话是什么时候说的。
+ * 右栏每五秒拉一次，所以这个「几分钟前」自己会走。
+ */
+function 相对时间(毫秒) {
+  const n = Number(毫秒 ?? 0);
+  if (!n) return '不知何时';
+  const 差 = Date.now() - n;
+  if (差 < 60000) return '刚刚';
+  const 分 = Math.floor(差 / 60000);
+  if (分 < 60) return 分 + ' 分钟前';
+  const 时 = Math.floor(分 / 60);
+  if (时 < 24) return 时 + ' 小时前';
+  const d = new Date(n);
+  return d.getMonth() + 1 + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+/** 今日归档里新增了几条。 */
+function 今日块({
+  今日
+}) {
+  if (!今日) return null;
+  const 归档 = Number(今日.归档 ?? 0);
+  const 说了 = Number(今日.说了 ?? 0);
+  const 心跳次数 = Number(今日.心跳次数 ?? 0);
+  const 下次醒 = Number(今日.下次醒 ?? 0);
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx(头, {
+      文: "今日"
+    }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+      名: "说了",
+      值: 说了 + ' 句'
+    }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+      名: "心跳",
+      值: 心跳次数 + ' 次'
+    }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+      名: "归档",
+      值: 归档 + ' 条'
+    }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+      名: "下次醒",
+      值: 醒文本(下次醒)
+    })]
+  });
+}
+
+/** 待办：不是打勾清单——字段是「标题 / 卡在哪 / 下一步 / 截止」。 */
+function 待办块({
+  待办们
+}) {
+  // 折叠状态放这儿，不放外头——外头那个函数看不到。
+  const [全开, 设全开] = reactExports.useState(false);
+  if (!Array.isArray(待办们) || 待办们.length === 0) return null;
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx(头, {
+      文: '待办 · ' + 待办们.length
+    }), 待办们.slice(0, 全开 ? 待办们.length : 3).map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "railtodo",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "td-h",
+        children: x.标题
+      }), x.卡在哪 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "td-w",
+        children: x.卡在哪
+      }), x.下一步 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "td-n",
+        children: x.下一步
+      }), x.截止 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "td-d",
+        children: x.截止
+      })]
+    }, i)), !全开 && 待办们.length > 3 && /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+      className: "td-more",
+      onClick: () => 设全开(true),
+      children: ["还有 ", 待办们.length - 3, " 条 · 展开"]
+    }), 全开 && 待办们.length > 3 && /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+      className: "td-more",
+      onClick: () => 设全开(false),
+      children: "收起"
+    })]
+  });
+}
+function 右栏({
+  忙,
+  状态,
+  用量,
+  页
+}) {
+  const {
+    数据
+  } = 用数据('右栏', '/rail', {
+    保鲜: 5000
+  });
+  // 右栏得自己会动（2026-12-13）：以前只在进页面时取一次，数字全是死的——
+  // 「0:00 这一轮」永远停在那儿。每 5 秒取一次，这一轮秒数、说了几句、归档几条都会跟着变。
+  reactExports.useEffect(() => {
+    if (typeof globalThis.fetch !== 'function') return;
+    const 表 = setInterval(() => {
+      取一次('右栏', '/rail', {
+        保鲜: 0
+      });
+    }, 5000);
+    return () => clearInterval(表);
+  }, []);
+  // 朗读状态（2026-12-13）：语音插件在 Electron 的渲染进程里，把状态挂在 window 上。
+  const [念着, 设念着] = reactExports.useState(false);
+  reactExports.useEffect(() => {
+    const 看 = () => {
+      try {
+        设念着(globalThis.__念状态?.()?.在念 === true);
+      } catch (e) {
+        设念着(false);
+      }
+    };
+    看();
+    const 表 = setInterval(看, 1000);
+    return () => clearInterval(表);
+  }, []);
+  // 上下文用量走共享状态（跟底部那颗气泡同一份，别自己再算一遍）。
+  const {
+    数据: 用量数
+  } = 用数据('上下文用量', '/usage');
+  const [近话, 设近话] = reactExports.useState([]);
+  // 最近说过的话：真·对话记录最近三句（2026-12-13）。
+  // 以前读的是记忆时间线，停在 12-07 不动——那是「记忆」，不是「刚才说过的话」。
+  const 拉话 = reactExports.useCallback(async () => {
+    try {
+      const r = await fetch(接口('/recent-sayings'));
+      if (!r.ok) return;
+      const d = await r.json();
+      if (d.ok === true) 设近话(d.条 ?? []);
+    } catch (e) {
+      静默(e, '右栏');
+    }
+  }, []);
+  // 最近说过：以前只拉一次，等于死的（2026-12-13）。跟右栏一个节奏，五秒一次。
+  reactExports.useEffect(() => {
+    拉话();
+    const 表 = setInterval(拉话, 5000);
+    return () => clearInterval(表);
+  }, [拉话]);
+  const 沙 = 数据?.沙箱 ?? null;
+  const 插件档 = String(数据?.插件档 ?? '');
+  const 命令行档 = String(数据?.命令行档 ?? '');
+  const 缺口们 = Array.isArray(数据?.缺口) ? 数据.缺口 : [];
+  const 本轮 = 数据?.本轮 ?? {
+    在跑: false,
+    秒: 0,
+    上一轮秒: 0
+  };
+  // 跑着就显示这一轮（秒数会动），闲着就显示上一轮跑了多久——
+  // 不再显示一个永远不动的 0:00。
+  const 本轮秒 = 本轮.在跑 === true ? Number(本轮.秒 ?? 0) : Number(本轮.上一轮秒 ?? 0);
+  const 窗口 = Number(用量数?.窗口) || 1000000;
+  const 上下文 = Number(用量数?.已用) || Number(用量?.上下文) || 0;
+  const 占比 = 窗口 > 0 ? Math.min(100, Math.round(上下文 / 窗口 * 100)) : null;
+  const 档文字 = 沙 ? 沙.开 === false ? '完全权限' : 档名[沙.模式] ?? 沙.模式 : '';
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("aside", {
+    className: "rail",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "railtop",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "railname",
+        children: "长命"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "railsep",
+        children: "·"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "railstate",
+        children: 忙 ? 状态 || '在忙' : '空闲'
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "railstat",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "big num",
+          children: 时长$2(本轮秒)
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "lab",
+          children: 本轮.在跑 === true ? '这一轮' : '上一轮'
+        })]
+      })
+    }), /*#__PURE__*/jsxRuntimeExports.jsx(线, {}), 占比 !== null && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx(头, {
+        文: "上下文"
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "railstat",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "big num",
+          children: 上下文 >= 10000 ? Math.round(上下文 / 10000) + ' 万' : 上下文
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          className: "lab",
+          children: [占比, "%"]
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "railmeter",
+        children: /*#__PURE__*/jsxRuntimeExports.jsx("i", {
+          style: {
+            width: 占比 + '%'
+          }
+        })
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx(线, {}), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx(头, {
+        文: "档位"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+        名: "沙箱",
+        值: 档文字 || '读不到',
+        好: !!沙 && 沙.开 !== false,
+        弱: !沙 || 沙.开 === false
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+        名: "外来代码",
+        值: 插件档 || '无外来插件'
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+        名: "命令行",
+        值: 命令行档 || '没探过',
+        好: 命令行档 === '沙箱',
+        弱: 命令行档 !== '' && 命令行档 !== '沙箱'
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+        名: "这台机器",
+        值: 缺口们.length === 0 ? '全好' : '还差 ' + 缺口们.length + ' 件',
+        弱: 缺口们.length > 0
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+        名: "朗读",
+        值: 念着 ? '正在念' : '闲着',
+        好: 念着
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx(线, {}), /*#__PURE__*/jsxRuntimeExports.jsx(今日块, {
+      今日: 数据?.今日
+    }), /*#__PURE__*/jsxRuntimeExports.jsx(线, {}), /*#__PURE__*/jsxRuntimeExports.jsx(待办块, {
+      待办们: 数据?.待办们
+    }), 近话.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx(线, {}), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx(头, {
+          文: "最近说过"
+        }), 近话.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "railquote",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "qd num",
+            children: 相对时间(x.时间)
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "qt",
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "qw",
+              children: x.谁
+            }), String(x.文 ?? '').slice(0, 44)]
+          })]
+        }, i))]
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "railfoot",
+      children: 沙?.工作区 ? /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        children: ["工作区 ", 沙.工作区]
+      }) : null
+    })]
+  });
+}// 顶栏（2026-12-24 再定调）：一句话状态 + 状态抽屉开关。
+//
+// 为什么改（2026-12-13 那一版）：模型、沙箱、插件档这些「我现在跑在哪一档」
+// 只藏在输入框那一行，用户得往下看才知道。后来搬到顶栏常驻，结果成了三处重复：
+// 顶栏一份、输入区一份、右栏一份——想知道跑在哪要扫三遍。
+//
+// 现在的规矩（2026-12-24）：
+//   · 状态只说一句话（忙不忙、上一轮多久）。
+//   · 模型和档位回到输入区那一排（那儿能点，是唯一一处）。
+//   · 右栏改成抽屉，要看才打开；面板页一律不开。
+function 时长$1(秒) {
+  const n = Math.max(0, Math.round(Number(秒) || 0));
+  const 分 = Math.floor(n / 60);
+  const 余 = n % 60;
+  return 分 + ':' + String(余).padStart(2, '0');
+}
+function 顶栏({
+  忙,
+  状态,
+  开状态栏
+}) {
+  // 上一轮跑了多久：跟右栏同一个接口，但用不同的键——右栏关着的时候，
+  // 这一行也得自己会走（抽屉关了，组件卸了，数据不会自己更新）。
+  const {
+    数据: 轨
+  } = 用数据('顶栏轨', '/rail', {
+    保鲜: 5000
+  });
+  reactExports.useEffect(() => {
+    if (typeof globalThis.fetch !== 'function') return;
+    const 表 = setInterval(() => {
+      取一次('顶栏轨', '/rail', {
+        保鲜: 1000
+      });
+    }, 5000);
+    return () => clearInterval(表);
+  }, []);
+  const 本轮 = 轨?.本轮 ?? {
+    在跑: false,
+    秒: 0,
+    上一轮秒: 0
+  };
+  const 秒 = 本轮.在跑 === true ? Number(本轮.秒 ?? 0) : Number(本轮.上一轮秒 ?? 0);
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "topbar",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      className: 'topdot' + (忙 ? '' : ' off')
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      className: "st",
+      children: 忙 ? 状态 || '在忙' : '空闲'
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      className: "sep"
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      children: 忙 ? '正在跑这一轮' : 秒 > 0 ? '上一轮跑了 ' + 时长$1(秒) : '还没跑过'
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      className: "sp"
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+      className: "railbtn",
+      onClick: 开状态栏,
+      title: "打开状态栏（上下文 / 档位 / 今日）",
+      children: "状态"
+    })]
+  });
+}// 新版本提示条（2026-12-13，M5-f 配套）
+// 为什么要有：壳里的窗口不会自己刷新。用户手动起宿主、自己开窗口，
+// 我这边把包换掉之后，他看到的还是旧界面——上一回就误判成「界面没变化」。
+// 这条自己盯：宿主那边的 bundle.js 换了新的，就提示一句「有新界面了，点这里换」。
+// 换的动作就是 location.reload()——壳里 F5 不管用，但页面自己 reload 管用
+// （侧栏那个刷新按钮就是同一个动作）。
+function 本页版本() {
+  try {
+    const 脚本 = Array.from(document.querySelectorAll('script[src]')).find(x => x.src.includes('bundle.js'));
+    if (!脚本) return 0;
+    const 问 = 脚本.src.split('?')[1];
+    if (!问) return 0;
+    const 戳 = 问.split('&').find(x => x.startsWith('v='));
+    return 戳 ? Number(戳.slice(2)) || 0 : 0;
+  } catch (e) {
+    静默(e, '新版本');
+    return 0;
+  }
+}
+function 新版本条() {
+  const [有新, 设有新] = reactExports.useState(false);
+  reactExports.useEffect(() => {
+    const 本页 = 本页版本();
+    let 停了 = false;
+    const 看 = async () => {
+      try {
+        const r = await fetch(接口('/build'), {
+          cache: 'no-store'
+        });
+        if (!r.ok) return;
+        const d = await r.json();
+        if (d.ok !== true) return;
+        const 服务器 = Number(d.版本) || 0;
+        // 服务器那边没版本号（读不到包），就当没有新版本，不乱提示。
+        if (服务器 === 0) return;
+        // 本页版本是 0（没读到戳）也不提示——宁可漏报，不要误报。
+        if (本页 !== 0 && 服务器 !== 本页 && !停了) 设有新(true);
+      } catch (e) {
+        静默(e, '新版本');
+      }
+    };
+    看();
+    const 钟 = setInterval(看, 20000);
+    return () => {
+      停了 = true;
+      clearInterval(钟);
+    };
+  }, []);
+  if (!有新) return null;
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "newver",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      children: "有新界面了"
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+      className: "newverb",
+      onClick: () => {
+        try {
+          location.reload();
+        } catch (e) {
+          静默(e, '新版本');
+        }
+      },
+      children: "点这里换"
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+      className: "newverb ghost",
+      onClick: () => 设有新(false),
+      title: "先不换",
+      children: "稍后"
+    })]
+  });
+}function 模型面板() {
+  const [配置, 设配置] = reactExports.useState(null);
+  const [话, 设话] = reactExports.useState("");
+  const 拉 = reactExports.useCallback(async () => {
+    try {
+      const r = await fetch(接口('/modelcfg'));
+      设配置(await r.json());
+    } catch {
+      设话("拉不到配置");
+    }
+  }, []);
+  reactExports.useEffect(() => {
+    拉();
+  }, [拉]);
+  if (配置 === null) return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "sblock",
+    children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "sdesc",
+      children: "在读配置……"
+    })
+  });
+  const 接口们 = 配置.接口们 ?? [];
+  const 改一条 = (i, 键, 值) => {
+    const 新 = [...接口们];
+    新[i] = {
+      ...新[i],
+      [键]: 值
+    };
+    设配置({
+      ...配置,
+      接口们: 新
+    });
+  };
+  const 存 = async () => {
+    try {
+      const r = await fetch(接口('/modelcfg/save'), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          接口们,
+          默认: 配置.默认,
+          用途: 配置.用途
+        })
+      });
+      const d = await r.json();
+      设话(d.说明 ?? (d.ok ? "存好了" : "没存上"));
+      await 拉();
+    } catch (e) {
+      设话("存不上：" + e.message);
+    }
+  };
+  const 测一条 = async x => {
+    设话("在测……");
+    try {
+      const r = await fetch(接口('/modelcfg/test'), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          名: x.名,
+          地址: x.地址,
+          模型: x.模型,
+          钥匙: x.钥匙 ?? ''
+        })
+      });
+      const d = await r.json();
+      设话((d.ok ? "通了：" : "不通：") + (d.说明 ?? "") + (d.毫秒 ? `（${d.毫秒}ms）` : ""));
+    } catch (e) {
+      设话("测不了：" + e.message);
+    }
+  };
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "sblock",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "shead",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "shead-t",
+        children: "模型接口"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "sp"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "linkbtn",
+        onClick: () => 设配置({
+          ...配置,
+          接口们: [...接口们, {
+            名: "",
+            地址: "",
+            模型: "",
+            钥匙: ""
+          }]
+        }),
+        children: "＋ 加一条"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "linkbtn",
+        onClick: 存,
+        children: "保存"
+      })]
+    }), 接口们.length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "sdesc",
+      children: "还没有接口。点「加一条」，填名字、地址、模型名、钥匙。"
+    }), 接口们.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "sitem",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sfields",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("input", {
+          className: "sinput w1",
+          placeholder: "名字",
+          value: x.名 ?? "",
+          onChange: e => 改一条(i, "名", e.target.value)
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("input", {
+          className: "sinput",
+          placeholder: "地址，例如 https://api.deepseek.com/v1",
+          value: x.地址 ?? "",
+          onChange: e => 改一条(i, "地址", e.target.value)
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("input", {
+          className: "sinput w2",
+          placeholder: "模型名",
+          value: x.模型 ?? "",
+          onChange: e => 改一条(i, "模型", e.target.value)
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sfields",
+        style: {
+          marginTop: 'var(--sp-2)'
+        },
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("input", {
+          className: "sinput",
+          type: "password",
+          placeholder: x.有钥匙 ? `钥匙已存（尾号 ${x.钥匙尾巴}），要换就填新的` : "填钥匙",
+          value: x.钥匙 ?? "",
+          onChange: e => 改一条(i, "钥匙", e.target.value)
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          className: "stoggle",
+          onClick: () => 测一条(x),
+          children: "测"
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          className: "stoggle",
+          onClick: () => {
+            const 新 = 接口们.filter((_, j) => j !== i);
+            设配置({
+              ...配置,
+              接口们: 新
+            });
+          },
+          children: "删"
+        })]
+      })]
+    }, i)), 话 !== "" && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "sdesc",
+      style: {
+        marginTop: 'var(--sp-3)'
+      },
+      children: 话
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "shint",
+      children: "钥匙只存在本地文件里，不进账本、不进上下文。"
+    })]
+  });
+}
+function 设置({
+  模型们,
+  当前模型,
+  换模型,
+  清屏,
+  字号,
+  设字号,
+  字体,
+  设字体
+}) {
+  const [日志, 设日志] = reactExports.useState(null);
+  const 拉日志 = reactExports.useCallback(async () => {
+    try {
+      const r = await fetch(接口('/logs?n=60'));
+      const d = await r.json();
+      设日志((d.行们 ?? []).map(x => {
+        // 每行带上本地日期和来源（2026-12-11）：以前只有级别和事情，看不出哪天、谁记的
+        const 时 = x.本地 ?? String(x.时 ?? '').replace('T', ' ').slice(0, 19);
+        const 源 = x.来源 ? '[' + x.来源 + '] ' : '';
+        return `${时} [${x.级}] ${源}${x.事}${x.细?.错误 ? '｜' + x.细.错误 : ''}`;
+      }).reverse().join('\n') || '（没有日志）');
+    } catch {
+      设日志('日志读不到');
+    }
+  }, []);
+  reactExports.useEffect(() => {
+    拉日志();
+  }, [拉日志]);
+  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "page spage",
+    children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "sinner",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("h1", {
+        className: "pagetitle",
+        children: "设置"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(模型面板, {}), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sblock",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "shead",
+          children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "外观"
+          })
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-k",
+            children: "字体"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-v",
+            children: /*#__PURE__*/jsxRuntimeExports.jsxs("select", {
+              className: "sel",
+              value: 字体,
+              onChange: e => 设字体(e.target.value),
+              children: [/*#__PURE__*/jsxRuntimeExports.jsx("option", {
+                value: "system",
+                children: "系统默认"
+              }), /*#__PURE__*/jsxRuntimeExports.jsx("option", {
+                value: "黑体",
+                children: "黑体"
+              }), /*#__PURE__*/jsxRuntimeExports.jsx("option", {
+                value: "宋体",
+                children: "宋体"
+              }), /*#__PURE__*/jsxRuntimeExports.jsx("option", {
+                value: "楷体",
+                children: "楷体"
+              }), /*#__PURE__*/jsxRuntimeExports.jsx("option", {
+                value: "等宽",
+                children: "等宽"
+              })]
+            })
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-k",
+            children: "字号"
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "srow-v",
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("input", {
+              className: "srange",
+              type: "range",
+              min: "14",
+              max: "22",
+              step: "1",
+              value: 字号,
+              onChange: e => 设字号(Number(e.target.value))
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              className: "srow-v num",
+              style: {
+                marginLeft: 'var(--sp-3)'
+              },
+              children: [字号, "px"]
+            })]
+          })]
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sblock",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "shead",
+          children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "模型"
+          })
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-k",
+            children: "默认模型"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-v",
+            children: /*#__PURE__*/jsxRuntimeExports.jsx("select", {
+              className: "sel",
+              value: 当前模型,
+              onChange: e => 换模型(e.target.value),
+              children: (模型们.length ? 模型们 : [当前模型]).filter(Boolean).map(m => /*#__PURE__*/jsxRuntimeExports.jsx("option", {
+                value: m,
+                children: m
+              }, m))
+            })
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "srow",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-k",
+            children: "对话"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "srow-v",
+            children: /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+              className: "linkbtn",
+              onClick: 清屏,
+              children: [/*#__PURE__*/jsxRuntimeExports.jsx(Trash2, {
+                size: 15
+              }), "清屏（只清页面）"]
+            })
+          })]
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "sblock",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "shead",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "shead-t",
+            children: "日志"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "sp"
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+            className: "linkbtn",
+            onClick: 拉日志,
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx(RefreshCw, {
+              size: 15
+            }), "刷新"]
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "logbox",
+          children: 日志 === null ? '正在读……' : 日志
+        })]
+      })]
+    })
+  });
+}// 滚动跟随（2026-12-25 18:20 重写）：你往上滚，它就不跟了
+//
+// 病根（用户实测：「它始终在把我往底部拽，我没法正常滑动」）：
+// 第一版把「跟不跟」判成「离底 120 像素内就算跟」。你滑上去 60 像素，
+// 工具组一展开、屏幕外的消息一排版，视口高度就跟着变——它趁机把你贴回底部。
+// 你滑多少都被拽回去，怎么滑都像没滑。是我这一版判据写松了。
+//
+// 现在的规矩（三条，缺一不可）：
+//   1. 你往上滚（滚轮／手指／拖滚动条）→ 立刻不跟，一个像素都不贴。
+//      在 wheel 事件里就定下来，不等 scroll 事件——不然同一帧的排版会抢在前面。
+//   2. 你刚动过手（250 毫秒内）→ 不贴。同一帧里视口高度变了也照样不碰。
+//   3. 只有「本来就在底部」才贴。往下滑回底部那一圈（48 像素）才恢复跟随。
+//
+// 程序自己贴的底不算「人动了」：ackTop 记的就是程序认下的位置，
+// 跟它对不上才当是人在滚。
+
+
+// 离底多远算「就在底部」。往下滑回这一圈里才恢复跟随。
+const 跟阈值 = 48;
+// 你刚动过手多久之内不贴底（毫秒）
+const 手感窗口 = 250;
+function 用滚动跟随(锚点, 可见 = true) {
   const ackTop = reactExports.useRef(0);
-  const pending = reactExports.useRef(false);
   const following = reactExports.useRef(true);
-  const 计时 = reactExports.useRef(null);
+  const 首贴 = reactExports.useRef(false);
+  const 盒ref = reactExports.useRef(null);
+  const 上次顶 = reactExports.useRef(0);
+  const 末次动手 = reactExports.useRef(0);
+  const 起点指 = reactExports.useRef(0);
   const 找盒 = reactExports.useCallback(起点 => {
     let el = 起点;
     while (el && el !== document.body) {
@@ -7545,136 +7583,117 @@ function 用滚动跟随(锚点) {
   }, []);
   const 贴底 = reactExports.useCallback(盒 => {
     if (!盒) return;
+    if (盒.clientHeight <= 0) return; // 藏起来了：量不出位置，别乱写
     盒.scrollTop = 盒.scrollHeight;
     ackTop.current = 盒.scrollTop;
+    上次顶.current = 盒.scrollTop;
   }, []);
   reactExports.useEffect(() => {
     const 盒 = 锚点.current ? 找盒(锚点.current) : null;
     if (!盒) return;
-    const 采样 = () => {
-      const 离 = 盒.scrollHeight - 盒.scrollTop - 盒.clientHeight;
-      following.current = 离 <= 底阈值;
-      pending.current = false;
-      ackTop.current = 盒.scrollTop;
-    };
+    盒ref.current = 盒;
+    const 离底 = () => Math.max(0, 盒.scrollHeight - 盒.scrollTop - 盒.clientHeight);
     const 滚动时 = () => {
-      const 离 = 盒.scrollHeight - 盒.scrollTop - 盒.clientHeight;
-      // 用户动过手的判定：和「上次认定的位置」差超过 0.5 像素
-      const 动过 = Math.abs(盒.scrollTop - Math.min(ackTop.current, 盒.scrollHeight - 盒.clientHeight)) > 0.5;
-      if (!动过) return;
-      // 正好滚到底了：立刻恢复跟随
-      if (离 < 1) {
-        following.current = true;
-        pending.current = false;
-        ackTop.current = 盒.scrollTop;
+      // 程序自己贴的底不算「人动了」
+      const 认位 = Math.min(ackTop.current, Math.max(0, 盒.scrollHeight - 盒.clientHeight));
+      if (Math.abs(盒.scrollTop - 认位) <= 0.5) return;
+      const 上 = 盒.scrollTop < 上次顶.current - 2;
+      上次顶.current = 盒.scrollTop;
+      ackTop.current = 盒.scrollTop;
+      if (上) {
+        following.current = false;
         return;
-      }
-      pending.current = true;
-      if (计时.current) clearTimeout(计时.current);
-      计时.current = setTimeout(采样, 500);
+      } // 往上滑：立刻不跟
+      if (离底() <= 跟阈值) following.current = true; // 滑回底部才恢复
     };
-    const 手势 = () => {
-      // 手势只做两件事：标 pending、取消等待中的采样。绝不在手势里改 following。
-      pending.current = true;
-      if (计时.current) clearTimeout(计时.current);
-    };
-    const 松手 = () => 采样();
     const 变化 = () => {
-      if (pending.current) return; // 用户还没定论：一个像素都不碰
-      if (following.current) 贴底(盒); // 只有确认在跟，才贴
+      if (!following.current) return; // 你走开了：一个像素都不碰
+      if (Date.now() - 末次动手.current < 手感窗口) return; // 你刚动过手：不碰
+      贴底(盒);
+    };
+
+    // 往上滚：当场就定「不跟」，不等 scroll 事件。
+    // 差一点点（还在底部那一圈里）就别停——只是轻轻挪一下而已。
+    const 滚轮 = e => {
+      末次动手.current = Date.now();
+      if (typeof e.deltaY !== 'number' || e.deltaY >= 0) return;
+      if (离底() + -e.deltaY > 跟阈值) following.current = false;
+    };
+    const 触摸起 = e => {
+      末次动手.current = Date.now();
+      const t = e.touches && e.touches[0];
+      if (t) 起点指.current = t.clientY;
+    };
+    const 触摸动 = e => {
+      末次动手.current = Date.now();
+      const t = e.touches && e.touches[0];
+      if (!t) return;
+      // 手指往下拖 = 视口往上走 = 往上读
+      if (t.clientY > 起点指.current) following.current = false;
+    };
+    const 按键 = e => {
+      末次动手.current = Date.now();
+      if (e.key === 'PageUp' || e.key === 'ArrowUp') following.current = false;
+    };
+    const 动手 = () => {
+      末次动手.current = Date.now();
     };
     盒.addEventListener('scroll', 滚动时, {
       passive: true
     });
-    盒.addEventListener('scrollend', 松手);
-    盒.addEventListener('wheel', 手势, {
+    盒.addEventListener('wheel', 滚轮, {
       passive: true
     });
-    盒.addEventListener('touchstart', 手势, {
+    盒.addEventListener('touchstart', 触摸起, {
       passive: true
     });
-    盒.addEventListener('pointerdown', 手势, {
+    盒.addEventListener('touchmove', 触摸动, {
       passive: true
     });
-    盒.addEventListener('keydown', 手势);
+    盒.addEventListener('keydown', 按键);
+    盒.addEventListener('pointerdown', 动手, {
+      passive: true
+    });
     let 观察 = null;
     if (typeof ResizeObserver === 'function') {
       观察 = new ResizeObserver(变化);
       观察.observe(盒);
       if (盒.firstElementChild) 观察.observe(盒.firstElementChild);
     }
-    // 首屏落底
-    贴底(盒);
+
+    // 首屏落底：只来一次
+    if (!首贴.current) {
+      首贴.current = true;
+      贴底(盒);
+    }
     return () => {
       盒.removeEventListener('scroll', 滚动时);
-      盒.removeEventListener('scrollend', 松手);
-      盒.removeEventListener('wheel', 手势);
-      盒.removeEventListener('touchstart', 手势);
-      盒.removeEventListener('pointerdown', 手势);
-      盒.removeEventListener('keydown', 手势);
+      盒.removeEventListener('wheel', 滚轮);
+      盒.removeEventListener('touchstart', 触摸起);
+      盒.removeEventListener('touchmove', 触摸动);
+      盒.removeEventListener('keydown', 按键);
+      盒.removeEventListener('pointerdown', 动手);
       if (观察) 观察.disconnect();
-      if (计时.current) clearTimeout(计时.current);
+      if (盒ref.current === 盒) 盒ref.current = null;
     };
   }, [锚点, 找盒, 贴底]);
+
+  // 切页签：藏起来的时候别动它的位置，回来时按刚才的意图接着走。
+  const 上次可 = reactExports.useRef(true);
+  reactExports.useEffect(() => {
+    const 盒 = 盒ref.current;
+    if (上次可.current === 可见) return;
+    上次可.current = 可见;
+    if (!盒 || !可见) return;
+    if (following.current) 贴底(盒);else 盒.scrollTop = 上次顶.current;
+  }, [可见, 贴底]);
   return {
     强制贴底: reactExports.useCallback(盒 => {
       following.current = true;
-      pending.current = false;
       贴底(盒);
-    }, [贴底])
+    }, [贴底]),
+    是否跟随: reactExports.useCallback(() => following.current, [])
   };
-}// 审批卡（2026-12-02 照 DSH）：不弹窗，直接长在对话里。
-// 一行状态 → 一句说明 → 要碰的路径 → 两个按钮；点完就地变成结果，不再能点。
-function 审批卡({
-  件
-}) {
-  const [态, 设态] = reactExports.useState('等'); // 等 | 允许 | 拒绝
-  const 路径们 = Array.isArray(件.路径们) ? 件.路径们 : Array.isArray(件.路径) ? 件.路径 : [];
-  const 回 = async 允许 => {
-    设态(允许 ? '允许' : '拒绝');
-    try {
-      await fetch(接口('/approve'), {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json'
-        },
-        body: JSON.stringify({
-          id: 件.id,
-          允许
-        })
-      });
-    } catch (e) {
-      静默(e, '部件-审批');
-    }
-  };
-  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-    className: 'appcard ' + (态 === '等' ? '' : 'done'),
-    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "apphead",
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("i", {
-        className: 'appdot ' + 态
-      }), 态 === '等' ? '等待审批' : 态 === '允许' ? '已允许这一次' : '已拒绝']
-    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "appbody",
-      children: ["工具 ", /*#__PURE__*/jsxRuntimeExports.jsx("b", {
-        children: 件.工具
-      }), " 想动地盘外的东西", 件.原因 ? '：' + 件.原因 : '。']
-    }), 路径们.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
-      className: "appcode",
-      children: 路径们.join('\n')
-    }), 态 === '等' && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "appactions",
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
-        className: "appno",
-        onClick: () => 回(false),
-        children: "拒绝"
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-        className: "appyes",
-        onClick: () => 回(true),
-        children: "允许一次"
-      })]
-    })]
-  });
 }// 目标卡算账（2026-12-24）
 //
 // 纯函数：吃一串目标事件，吐目标卡要显示的东西。不做界面活，能直接进 node --test。
@@ -8391,16 +8410,20 @@ function 画块(p, i, 传) {
     重发,
     全开
   } = 传;
+  // 键要稳（2026-12-25）：拿数组下标当键，前面多插一个块（心跳标记塞在开头…），
+  // 后面那个块的键就变了 → React 把它拆了重建 → 卡片跳一下，连已点的状态都丢。
+  // 审批卡、工具卡自带 id，就用 id 当键；没 id 的块才退回下标。
+  const 键 = p.type === 'approval' ? '审' + String(p.id ?? i) : p.type === 'tool' ? '工' + String(p.id ?? i) : i;
   // 思考卡片一律默认收起（2026-12-02 照 DSH 改）：流式时不自动展开，
   // 不然它会一边写一边把卡片撑开，看着一直在跳。想看自己点。
   // 目标卡（2026-12-24）：这一轮的头，不折、不进过程折叠里
   if (p.type === 'goal') return /*#__PURE__*/jsxRuntimeExports.jsx(目标块, {
     件: p
-  }, i);
+  }, 键);
   if (p.type === 'think') return /*#__PURE__*/jsxRuntimeExports.jsx(思考块, {
     文本: p.text,
     全量: 全开
-  }, i);
+  }, 键);
   // 派活给子智能体的工具卡走专属卡（2026-12-24）：
   // 派活的参数是一整件活、回报又长，用普通工具卡看不出派了什么。
   if (p.type === 'tool' && (p.名 === 'spawn_task' || p.名 === 'delegate_to_agent')) {
@@ -8408,39 +8431,36 @@ function 画块(p, i, 传) {
       件: p,
       开预览: 开预览,
       全量: 全开
-    }, i);
+    }, 键);
   }
   if (p.type === 'tool') return /*#__PURE__*/jsxRuntimeExports.jsx(工具块, {
     件: p,
     开预览: 开预览,
     全量: 全开
-  }, i);
+  }, 键);
   if (p.type === 'note') return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
     className: 'note ' + (p.级 ?? 'cut'),
     children: p.text
-  }, i);
+  }, 键);
   if (p.type === 'error') return /*#__PURE__*/jsxRuntimeExports.jsx(错误卡, {
     件: p,
     重发: 重发
-  }, i);
-  if (p.type === 'approval') return /*#__PURE__*/jsxRuntimeExports.jsx(审批卡, {
-    件: p
-  }, i);
+  }, 键);
   if (p.type === 'summary') return /*#__PURE__*/jsxRuntimeExports.jsx(摘要块卡, {
     件: p
-  }, i);
+  }, 键);
   if (p.type === 'heartbeat') return /*#__PURE__*/jsxRuntimeExports.jsx(心跳块, {
     件: p
-  }, i);
+  }, 键);
   if (p.type === 'image') return /*#__PURE__*/jsxRuntimeExports.jsx("img", {
     className: "msgimg",
     src: 接口('/file?path=' + encodeURIComponent(p.path)),
     alt: "图"
-  }, i);
+  }, 键);
   return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
     className: "md",
     dangerouslySetInnerHTML: 渲染(p.text)
-  }, i);
+  }, 键);
 }
 
 /** 这一轮跑了多久（秒）。
@@ -8489,11 +8509,13 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
   // 目标卡（2026-12-24）：单独拎出来画在最前面。它是这一轮的头，
   // 既不折进过程里，也不跟正文混排——用户盯着的是「走到第几步、哪步成了」。
   const 目标们 = 全部们.filter(p => p.type === 'goal');
+  // 审批卡（2026-12-25 18:30）不在流里了：改成盖在输入框上面的弹层，
+  // 点完就下去。这儿只负责把它从这条消息里摘出去（别在流里再画一张）。
   const 过程们 = 全部们.filter(p => (p.type === 'think' || p.type === 'tool') && !是委派(p));
   // 过程按工具归组（2026-12-24）：连续的同名工具合成一组，
   // 组头一句人话概括（「读了 3 个文件」）。展开后是几条能扫的轨，不是一堵墙。
   const 组们 = 算分组(过程们);
-  const 其余们 = 全部们.filter(p => p.type !== 'goal' && (!(p.type === 'think' || p.type === 'tool') || 是委派(p)));
+  const 其余们 = 全部们.filter(p => p.type !== 'goal' && p.type !== 'approval' && (!(p.type === 'think' || p.type === 'tool') || 是委派(p)));
   const 秒 = 共执行秒(条);
   const 折过程 = 走流 === false && 过程们.length >= 2;
   const 过程摘要 = (() => {
@@ -8576,11 +8598,16 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
             size: 13,
             className: "foldcaret"
           }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "rf-dot"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
             className: "rf-title",
             children: 秒 > 0 ? '共执行 ' + 时长文(秒) : '执行过程'
           }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
             className: "rf-sub",
             children: 过程摘要
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "rf-more",
+            children: 折开 ? '收起' : '展开'
           })]
         }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
           className: "runfoldbody",
@@ -8601,7 +8628,75 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
       }
     })]
   });
-});// 上下文占用气泡（2026-12-02 照 DSH 做的）：
+});// 审批卡（2026-12-25 18:30 改成弹层）：盖在输入框上面，不长在对话流里。
+//
+// 为什么改：长在流里的那张卡，两轮摸索下来越改越怪——贴在消息里会跟正文叠在一起，
+// 钉在顶上又会盖住字。主流做法就一条：审批来了，弹一条在输入框上面，
+// 你点「允许一次」或者「拒绝」，它立刻下去。这儿就照这个来。
+//
+// 状态由外面管（部件-对话.jsx 有一份「已答」表）：点完就收起来；
+// 要是没发出去（过期 / 网络不对），让它回来，并说清楚为什么。
+function 审批卡({
+  件,
+  设答,
+  通知
+}) {
+  const 路径们 = Array.isArray(件.路径们) ? 件.路径们 : Array.isArray(件.路径) ? 件.路径 : [];
+  const 回 = async 允许 => {
+    // 先收起来：点完就该下去，等网络往返才收，手感不对
+    设答?.(件.id, 允许 ? '允许' : '拒绝');
+    try {
+      const r = await fetch(接口('/approve'), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          id: 件.id,
+          允许
+        })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (d.ok === false) {
+        // 过期了 / 答过了：让它回来，别让人以为批过了
+        设答?.(件.id, '');
+        通知?.(String(d.说明 ?? d.错误 ?? '这张审批没成'));
+      }
+    } catch (e) {
+      设答?.(件.id, '');
+      通知?.('审批没发出去：' + (e?.message ?? e));
+      静默(e, '部件-审批');
+    }
+  };
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "appcard",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "apphead",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("i", {
+        className: "appdot"
+      }), "等待审批"]
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "appbody",
+      children: ["工具 ", /*#__PURE__*/jsxRuntimeExports.jsx("b", {
+        children: 件.工具
+      }), " 想动地盘外的东西", 件.原因 ? '：' + 件.原因 : '。']
+    }), 路径们.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
+      className: "appcode",
+      children: 路径们.join('\n')
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "appactions",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "appno",
+        onClick: () => 回(false),
+        children: "拒绝"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "appyes",
+        onClick: () => 回(true),
+        children: "允许一次"
+      })]
+    })]
+  });
+}// 上下文占用气泡（2026-12-02 照 DSH 做的）：
 // 点底部那个「上下文 xx k」弹出来——已用多少 / 窗口多少、一条分段进度条，
 // 下面三行：系统提示词、工具定义、对话消息各占多少。
 const 万 = n => n >= 10000 ? (n / 10000).toFixed(0) + '万' : String(Math.round(n));
@@ -8784,8 +8879,9 @@ function 后台任务条() {
     }
   };
 
-  // 一个任务都没有、也没展开：这条不占地方
-  if (任务们.length === 0 && !开) return null;
+  // 只有在跑的任务才常驻（2026-12-24）：一条不动的条占着地方，
+  // 让人以为有事在跑。跑完了就收起来；用户自己点开过就还留着。
+  if (跑着 === 0 && !开) return null;
   return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
     className: "jobwrap",
     children: [/*#__PURE__*/jsxRuntimeExports.jsxs("button", {
@@ -9110,8 +9206,16 @@ function 输入区({
   目标档 = false,
   设目标档 = () => {}
 }) {
-  // 数字栏默认只露速度和上下文，其余点「详情」才看（2026-12-02）
-  const [详, 设详] = reactExports.useState(false);
+  // 模式三档（2026-12-24 再定调）：以前是两个互相排斥的开关平铺在提示行里，
+  // 看不出是三档，也看不出互斥。现在收成一个分段控件，当前档一眼可见。
+  const 设档 = 档 => {
+    const 干活 = 档 === 'work';
+    const 目标 = 档 === 'goal';
+    设干活档(干活);
+    设目标档(目标);
+    localStorage.setItem('干活档', 干活 ? '开' : '关');
+    localStorage.setItem('目标档', 目标 ? '开' : '关');
+  };
   // 识别输入里的 Windows 绝对路径（2026-12-02）：会提示「已识别」，发送时自动带上
   const 路径们 = (String(输入 ?? '').match(/[A-Za-z]:\\[^\s"'<>|]+/g) ?? []).slice(0, 6);
   return /*#__PURE__*/jsxRuntimeExports.jsx(jsxRuntimeExports.Fragment, {
@@ -9200,97 +9304,108 @@ function 输入区({
           })]
         })]
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "footrow",
-        children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "statbar",
-          children: 用量 === null ? /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            children: "（还没有这一轮的数）"
-          }) : /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
-            children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-              children: [用量.速度, " tok/s"]
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              className: "sep",
-              children: "·"
-            }), /*#__PURE__*/jsxRuntimeExports.jsx(上下文占用, {
-              已用: 用量.上下文
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              className: "sep",
-              children: "·"
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-              className: "statmore",
-              onClick: () => 设详(!详),
-              title: "更多这一轮的数",
-              children: 详 ? '收起' : '详情'
-            }), 详 && /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
-              children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-                className: "sep",
-                children: "·"
-              }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-                children: ["第 ", 用量.轮, " 轮"]
-              }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-                className: "sep",
-                children: "·"
-              }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-                children: ["提示 ", 用量.提示, " / 输出 ", 用量.完成]
-              }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-                className: "sep",
-                children: "·"
-              }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-                className: "hi",
-                children: ["缓存命中 ", 用量.提示 > 0 ? ((用量.命中 ?? 0) / 用量.提示 * 100).toFixed(1) : '0.0', "%"]
-              }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-                className: "sep",
-                children: "·"
-              }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-                children: [(用量.毫秒 / 1000).toFixed(1), "s"]
-              })]
-            })]
-          })
-        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: "hint",
+        className: "modebar",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "modepick",
+          role: "group",
+          "aria-label": "跑哪一档",
           children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
-            className: 'focuschip lv' + 专注,
-            onClick: () => 改专注(专注 === 0 ? 1 : 专注 === 1 ? 2 : 0),
-            title: 专注 === 0 ? '收掉右栏，专心说话' : 专注 === 1 ? '连左边也收，全屏' : '恢复（Esc）',
-            children: 专注 === 0 ? '专注' : 专注 === 1 ? '全屏' : '恢复'
+            className: !干活档 && !目标档 ? 'on' : '',
+            onClick: () => 设档('chat'),
+            title: "普通对话",
+            children: "对话"
           }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-            className: "autospeak" + (自动念 ? " on" : ""),
-            onClick: () => {
-              const 新 = !自动念;
-              设自动念(新);
-              localStorage.setItem("自动念", 新 ? "开" : "关");
-            },
-            title: "说完自动念出来",
-            children: 自动念 ? "自动念：开" : "自动念：关"
+            className: 干活档 ? 'on' : '',
+            onClick: () => 设档('work'),
+            title: "干活档：改文件会先验证再收工。",
+            children: "干活"
           }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-            className: "workchip" + (干活档 ? " on" : ""),
-            onClick: () => {
-              const 新 = !干活档;
-              设干活档(新);
-              localStorage.setItem("干活档", 新 ? "开" : "关");
-              // 独立第三档：开一个就关另一个（2026-12-24）
-              if (新) {
-                设目标档(false);
-                localStorage.setItem("目标档", "关");
-              }
-            },
-            title: 干活档 ? "干活档：开。改文件会先验证再收工。" : "干活档：关。普通对话。",
-            children: 干活档 ? "干活：开" : "干活：关"
-          }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-            className: "workchip" + (目标档 ? " on" : ""),
-            onClick: () => {
-              const 新 = !目标档;
-              设目标档(新);
-              localStorage.setItem("目标档", 新 ? "开" : "关");
-              if (新) {
-                设干活档(false);
-                localStorage.setItem("干活档", "关");
-              }
-            },
-            title: 目标档 ? "目标档：开。先拆计划，再一步步干，每步打勾。" : "目标档：关。",
-            children: 目标档 ? "目标：开" : "目标：关"
-          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            children: "回车发送，Shift+回车换行；文档和文本可以直接拖进来"
+            className: 目标档 ? 'on' : '',
+            onClick: () => 设档('goal'),
+            title: "目标档：先拆计划，再一步步干，每步打勾。",
+            children: "目标"
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "sp"
+        }), 用量 !== null && /*#__PURE__*/jsxRuntimeExports.jsx(上下文占用, {
+          已用: 用量.上下文
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+          className: "moremenu",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("summary", {
+            title: "这一轮的数、专注、朗读",
+            children: "⋯"
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "menuitems",
+            children: [用量 === null ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "mrow",
+              children: "这一轮还没有数"
+            }) : /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+              children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+                className: "mrow",
+                children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                  children: "速度"
+                }), /*#__PURE__*/jsxRuntimeExports.jsxs("b", {
+                  children: [用量.速度, " tok/s"]
+                })]
+              }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+                className: "mrow",
+                children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                  children: "第几轮"
+                }), /*#__PURE__*/jsxRuntimeExports.jsx("b", {
+                  children: 用量.轮
+                })]
+              }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+                className: "mrow",
+                children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                  children: "提示 / 输出"
+                }), /*#__PURE__*/jsxRuntimeExports.jsxs("b", {
+                  children: [用量.提示, " / ", 用量.完成]
+                })]
+              }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+                className: "mrow",
+                children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                  children: "缓存命中"
+                }), /*#__PURE__*/jsxRuntimeExports.jsxs("b", {
+                  children: [用量.提示 > 0 ? ((用量.命中 ?? 0) / 用量.提示 * 100).toFixed(1) : '0.0', "%"]
+                })]
+              }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+                className: "mrow",
+                children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                  children: "这一轮用时"
+                }), /*#__PURE__*/jsxRuntimeExports.jsxs("b", {
+                  children: [(用量.毫秒 / 1000).toFixed(1), "s"]
+                })]
+              })]
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "msep"
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+              className: "mrow",
+              onClick: () => 改专注(专注 === 0 ? 1 : 专注 === 1 ? 2 : 0),
+              children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                children: "专注"
+              }), /*#__PURE__*/jsxRuntimeExports.jsx("b", {
+                children: 专注 === 0 ? '关' : 专注 === 1 ? '收掉右栏' : '全屏'
+              })]
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+              className: "mrow",
+              onClick: () => {
+                const 新 = !自动念;
+                设自动念(新);
+                localStorage.setItem('自动念', 新 ? '开' : '关');
+              },
+              children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                children: "说完自动念"
+              }), /*#__PURE__*/jsxRuntimeExports.jsx("b", {
+                children: 自动念 ? '开' : '关'
+              })]
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "msep"
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "mrow",
+              children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                children: "回车发送，Shift+回车换行"
+              })
+            })]
           })]
         })]
       })]
@@ -10436,6 +10551,28 @@ function 对话({
     开预览
   } = use预览(通知状态);
   const [输入, 设输入] = reactExports.useState('');
+  // 审批（2026-12-25 18:30）：审批卡不再长在流里，改成盖在输入框上面的弹层，
+  // 点一下就下去。「已答」表记着哪几张点过了。
+  const [审批答, 设审批答] = reactExports.useState({});
+  const 设审批态 = reactExports.useCallback((id, 态) => {
+    if (!id) return;
+    设审批答(旧 => ({
+      ...旧,
+      [id]: 态
+    }));
+  }, []);
+  const 待审们 = reactExports.useMemo(() => {
+    const 出 = [];
+    for (const 条 of 条们) {
+      for (const p of 条.parts ?? []) {
+        if (p?.type !== 'approval') continue;
+        const 态 = 审批答[p.id];
+        if (态 === '允许' || 态 === '拒绝') continue; // 点过了：不上了
+        出.push(p);
+      }
+    }
+    return 出;
+  }, [条们, 审批答]);
   const [拖, 设拖] = reactExports.useState(false);
   // 收件（图/文档）也抽成钩子了（2026-12-05）：上传、真实路径、数量上限都在 收件.js。
   const {
@@ -10486,26 +10623,15 @@ function 对话({
     };
   }, []);
 
-  /**
-   * 跟随意图（2026-12-02 照 DSH 的 ScrollFollow）：
-   * 「跟不跟」是个独立状态，不靠每次现算离底。滚轮一往上、或者你手动拉开，
-   * 意图立刻变成「不跟」，内容再长也不许动你；只有回到离底 120 像素内才恢复跟随。
-   */
-  const 跟随意图 = reactExports.useRef(true);
-  const 上次滚动 = reactExports.useRef({
-    顶: 0,
-    在底: true
-  });
-  // 挂载时先按「跟」算，免得第一帧就被一个滚动静默成「不跟」
-  reactExports.useEffect(() => {
-    跟随意图.current = true;
-  }, []);
+  // 「跟不跟」搬进 滚动跟随.js 了（2026-12-25）：离底多远算跟着、什么时候停跟，
+  // 那儿一处说了算，别在这儿再留一份半吊子的。
 
   // 滚动交给 滚动跟随.js（2026-12-03 照 DSH 重写）：这里只留几个转交的壳，
   // 老代码还在调它们（扩窗、首次定位、发送后贴底），行为统一由控制器决定。
   const {
-    强制贴底
-  } = 用滚动跟随(底);
+    强制贴底,
+    是否跟随
+  } = 用滚动跟随(底, 可见);
   const 取滚动盒 = reactExports.useCallback(起点 => {
     let el = 起点;
     while (el && el !== document.body) {
@@ -10519,10 +10645,16 @@ function 对话({
     if (!盒) return;
     // 关键（2026-12-03）：发送循环每来一个包都会喊一次滚到底。
     // 这里以前无条件贴底，等于每个字都把人按回底部——被拽就是它。
-    // 只有「明确要求」或「人本来就在底部 25 像素内」才动。
-    const 离 = 盒.scrollHeight - 盒.scrollTop - 盒.clientHeight;
-    if (强制 === true || 离 <= 25) 强制贴底(盒);
-  }, [取滚动盒, 强制贴底]);
+    // 2026-12-25 18:20：不再自己拿距离判断，改听滚动跟随的「跟随意图」——
+    // 你往上滚了就算走开了，内容再变高也不碰你的视口；
+    // 滑回底部才恢复跟随（那边管阈值，这里只管听不听它的）。
+    if (强制 === true) {
+      强制贴底(盒);
+      return;
+    }
+    if (!是否跟随()) return;
+    强制贴底(盒);
+  }, [取滚动盒, 强制贴底, 是否跟随]);
   const 记滚动 = reactExports.useCallback(() => {}, []);
 
   /**
@@ -10546,10 +10678,6 @@ function 对话({
     if (首次定位.current) return;
     首次定位.current = true;
     盒.scrollTop = 盒.scrollHeight;
-    上次滚动.current = {
-      顶: 盒.scrollTop,
-      在底: true
-    };
     设就绪(true);
   }, [条们.length]);
 
@@ -10595,17 +10723,10 @@ function 对话({
       return 新;
     });
   }, [设条们]);
-  // 藏起来再回来（2026-12-10 不发飘）：display:none 时滚动位置算不出来，
-  // 回到对话页要重新贴底，不然会停在一半。
-  reactExports.useEffect(() => {
-    if (可见) {
-      try {
-        滚到底(true);
-      } catch (e) {
-        静默(e, '部件-对话');
-      }
-    }
-  }, [可见, 滚到底]);
+  // 藏起来再回来（2026-12-10 不发飘）：display:none 时滚动位置算不出来。
+  // 2026-12-25：交给 滚动跟随.js 管——它记着刚才是「跟着」还是「走开了」：
+  // 跟着就重新贴底；走开了就留在原来那位置（别再一把把人拽到底）。
+
   reactExports.useEffect(() => {
     滚到底();
   }, [条们, 滚到底]);
@@ -10846,14 +10967,14 @@ function 对话({
         },
         children: "收一段"
       })]
-    }), 开面板 || 预览 !== null ? null : /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-      className: "panelbtn",
-      onClick: () => 设开面板(true),
-      title: "打开右侧面板（文件列表）",
-      children: "文件"
     }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       className: "workspace",
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      children: [开面板 || 预览 !== null ? null : /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "panelbtn",
+        onClick: () => 设开面板(true),
+        title: "打开右侧面板（文件列表）",
+        children: "文件"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
         className: "stream",
         onScroll: 滚动时,
         style: {
@@ -10936,30 +11057,43 @@ function 对话({
     }), 拖 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
       className: "dropmask",
       children: "松手就放进来"
-    }), /*#__PURE__*/jsxRuntimeExports.jsx(输入区, {
-      文件们: 文件们,
-      设文件们: 设文件们,
-      图片们: 图片们,
-      设图片们: 设图片们,
-      输入: 输入,
-      设输入: 设输入,
-      粘贴进来: 粘贴进来,
-      拖进来: 拖进来,
-      专注: 专注,
-      改专注: 改专注,
-      在听: 在听,
-      停下听: 停下听,
-      开始听: 开始听,
-      忙: 忙,
-      叫停: 叫停,
-      发: 发,
-      用量: 用量,
-      自动念: 自动念,
-      设自动念: 设自动念,
-      干活档: 干活档,
-      设干活档: 设干活档,
-      目标档: 目标档,
-      设目标档: 设目标档
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "inputdock",
+      children: [待审们.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "appovl",
+        children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "appovlin",
+          children: 待审们.map(p => /*#__PURE__*/jsxRuntimeExports.jsx(审批卡, {
+            件: p,
+            设答: 设审批态,
+            通知: 通知状态
+          }, String(p.id)))
+        })
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(输入区, {
+        文件们: 文件们,
+        设文件们: 设文件们,
+        图片们: 图片们,
+        设图片们: 设图片们,
+        输入: 输入,
+        设输入: 设输入,
+        粘贴进来: 粘贴进来,
+        拖进来: 拖进来,
+        专注: 专注,
+        改专注: 改专注,
+        在听: 在听,
+        停下听: 停下听,
+        开始听: 开始听,
+        忙: 忙,
+        叫停: 叫停,
+        发: 发,
+        用量: 用量,
+        自动念: 自动念,
+        设自动念: 设自动念,
+        干活档: 干活档,
+        设干活档: 设干活档,
+        目标档: 目标档,
+        设目标档: 设目标档
+      })]
     })]
   });
 }function 内核页() {
@@ -12508,6 +12642,7 @@ const 页 = /*#__PURE__*/reactExports.memo(function 页({
   错 = '',
   重取 = null,
   表 = null,
+  概览 = null,
   children = null
 }) {
   if (表 === null) {
@@ -12551,6 +12686,17 @@ const 页 = /*#__PURE__*/reactExports.memo(function 页({
       }), 说明 !== '' ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
         className: "sdesc",
         children: 说明
+      }) : null, Array.isArray(概览) && 概览.length > 0 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "sover",
+        children: 概览.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "sover-it",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("b", {
+            className: "num",
+            children: x.值
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: x.标签
+          })]
+        }, i))
       }) : null, 错 !== '' ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
         className: "sdesc err",
         children: 错
@@ -12611,48 +12757,72 @@ function 子智能体页() {
     错: 错 ? '读不到角色列表（' + String(错?.message ?? 错) + '）' : '',
     重取: 重取,
     表: 表,
+    概览: [{
+      值: 角色们.length,
+      标签: '角色'
+    }, {
+      值: 角色们.filter(x => x.状态 === '启用').length,
+      标签: '启用'
+    }, {
+      值: 角色们.filter(x => x.状态 !== '启用').length,
+      标签: '冻结'
+    }, {
+      值: 角色们.reduce((s, x) => s + (Number(x.施工记录页数) || 0), 0),
+      标签: '施工记录页'
+    }],
     children: 角色们.length === 0 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
       className: "empty",
       children: "还没有角色。让长命用「建角色」建一个（比如叫「前端」「后端」「测试」），它会带角色卡和施工记录。"
     }) : 角色们.map(角 => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "sblock agt-card",
+      className: "agt-card",
       children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "shead",
+        className: "agt-head",
         children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-          className: "shead-t",
+          className: "agt-name",
           children: 角.名
-        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-          className: "sp"
         }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
           className: 'agt-state ' + (角.状态 === '启用' ? 'on' : 'off'),
           children: 角.状态
-        }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-          className: "shead-n",
-          children: ["施工记录 ", 角.施工记录页数, " 页"]
         })]
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "srow",
-        style: {
-          marginTop: 6
-        },
+        className: "agt-meta",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "agt-m",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "白名单"
+          }), ' ', /*#__PURE__*/jsxRuntimeExports.jsx("b", {
+            children: 角.工具白名单.length
+          }), ' ', /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "个"
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "agt-m",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "允许根"
+          }), ' ', /*#__PURE__*/jsxRuntimeExports.jsx("b", {
+            children: 角.允许根.length
+          }), ' ', /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "个"
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "agt-m",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "施工记录"
+          }), ' ', /*#__PURE__*/jsxRuntimeExports.jsx("b", {
+            children: 角.施工记录页数
+          }), ' ', /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "页"
+          })]
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "agt-foot",
         children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
           className: "linkbtn",
           onClick: () => 拉施工(角.名),
           children: 看施工 === 角.名 ? '收起施工记录' : '看施工记录'
-        }), 角.工具白名单.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "sp"
-          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-            className: "agt-tag",
-            children: ["白名单 ", 角.工具白名单.length, " 个"]
-          })]
-        }), 角.允许根.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "sp"
-          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-            className: "agt-tag",
-            children: ["允许根 ", 角.允许根.length, " 个"]
-          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "agt-note",
+          children: "这一页只读——改权限、冻结、删除，都得长命自己调工具来做"
         })]
       }), 看施工 === 角.名 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
         className: "agt-log",
@@ -12710,11 +12880,11 @@ function 项目页() {
       className: "empty",
       children: "还没有项目。当一件活需要分好几次派、或者好几个角色一起干的时候，长命会建个项目。"
     }) : 项目们.map(项 => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "sblock prj-card",
+      className: "prj-card",
       children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
         className: "shead",
         children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-          className: "shead-t",
+          className: "prj-name",
           children: 项.名
         }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
           className: "sp"
@@ -12852,11 +13022,11 @@ function 技能页() {
     }) : 技能们.map(项 => {
       const 过期 = Number(项.天数) > 30;
       return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: 'sblock skl-card' + (过期 ? ' stale' : ''),
+        className: 'skl-card' + (过期 ? ' stale' : ''),
         children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
           className: "shead",
           children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "shead-t",
+            className: "skl-name",
             children: 项.名
           }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
             className: "sp"
@@ -13161,6 +13331,8 @@ function App() {
   const [会话们, 设会话们] = reactExports.useState([]);
   const [当前号, 设当前号] = reactExports.useState('');
   const [框, 设框] = reactExports.useState(null);
+  // 状态右栏（2026-12-24）：改成抽屉，按需打开。面板页一律不开。
+  const [开状态栏, 设开状态栏] = reactExports.useState(false);
   // 外观三样（侧宽、字号、字体）抽成钩子了（2026-12-05）：逻辑在 外观.js。
   const {
     拖侧栏,
@@ -13366,7 +13538,9 @@ function App() {
     }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       className: "main",
       children: [/*#__PURE__*/jsxRuntimeExports.jsx(顶栏, {
-        当前模型: 当前模型
+        忙: 忙,
+        状态: 状态,
+        开状态栏: () => 设开状态栏(!开状态栏)
       }), /*#__PURE__*/jsxRuntimeExports.jsx(兜错, {
         children: !就绪 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
           className: "page",
@@ -13414,7 +13588,7 @@ function App() {
           }))]
         })
       })]
-    }), /*#__PURE__*/jsxRuntimeExports.jsx(右栏, {
+    }), 页 === 'chat' && 开状态栏 && /*#__PURE__*/jsxRuntimeExports.jsx(右栏, {
       忙: 忙,
       状态: 状态,
       用量: 用量,

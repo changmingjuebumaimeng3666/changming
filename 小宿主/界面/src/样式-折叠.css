@@ -1,29 +1,56 @@
+/* 过程轨 + 工具组（2026-12-24 再定调）
+ *
+ * 一轮跑下来几十个单行卡铺满屏，看着就是一长串噪音。
+ * 主流是跑完收成一行（「共执行 46 秒」），点开才看过程；正文照常留着。
+ * 派活卡不收——派给谁、干了什么是要紧的事，得一眼看见。
+ *
+ * 样式说明：类名一律 rf- / pg- / fl- 前缀，防跟旧选择器撞名。
+ * 颜色一律 var()，不许写死——配色的唯一出处是 styles.css 的令牌层。
+ */
 
-/* 一轮的过程收成一行（2026-12-24）：照 DSH 的「共执行 46 秒 ›」。
- * 为什么：一轮跑下来几十个单行卡铺满屏，看着就是一长串噪音。
- * 主流是跑完收成一行，点开才看过程；正文照常留着。
- * 派活卡不收——派给谁、干了什么是要紧的事，得一眼看见。 */
 .runfold {
-  margin: 2px 0 6px;
+  margin: 4px 0 10px;
 }
 .runfold > summary {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   cursor: pointer;
   list-style: none;
-  padding: 2px 0 2px 14px;
-  border-left: 2px solid var(--line);
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--line-soft);
+  background: var(--bg-soft);
   font-size: 13px;
   color: var(--dim);
+  transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
 }
 .runfold > summary::-webkit-details-marker { display: none; }
-.runfold > summary:hover { color: var(--ink-5); }
-.runfold[open] > summary { border-left-color: var(--line2); }
-.rf-title {
-  font-size: 13px;
-  color: var(--ink-5);
+.runfold > summary:hover {
+  background: var(--panel2);
+  border-color: var(--line);
+  color: var(--text);
+}
+/* 状态点：跑着是橙的（还动），跑完是绿的，失败是红的。 */
+.rf-dot {
   flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dot-ok);
+}
+.rf-dot.run {
+  background: var(--accent);
+  animation: t2pulse 1s ease-in-out infinite;
+}
+.rf-dot.bad {
+  background: var(--err);
+}
+.rf-title {
+  flex: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
 }
 .rf-sub {
   font-size: 12px;
@@ -33,69 +60,77 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.rf-more {
+  flex: none;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--dim2);
+}
+.runfold > summary:hover .rf-more { color: var(--accent); }
 .runfoldbody {
-  margin: 2px 0 4px 14px;
+  margin: 6px 0 4px 4px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line-soft);
 }
 
 /* 过程按工具归组（2026-12-24）：连续同名的工具合成一组，
- * 组头一句人话概括（「读了 3 个文件」），点开才看里面每张卡。
- * 类名一律 pg- 前缀，防跟旧选择器撞名。 */
+ * 组头一句人话概括（「读了 3 个文件」），点开才看里面每张卡。 */
 .pg {
   margin: 1px 0;
 }
 .pg > summary {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   cursor: pointer;
   list-style: none;
-  padding: 1px 0 1px 14px;
-  border-left: 2px solid var(--line);
+  padding: 3px 10px;
+  border-radius: 7px;
   font-size: 13px;
   color: var(--dim);
+  transition: background var(--dur-1) var(--ease);
 }
 .pg > summary::-webkit-details-marker { display: none; }
-.pg > summary:hover { color: var(--ink-5); }
-.pg[open] > summary { border-left-color: var(--line2); }
+.pg > summary:hover { background: var(--panel2); color: var(--text); }
 .pg.run > summary { color: var(--accent); }
 .pg.bad > summary { color: var(--err); }
 .pg-st {
   flex: none;
+  width: 12px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--dot-ok);
 }
 .pg.run .pg-st { color: var(--accent); }
 .pg.bad .pg-st { color: var(--err); }
 .pg-ti {
   flex: none;
-  color: var(--ink-5);
+  color: var(--text);
+  font-weight: 500;
 }
 .pg-body {
-  margin: 1px 0 2px 8px;
+  margin: 1px 0 2px 4px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line-soft);
 }
-
-/* 折叠档位（2026-12-24）：一行摘要 → 前 N 行 → 全量。
- *
- * 为什么单独开文件：styles.css 已经 7 万多字节，同名选择器写两遍就撑坏版式
- * （2026-12-23 刚犯过：.sinput 被写两遍，设置页输入框被撑成 200px 大方块）。
- * 类名一律带 fl- 前缀，防跟旧选择器撞名。
- */
 
 /* 「还有 N 行，点这里看全量」——把全量放在一次明确的点击后面，
  * 免得点开一张卡就被几千行铺满屏。 */
 .fl-more {
   display: inline-block;
-  margin: 6px 0 2px;
-  padding: 2px 9px;
+  margin: 8px 0 2px;
+  padding: 2px 10px;
   font-size: 12px;
   line-height: 1.6;
   color: var(--dim2);
   background: none;
   border: 1px solid var(--line);
-  border-radius: 3px;
+  border-radius: 5px;
   cursor: pointer;
 }
 .fl-more:hover {
-  color: var(--ink-5);
-  border-color: var(--line2);
+  color: var(--accent);
+  border-color: var(--accent-line);
 }
 
 /* 摘要行上的量级小签：「结果 12 行 · 819 字」。 */
@@ -114,11 +149,11 @@
   color: var(--dim2);
   background: none;
   border: 1px solid var(--line);
-  border-radius: 3px;
-  padding: 1px 7px;
+  border-radius: 5px;
+  padding: 1px 8px;
   cursor: pointer;
 }
 .fl-all:hover {
-  color: var(--ink-5);
-  border-color: var(--line2);
+  color: var(--accent);
+  border-color: var(--accent-line);
 }

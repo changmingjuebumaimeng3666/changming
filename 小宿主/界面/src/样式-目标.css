@@ -1,58 +1,59 @@
-/* 目标卡（2026-12-24）：一条能打勾的进度轨。类名一律 gl- 前缀。
-   不折：它就是这一轮的头，过程和正文都排在它后面。 */
+/* 目标卡（2026-12-24 再定调）：一条能打勾的进度轨。类名一律 gl- 前缀。
+ * 不折：它就是这一轮的头，过程和正文都排在它后面。
+ * 样式说明：颜色一律 var()，配色的唯一出处是 styles.css 的令牌层。 */
 .gl {
-  margin: 2px 0 8px;
-  padding: 8px 10px;
+  margin: 2px 0 12px;
+  padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel2);
+  border-radius: 10px;
+  background: var(--panel);
   font-size: 13px;
   line-height: 1.7;
 }
 .gl.done {
-  border-color: var(--line2);
+  border-color: var(--line-ok);
 }
 .gl.bad {
-  border-color: var(--err);
+  border-color: var(--line-err);
 }
 .gl-head {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 8px;
 }
 .gl-dot {
   flex: none;
   color: var(--accent);
+  font-size: 12px;
 }
-.gl.done .gl-dot {
-  color: var(--ok);
-}
-.gl.bad .gl-dot {
-  color: var(--err);
-}
+.gl.done .gl-dot { color: var(--ok); }
+.gl.bad .gl-dot { color: var(--err); }
 .gl-title {
   font-weight: 600;
+  font-size: 15px;
   color: var(--text);
 }
 .gl-accept {
-  margin-top: 2px;
+  margin-top: 4px;
   color: var(--dim);
+  font-size: 13px;
 }
 .gl-label {
   margin-right: 6px;
   color: var(--dim2);
 }
 .gl-steps {
-  margin: 6px 0 2px;
+  margin: 8px 0 2px;
 }
 .gl-row {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 8px;
+  min-height: 26px;
   color: var(--dim);
 }
 .gl-row.run {
-  color: var(--accent);
+  color: var(--text);
 }
 .gl-row.bad {
   color: var(--err);
@@ -60,23 +61,21 @@
 .gl-row.done {
   color: var(--text);
 }
-.gl-st {
-  flex: none;
-  width: 12px;
+.gl-row.todo {
   color: var(--dim2);
 }
-.gl-row.run .gl-st {
-  color: var(--accent);
+.gl-st {
+  flex: none;
+  width: 14px;
+  text-align: center;
+  color: var(--dim2);
 }
-.gl-row.done .gl-st {
-  color: var(--ok);
-}
-.gl-row.bad .gl-st {
-  color: var(--err);
-}
+.gl-row.run .gl-st { color: var(--accent); }
+.gl-row.done .gl-st { color: var(--ok); }
+.gl-row.bad .gl-st { color: var(--err); }
 .gl-tx {
   flex: none;
-  max-width: 70%;
+  max-width: 72%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -92,11 +91,12 @@
 .gl-foot {
   display: flex;
   gap: 10px;
-  margin-top: 4px;
-  padding-top: 4px;
-  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
   color: var(--dim2);
   font-family: var(--font-num);
+  font-size: 12px;
 }
 .gl-why {
   color: var(--err);

@@ -34,9 +34,9 @@ export function 项目页() {
           </div>
         ) : (
           项目们.map((项) => (
-            <div className="sblock prj-card" key={项.名}>
+            <div className="prj-card" key={项.名}>
               <div className="shead">
-                <span className="shead-t">{项.名}</span>
+                <span className="prj-name">{项.名}</span>
                 <span className="sp" />
                 <span className="shead-n">施工记录 {项.施工记录页数} 页</span>
               </div>

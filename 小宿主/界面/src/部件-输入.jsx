@@ -139,8 +139,16 @@ export function 输入区({
   忙, 叫停, 发, 用量, 自动念, 设自动念, 专注 = 0, 改专注 = () => {}, 干活档 = false, 设干活档 = () => {},
   目标档 = false, 设目标档 = () => {},
 }) {
-  // 数字栏默认只露速度和上下文，其余点「详情」才看（2026-12-02）
-  const [详, 设详] = useState(false)
+  // 模式三档（2026-12-24 再定调）：以前是两个互相排斥的开关平铺在提示行里，
+  // 看不出是三档，也看不出互斥。现在收成一个分段控件，当前档一眼可见。
+  const 设档 = (档) => {
+    const 干活 = 档 === 'work'
+    const 目标 = 档 === 'goal'
+    设干活档(干活)
+    设目标档(目标)
+    localStorage.setItem('干活档', 干活 ? '开' : '关')
+    localStorage.setItem('目标档', 目标 ? '开' : '关')
+  }
   // 识别输入里的 Windows 绝对路径（2026-12-02）：会提示「已识别」，发送时自动带上
   const 路径们 = (String(输入 ?? '').match(/[A-Za-z]:\\[^\s"'<>|]+/g) ?? []).slice(0, 6)
   return (
@@ -209,78 +217,55 @@ export function 输入区({
             </button>
           </div>
         </div>
-        {/* 2026-12-12：数字栏和提示行并成一行（原来是上下两行，白占 44px）。
-            这行是「机器的话」，跟输入盒争地方不值得。 */}
-        <div className="footrow">
-          <div className="statbar">
-            {用量 === null ? (
-              <span>（还没有这一轮的数）</span>
-            ) : (
-              <>
-                <span>{用量.速度} tok/s</span>
-                <span className="sep">·</span>
-                <上下文占用 已用={用量.上下文} />
-                <span className="sep">·</span>
-                <button className="statmore" onClick={() => 设详(!详)} title="更多这一轮的数">
-                  {详 ? '收起' : '详情'}
-                </button>
-                {详 && (
-                  <>
-                    <span className="sep">·</span>
-                    <span>第 {用量.轮} 轮</span>
-                    <span className="sep">·</span>
-                    <span>提示 {用量.提示} / 输出 {用量.完成}</span>
-                    <span className="sep">·</span>
-                    <span className="hi">缓存命中 {用量.提示 > 0 ? ((用量.命中 ?? 0) / 用量.提示 * 100).toFixed(1) : '0.0'}%</span>
-                    <span className="sep">·</span>
-                    <span>{(用量.毫秒 / 1000).toFixed(1)}s</span>
-                  </>
-                )}
-              </>
-            )}
+        {/* 模式条（2026-12-24 再定调）：输入区第三层。
+            左边三档（对话 / 干活 / 目标）互斥，一眼看得见现在跑在哪一档；
+            右边是上下文和一个「⋯」——速率、详情、专注、朗读这些「机器的话」全收进去，
+            不再跟「我现在要发的话」挤在同一行。 */}
+        <div className="modebar">
+          <div className="modepick" role="group" aria-label="跑哪一档">
+            <button
+              className={!干活档 && !目标档 ? 'on' : ''}
+              onClick={() => 设档('chat')}
+              title="普通对话"
+            >对话</button>
+            <button
+              className={干活档 ? 'on' : ''}
+              onClick={() => 设档('work')}
+              title="干活档：改文件会先验证再收工。"
+            >干活</button>
+            <button
+              className={目标档 ? 'on' : ''}
+              onClick={() => 设档('goal')}
+              title="目标档：先拆计划，再一步步干，每步打勾。"
+            >目标</button>
           </div>
-          <div className="hint">
-            <button
-              className={'focuschip lv' + 专注}
-              onClick={() => 改专注(专注 === 0 ? 1 : 专注 === 1 ? 2 : 0)}
-              title={专注 === 0 ? '收掉右栏，专心说话' : 专注 === 1 ? '连左边也收，全屏' : '恢复（Esc）'}
-            >
-              {专注 === 0 ? '专注' : 专注 === 1 ? '全屏' : '恢复'}
-            </button>
-            <button
-              className={"autospeak" + (自动念 ? " on" : "")}
-              onClick={() => { const 新 = !自动念; 设自动念(新); localStorage.setItem("自动念", 新 ? "开" : "关") }}
-              title="说完自动念出来"
-            >
-              {自动念 ? "自动念：开" : "自动念：关"}
-            </button>
-            <button
-              className={"workchip" + (干活档 ? " on" : "")}
-              onClick={() => {
-                const 新 = !干活档
-                设干活档(新)
-                localStorage.setItem("干活档", 新 ? "开" : "关")
-                // 独立第三档：开一个就关另一个（2026-12-24）
-                if (新) { 设目标档(false); localStorage.setItem("目标档", "关") }
-              }}
-              title={干活档 ? "干活档：开。改文件会先验证再收工。" : "干活档：关。普通对话。"}
-            >
-              {干活档 ? "干活：开" : "干活：关"}
-            </button>
-            <button
-              className={"workchip" + (目标档 ? " on" : "")}
-              onClick={() => {
-                const 新 = !目标档
-                设目标档(新)
-                localStorage.setItem("目标档", 新 ? "开" : "关")
-                if (新) { 设干活档(false); localStorage.setItem("干活档", "关") }
-              }}
-              title={目标档 ? "目标档：开。先拆计划，再一步步干，每步打勾。" : "目标档：关。"}
-            >
-              {目标档 ? "目标：开" : "目标：关"}
-            </button>
-            <span>回车发送，Shift+回车换行；文档和文本可以直接拖进来</span>
-          </div>
+          <span className="sp" />
+          {用量 !== null && <上下文占用 已用={用量.上下文} />}
+          <details className="moremenu">
+            <summary title="这一轮的数、专注、朗读">⋯</summary>
+            <div className="menuitems">
+              {用量 === null ? (
+                <div className="mrow">这一轮还没有数</div>
+              ) : (
+                <>
+                  <div className="mrow"><span>速度</span><b>{用量.速度} tok/s</b></div>
+                  <div className="mrow"><span>第几轮</span><b>{用量.轮}</b></div>
+                  <div className="mrow"><span>提示 / 输出</span><b>{用量.提示} / {用量.完成}</b></div>
+                  <div className="mrow"><span>缓存命中</span><b>{用量.提示 > 0 ? ((用量.命中 ?? 0) / 用量.提示 * 100).toFixed(1) : '0.0'}%</b></div>
+                  <div className="mrow"><span>这一轮用时</span><b>{(用量.毫秒 / 1000).toFixed(1)}s</b></div>
+                </>
+              )}
+              <div className="msep" />
+              <button className="mrow" onClick={() => 改专注(专注 === 0 ? 1 : 专注 === 1 ? 2 : 0)}>
+                <span>专注</span><b>{专注 === 0 ? '关' : 专注 === 1 ? '收掉右栏' : '全屏'}</b>
+              </button>
+              <button className="mrow" onClick={() => { const 新 = !自动念; 设自动念(新); localStorage.setItem('自动念', 新 ? '开' : '关') }}>
+                <span>说完自动念</span><b>{自动念 ? '开' : '关'}</b>
+              </button>
+              <div className="msep" />
+              <div className="mrow"><span>回车发送，Shift+回车换行</span></div>
+            </div>
+          </details>
         </div>
       </div>
     </>

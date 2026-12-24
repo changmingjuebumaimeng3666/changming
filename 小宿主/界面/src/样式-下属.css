@@ -1,37 +1,89 @@
-/* 样式 · 子智能体 / 项目 / 技能（2026-12-24）
+/* 样式 · 子智能体 / 项目 / 技能 / 派活卡（2026-12-24 再定调）
  *
  * 为什么要单独开文件：styles.css 已经 7 万多字节，而且历史上同一个选择器写两遍
  * 就把界面撑坏过——2026-12-23 设置页的输入框被撑成 200px 大方块，
  * 因为 .sinput 被「设置页那条」和「提示词页那条（带 min-height:200px）」写了两遍，
  * 后写的赢。css 规矩是后写的赢，写两遍就出事。
  *
- * 所以这里的规矩（2026-12-24）：
- *   1. 这一页的类名一律带前缀：agt- / prj- / skl-，不跟别的页撞。
+ * 所以这里的规矩：
+ *   1. 这一页的类名一律带前缀：agt- / prj- / skl- / dleg-，不跟别的页撞。
  *   2. 新类名不许改别处的版式（height / min-height / display / flex / position）。
- *   3. 程序/测试/界面类名.test.mjs 会盯这条。
+ *   3. 颜色一律 var()，配色的唯一出处是 styles.css 的令牌层。
+ *   4. 程序/测试/界面类名.test.mjs 会盯第 2、3 条。
  */
 
-/* ---------- 子智能体 ---------- */
+/* ---------- 子智能体：角色卡 ---------- */
+.agt-card {
+  padding: 14px 16px;
+  margin: 0 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.agt-card .agt-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.agt-card .agt-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
 .agt-card .agt-state {
   font-size: 12px;
-  padding: 1px 7px;
-  border-radius: 9px;
-  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  padding: 1px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--dim2);
+  white-space: nowrap;
 }
 .agt-card .agt-state.on {
-  color: var(--dot-ok, #6fcf97);
+  color: var(--ok);
+  border-color: var(--line-ok);
+  background: var(--bg-soft);
 }
 .agt-card .agt-state.off {
-  color: var(--dim2, #888);
+  color: var(--dim2);
+  border-color: var(--line);
 }
-.agt-card .agt-tag {
+.agt-card .agt-meta {
+  display: flex;
+  gap: 22px;
+  margin-bottom: 10px;
+}
+.agt-card .agt-meta .agt-m {
   font-size: 12px;
-  color: var(--dim2, #888);
+  color: var(--dim2);
+  white-space: nowrap;
+}
+.agt-card .agt-meta .agt-m b {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  font-family: var(--font-num);
+}
+.agt-card .agt-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 13px;
+}
+.agt-card .agt-note {
+  font-size: 12px;
+  color: var(--dim2);
+}
+.agt-tag {
+  font-size: 12px;
+  color: var(--dim2);
 }
 .agt-log {
   margin-top: 10px;
   padding-top: 8px;
-  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  border-top: 1px solid var(--line-soft);
 }
 .agt-logitem {
   margin: 4px 0;
@@ -39,8 +91,8 @@
 .agt-logitem > summary {
   cursor: pointer;
   font-size: 13px;
-  color: var(--dim, #aaa);
-  padding: 3px 0;
+  color: var(--dim);
+  padding: 4px 0;
   list-style: none;
 }
 .agt-logitem > summary::-webkit-details-marker {
@@ -48,7 +100,7 @@
 }
 .agt-logitem > summary::before {
   content: '▸ ';
-  color: var(--dim2, #888);
+  color: var(--dim2);
 }
 .agt-logitem[open] > summary::before {
   content: '▾ ';
@@ -56,27 +108,40 @@
 .agt-logtext {
   margin: 4px 0 8px 14px;
   padding: 8px 10px;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 4px;
+  background: var(--bg-code);
+  border-radius: 6px;
   font-size: 12.5px;
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 460px;
   overflow: auto;
+  color: var(--ink-code);
 }
 
 /* ---------- 项目 ---------- */
+.prj-card {
+  padding: 14px 16px;
+  margin: 0 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.prj-card .prj-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
 .prj-card .prj-line {
   display: flex;
-  gap: 10px;
-  padding: 3px 0;
+  gap: 12px;
+  padding: 4px 0;
   font-size: 13.5px;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 .prj-card .prj-key {
   flex: 0 0 3.4em;
-  color: var(--dim2, #888);
+  color: var(--dim2);
   font-size: 12.5px;
 }
 .prj-card .prj-val {
@@ -86,32 +151,46 @@
 .prj-card .prj-input {
   flex: 1 1 auto;
   min-width: 0;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
-  border-radius: 4px;
-  color: inherit;
+  background: var(--bg-soft);
+  border: 1px solid var(--line2);
+  border-radius: 6px;
+  color: var(--text);
   font: inherit;
   font-size: 13px;
-  padding: 3px 7px;
+  padding: 4px 8px;
   outline: none;
 }
 .prj-card .prj-input:focus {
-  border-color: rgba(255, 255, 255, 0.28);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 /* ---------- 技能 ---------- */
+.skl-card {
+  padding: 14px 16px;
+  margin: 0 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
 .skl-card.stale {
-  border-color: rgba(214, 122, 122, 0.4);
+  border-color: var(--line-warn);
+}
+.skl-card .skl-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
 }
 .skl-card .skl-day {
   font-size: 12px;
-  color: var(--dim2, #888);
+  color: var(--dim2);
+  white-space: nowrap;
 }
 .skl-card .skl-day.warn {
-  color: #d3b06a;
+  color: var(--warn);
 }
 .skl-card .skl-day.bad {
-  color: #d67a7a;
+  color: var(--err);
   font-weight: 600;
 }
 .skl-body {
@@ -119,94 +198,117 @@
 }
 .skl-remind {
   font-size: 12.5px;
-  color: var(--dim2, #999);
+  color: var(--dim);
   margin-bottom: 8px;
-  padding: 6px 9px;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 4px;
+  padding: 6px 10px;
+  background: var(--bg-soft);
+  border-radius: 6px;
 }
 .skl-remind.bad {
-  color: #e0a0a0;
-  background: rgba(214, 122, 122, 0.08);
+  color: var(--err);
+  background: var(--err-soft);
 }
 .skl-text {
   margin: 0;
   padding: 10px 12px;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 4px;
+  background: var(--bg-code);
+  border-radius: 8px;
   font-size: 12.5px;
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 560px;
   overflow: auto;
+  color: var(--ink-code);
 }
 
-/* ---------- 委派卡（派活给子智能体） ---------- */
+/* ---------- 委派卡（派活给子智能体） ----------
+ * 派活是这一轮里最要紧的一件事：派给谁、干了什么、还剩什么。
+ * 所以它是唯一默认展开的卡，也是唯一带主色左条的卡。 */
 .dleg {
-  margin: 2px 0;
-  border-left: 2px solid rgba(140, 170, 210, 0.4);
-  padding-left: 10px;
-}
-.dleg.role {
-  border-left-color: rgba(160, 200, 160, 0.45);
-}
-.dleg.swarm {
-  border-left-color: rgba(200, 180, 140, 0.4);
+  margin: 4px 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  background: var(--panel);
 }
 .dleg > summary {
   cursor: pointer;
   list-style: none;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 0;
-  color: var(--dim, #bbb);
+  gap: 8px;
+  padding: 0;
+  color: var(--dim);
   font-size: 13px;
 }
 .dleg > summary::-webkit-details-marker {
   display: none;
 }
 .dleg > summary:hover {
-  color: var(--fg, #eee);
+  color: var(--text);
 }
 .dleg .foldname {
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.dleg-pill {
+  flex: none;
+  font-size: 11.5px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--dim2);
+  white-space: nowrap;
+}
+.dleg-pill.run {
+  color: var(--accent);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.dleg-pill.bad {
+  color: var(--err);
+  border-color: var(--line-err);
 }
 .dlegbody {
-  margin-top: 4px;
-  padding: 2px 0 4px 0;
+  margin-top: 10px;
+  padding: 0;
 }
 .dleg-task {
-  font-size: 13.5px;
-  line-height: 1.55;
-  margin-bottom: 8px;
+  font-size: 14px;
+  line-height: 1.65;
+  margin-bottom: 10px;
   word-break: break-word;
+  color: var(--text);
 }
 .dleg-out {
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.65;
   white-space: pre-wrap;
   word-break: break-word;
-  padding: 8px 10px;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 4px;
+  padding: 10px 12px;
+  background: var(--bg-code);
+  border-radius: 8px;
+  color: var(--ink-code);
 }
 .dleg-out.bad {
-  color: #d98a8a;
-  background: rgba(214, 122, 122, 0.08);
+  color: var(--err);
+  background: var(--err-soft);
 }
 /* 派活过程（2026-12-24）：子代理在干什么——步骤 + 工具，缩进的一串小行。
  * 只读：派活怎么干是子代理的事，主脑只在这儿看着。 */
 .dleg-proc {
-  margin: 2px 0 6px;
-  padding-left: 2px;
+  margin: 2px 0 10px;
+  padding: 8px 10px;
+  border-left: 1px solid var(--line-soft);
 }
 .dleg-prow {
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  padding: 1px 0;
+  gap: 8px;
+  padding: 2px 0;
   font-size: 12.5px;
   color: var(--dim);
 }
@@ -218,7 +320,7 @@
 }
 .dleg-pst {
   flex: none;
-  width: 12px;
+  width: 14px;
   text-align: center;
   font-size: 11px;
   color: var(--dim2);
@@ -242,13 +344,12 @@
   font-size: 12px;
   color: var(--dim2);
 }
-
 .dleg-cand {
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 12.5px;
-  color: #d9c07a;
-  padding: 5px 9px;
-  background: rgba(217, 192, 122, 0.08);
-  border-radius: 4px;
+  color: var(--warn);
+  padding: 6px 10px;
+  background: var(--warn-soft);
+  border-radius: 6px;
   word-break: break-word;
 }

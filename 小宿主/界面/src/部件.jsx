@@ -13,6 +13,8 @@ import { 抠任务, 抠派给, 抠用时 } from './派活.js'
 // 参数摘要搬出去了（2026-12-24）：阶段 4 的分组模块也要用同一份，
 // 它是纯函数模块，import 一个 .jsx 会把 JSX 语法一起拖进来，node --test 跑不了。
 import { 参数摘要 } from './工具摘要.js'
+// 代码高亮（2026-12-24）：工具的参数和结果多半是 JSON 和命令，看一眼要认出来。
+import { 高亮代码 } from './渲染.js'
 
 /** 一小段淡掉的说明（定调稿里的 .ms）：等宽数字 + 次要色。 */
 function 说明({ 文 }) {
@@ -94,9 +96,9 @@ export const 工具块 = memo(function 工具块({ 件, 开预览, 全量 = fals
         </summary>
         <div className="tool2body">
           <div className="t2label">参数</div>
-          <pre className="t2pre">{参 || '（无）'}</pre>
+          <pre className="t2pre" dangerouslySetInnerHTML={{ __html: 高亮代码(参 || '（无）') }} />
           <div className="t2label">结果</div>
-          <pre className={'t2pre' + (出错 ? ' bad' : '')}>{给全 ? 出文 : (档.显示 || (跑着 ? '还在跑……' : '（空）'))}</pre>
+          <pre className={'t2pre' + (出错 ? ' bad' : '')} dangerouslySetInnerHTML={{ __html: 高亮代码(给全 ? 出文 : (档.显示 || (跑着 ? '还在跑……' : '（空）'))) }} />
           {!给全 && 档.还有 > 0 ? (
             <button className="fl-more" onClick={() => 设看全(true)}>
               还有 {档.还有} 行，点这里看全量
@@ -161,6 +163,9 @@ export const 委派块 = memo(function 委派块({ 件, 开预览, 全量 = fals
       <summary onClick={切换}>
         {开 ? <ChevronDown size={13} className="foldcaret" /> : <ChevronRight size={13} className="foldcaret" />}
         <span className="foldname">{是角色 ? ('派给「' + (派给 || '角色') + '」') : '派给子代理'}</span>
+        <span className={'dleg-pill' + (件.态 === '跑着' ? ' run' : 出错 ? ' bad' : '')}>
+          {件.态 === '跑着' ? '在跑' : 出错 ? '没成' : '完了'}
+        </span>
         <说明 文={开 ? '' : (干了 ? 干了.slice(0, 40) + (干了.length > 40 ? '…' : '') : '在派活…')} />
         <span className="fl-size">{量级(结论)}</span>
         {抠用时(出) > 0 ? <span className="fl-size">用了 {抠用时(出)} 秒</span> : null}

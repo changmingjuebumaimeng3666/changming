@@ -1,6 +1,6 @@
 // 对话（2026-12-01 从 App.jsx 整块搬出来）：消息流 + 预览 + 输入区。
 // 它自己管自己的状态；壳只递进来「消息、忙不忙、用量、提醒」这几样。
-import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react'
 import { Mic, Send, Square, ChevronRight, FileText, Wrench, Brain, Check, X, Loader2, Pencil, Archive, Undo2, RefreshCw, Trash2, Cpu, Database, Settings2, User, Circle, Plus, MessageSquare, ScrollText } from 'lucide-react'
 import { 接口 } from './接口.js'
 import { 渲染 } from './渲染.js'
@@ -8,6 +8,7 @@ import { 槽位 } from './挂点.jsx'
 import { 用滚动跟随 } from './滚动跟随.js'
 import { 思考块, 工具块, 注入块, 心跳块, 摘要块卡 } from './部件.jsx'
 import { 一条, 折叠条 } from './部件-消息.jsx'
+import { 审批卡 } from './部件-审批.jsx'
 import { 输入区 } from './部件-输入.jsx'
 import { 预览面板 } from './部件-预览.jsx'
 import { 排队念, 切句, 设报语音错, 停播放 } from './语音门面.js'
@@ -26,6 +27,25 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
   const { 预览, 设预览, 开面板, 设开面板, 预览宽, 设预览宽, 开预览 } = use预览(通知状态)
 
   const [输入, 设输入] = useState('')
+  // 审批（2026-12-25 18:30）：审批卡不再长在流里，改成盖在输入框上面的弹层，
+  // 点一下就下去。「已答」表记着哪几张点过了。
+  const [审批答, 设审批答] = useState({})
+  const 设审批态 = useCallback((id, 态) => {
+    if (!id) return
+    设审批答((旧) => ({ ...旧, [id]: 态 }))
+  }, [])
+  const 待审们 = useMemo(() => {
+    const 出 = []
+    for (const 条 of 条们) {
+      for (const p of (条.parts ?? [])) {
+        if (p?.type !== 'approval') continue
+        const 态 = 审批答[p.id]
+        if (态 === '允许' || 态 === '拒绝') continue   // 点过了：不上了
+        出.push(p)
+      }
+    }
+    return 出
+  }, [条们, 审批答])
   const [拖, 设拖] = useState(false)
   // 收件（图/文档）也抽成钩子了（2026-12-05）：上传、真实路径、数量上限都在 收件.js。
   const { 图片们, 设图片们, 文件们, 设文件们, 收件, 粘贴进来, 拖进来 } = use收件(通知状态)
@@ -63,21 +83,12 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
     }
   }, [])
 
-  /**
-   * 跟随意图（2026-12-02 照 DSH 的 ScrollFollow）：
-   * 「跟不跟」是个独立状态，不靠每次现算离底。滚轮一往上、或者你手动拉开，
-   * 意图立刻变成「不跟」，内容再长也不许动你；只有回到离底 120 像素内才恢复跟随。
-   */
-  const 跟随意图 = useRef(true)
-  const 上次滚动 = useRef({ 顶: 0, 在底: true })
-  // 挂载时先按「跟」算，免得第一帧就被一个滚动静默成「不跟」
-  useEffect(() => { 跟随意图.current = true }, [])
-  const 阈值 = 120
-  const 算是否在底 = (盒) => 盒.scrollHeight - 盒.scrollTop - 盒.clientHeight <= 阈值
+  // 「跟不跟」搬进 滚动跟随.js 了（2026-12-25）：离底多远算跟着、什么时候停跟，
+  // 那儿一处说了算，别在这儿再留一份半吊子的。
 
   // 滚动交给 滚动跟随.js（2026-12-03 照 DSH 重写）：这里只留几个转交的壳，
   // 老代码还在调它们（扩窗、首次定位、发送后贴底），行为统一由控制器决定。
-  const { 强制贴底 } = 用滚动跟随(底)
+  const { 强制贴底, 是否跟随 } = 用滚动跟随(底, 可见)
   const 取滚动盒 = useCallback((起点) => {
     let el = 起点
     while (el && el !== document.body) {
@@ -91,10 +102,13 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
     if (!盒) return
     // 关键（2026-12-03）：发送循环每来一个包都会喊一次滚到底。
     // 这里以前无条件贴底，等于每个字都把人按回底部——被拽就是它。
-    // 只有「明确要求」或「人本来就在底部 25 像素内」才动。
-    const 离 = 盒.scrollHeight - 盒.scrollTop - 盒.clientHeight
-    if (强制 === true || 离 <= 25) 强制贴底(盒)
-  }, [取滚动盒, 强制贴底])
+    // 2026-12-25 18:20：不再自己拿距离判断，改听滚动跟随的「跟随意图」——
+    // 你往上滚了就算走开了，内容再变高也不碰你的视口；
+    // 滑回底部才恢复跟随（那边管阈值，这里只管听不听它的）。
+    if (强制 === true) { 强制贴底(盒); return }
+    if (!是否跟随()) return
+    强制贴底(盒)
+  }, [取滚动盒, 强制贴底, 是否跟随])
   const 记滚动 = useCallback(() => {}, [])
 
   /**
@@ -118,7 +132,6 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
     if (首次定位.current) return
     首次定位.current = true
     盒.scrollTop = 盒.scrollHeight
-    上次滚动.current = { 顶: 盒.scrollTop, 在底: true }
     设就绪(true)
   }, [条们.length])
 
@@ -162,9 +175,9 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
       return 新
     })
   }, [设条们])
-  // 藏起来再回来（2026-12-10 不发飘）：display:none 时滚动位置算不出来，
-  // 回到对话页要重新贴底，不然会停在一半。
-  useEffect(() => { if (可见) { try { 滚到底(true) } catch (e) { 静默(e, '部件-对话') } } }, [可见, 滚到底])
+  // 藏起来再回来（2026-12-10 不发飘）：display:none 时滚动位置算不出来。
+  // 2026-12-25：交给 滚动跟随.js 管——它记着刚才是「跟着」还是「走开了」：
+  // 跟着就重新贴底；走开了就留在原来那位置（别再一把把人拽到底）。
 
   useEffect(() => { 滚到底() }, [条们, 滚到底])
 
@@ -310,12 +323,14 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
           </button>
         </div>
       )}
+      <div className="workspace">
+      {/* 「文件」按钮跟着消息列走（2026-12-25 18:30）：挪进 .workspace，
+          它的定位就跟着工作区走——右栏打开时也不会飘到右栏上面去。 */}
       {(开面板 || 预览 !== null) ? null : (
         <button className="panelbtn" onClick={() => 设开面板(true)} title="打开右侧面板（文件列表）">
           文件
         </button>
       )}
-      <div className="workspace">
       <div className="stream" onScroll={滚动时} style={{ visibility: 就绪 ? 'visible' : 'hidden' }}>
         <div className="msgcol">
           {条们.length === 0 && !忙 && (
@@ -357,15 +372,28 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
       )}
       </div>
       {拖 && <div className="dropmask">松手就放进来</div>}
-      <输入区
-        文件们={文件们} 设文件们={设文件们} 图片们={图片们} 设图片们={设图片们}
-        输入={输入} 设输入={设输入} 粘贴进来={粘贴进来} 拖进来={拖进来} 专注={专注} 改专注={改专注}
-        在听={在听} 停下听={停下听} 开始听={开始听}
-        忙={忙} 叫停={叫停} 发={发} 用量={用量}
-        自动念={自动念} 设自动念={设自动念}
-        干活档={干活档} 设干活档={设干活档}
-        目标档={目标档} 设目标档={设目标档}
-       />
+      {/* 输入区外面套一层（2026-12-25 18:30）：审批弹层盖在这一层上，
+          把输入框完全盖住——主流做法，审批没点头之前不让话往下写。 */}
+      <div className="inputdock">
+        {待审们.length > 0 && (
+          <div className="appovl">
+            <div className="appovlin">
+              {待审们.map((p) => (
+                <审批卡 key={String(p.id)} 件={p} 设答={设审批态} 通知={通知状态} />
+              ))}
+            </div>
+          </div>
+        )}
+        <输入区
+          文件们={文件们} 设文件们={设文件们} 图片们={图片们} 设图片们={设图片们}
+          输入={输入} 设输入={设输入} 粘贴进来={粘贴进来} 拖进来={拖进来} 专注={专注} 改专注={改专注}
+          在听={在听} 停下听={停下听} 开始听={开始听}
+          忙={忙} 叫停={叫停} 发={发} 用量={用量}
+          自动念={自动念} 设自动念={设自动念}
+          干活档={干活档} 设干活档={设干活档}
+          目标档={目标档} 设目标档={设目标档}
+         />
+      </div>
     </>
   )
 }

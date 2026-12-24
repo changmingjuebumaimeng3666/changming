@@ -54,6 +54,12 @@ export function 子智能体页() {
       错={错 ? '读不到角色列表（' + String(错?.message ?? 错) + '）' : ''}
       重取={重取}
       表={表}
+      概览={[
+        { 值: 角色们.length, 标签: '角色' },
+        { 值: 角色们.filter((x) => x.状态 === '启用').length, 标签: '启用' },
+        { 值: 角色们.filter((x) => x.状态 !== '启用').length, 标签: '冻结' },
+        { 值: 角色们.reduce((s, x) => s + (Number(x.施工记录页数) || 0), 0), 标签: '施工记录页' },
+      ]}
     >
       {角色们.length === 0 ? (
         <div className="empty">
@@ -61,30 +67,23 @@ export function 子智能体页() {
         </div>
       ) : (
         角色们.map((角) => (
-          <div className="sblock agt-card" key={角.名}>
-            <div className="shead">
-              <span className="shead-t">{角.名}</span>
-              <span className="sp" />
+          <div className="agt-card" key={角.名}>
+            <div className="agt-head">
+              <span className="agt-name">{角.名}</span>
               <span className={'agt-state ' + (角.状态 === '启用' ? 'on' : 'off')}>{角.状态}</span>
-              <span className="shead-n">施工记录 {角.施工记录页数} 页</span>
             </div>
 
-            <div className="srow" style={{ marginTop: 6 }}>
+            <div className="agt-meta">
+              <div className="agt-m"><span>白名单</span>{' '}<b>{角.工具白名单.length}</b>{' '}<span>个</span></div>
+              <div className="agt-m"><span>允许根</span>{' '}<b>{角.允许根.length}</b>{' '}<span>个</span></div>
+              <div className="agt-m"><span>施工记录</span>{' '}<b>{角.施工记录页数}</b>{' '}<span>页</span></div>
+            </div>
+
+            <div className="agt-foot">
               <button className="linkbtn" onClick={() => 拉施工(角.名)}>
                 {看施工 === 角.名 ? '收起施工记录' : '看施工记录'}
               </button>
-              {角.工具白名单.length > 0 && (
-                <>
-                  <span className="sp" />
-                  <span className="agt-tag">白名单 {角.工具白名单.length} 个</span>
-                </>
-              )}
-              {角.允许根.length > 0 && (
-                <>
-                  <span className="sp" />
-                  <span className="agt-tag">允许根 {角.允许根.length} 个</span>
-                </>
-              )}
+              <span className="agt-note">这一页只读——改权限、冻结、删除，都得长命自己调工具来做</span>
             </div>
 
             {看施工 === 角.名 && (

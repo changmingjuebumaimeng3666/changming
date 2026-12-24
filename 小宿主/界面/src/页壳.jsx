@@ -18,7 +18,7 @@ import { 静默 } from './静默.js'
  * @param {any} [参.表] 数据；null = 还在读
  * @param {any} [参.children] 表到了之后页面自己画的东西（JSX 里写在标签中间的）
  */
-export const 页 = memo(function 页({ 名, 说明 = '', 错 = '', 重取 = null, 表 = null, children = null }) {
+export const 页 = memo(function 页({ 名, 说明 = '', 错 = '', 重取 = null, 表 = null, 概览 = null, children = null }) {
   if (表 === null) {
     return (
       <div className="page spage">
@@ -46,6 +46,16 @@ export const 页 = memo(function 页({ 名, 说明 = '', 错 = '', 重取 = null
           ) : null}
         </div>
         {说明 !== '' ? <div className="sdesc">{说明}</div> : null}
+        {Array.isArray(概览) && 概览.length > 0 ? (
+          <div className="sover">
+            {概览.map((x, i) => (
+              <div className="sover-it" key={i}>
+                <b className="num">{x.值}</b>
+                <span>{x.标签}</span>
+              </div>
+            ))}
+          </div>
+        ) : null}
         {错 !== '' ? <div className="sdesc err">{错}</div> : null}
         {children}
       </div>

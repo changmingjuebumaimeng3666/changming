@@ -1,6 +1,13 @@
-/* 长命的界面 · 2026-12-12 重做
-   方向（用户定的）：冷灰现代（Linear / VS Code 那种）、紧凑、对话两边都纯文字、只做亮色。
-   上一版是米白宣纸 + 墨绿 + 旧铜（2025-11-30），这一版换成中性冷灰 + 一个靛蓝主色。
+/* 长命的界面 · 2026-12-24 再定调
+   方向（用户定的）：深炭灰底 + 暖橙主色 + 更大的字号；重点靠层级和色块跳出来，不靠一堆小字。
+   上一版是冷灰现代（Linear / VS Code 那种）、紧凑、只做亮色（2026-12-12），
+   这一版换成深色；再上一版是米白宣纸 + 墨绿 + 旧铜（2025-11-30）。
+
+   2026-12-24 定下的规矩（照着写，别越界）：
+   · 主色只标「此刻」：正在跑的、你要点的、你选中的。其余一律灰。
+   · 一屏一个主角：对话页是长命的回复，面板页是条目卡。
+   · 过程默认收成一行；审批卡、失败卡、派活卡、目标卡默认展开。
+   · 模型 / 沙箱 / 插件档只在一处显示（输入区那排），顶栏和右栏都不再重复。
 
    这一版同时收拾了三样债：
    1. 字号从 14 级收到 7 级（11/12/13/14/16/18/22），圆角从 14 级收到 6 级（4/6/8/10/14/999）。
@@ -21,129 +28,135 @@
        --bg     内容区（对话流）：白
        --panel  卡片/输入区：白
      壳和内容差一档，靠 1px 线分界。 */
-  --shell: #f7f8fa;         /* 壳：侧栏、页面底 */
-  --bg: #ffffff;            /* 内容区：对话流 */
-  --panel: #ffffff;         /* 卡片、面板、输入区 */
-  --panel2: #f1f3f6;        /* 次级面板（悬停底、文件列表） */
-  --bg-soft: #fafbfc;       /* 浅卡 */
-  --white: #ffffff;         /* 纯白浮层 */
-  --bg-code: #f5f6f8;       /* 代码块 */
-  --bg-code-inline: #eef0f3;
-  --bg-inject: #fafbfc;
-  --bg-heart: #fafbfc;
-  --bg-sum: #ffffff;
-  --bg-tool: #fafbfc;
-  --bg-tool-hover: #f0f2f5;
-  --bg-running: #f4f7fd;
-  --bg-failed: #fdf6f5;
-  --bg-lasterr: #fdf6f5;
-  --bg-lasterr-hover: #fbeae8;
-  --bg-sys: #f4f5f7;
-  --bg-copper: #f4f6fb;
-  --bg-hover: #f0f2f5;
-  --bg-probe: rgba(255, 255, 255, .9);
-  --bg-probe-2: rgba(255, 255, 255, .92);
+  --shell: #15181e;         /* 壳：侧栏、页面底 */
+  --bg: #1b1f26;            /* 内容区：对话流 */
+  --panel: #232831;         /* 卡片、面板、输入区 */
+  --panel2: #2c323c;        /* 次级面板（悬停底、文件列表） */
+  --bg-soft: #20252d;       /* 浅卡 */
+  --white: #1b1f26;         /* 浮层底：深色底上不用纯白 */
+  --bg-code: #161a20;       /* 代码块 */
+  --bg-code-inline: #2a303a;
+  --bg-inject: #20252d;
+  --bg-heart: #20252d;
+  --bg-sum: #232831;
+  --bg-tool: #20252d;
+  --bg-tool-hover: #2c323c;
+  --bg-running: #1f2833;
+  --bg-failed: #2a1f1f;
+  --bg-lasterr: #2a1f1f;
+  --bg-lasterr-hover: #3a2624;
+  --bg-sys: #262b34;
+  --bg-copper: #232a36;
+  --bg-hover: #2c323c;
+  --bg-probe: rgba(27, 31, 38, .9);
+  --bg-probe-2: rgba(27, 31, 38, .92);
 
   /* —— 墨（文字）—— */
   /* 文字：次要那一档原来 #8b95a1 只有 2.86:1——WCAG AA 要 4.5:1。
      全站 422 个文本节点里 191 个不达标，就是它带出来的。
      现在 dim2 提到 #6b7480（对白 4.9:1），层级靠字重和字号拉开，不靠颜色深浅。 */
-  --text: #17191d;          /* 正文 */
-  --dim: #545c66;           /* 次要 */
-  --dim2: #67707c;          /* 更淡：对白 5.1:1，对壳 4.6:1，都过 AA */
-  --ink-faint: #67707c;     /* 说明字 */
-  --ink-2: #3d444d;
-  --ink-3: #454c56;
-  --ink-4: #545c66;
-  --ink-5: #2f353d;
-  --ink-6: #5f6874;
-  --ink-7: #4d545e;
-  --ink-8: #5f6874;
-  --ink-copper: #4a5a86;
-  --ink-heart: #96592b;
-  --ink-heart-arg: #6b6455;
-  --ink-heart-chev: #7d7666;
-  --ink-sum: #5b6470;
-  --ink-sum-icon: #5f6874;
-  --ink-code: #333a43;
-  --ink-chip: #4d545e;
-  --ink-sys: #5b6470;
-  --ink-arg: #5f6874;
-  --ink-word: #4d545e;
-  --ink-think: #5f6874;
-  --ink-bad: #b4483c;
-  --ink-ok: #3d7a4e;
-  --ink-lasterr: #a3453a;
+  --text: #f3f5f8;          /* 正文 */
+  --dim: #c2c9d4;           /* 次要 */
+  --dim2: #98a1af;          /* 更淡：深底上够淡又还看得清 */
+  --ink-faint: #98a1af;     /* 说明字 */
+  --ink-2: #dfe4ec;
+  --ink-3: #d6dce6;
+  --ink-4: #c2c9d4;
+  --ink-5: #eef1f6;
+  --ink-6: #aeb6c3;
+  --ink-7: #bcc4d0;
+  --ink-8: #aeb6c3;
+  --ink-copper: #b0b8c8;
+  --ink-heart: #e0a878;
+  --ink-heart-arg: #b8b0a0;
+  --ink-heart-chev: #a8a094;
+  --ink-sum: #b6becb;
+  --ink-sum-icon: #aeb6c3;
+  --ink-code: #dbe1ea;
+  --ink-chip: #b6becb;
+  --ink-sys: #b6becb;
+  --ink-arg: #aeb6c3;
+  --ink-word: #b6becb;
+  --ink-think: #aeb6c3;
+  --ink-bad: #ff8a80;
+  --ink-ok: #6fd39a;
+  --ink-lasterr: #ff8a80;
 
   /* —— 线 —— */
-  --line: #e4e7eb;         /* 常规分隔 */
-  --line2: #d3d8de;        /* 强一点（输入框边） */
-  --line-soft: #edf0f3;
-  --line-soft2: #f0f2f5;
-  --line-soft3: #e9ecf0;
-  --line-warn: #f0dfc0;
-  --line-copper: #d5dcec;
-  --line-err: #f0cccc;
-  --line-heart: #ece2d4;
-  --line-heart2: #f2ebe0;
-  --line-focus: #9aa6b8;
-  --line-dot: #c3cad3;
-  --line-chip: #dfe3e8;
-  --line-preview: #e4e7eb;
-  --line-preview2: #eef0f3;
-  --line-sys: #d5dbe2;
-  --line-running: #d5def5;
-  --line-failed: #ecd2cc;
-  --line-ok: #cfe0d2;
-  --line-lasterr: #eed6d0;
+  --line: #333a46;         /* 常规分隔 */
+  --line2: #454d5c;        /* 强一点（输入框边） */
+  --line-soft: #2a303a;
+  --line-soft2: #2c323c;
+  --line-soft3: #2f353f;
+  --line-warn: #5a4826;
+  --line-copper: #3b4468;
+  --line-err: #5c2f2a;
+  --line-heart: #4a3f2e;
+  --line-heart2: #403828;
+  --line-focus: #6b7688;
+  --line-dot: #4a5362;
+  --line-chip: #3a414e;
+  --line-preview: #333a46;
+  --line-preview2: #2a303a;
+  --line-sys: #3d444f;
+  --line-running: #3a4a63;
+  --line-failed: #57302b;
+  --line-ok: #2f4a3a;
+  --line-lasterr: #4d2a26;
 
   /* —— 主色（靛蓝，冷灰底上最稳的一支）—— */
-  --accent: #4a5bd4;
-  --accent-soft: #eef0fc;
-  --accent-hover: #3e4db8;
-  --deep: #2f353d;          /* 深灰蓝底：发送键、弹框主键 */
-  --deep-hover: #3f464f;
-  --me: #e8ecfb;            /* 用户那条的气泡底：浅靛蓝，在白底上认得出 */
-  --me-line: #ccd6f2;
-  --warn: #8a6a2f;          /* 警告色收得比旧版暗一点，冷灰底上不刺眼 */
-  --warn-soft: #faf4e8;
-  --err: #c0392b;
-  --err-soft: #fdf1f0;
-  --ok: #3a9;
-  --think: #6b7480;
-  --copper: #4a5a86;
+  --accent: #ff8a4c;          /* 暖橙：只标「此刻」 */
+  --accent-soft: rgba(255, 138, 76, .14);
+  --accent-card: #2b2119;      /* 审批卡的实底：钉住时它盖在上面的消息上，半透明的会透字 */
+  --accent-hover: #ff9c66;
+  --deep: #2f3642;          /* 深一档的底：次要按钮 */
+  --deep-hover: #3b434f;
+  --me: #33405a;            /* 用户那条的气泡底：墨蓝，跟长命的回复一眼分得开 */
+  --me-line: #44506b;
+  --warn: #e8b354;          /* 警告 */
+  --warn-soft: #2e2617;
+  --err: #ff6b5e;
+  --err-soft: #2e1d1b;
+  --ok: #5ec98a;
+  --think: #98a1af;
+  --copper: #9aa6dc;
+  /* 代码高亮（2026-12-24）：四类记号，一眼看得出是字符串还是注释。 */
+  --hl-kw: #c792ea;
+  --hl-str: #7bd88f;
+  --hl-cmt: #7f8896;
+  --hl-num: #ffb26b;
 
   /* —— 点（状态小圆点）—— */
-  --dot-on: #9aa6dc;
-  --dot-ok: #7fb08d;
-  --dot-bad: #cf8074;
-  --dot-pulse: #d9b66a;
+  --dot-on: #ff8a4c;
+  --dot-ok: #5ec98a;
+  --dot-bad: #ff6b5e;
+  --dot-pulse: #e8b354;
 
   /* —— 上下文条 —— */
-  --ctx-sys: #9aa3ad;
-  --ctx-tool: #9d7fb8;
-  --ctx-msg: #5b8fd6;
-  --ctx-other: #c9ced6;
+  --ctx-sys: #98a1af;
+  --ctx-tool: #b79ad6;
+  --ctx-msg: #6ea8e0;
+  --ctx-other: #6b7488;
 
   /* —— 遮罩与影 —— */
-  --mask-modal: rgba(16, 20, 24, .32);
-  --mask-drop: rgba(247, 248, 250, .86);
-  --shadow-card: 0 2px 8px rgba(16, 20, 24, .08);
+  --mask-modal: rgba(4, 6, 10, .62);
+  --mask-drop: rgba(21, 24, 30, .88);
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, .35);
   /* 阴影三级（2026-12-13）：页面内一律 0 阴影，阴影只给浮层。
      以前全站 0 阴影却处处 1px 边框，整片读起来像线框图——不高级的根在这。 */
-  --shadow-pop: 0 4px 12px rgba(16, 20, 24, .08), 0 1px 2px rgba(16, 20, 24, .06);
-  --shadow-drawer: 0 12px 32px rgba(16, 20, 24, .12), 0 2px 6px rgba(16, 20, 24, .06);
-  --shadow-modal: 0 24px 64px rgba(16, 20, 24, .18), 0 4px 12px rgba(16, 20, 24, .08);
-  --shadow-1: rgba(16, 24, 40, .04);
-  --shadow-2: rgba(16, 24, 40, .18);
-  --shadow-drag: rgba(0, 0, 0, .05);
-  --shadow-lasterr: rgba(0, 0, 0, .06);
+  --shadow-pop: 0 4px 12px rgba(0, 0, 0, .5), 0 1px 2px rgba(0, 0, 0, .32);
+  --shadow-drawer: 0 12px 32px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .35);
+  --shadow-modal: 0 24px 64px rgba(0, 0, 0, .65), 0 4px 12px rgba(0, 0, 0, .45);
+  --shadow-1: rgba(0, 0, 0, .28);
+  --shadow-2: rgba(0, 0, 0, .6);
+  --shadow-drag: rgba(0, 0, 0, .4);
+  --shadow-lasterr: rgba(0, 0, 0, .4);
 
   /* —— 崩溃提示（bundle 没跑起来时脚本报错框）—— */
-  --crash-fg: #d97b7b;
+  --crash-fg: #ff8a80;
   --crash-bg: #1e1618;
   --crash-line: #4a2b2b;
-  --crash-warn: #d9a566;
+  --crash-warn: #e8b354;
 
   /* —— 尺寸与字体（运行时会被 外观.js 改写）—— */
   /* —— 间距：4px 栅格（2026-12-13 定调「素面」）——
@@ -156,9 +169,9 @@
   --fs-xs: 12px;   /* 辅助信息、时间戳 */
   --fs-sm: 13px;   /* 次要文字、标签 */
   --fs-base: 14px; /* 紧凑正文（列表、表格） */
-  --fs-body: 15px; /* 对话正文 */
-  --fs-md: 17px;   /* 小标题 */
-  --fs-lg: 22px;   /* 页面标题、大数字 */
+  --fs-body: 16px; /* 对话正文 */
+  --fs-md: 18px;   /* 小标题 */
+  --fs-lg: 24px;   /* 页面标题、大数字 */
   --fs-xl: 30px;   /* 页面大标题（每页最多一个） */
 
   /* —— 动效：只动 transform / opacity，不触发重排 —— */
@@ -167,7 +180,7 @@
   --dur-3: 240ms;  /* 抽屉滑出、弹框 */
   --ease: cubic-bezier(.2,0,0,1);
   --side: 240px;            /* 侧栏默认宽。用户拖过就以他拖的为准（外观.js 存在浏览器里） */
-  --fs-chat: 15px;          /* 正文：15 → 14，紧凑档 */
+  --fs-chat: 16px;          /* 正文 */
   /* 字体栈（2026-12-13 统一）：以前 --font-chat 给正文、--font-ui 给按钮，
      两套栈各走各的——按钮是雅黑、正文是 Segoe UI 混雅黑，界面看着不一家人。
      现在按钮跟正文共用一套，用户在设置里换字体时全站一起换。 */
@@ -182,6 +195,23 @@
    基础
    ============================================================ */
 * { box-sizing: border-box; }
+
+/* 滚动条（2026-12-25 18:40）：Windows 默认那条浅色滚动条，在深色底上又宽又丑，
+   顶上还带一个往上翻的箭头按钮（用户说的「往上滚的那个条」）。改成细窄一条：
+   深灰、滑过去变亮，箭头按钮没有（::-webkit-scrollbar 一改，按钮就不画了）。
+   宽度 12 减去 3 透明边 = 露出来 6 像素，不占地方。 */
+*::-webkit-scrollbar { width: 12px; height: 12px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb {
+  background: var(--line2); border-radius: 999px;
+  border: 3px solid transparent; background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover { background: var(--dim2); background-clip: content-box; }
+*::-webkit-scrollbar-corner { background: transparent; }
+/* Firefox：没有 ::-webkit-*，用标准属性收窄、染成深灰 */
+@supports (-moz-appearance: none) {
+  * { scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
+}
 html, body, #root { height: 100%; margin: 0; }
 body {
   background: var(--bg);
@@ -196,7 +226,7 @@ body, textarea { font-family: var(--font-chat); }
 /* ============================================================
    骨架
    ============================================================ */
-.shell { display: flex; height: 100%; overflow: hidden; }
+.shell { display: flex; height: 100%; overflow: hidden; position: relative; }
 /* 只认布局列这一层（2026-12-13）：以前是全局 .main，
    弹窗里那个 className="main" 的主按钮也吃到了 flex:1，被撑成整条色块。 */
 .shell > .main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding-right: var(--pw, 0px); transition: padding-right .12s ease; }
@@ -247,14 +277,12 @@ body, textarea { font-family: var(--font-chat); }
   transition: background var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
 }
 .navitem:hover { background: var(--panel2); color: var(--text); }
-.navitem.on { background: var(--white); color: var(--text); font-weight: 500; box-shadow: 0 1px 2px var(--shadow-1); }
+/* 选中态全站一套（2026-12-24）：白底 + 左侧一条主色 + 加重。
+   以前导航是白底、会话是蓝底蓝字，同屏两套「我在哪」。 */
+.navitem.on { background: var(--panel); color: var(--text); font-weight: 600; box-shadow: inset 2px 0 0 var(--accent); }
 .navitem .grow { flex: 1; }
-/* 侧栏图标（2026-12-13）：定调稿那种白方框，不挂 lucide 图标。
-   用户原话：「不要挂图标了，太土，就来个白方框就行」。 */
-.navitem .ico {
-  width: 18px; height: 18px; flex: none;
-  border: 1.5px solid currentColor; border-radius: 3px; opacity: .7;
-}
+/* 侧栏不挂图标（2026-12-24）：十个一模一样的空心方框排下来，像十个没画完的复选框，
+   认不出任何语义。改成纯文字 + 右边的数字，靠留白和选中态分层。 */
 /* 右边那个数字：等宽、次要色。定调稿里叫 .n。 */
 .navitem .n { margin-left: auto; font-size: 12px; color: var(--dim2); font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 .navitem.on .n { color: var(--dim); }
@@ -266,13 +294,13 @@ body, textarea { font-family: var(--font-chat); }
 /* 会话列表 */
 .sess { position: relative; display: flex; align-items: center; border-radius: 7px; }
 .sess:hover { background: var(--panel2); }
-.sess.on { background: var(--accent-soft); }
+.sess.on { background: var(--panel); box-shadow: inset 2px 0 0 var(--accent); }
 .sessbtn {
   display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;
   padding: 5px 8px; border: 0; background: transparent; color: var(--text);
   font: inherit; font-size: 13px; text-align: left; cursor: pointer;
 }
-.sess.on .sessbtn { color: var(--accent); font-weight: 500; }
+.sess.on .sessbtn { color: var(--text); font-weight: 600; }
 .sessbtn .grow { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sessbtn .badge { font-size: 11px; color: var(--dim); }
 .sessops { display: none; gap: 1px; padding-right: 4px; }
@@ -310,6 +338,16 @@ body, textarea { font-family: var(--font-chat); }
 .topbar .v { color: var(--text); flex: none; }
 .topbar .sep { width: 1px; height: 12px; background: var(--line2); flex: none; }
 .topbar .sp { flex: 1; }
+/* 顶栏状态点：一眼看见现在跑在哪。 */
+.topdot { width: 7px; height: 7px; border-radius: 50%; background: var(--dot-on); flex: none; }
+.topdot.off { background: var(--line-dot); }
+.topbar .st { color: var(--text); font-weight: 600; }
+/* 顶栏右端：开状态抽屉。 */
+.railbtn {
+  height: 28px; padding: 0 11px; border: 1px solid var(--line); border-radius: 7px;
+  background: var(--panel); color: var(--dim); font: inherit; font-size: 13px; cursor: pointer;
+}
+.railbtn:hover { color: var(--text); border-color: var(--line2); }
 /* 药丸：状态点 + 一句话。跟「主色只三处」不冲突——它是灰的，点是绿的。 */
 .toppill {
   display: inline-flex; align-items: center; gap: 6px;
@@ -346,7 +384,7 @@ body, textarea { font-family: var(--font-chat); }
   display: flex; align-items: center; gap: 8px;
   font-size: 12px; color: var(--dim2); letter-spacing: .02em;
 }
-.who-name { color: var(--dim); font-weight: 500; }
+.who-name { color: var(--text); font-weight: 600; }
 .who-name::after { content: '·'; margin-left: 7px; color: var(--dim2); font-weight: 400; }
 .who .grow { flex: 1; }
 /* 用户那条整列靠右：.row.me 由 部件-消息.jsx 加（用户的话） */
@@ -369,7 +407,7 @@ body, textarea { font-family: var(--font-chat); }
 /* 用户：带气泡，靠右；块内文字仍然左对齐（长段落才读得下去） */
 .bubble.me {
   background: var(--me); border: 1px solid var(--me-line);
-  border-radius: 10px; padding: 8px 12px;
+  border-radius: 12px; padding: 10px 14px;
   max-width: 80%; text-align: left;
 }
 .bubble.bare { padding: 0; }
@@ -396,37 +434,41 @@ body, textarea { font-family: var(--font-chat); }
 .think2 { border: none; background: none; margin: 2px 0; }
 .think2 > summary {
   display: flex; align-items: center; gap: 8px; min-height: 28px;
-  cursor: pointer; list-style: none; padding: 3px 0 3px 14px;
-  border-left: 2px solid var(--line);
-  background: none; border-radius: 0;
-  font-size: 13px; color: var(--think); user-select: none;
+  cursor: pointer; list-style: none; padding: 3px 10px;
+  border-left: 2px solid transparent;
+  background: none; border-radius: 7px;
+  font-size: 13px; color: var(--dim); user-select: none;
+  transition: background var(--dur-1) var(--ease);
 }
-.think2[open] > summary { border-left-color: var(--line2); }
+.think2[open] > summary { background: var(--bg-soft); }
 .think2 > summary::-webkit-details-marker { display: none; }
-.think2 > summary:hover { background: transparent; }
+.think2 > summary:hover { background: var(--panel2); color: var(--text); }
 .think2body {
-  border: none; background: transparent; padding: 3px 0 6px 16px;
-  font-size: 14px; line-height: 1.7; color: var(--ink-7); white-space: pre-wrap;
+  border: none; background: var(--bg-code); padding: 8px 10px; border-radius: 8px;
+  margin: 2px 0 6px;
+  font-size: 13.5px; line-height: 1.75; color: var(--ink-code); white-space: pre-wrap;
 }
 
 /* 工具块（2026-12-13 定调「素面」）：跟思考块同一条轴——竖线 + ✓ + 名字 + 淡掉的说明。 */
 .tool2 { border: none; background: none; margin: 2px 0; }
+/* 工具卡（2026-12-24 再定调）：一条 28px 的轨——状态点 + 工具名 + 摘要 + 量级。
+   以前是一条竖线加一串灰字，跟正文的灰字长得一样，扫不出主次。 */
 .tool2 > summary {
-  display: flex; align-items: center; gap: 7px; cursor: pointer; list-style: none;
-  min-height: 28px; padding: 3px 0 3px 14px; border-left: 2px solid var(--line);
-  background: none; border-radius: 0;
-  font-size: 13px; color: var(--think);
+  display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none;
+  min-height: 28px; padding: 3px 10px; border-left: 2px solid transparent;
+  background: none; border-radius: 7px;
+  font-size: 13px; color: var(--dim);
+  transition: background var(--dur-1) var(--ease);
 }
-.tool2[open] > summary { border-left-color: var(--line2); }
+.tool2[open] > summary { background: var(--bg-soft); }
 .tool2 > summary::-webkit-details-marker { display: none; }
-.tool2 > summary:hover { background: transparent; }
-.tool2.running > summary, .tool2.failed > summary { background: none; border: none; }
-.tool2.running > summary { border-left-color: var(--dot-pulse); }
-.tool2.failed > summary { border-left-color: var(--dot-bad); }
+.tool2 > summary:hover { background: var(--panel2); color: var(--text); }
+.tool2.running > summary { color: var(--accent); }
+.tool2.failed > summary { color: var(--err); }
 .tool2body {
-  border: none; background: transparent; border-radius: 0;
-  margin: 2px 0 6px; padding: 2px 0 2px 14px;
-  font: 13px/1.7 var(--font-code); color: var(--ink-3);
+  border: none; background: var(--bg-code); border-radius: 8px;
+  margin: 2px 0 8px; padding: 8px 10px;
+  font: 13px/1.7 var(--font-code); color: var(--ink-code);
   white-space: pre-wrap; word-break: break-word; max-height: 340px; overflow: auto;
 }
 /* 折行三件套：轴、勾、名字、说明。定调稿里叫 .fold。 */
@@ -439,14 +481,14 @@ body, textarea { font-family: var(--font-chat); }
 .foldck.ok { color: var(--dot-ok); }
 .foldck.bad { color: var(--dot-bad); }
 .foldck.run { color: var(--dot-pulse); animation: t2pulse 1s ease-in-out infinite; }
-.foldname { font-size: 13px; font-weight: 500; color: var(--ink-5); flex: none; }
+.foldname { font-size: 13px; font-weight: 500; color: var(--text); flex: none; }
 .foldms {
   flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   color: var(--dim2); font-family: var(--font-num); font-size: 12px;
 }
 @keyframes t2pulse { 0%,100% { opacity: .35; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.15); } }
-.t2label { font: 600 12px/1.6 inherit; color: var(--ink-faint); margin: 6px 0 2px; letter-spacing: .03em; }
-.t2pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
+.t2label { font: 600 12px/1.6 inherit; color: var(--dim2); margin: 10px 0 3px; letter-spacing: .03em; }
+.t2pre { margin: 0; white-space: pre-wrap; word-break: break-word; color: var(--ink-code); }
 .t2pre.bad { color: var(--ink-bad); }
 
 /* 上下文注入：一行摘要，点开才看 */
@@ -509,16 +551,33 @@ body, textarea { font-family: var(--font-chat); }
 }
 
 /* 审批卡：长在对话里，不弹窗 */
-.appcard { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: var(--sp-4); margin: var(--sp-1) 0; }
+/* 审批卡（2026-12-24 再定调）：全站唯一用主色描边的卡——
+   「要你点头」是这一刻唯一需要你动作的事，它得跳出来。 */
+/* 审批卡（2026-12-25 18:30）：住在输入框上方的弹层里，不再长在流里。
+   实底：弹层压着底下的输入区，半透明的底会透出字来。 */
+.appcard {
+  border: 1px solid var(--accent); background: var(--accent-card); border-radius: 10px;
+  padding: var(--sp-4); margin: 0;
+}
+/* 审批弹层（2026-12-25 18:30）：主流做法——审批来了盖住输入框，
+   点「允许一次」或者「拒绝」，它立刻下去。 */
+.inputdock { position: relative; flex: none; }
+.appovl {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 30;
+  background: var(--bg); border-top: 1px solid var(--line);
+  padding: 10px 24px 12px;
+  box-shadow: var(--shadow-pop);
+}
+.appovlin { max-width: 760px; margin: 0 auto; }
 .appcard.done { opacity: .7; }
-.apphead { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--copper); font-weight: 500; }
-.appdot { width: 8px; height: 8px; border-radius: 50%; background: var(--copper); display: inline-block; }
+.apphead { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--accent); font-weight: 600; }
+.appdot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
 .appdot.允许 { background: var(--accent); }
 .appdot.拒绝 { background: var(--dim2); }
-.appbody { font-size: 15px; color: var(--text); margin-top: 7px; line-height: 1.7; }
+.appbody { font-size: 16px; color: var(--text); margin-top: 7px; line-height: 1.7; }
 .appcode {
-  font-family: var(--font-code); font-size: 13px; color: var(--dim);
-  background: var(--panel2); border: 1px solid var(--line); border-radius: 8px;
+  font-family: var(--font-code); font-size: 13px; color: var(--ink-code);
+  background: var(--bg-code); border: 1px solid var(--line); border-radius: 8px;
   padding: 8px 10px; margin: 9px 0 4px; white-space: pre-wrap; word-break: break-all;
   max-height: 160px; overflow: auto;
 }
@@ -549,15 +608,21 @@ body, textarea { font-family: var(--font-chat); }
 .sysmsg .md p { margin: 0 0 2px; }
 
 /* 正文排版 */
-.md { line-height: 1.7; }
+.md { line-height: 1.78; }
 .md p { margin: 0 0 .7em; }
 .md p:last-child { margin-bottom: 0; }
 .md code { background: var(--bg-code-inline); padding: 1.5px 5px; border-radius: 4px; font-family: var(--font-code); font-size: .92em; }
 .md pre {
   background: var(--bg-code); border: 1px solid var(--line); border-radius: 8px;
   padding: 10px 12px; overflow-x: auto; margin: .6em 0;
+  font-family: var(--font-code); font-size: 13px; color: var(--ink-code);
 }
 .md pre code { background: none; padding: 0; font-size: 13px; line-height: 1.6; }
+/* 高亮（2026-12-24）：代码里最要紧的是「哪段是字面量」。 */
+.hl-kw { color: var(--hl-kw); }
+.hl-str { color: var(--hl-str); }
+.hl-cmt { color: var(--hl-cmt); font-style: italic; }
+.hl-num { color: var(--hl-num); }
 .md ul, .md ol { margin: .4em 0 .7em; padding-left: 1.4em; }
 .md li { margin: .18em 0; }
 .md h1, .md h2, .md h3 { font-size: 1.02em; margin: .8em 0 .35em; font-weight: 600; }
@@ -603,7 +668,7 @@ body, textarea { font-family: var(--font-chat); }
    输入区：压到一行半高
    ============================================================ */
 .foot {
-  flex: none; background: var(--panel);
+  flex: none; background: var(--bg);
   border-top: 1px solid var(--line);
   padding: 9px 24px 10px;
 }
@@ -618,6 +683,65 @@ body, textarea { font-family: var(--font-chat); }
 }
 .footrow .statbar { margin: 0; }
 .footrow .hint { margin: 0; justify-content: flex-end; min-width: 0; }
+
+/* 模式条（2026-12-24 再定调）：输入区第三层。
+   左边三档（对话 / 干活 / 目标）互斥一眼可见，右边是上下文和一个「⋯」。
+   速率、详情、专注、快捷键提示全收进「⋯」——那些是机器的话，
+   不该跟「我现在要发的话」挤在同一行。 */
+.modebar {
+  max-width: 760px; margin: 8px auto 0;
+  display: flex; align-items: center; gap: 12px;
+}
+.modebar .sp { flex: 1; }
+.modepick {
+  display: inline-flex; align-items: center; gap: 2px;
+  padding: 2px; border-radius: 9px;
+  background: var(--panel2); border: 1px solid var(--line);
+}
+.modepick button {
+  border: 0; background: none; cursor: pointer; font: inherit; font-size: 13px;
+  height: 26px; padding: 0 13px; border-radius: 7px; color: var(--dim);
+  transition: background var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+.modepick button:hover { color: var(--text); }
+.modepick button.on {
+  background: var(--panel); color: var(--text); font-weight: 600;
+  box-shadow: 0 1px 2px var(--shadow-1);
+}
+.modebar .ctxmeter {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 12px; color: var(--dim2); font-family: var(--font-num);
+}
+.modebar .ctxmeter .bar {
+  width: 64px; height: 4px; border-radius: 999px;
+  background: var(--line); overflow: hidden;
+}
+.modebar .ctxmeter .bar i { display: block; height: 100%; background: var(--dot-on); }
+.moremenu { position: relative; }
+.moremenu > summary {
+  list-style: none; cursor: pointer;
+  width: 28px; height: 28px; display: grid; place-items: center;
+  border: 1px solid var(--line); border-radius: 7px;
+  background: var(--panel); color: var(--dim); font-size: 13px;
+}
+.moremenu > summary::-webkit-details-marker { display: none; }
+.moremenu > summary:hover { color: var(--text); border-color: var(--line2); }
+.menuitems {
+  position: absolute; right: 0; bottom: 34px; z-index: 30;
+  min-width: 232px; padding: 6px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--panel); box-shadow: var(--shadow-pop);
+}
+.menuitems .mrow {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 6px 8px; border-radius: 6px; font-size: 13px; color: var(--dim);
+}
+.menuitems .mrow b { color: var(--text); font-weight: 500; font-family: var(--font-num); }
+.menuitems .msep { height: 1px; background: var(--line-soft); margin: 5px 2px; }
+.menuitems button.mrow {
+  width: 100%; border: 0; background: none; font: inherit; cursor: pointer; text-align: left;
+}
+.menuitems button.mrow:hover { background: var(--panel2); color: var(--text); }
 .pending { display: flex; gap: 8px; flex-wrap: wrap; max-width: 760px; margin: 0 auto 7px; }
 .pend { position: relative; }
 .pend img { width: 68px; height: 68px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line2); display: block; }
@@ -826,12 +950,19 @@ body, textarea { font-family: var(--font-chat); }
    以前每页标题都是 16px，跟正文 14px 只差 2px——层级根本没出来，
    一片「不知道从哪儿看起」。标题一提起来，页面就有主次了。 */
 .pagetitle {
-  font-size: var(--fs-xl); font-weight: 600; line-height: 1.25;
-  letter-spacing: -.01em; color: var(--text); margin: 0 0 var(--sp-6);
+  font-size: var(--fs-xl); font-weight: 700; line-height: 1.25;
+  letter-spacing: -.01em; color: var(--text); margin: 0 0 var(--sp-4);
+}
+/* 标题前一条主色竖条：这一页的主角是谁，一眼就知道。 */
+.pagetitle::before {
+  content: ''; display: inline-block; width: 4px; height: 22px;
+  background: var(--accent); border-radius: 2px; margin-right: 10px; vertical-align: -2px;
 }
 .k { font-size: 13px; color: var(--dim2); }
 .logbox { font-family: var(--font-code); font-size: 13px; color: var(--ink-2); white-space: pre-wrap; max-height: 400px; overflow: auto; }
 .empty { color: var(--dim2); font-size: 14px; }
+/* 空态（2026-12-24）：一屏空着的时候，得说清「还没有」和「怎么才会有」。 */
+.spage .empty { padding: 44px 0; text-align: center; line-height: 1.9; }
 .cell {
   background: var(--panel); color: var(--text); border: 1px solid var(--line2);
   border-radius: 7px; padding: 6px 9px; font: inherit; font-size: 13px; outline: none;
@@ -976,7 +1107,10 @@ body, textarea { font-family: var(--font-chat); }
 .filechip:hover { background: var(--bg-hover); }
 
 /* 打开右侧面板的小按钮。
-   原来是 position: fixed 钉在视口右上角，会压住消息——改成跟着消息列走，排在最上面一行。 */
+   原来是 position: fixed 钉在视口右上角，会压住消息——改成跟着消息列走，排在最上面一行。
+   2026-12-25 18:30：挪进 .workspace（它定位在工作区里），top 回到 8。
+   之前 top:8 落在顶栏那一行，把顶栏最右端那个「状态」按钮整个盖住了——
+   用户点不到它，也找不到它（实测两个按钮完全重叠）。 */
 .panelbtn {
   position: absolute; top: 8px; right: 20px; z-index: 45;
   border: 1px solid var(--line-soft); background: var(--bg-soft); color: var(--ink-4);
@@ -1101,10 +1235,21 @@ body.zen .side { display: none; }
 /* 数字用等宽 + 等距数字：计数跳动时不抖。 */
 .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 
+/* 状态右栏（2026-12-24 再定调）：从常驻一栏改成抽屉。
+   以前它在每一个页面都占着 280px——面板页跟它毫无关系也被挤。
+   现在按需打开（顶栏「状态」按钮），面板页一律不开。 */
+/* 状态右栏（2026-12-25 18:30）：从「浮在正文上面」改成「右边一栏」。
+   浮着的时候正文被压在底下、左边空一大块；改成占位的一栏，正文在剩下的宽度里重新居中。 */
 .rail {
-  width: 280px; flex: none; display: flex; flex-direction: column; gap: var(--sp-4);
-  padding: var(--sp-4); border-left: 1px solid var(--line); background: var(--bg);
+  width: 288px; flex: none; display: flex; flex-direction: column; gap: var(--sp-4);
+  padding: var(--sp-4); border-left: 1px solid var(--line); background: var(--shell);
   overflow-y: auto;
+  /* 2026-12-25：顶到顶栏底下（44），别盖住顶栏最右端那个「状态」按钮。
+     盖住了它就点不着——抽屉开了以后连关都关不掉（只能切页签躲开）。 */
+  /* 2026-12-25 18:30：不再浮在正文上面盖着。
+     它现在是 .shell 里的一栏（右边那一栏），正文按剩下的宽度重新居中——
+     浮在上面的时候，正文被压在底下，左边还空一大块，看着就不对劲。 */
+  box-shadow: var(--shadow-drawer);
 }
 /* 右栏（2026-12-13 定调「素面」）：顶头一行「长命 · 空闲」，
    底下每块之间一条发丝线，数字用大号等宽体。 */
@@ -1304,7 +1449,7 @@ body.zen .side { display: none; }
    ============================================================ */
 /* 外壳：跟记忆页同一个容器 */
 .spage { padding: var(--sp-6) var(--sp-8) 48px; background: var(--shell); }
-.sinner { max-width: 1040px; margin: 0 auto; }
+.sinner { max-width: 880px; margin: 0 auto; }
 
 /* 一块：块间一条发丝线，块内不画框 */
 .sblock { padding: var(--sp-6) 0; border-top: 1px solid var(--line); }
@@ -1343,6 +1488,17 @@ body.zen .side { display: none; }
 
 /* 说明字和辅助字 */
 .sdesc { font-size: 13px; color: var(--dim); line-height: 1.7; }
+/* 概览条（2026-12-24）：面板页顶上四个数，一眼看清这一页有什么。 */
+.sover {
+  display: flex; gap: 26px;
+  padding: 10px 0 14px; margin-bottom: 18px;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.sover-it { font-size: 12px; color: var(--dim2); }
+.sover-it b {
+  display: block; margin-bottom: 2px;
+  font-size: var(--fs-md); font-weight: 700; color: var(--text);
+}
 .sdesc.err { color: var(--err); }
 .sdesc.warn { color: var(--warn); }
 .shint { font-size: 12px; color: var(--dim2); margin-top: var(--sp-2); line-height: 1.6; }
@@ -1382,40 +1538,92 @@ body.zen .side { display: none; }
 
 /* ---- 样式-下属.css ---- */
 
-/* 样式 · 子智能体 / 项目 / 技能（2026-12-24）
+/* 样式 · 子智能体 / 项目 / 技能 / 派活卡（2026-12-24 再定调）
  *
  * 为什么要单独开文件：styles.css 已经 7 万多字节，而且历史上同一个选择器写两遍
  * 就把界面撑坏过——2026-12-23 设置页的输入框被撑成 200px 大方块，
  * 因为 .sinput 被「设置页那条」和「提示词页那条（带 min-height:200px）」写了两遍，
  * 后写的赢。css 规矩是后写的赢，写两遍就出事。
  *
- * 所以这里的规矩（2026-12-24）：
- *   1. 这一页的类名一律带前缀：agt- / prj- / skl-，不跟别的页撞。
+ * 所以这里的规矩：
+ *   1. 这一页的类名一律带前缀：agt- / prj- / skl- / dleg-，不跟别的页撞。
  *   2. 新类名不许改别处的版式（height / min-height / display / flex / position）。
- *   3. 程序/测试/界面类名.test.mjs 会盯这条。
+ *   3. 颜色一律 var()，配色的唯一出处是 styles.css 的令牌层。
+ *   4. 程序/测试/界面类名.test.mjs 会盯第 2、3 条。
  */
 
-/* ---------- 子智能体 ---------- */
+/* ---------- 子智能体：角色卡 ---------- */
+.agt-card {
+  padding: 14px 16px;
+  margin: 0 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.agt-card .agt-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.agt-card .agt-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
 .agt-card .agt-state {
   font-size: 12px;
-  padding: 1px 7px;
-  border-radius: 9px;
-  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  padding: 1px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--dim2);
+  white-space: nowrap;
 }
 .agt-card .agt-state.on {
-  color: var(--dot-ok, #6fcf97);
+  color: var(--ok);
+  border-color: var(--line-ok);
+  background: var(--bg-soft);
 }
 .agt-card .agt-state.off {
-  color: var(--dim2, #888);
+  color: var(--dim2);
+  border-color: var(--line);
 }
-.agt-card .agt-tag {
+.agt-card .agt-meta {
+  display: flex;
+  gap: 22px;
+  margin-bottom: 10px;
+}
+.agt-card .agt-meta .agt-m {
   font-size: 12px;
-  color: var(--dim2, #888);
+  color: var(--dim2);
+  white-space: nowrap;
+}
+.agt-card .agt-meta .agt-m b {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  font-family: var(--font-num);
+}
+.agt-card .agt-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 13px;
+}
+.agt-card .agt-note {
+  font-size: 12px;
+  color: var(--dim2);
+}
+.agt-tag {
+  font-size: 12px;
+  color: var(--dim2);
 }
 .agt-log {
   margin-top: 10px;
   padding-top: 8px;
-  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  border-top: 1px solid var(--line-soft);
 }
 .agt-logitem {
   margin: 4px 0;
@@ -1423,8 +1631,8 @@ body.zen .side { display: none; }
 .agt-logitem > summary {
   cursor: pointer;
   font-size: 13px;
-  color: var(--dim, #aaa);
-  padding: 3px 0;
+  color: var(--dim);
+  padding: 4px 0;
   list-style: none;
 }
 .agt-logitem > summary::-webkit-details-marker {
@@ -1432,7 +1640,7 @@ body.zen .side { display: none; }
 }
 .agt-logitem > summary::before {
   content: '▸ ';
-  color: var(--dim2, #888);
+  color: var(--dim2);
 }
 .agt-logitem[open] > summary::before {
   content: '▾ ';
@@ -1440,27 +1648,40 @@ body.zen .side { display: none; }
 .agt-logtext {
   margin: 4px 0 8px 14px;
   padding: 8px 10px;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 4px;
+  background: var(--bg-code);
+  border-radius: 6px;
   font-size: 12.5px;
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 460px;
   overflow: auto;
+  color: var(--ink-code);
 }
 
 /* ---------- 项目 ---------- */
+.prj-card {
+  padding: 14px 16px;
+  margin: 0 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.prj-card .prj-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
 .prj-card .prj-line {
   display: flex;
-  gap: 10px;
-  padding: 3px 0;
+  gap: 12px;
+  padding: 4px 0;
   font-size: 13.5px;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 .prj-card .prj-key {
   flex: 0 0 3.4em;
-  color: var(--dim2, #888);
+  color: var(--dim2);
   font-size: 12.5px;
 }
 .prj-card .prj-val {
@@ -1470,32 +1691,46 @@ body.zen .side { display: none; }
 .prj-card .prj-input {
   flex: 1 1 auto;
   min-width: 0;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
-  border-radius: 4px;
-  color: inherit;
+  background: var(--bg-soft);
+  border: 1px solid var(--line2);
+  border-radius: 6px;
+  color: var(--text);
   font: inherit;
   font-size: 13px;
-  padding: 3px 7px;
+  padding: 4px 8px;
   outline: none;
 }
 .prj-card .prj-input:focus {
-  border-color: rgba(255, 255, 255, 0.28);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 /* ---------- 技能 ---------- */
+.skl-card {
+  padding: 14px 16px;
+  margin: 0 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
 .skl-card.stale {
-  border-color: rgba(214, 122, 122, 0.4);
+  border-color: var(--line-warn);
+}
+.skl-card .skl-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
 }
 .skl-card .skl-day {
   font-size: 12px;
-  color: var(--dim2, #888);
+  color: var(--dim2);
+  white-space: nowrap;
 }
 .skl-card .skl-day.warn {
-  color: #d3b06a;
+  color: var(--warn);
 }
 .skl-card .skl-day.bad {
-  color: #d67a7a;
+  color: var(--err);
   font-weight: 600;
 }
 .skl-body {
@@ -1503,94 +1738,117 @@ body.zen .side { display: none; }
 }
 .skl-remind {
   font-size: 12.5px;
-  color: var(--dim2, #999);
+  color: var(--dim);
   margin-bottom: 8px;
-  padding: 6px 9px;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 4px;
+  padding: 6px 10px;
+  background: var(--bg-soft);
+  border-radius: 6px;
 }
 .skl-remind.bad {
-  color: #e0a0a0;
-  background: rgba(214, 122, 122, 0.08);
+  color: var(--err);
+  background: var(--err-soft);
 }
 .skl-text {
   margin: 0;
   padding: 10px 12px;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 4px;
+  background: var(--bg-code);
+  border-radius: 8px;
   font-size: 12.5px;
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 560px;
   overflow: auto;
+  color: var(--ink-code);
 }
 
-/* ---------- 委派卡（派活给子智能体） ---------- */
+/* ---------- 委派卡（派活给子智能体） ----------
+ * 派活是这一轮里最要紧的一件事：派给谁、干了什么、还剩什么。
+ * 所以它是唯一默认展开的卡，也是唯一带主色左条的卡。 */
 .dleg {
-  margin: 2px 0;
-  border-left: 2px solid rgba(140, 170, 210, 0.4);
-  padding-left: 10px;
-}
-.dleg.role {
-  border-left-color: rgba(160, 200, 160, 0.45);
-}
-.dleg.swarm {
-  border-left-color: rgba(200, 180, 140, 0.4);
+  margin: 4px 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  background: var(--panel);
 }
 .dleg > summary {
   cursor: pointer;
   list-style: none;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 0;
-  color: var(--dim, #bbb);
+  gap: 8px;
+  padding: 0;
+  color: var(--dim);
   font-size: 13px;
 }
 .dleg > summary::-webkit-details-marker {
   display: none;
 }
 .dleg > summary:hover {
-  color: var(--fg, #eee);
+  color: var(--text);
 }
 .dleg .foldname {
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.dleg-pill {
+  flex: none;
+  font-size: 11.5px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--dim2);
+  white-space: nowrap;
+}
+.dleg-pill.run {
+  color: var(--accent);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.dleg-pill.bad {
+  color: var(--err);
+  border-color: var(--line-err);
 }
 .dlegbody {
-  margin-top: 4px;
-  padding: 2px 0 4px 0;
+  margin-top: 10px;
+  padding: 0;
 }
 .dleg-task {
-  font-size: 13.5px;
-  line-height: 1.55;
-  margin-bottom: 8px;
+  font-size: 14px;
+  line-height: 1.65;
+  margin-bottom: 10px;
   word-break: break-word;
+  color: var(--text);
 }
 .dleg-out {
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.65;
   white-space: pre-wrap;
   word-break: break-word;
-  padding: 8px 10px;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 4px;
+  padding: 10px 12px;
+  background: var(--bg-code);
+  border-radius: 8px;
+  color: var(--ink-code);
 }
 .dleg-out.bad {
-  color: #d98a8a;
-  background: rgba(214, 122, 122, 0.08);
+  color: var(--err);
+  background: var(--err-soft);
 }
 /* 派活过程（2026-12-24）：子代理在干什么——步骤 + 工具，缩进的一串小行。
  * 只读：派活怎么干是子代理的事，主脑只在这儿看着。 */
 .dleg-proc {
-  margin: 2px 0 6px;
-  padding-left: 2px;
+  margin: 2px 0 10px;
+  padding: 8px 10px;
+  border-left: 1px solid var(--line-soft);
 }
 .dleg-prow {
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  padding: 1px 0;
+  gap: 8px;
+  padding: 2px 0;
   font-size: 12.5px;
   color: var(--dim);
 }
@@ -1602,7 +1860,7 @@ body.zen .side { display: none; }
 }
 .dleg-pst {
   flex: none;
-  width: 12px;
+  width: 14px;
   text-align: center;
   font-size: 11px;
   color: var(--dim2);
@@ -1626,40 +1884,38 @@ body.zen .side { display: none; }
   font-size: 12px;
   color: var(--dim2);
 }
-
 .dleg-cand {
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 12.5px;
-  color: #d9c07a;
-  padding: 5px 9px;
-  background: rgba(217, 192, 122, 0.08);
-  border-radius: 4px;
+  color: var(--warn);
+  padding: 6px 10px;
+  background: var(--warn-soft);
+  border-radius: 6px;
   word-break: break-word;
 }
 
 
 /* ---- 样式-任务.css ---- */
 
-/* 后台任务条（2026-12-24）：输入框上方的一条，默认收起，点了才展开。
+/* 后台任务条（2026-12-24 再定调）：输入框上方的一条。
  *
- * 为什么单独开文件：styles.css 已经 7 万多字节，同名选择器写两遍就撑坏版式
- * （2026-12-23 刚犯过：.sinput 被写两遍，设置页输入框被撑成 200px 大方块）。
- * 类名一律带 job- 前缀，防跟旧选择器撞名。 */
-
+ * 什么时候出现（2026-12-24 改）：有任务在跑才常驻；跑完了就收起来，
+ * 只在用户自己点开的时候再露头。一条不动的条占着地方，让人以为有事在跑。
+ *
+ * 类名一律 job- 前缀，防跟旧选择器撞名；颜色一律 var()。 */
 .jobwrap {
   max-width: 760px;
-  margin: 0 auto 6px;
+  margin: 0 auto 8px;
 }
-
 .jobbar {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   width: 100%;
-  padding: 3px 8px;
+  padding: 4px 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--panel);
+  background: var(--bg-soft);
   color: var(--dim);
   font-size: 12.5px;
   cursor: pointer;
@@ -1669,42 +1925,39 @@ body.zen .side { display: none; }
   color: var(--text);
   border-color: var(--line2);
 }
-
 .jobbar-t {
   flex: none;
+  font-weight: 500;
+  color: var(--text);
 }
-
 .jobbar-n {
   font-family: var(--font-num);
   color: var(--dim2);
 }
 .jobbar-n.run {
   color: var(--accent);
+  font-weight: 500;
 }
-
 .jobbar-c {
   margin-left: auto;
   font-family: var(--font-num);
   color: var(--dim2);
 }
-
 .jobcard {
-  margin-top: 4px;
-  padding: 4px 6px;
+  margin-top: 6px;
+  padding: 6px 10px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--panel);
   max-height: 260px;
   overflow: auto;
 }
-
 .jobrow {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--line-soft);
 }
 .jobrow:last-of-type {
   border-bottom: none;
 }
-
 .jobhead {
   display: flex;
   align-items: center;
@@ -1721,27 +1974,26 @@ body.zen .side { display: none; }
 .jobhead:hover {
   background: var(--panel2);
 }
-
 .jobst {
   flex: none;
-  padding: 0 6px;
+  padding: 0 7px;
   border: 1px solid var(--line);
-  border-radius: 3px;
+  border-radius: 4px;
   font-size: 11.5px;
   color: var(--dim2);
   white-space: nowrap;
 }
 .jobst.run {
   color: var(--accent);
-  border-color: var(--accent-soft);
+  border-color: var(--accent-line);
 }
 .jobst.ok {
   color: var(--dim);
 }
 .jobst.bad {
   color: var(--err);
+  border-color: var(--line-err);
 }
-
 .jobcmd {
   flex: 1;
   min-width: 0;
@@ -1749,68 +2001,95 @@ body.zen .side { display: none; }
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 12.5px;
+  font-family: var(--font-mono);
+  color: var(--dim);
 }
-
 .jobsec {
   flex: none;
   font-family: var(--font-num);
   font-size: 11.5px;
   color: var(--dim2);
 }
-
 .jobout {
   margin: 0 0 6px;
-  padding: 6px 8px;
+  padding: 8px 10px;
   max-height: 180px;
   overflow: auto;
-  border-radius: 6px;
-  background: var(--panel2);
+  border-radius: 8px;
+  background: var(--bg-code);
   font-size: 12px;
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-all;
+  color: var(--ink-code);
 }
-
 .jobempty {
   padding: 8px 4px;
   font-size: 12.5px;
   color: var(--dim2);
 }
-
 .jobhint {
   padding: 6px 2px 2px;
   font-size: 11.5px;
   color: var(--dim2);
 }
 
+
 /* ---- 样式-折叠.css ---- */
 
+/* 过程轨 + 工具组（2026-12-24 再定调）
+ *
+ * 一轮跑下来几十个单行卡铺满屏，看着就是一长串噪音。
+ * 主流是跑完收成一行（「共执行 46 秒」），点开才看过程；正文照常留着。
+ * 派活卡不收——派给谁、干了什么是要紧的事，得一眼看见。
+ *
+ * 样式说明：类名一律 rf- / pg- / fl- 前缀，防跟旧选择器撞名。
+ * 颜色一律 var()，不许写死——配色的唯一出处是 styles.css 的令牌层。
+ */
 
-/* 一轮的过程收成一行（2026-12-24）：照 DSH 的「共执行 46 秒 ›」。
- * 为什么：一轮跑下来几十个单行卡铺满屏，看着就是一长串噪音。
- * 主流是跑完收成一行，点开才看过程；正文照常留着。
- * 派活卡不收——派给谁、干了什么是要紧的事，得一眼看见。 */
 .runfold {
-  margin: 2px 0 6px;
+  margin: 4px 0 10px;
 }
 .runfold > summary {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   cursor: pointer;
   list-style: none;
-  padding: 2px 0 2px 14px;
-  border-left: 2px solid var(--line);
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--line-soft);
+  background: var(--bg-soft);
   font-size: 13px;
   color: var(--dim);
+  transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
 }
 .runfold > summary::-webkit-details-marker { display: none; }
-.runfold > summary:hover { color: var(--ink-5); }
-.runfold[open] > summary { border-left-color: var(--line2); }
-.rf-title {
-  font-size: 13px;
-  color: var(--ink-5);
+.runfold > summary:hover {
+  background: var(--panel2);
+  border-color: var(--line);
+  color: var(--text);
+}
+/* 状态点：跑着是橙的（还动），跑完是绿的，失败是红的。 */
+.rf-dot {
   flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dot-ok);
+}
+.rf-dot.run {
+  background: var(--accent);
+  animation: t2pulse 1s ease-in-out infinite;
+}
+.rf-dot.bad {
+  background: var(--err);
+}
+.rf-title {
+  flex: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
 }
 .rf-sub {
   font-size: 12px;
@@ -1820,69 +2099,77 @@ body.zen .side { display: none; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.rf-more {
+  flex: none;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--dim2);
+}
+.runfold > summary:hover .rf-more { color: var(--accent); }
 .runfoldbody {
-  margin: 2px 0 4px 14px;
+  margin: 6px 0 4px 4px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line-soft);
 }
 
 /* 过程按工具归组（2026-12-24）：连续同名的工具合成一组，
- * 组头一句人话概括（「读了 3 个文件」），点开才看里面每张卡。
- * 类名一律 pg- 前缀，防跟旧选择器撞名。 */
+ * 组头一句人话概括（「读了 3 个文件」），点开才看里面每张卡。 */
 .pg {
   margin: 1px 0;
 }
 .pg > summary {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   cursor: pointer;
   list-style: none;
-  padding: 1px 0 1px 14px;
-  border-left: 2px solid var(--line);
+  padding: 3px 10px;
+  border-radius: 7px;
   font-size: 13px;
   color: var(--dim);
+  transition: background var(--dur-1) var(--ease);
 }
 .pg > summary::-webkit-details-marker { display: none; }
-.pg > summary:hover { color: var(--ink-5); }
-.pg[open] > summary { border-left-color: var(--line2); }
+.pg > summary:hover { background: var(--panel2); color: var(--text); }
 .pg.run > summary { color: var(--accent); }
 .pg.bad > summary { color: var(--err); }
 .pg-st {
   flex: none;
+  width: 12px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--dot-ok);
 }
 .pg.run .pg-st { color: var(--accent); }
 .pg.bad .pg-st { color: var(--err); }
 .pg-ti {
   flex: none;
-  color: var(--ink-5);
+  color: var(--text);
+  font-weight: 500;
 }
 .pg-body {
-  margin: 1px 0 2px 8px;
+  margin: 1px 0 2px 4px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line-soft);
 }
-
-/* 折叠档位（2026-12-24）：一行摘要 → 前 N 行 → 全量。
- *
- * 为什么单独开文件：styles.css 已经 7 万多字节，同名选择器写两遍就撑坏版式
- * （2026-12-23 刚犯过：.sinput 被写两遍，设置页输入框被撑成 200px 大方块）。
- * 类名一律带 fl- 前缀，防跟旧选择器撞名。
- */
 
 /* 「还有 N 行，点这里看全量」——把全量放在一次明确的点击后面，
  * 免得点开一张卡就被几千行铺满屏。 */
 .fl-more {
   display: inline-block;
-  margin: 6px 0 2px;
-  padding: 2px 9px;
+  margin: 8px 0 2px;
+  padding: 2px 10px;
   font-size: 12px;
   line-height: 1.6;
   color: var(--dim2);
   background: none;
   border: 1px solid var(--line);
-  border-radius: 3px;
+  border-radius: 5px;
   cursor: pointer;
 }
 .fl-more:hover {
-  color: var(--ink-5);
-  border-color: var(--line2);
+  color: var(--accent);
+  border-color: var(--accent-line);
 }
 
 /* 摘要行上的量级小签：「结果 12 行 · 819 字」。 */
@@ -1901,73 +2188,74 @@ body.zen .side { display: none; }
   color: var(--dim2);
   background: none;
   border: 1px solid var(--line);
-  border-radius: 3px;
-  padding: 1px 7px;
+  border-radius: 5px;
+  padding: 1px 8px;
   cursor: pointer;
 }
 .fl-all:hover {
-  color: var(--ink-5);
-  border-color: var(--line2);
+  color: var(--accent);
+  border-color: var(--accent-line);
 }
 
 
 /* ---- 样式-目标.css ---- */
 
-/* 目标卡（2026-12-24）：一条能打勾的进度轨。类名一律 gl- 前缀。
-   不折：它就是这一轮的头，过程和正文都排在它后面。 */
+/* 目标卡（2026-12-24 再定调）：一条能打勾的进度轨。类名一律 gl- 前缀。
+ * 不折：它就是这一轮的头，过程和正文都排在它后面。
+ * 样式说明：颜色一律 var()，配色的唯一出处是 styles.css 的令牌层。 */
 .gl {
-  margin: 2px 0 8px;
-  padding: 8px 10px;
+  margin: 2px 0 12px;
+  padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel2);
+  border-radius: 10px;
+  background: var(--panel);
   font-size: 13px;
   line-height: 1.7;
 }
 .gl.done {
-  border-color: var(--line2);
+  border-color: var(--line-ok);
 }
 .gl.bad {
-  border-color: var(--err);
+  border-color: var(--line-err);
 }
 .gl-head {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 8px;
 }
 .gl-dot {
   flex: none;
   color: var(--accent);
+  font-size: 12px;
 }
-.gl.done .gl-dot {
-  color: var(--ok);
-}
-.gl.bad .gl-dot {
-  color: var(--err);
-}
+.gl.done .gl-dot { color: var(--ok); }
+.gl.bad .gl-dot { color: var(--err); }
 .gl-title {
   font-weight: 600;
+  font-size: 15px;
   color: var(--text);
 }
 .gl-accept {
-  margin-top: 2px;
+  margin-top: 4px;
   color: var(--dim);
+  font-size: 13px;
 }
 .gl-label {
   margin-right: 6px;
   color: var(--dim2);
 }
 .gl-steps {
-  margin: 6px 0 2px;
+  margin: 8px 0 2px;
 }
 .gl-row {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 8px;
+  min-height: 26px;
   color: var(--dim);
 }
 .gl-row.run {
-  color: var(--accent);
+  color: var(--text);
 }
 .gl-row.bad {
   color: var(--err);
@@ -1975,23 +2263,21 @@ body.zen .side { display: none; }
 .gl-row.done {
   color: var(--text);
 }
-.gl-st {
-  flex: none;
-  width: 12px;
+.gl-row.todo {
   color: var(--dim2);
 }
-.gl-row.run .gl-st {
-  color: var(--accent);
+.gl-st {
+  flex: none;
+  width: 14px;
+  text-align: center;
+  color: var(--dim2);
 }
-.gl-row.done .gl-st {
-  color: var(--ok);
-}
-.gl-row.bad .gl-st {
-  color: var(--err);
-}
+.gl-row.run .gl-st { color: var(--accent); }
+.gl-row.done .gl-st { color: var(--ok); }
+.gl-row.bad .gl-st { color: var(--err); }
 .gl-tx {
   flex: none;
-  max-width: 70%;
+  max-width: 72%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2007,11 +2293,12 @@ body.zen .side { display: none; }
 .gl-foot {
   display: flex;
   gap: 10px;
-  margin-top: 4px;
-  padding-top: 4px;
-  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
   color: var(--dim2);
   font-family: var(--font-num);
+  font-size: 12px;
 }
 .gl-why {
   color: var(--err);
