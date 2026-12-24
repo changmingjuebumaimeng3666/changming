@@ -7,7 +7,7 @@ import {
 } from 'node:fs'
 import { resolve, join, dirname, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { 在根内 } from './路径范围.js'
+import { 在根内, 在任一根内 } from './路径范围.js'
 import { 默认环境 } from './环境.js'
 import { 干活, 看地盘, 设额外根, 设沙箱禁写, 设地盘 as 设工作台地盘 } from './工作台.js'
 import { search, renderHits } from '../dsh-metabolism/recall.js'
@@ -27,12 +27,25 @@ export function 设后台服务(取) {
 // 四个可选能力：坏了只坏这一块，不往外抛（2026-12-01）
 import { 问用户 } from './问答.js'
 
-/** 本地工具允许动的根。宿主建根时用 设允许根 指过来；没指就一律拒绝越界操作。 */
+/**
+ * 本地工具允许动的根。宿主建根时用 设允许根 指过来；没指就一律拒绝越界操作。
+ * 2026-12-24：可以给一个，也可以给一串——角色只许动自己那几个目录就是这么说的。
+ * 给一串时，允许根 取第一个当默认，判断一律按「在任意一个里」算。
+ */
 export function 设允许根(路径, 环 = 默认环境) {
-  if (typeof 路径 === 'string' && 路径 !== '') 环.允许根 = resolve(路径)
+  const 们 = (Array.isArray(路径) ? 路径 : [路径]).filter((p) => typeof p === 'string' && p.trim() !== '')
+  if (们.length === 0) return
+  const 解们 = 们.map((p) => resolve(p.trim()))
+  环.允许根们 = 解们
+  环.允许根 = 解们[0]
 }
 export function 看允许根(环 = 默认环境) {
   return 环.允许根
+}
+/** 全部允许根（数组）。没设过就用 允许根 兜一个；一个都没有就是空数组。 */
+export function 看允许根们(环 = 默认环境) {
+  if (Array.isArray(环.允许根们) && 环.允许根们.length > 0) return [...环.允许根们]
+  return 环.允许根 ? [环.允许根] : []
 }
 /** 自留地：我的地方，随便写、随便跑，不用问（2026-11-30 用户给的）。 */
 export function 设自留地(路径, 环 = 默认环境) {
@@ -201,10 +214,12 @@ function 真实路径(路径) {
 }
 
 export function 安全检查(路径, 环 = 默认环境) {
-  if (环.允许根 === null || 环.允许根 === '') throw new Error('允许根没设，工具不能动任何地方')
+  // 2026-12-24：允许根可以是一串，落在任意一个里就算在内。
+  const 根们 = 看允许根们(环)
+  if (根们.length === 0) throw new Error('允许根没设，工具不能动任何地方')
   const 全 = resolve(路径)
   const 真全 = 真实路径(全)
-  if (!在根内(真全, 真实路径(环.允许根))) {
+  if (!在任一根内(真全, 根们.map((r) => 真实路径(r)))) {
     // 刚被用户批过的，放行一次（守门批准时会记一笔）
     if (已放行(全, 环) || 已放行(真全, 环)) return 全
     // 自留地是自由的：在那儿写东西、跑命令都不必问
