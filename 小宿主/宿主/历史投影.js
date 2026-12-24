@@ -7,6 +7,14 @@ export function 投影历史(会话, dayStr) {
   const 文本 = (e) => (e.data?.content ?? e.data?.message?.content ?? []).map((b) => b?.text ?? '').join('')
   const messages = []
   let 待注入 = []
+  // 目标卡（2026-12-24）：目标模式把计划落进账本（目标/开|步|验|收），
+  // 这里攒成一张卡，挂在它后面第一条助手消息的最前面。
+  // 为什么落账本而不是只发事件：只发事件的话刷新页面就没了；落账本能靠投影还原。
+  // 当前目标：整轮只有一张，开过之后后面来的步/验/收都往它身上攒——
+  // 验和收常常落在第一条回复之后，不能因为「没有开」就另起一张空卡。
+  let 当前目标 = null
+  let 目标没挂 = false
+  let 目标seq = 0
   for (const e of 会话.surfaceEvents()) {
     // 压缩记录（2026-12-06）：让「收了一段」这张卡留在历史里，刷新也不丢
     if (e.type === 'compact/记录') {
@@ -49,6 +57,26 @@ export function 投影历史(会话, dayStr) {
       }
       if (目标) 目标.注入 = Array.isArray(目标.注入) ? [...目标.注入, 这条] : [这条]
       else 待注入.push(这条)
+      continue
+    }
+    if (e.type === '目标/开') {
+      当前目标 = {
+        type: 'goal',
+        事件们: [{
+          段: '开',
+          目标: String(e.data?.目标 ?? ''),
+          验收标准: String(e.data?.验收标准 ?? ''),
+          步骤们: Array.isArray(e.data?.步骤们) ? e.data.步骤们.map(String) : [],
+        }],
+      }
+      目标没挂 = true
+      目标seq = Number(e.seq ?? 0)
+      continue
+    }
+    if (e.type === '目标/步' || e.type === '目标/验' || e.type === '目标/收') {
+      // 没有「开」就先到了步/验/收（账本被剪过一截）：照样起一张卡，别把这几步丢了
+      if (当前目标 === null) { 当前目标 = { type: 'goal', 事件们: [] }; 目标没挂 = true; 目标seq = Number(e.seq ?? 0) }
+      当前目标.事件们.push({ 段: e.type.slice(3), ...(e.data ?? {}) })
       continue
     }
     if (e.type === 'user/message') {
@@ -98,6 +126,9 @@ export function 投影历史(会话, dayStr) {
           上一.parts.push(...parts)
           if (Array.isArray(上一.seqs)) 上一.seqs.push(e.seq)
         } else {
+          // 目标卡挂在它后面第一条助手消息的最前面（2026-12-24）：
+          // 目标卡是这一轮的头，过程和正文都排在它后面。
+          if (目标没挂 && 当前目标 !== null) { parts.unshift(当前目标); 目标没挂 = false }
           messages.push({ role: 'assistant', parts, seq: e.seq, seqs: [e.seq], 改写: e.data?.改写 ?? null, 合得: true })
         }
       }
@@ -120,6 +151,14 @@ export function 投影历史(会话, dayStr) {
         }
       }
     }
+  }
+
+  // 目标卡还没挂上去（这一轮没出任何助手消息）：自己起一条，别让它凭空消失（2026-12-24）
+  if (目标没挂 && 当前目标 !== null) {
+    const 尾 = messages[messages.length - 1]
+    if (尾 !== undefined && 尾.role === 'assistant') 尾.parts.unshift(当前目标)
+    else messages.push({ role: 'assistant', parts: [当前目标], seq: 目标seq, seqs: [目标seq], 合得: false })
+    目标没挂 = false
   }
 
   // 兜底：callId 对不上时，按先后顺序把结果配给还挂着的工具

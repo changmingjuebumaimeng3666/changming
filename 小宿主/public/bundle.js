@@ -3288,10 +3288,10 @@ const 委派块 = /*#__PURE__*/reactExports.memo(function 委派块({
       }), (步们.length > 0 || 工具们.length > 0) && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
         className: "dleg-proc",
         children: [步们.map(s => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-          className: 'dleg-prow' + (s.状态 === '完成' ? ' done' : s.状态 === '跑着' ? ' run' : ''),
+          className: 'dleg-prow' + (s.状态 === '完成' ? ' done' : s.状态 === '跑着' ? ' run' : s.状态 === '没做成' ? ' bad' : ''),
           children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
             className: "dleg-pst",
-            children: s.状态 === '完成' ? '✓' : s.状态 === '跑着' ? '●' : '○'
+            children: s.状态 === '完成' ? '✓' : s.状态 === '跑着' ? '●' : s.状态 === '没做成' ? '✗' : '○'
           }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
             className: "dleg-ptx",
             children: [s.序, ". ", s.步]
@@ -7672,7 +7672,188 @@ function 审批卡({
       })]
     })]
   });
-}// 行内渲染（2026-12-03）：给「正在写的那一段」用。
+}// 目标卡算账（2026-12-24）
+//
+// 纯函数：吃一串目标事件，吐目标卡要显示的东西。不做界面活，能直接进 node --test。
+//
+// 两种来源喂同一种形状的事件：
+//   · 正在跑的这一轮：发送.js 收到 kind:'goal' 的 SSE 事件直接塞进来
+//   · 刷新后的历史：历史投影.js 把账本里的 目标/开|步|验|收 翻成同样的形状
+// 两种来源一个算法，卡片不会「刷新前后不是一个样」。
+//
+// 事件的段：开（目标 + 验收标准 + 计划）/ 步（开始·完成·没做成）/ 验（任务级验收）/ 收（收工回复）。
+
+/** 一步的四种状态：做完了 / 正在跑 / 没做成 / 还没轮到。 */
+const 步态 = {
+  完成: '完成',
+  跑着: '跑着',
+  没做成: '没做成',
+  没轮到: '没轮到'
+};
+
+/**
+ * 事件们 → 目标卡的显示内容。
+ * 空数组（或者一个认得的段都没有）回 有:false，界面据此不画卡。
+ */
+function 算目标(事件们) {
+  const 们 = Array.isArray(事件们) ? 事件们 : [];
+  const 卡 = {
+    有: false,
+    目标: '',
+    验收标准: '',
+    步骤们: [],
+    验收: null,
+    回复: '',
+    完了: false,
+    态: '跑着',
+    统计: {
+      总: 0,
+      完成: 0,
+      没做成: 0,
+      跑着: 0
+    }
+  };
+  const 步表 = new Map();
+  for (const e of 们) {
+    const 段 = String(e?.段 ?? '');
+    if (段 === '开') {
+      卡.有 = true;
+      卡.目标 = String(e?.目标 ?? '');
+      卡.验收标准 = String(e?.验收标准 ?? '');
+      const 计划 = Array.isArray(e?.步骤们) ? e.步骤们 : [];
+      for (let i = 0; i < 计划.length; i += 1) {
+        步表.set(i + 1, {
+          序: i + 1,
+          步: String(计划[i] ?? ''),
+          状态: 步态.没轮到,
+          摘要: ''
+        });
+      }
+      continue;
+    }
+    if (段 === '步') {
+      卡.有 = true;
+      const 序 = Number(e?.序 ?? 0);
+      let 行 = 步表.get(序);
+      // 计划里没有这一步（计划封顶 40 之后超出来的）：自己补一行，别把这步丢了
+      if (行 === undefined) {
+        行 = {
+          序,
+          步: String(e?.步 ?? ''),
+          状态: 步态.没轮到,
+          摘要: ''
+        };
+        步表.set(序, 行);
+      }
+      if (e?.步) 行.步 = String(e.步);
+      const 状态 = String(e?.状态 ?? '');
+      if (状态 === '开始') {
+        行.状态 = 步态.跑着;
+      } else if (状态 === '完成') {
+        行.状态 = 步态.完成;
+        行.摘要 = String(e?.摘要 ?? '');
+      } else if (状态 === '没做成') {
+        // 没做成不能画成 ✓：卡上打勾而实际没成，比不显示更糟
+        行.状态 = 步态.没做成;
+        行.摘要 = String(e?.摘要 ?? '');
+      }
+      continue;
+    }
+    if (段 === '验') {
+      卡.有 = true;
+      卡.验收 = {
+        过: e?.过 === true,
+        为什么: String(e?.为什么 ?? '')
+      };
+      continue;
+    }
+    if (段 === '收') {
+      卡.有 = true;
+      卡.回复 = String(e?.回复 ?? '');
+      卡.完了 = true;
+      continue;
+    }
+  }
+  卡.步骤们 = [...步表.values()].sort((a, b) => a.序 - b.序);
+  for (const s of 卡.步骤们) {
+    卡.统计.总 += 1;
+    if (s.状态 === 步态.完成) 卡.统计.完成 += 1;else if (s.状态 === 步态.没做成) 卡.统计.没做成 += 1;else if (s.状态 === 步态.跑着) 卡.统计.跑着 += 1;
+  }
+  // 整件事的态：还在跑 / 收工了但验收没过 / 收工了
+  if (!卡.完了) 卡.态 = '跑着';else if (卡.验收 !== null && 卡.验收.过 !== true) 卡.态 = '没成';else 卡.态 = '完成';
+  return 卡;
+}
+
+/** 一步的记号：✓ 做完 / ● 正在跑 / ✗ 没做成 / ○ 没轮到。 */
+function 步记号(状态) {
+  if (状态 === 步态.完成) return '✓';
+  if (状态 === 步态.跑着) return '●';
+  if (状态 === 步态.没做成) return '✗';
+  return '○';
+}
+
+/** 底下一行汇总：「做完 2 · 没做成 1 · 共 4 步」。没有的项不写。 */
+function 汇总文(统计) {
+  const 些 = [];
+  if (统计.完成 > 0) 些.push('做完 ' + 统计.完成);
+  if (统计.没做成 > 0) 些.push('没做成 ' + 统计.没做成);
+  if (统计.跑着 > 0) 些.push('在跑 ' + 统计.跑着);
+  些.push('共 ' + 统计.总 + ' 步');
+  return 些.join(' · ');
+}// 目标卡（2026-12-24）：主脑定目标时，长在对话流里的一条能打勾的进度轨。
+//
+// 为什么单独一张卡：一轮目标模式跑下来是「拆计划 → 逐步干 → 逐步验收」，
+// 中间那些工具卡、思考卡都是过程；用户真正盯着的是「走到第几步、哪步成了」。
+// 这张卡不折——它就是这一轮的头，过程和正文都排在它后面。
+const 目标块 = /*#__PURE__*/reactExports.memo(function 目标块({
+  件
+}) {
+  const 卡 = 算目标(件?.事件们);
+  if (!卡.有) return null;
+  const 态class = 卡.态 === '完成' ? 'done' : 卡.态 === '没成' ? 'bad' : 'run';
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: 'gl ' + 态class,
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "gl-head",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "gl-dot",
+        children: 卡.态 === '完成' ? '✓' : 卡.态 === '没成' ? '✗' : '●'
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "gl-title",
+        children: 卡.目标 || '（没写目标）'
+      })]
+    }), 卡.验收标准 !== '' && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "gl-accept",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "gl-label",
+        children: "验收"
+      }), 卡.验收标准]
+    }), 卡.步骤们.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "gl-steps",
+      children: 卡.步骤们.map(s => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: 'gl-row' + (s.状态 === 步态.完成 ? ' done' : s.状态 === 步态.跑着 ? ' run' : s.状态 === 步态.没做成 ? ' bad' : ''),
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "gl-st",
+          children: 步记号(s.状态)
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          className: "gl-tx",
+          children: [s.序, ". ", s.步]
+        }), s.摘要 !== '' ? /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "gl-sum",
+          children: s.摘要
+        }) : null]
+      }, s.序))
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "gl-foot",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        children: 汇总文(卡.统计)
+      }), 卡.验收 !== null && 卡.验收.过 !== true && 卡.验收.为什么 !== '' && /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        className: "gl-why",
+        children: ["验收没过：", 卡.验收.为什么]
+      })]
+    })]
+  });
+});// 行内渲染（2026-12-03）：给「正在写的那一段」用。
 // 以前尾巴走 dangerouslySetInnerHTML，每批换一次 innerHTML，浏览器整块重排重画，
 // 看着就是闪。改成 React 元素：文字只追加到最后一个文本节点，DOM 不重建。
 
@@ -7921,6 +8102,10 @@ function 画块(p, i, 传) {
   } = 传;
   // 思考卡片一律默认收起（2026-12-02 照 DSH 改）：流式时不自动展开，
   // 不然它会一边写一边把卡片撑开，看着一直在跳。想看自己点。
+  // 目标卡（2026-12-24）：这一轮的头，不折、不进过程折叠里
+  if (p.type === 'goal') return /*#__PURE__*/jsxRuntimeExports.jsx(目标块, {
+    件: p
+  }, i);
   if (p.type === 'think') return /*#__PURE__*/jsxRuntimeExports.jsx(思考块, {
     文本: p.text,
     全量: 全开
@@ -8010,8 +8195,11 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
   };
   const 全部们 = 条.parts ?? [];
   const 是委派 = p => p.type === 'tool' && (p.名 === 'spawn_task' || p.名 === 'delegate_to_agent');
+  // 目标卡（2026-12-24）：单独拎出来画在最前面。它是这一轮的头，
+  // 既不折进过程里，也不跟正文混排——用户盯着的是「走到第几步、哪步成了」。
+  const 目标们 = 全部们.filter(p => p.type === 'goal');
   const 过程们 = 全部们.filter(p => (p.type === 'think' || p.type === 'tool') && !是委派(p));
-  const 其余们 = 全部们.filter(p => !(p.type === 'think' || p.type === 'tool') || 是委派(p));
+  const 其余们 = 全部们.filter(p => p.type !== 'goal' && (!(p.type === 'think' || p.type === 'tool') || 是委派(p)));
   const 秒 = 共执行秒(条);
   const 折过程 = 走流 === false && 过程们.length >= 2;
   const 过程摘要 = (() => {
@@ -8082,7 +8270,7 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
       className: 'bubble ' + (是它 ? 'you' : 'me') + (条.parts.length === 0 && 条.流式 ? ' bare' : ''),
       children: [条.注入 && /*#__PURE__*/jsxRuntimeExports.jsx(注入块, {
         清单: 条.注入
-      }), 折过程 && /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+      }), 目标们.map((p, i) => 画块(p, '目' + i, 传)), 折过程 && /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
         className: "runfold",
         open: 折开,
         onToggle: e => 设折开(e.currentTarget.open),
@@ -8620,7 +8808,9 @@ function 输入区({
   专注 = 0,
   改专注 = () => {},
   干活档 = false,
-  设干活档 = () => {}
+  设干活档 = () => {},
+  目标档 = false,
+  设目标档 = () => {}
 }) {
   // 数字栏默认只露速度和上下文，其余点「详情」才看（2026-12-02）
   const [详, 设详] = reactExports.useState(false);
@@ -8780,9 +8970,27 @@ function 输入区({
               const 新 = !干活档;
               设干活档(新);
               localStorage.setItem("干活档", 新 ? "开" : "关");
+              // 独立第三档：开一个就关另一个（2026-12-24）
+              if (新) {
+                设目标档(false);
+                localStorage.setItem("目标档", "关");
+              }
             },
             title: 干活档 ? "干活档：开。改文件会先验证再收工。" : "干活档：关。普通对话。",
             children: 干活档 ? "干活：开" : "干活：关"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            className: "workchip" + (目标档 ? " on" : ""),
+            onClick: () => {
+              const 新 = !目标档;
+              设目标档(新);
+              localStorage.setItem("目标档", 新 ? "开" : "关");
+              if (新) {
+                设干活档(false);
+                localStorage.setItem("干活档", "关");
+              }
+            },
+            title: 目标档 ? "目标档：开。先拆计划，再一步步干，每步打勾。" : "目标档：关。",
+            children: 目标档 ? "目标：开" : "目标：关"
           }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
             children: "回车发送，Shift+回车换行；文档和文本可以直接拖进来"
           })]
@@ -9243,6 +9451,12 @@ function 记子事件(id, 事件) {
       行.状态 = '完成';
       行.摘要 = String(事件?.摘要 ?? '');
     }
+    // 没做成（2026-12-24）：这一步的验收员否决了。不能跟「完成」画成一个样——
+    // 卡上打勾而实际没成，比不显示更糟。
+    if (阶段 === '没做成') {
+      行.状态 = '没做成';
+      行.摘要 = String(事件?.摘要 ?? '');
+    }
     return t;
   }
   if (!工具事件.has(kind)) return t;
@@ -9321,7 +9535,8 @@ function use发送({
   自动念,
   排队念,
   切句,
-  干活档
+  干活档,
+  目标档
 }) {
   const 发 = reactExports.useCallback(async 覆盖文 => {
     const 文 = String(覆盖文 ?? 输入 ?? '').trim();
@@ -9436,7 +9651,8 @@ function use发送({
             content: 文 === '' ? '（看附件）' : 文
           }],
           图片们: [...图片们.map(x => x.路径), ...文件们.map(x => x.路径), ...输入里的路径],
-          mode: 干活档 ? 'work' : 'chat'
+          mode: 干活档 ? 'work' : 'chat',
+          目标: 目标档 === true
         })
       });
       if (!res.ok || !res.body) {
@@ -9503,6 +9719,20 @@ function use发送({
             // 派活生命周期（2026-12-24）：后端早就在推，前端以前收到就丢。
             记派活(obj.id, obj);
             收流();
+          } else if (obj.kind === 'goal') {
+            // 目标模式（2026-12-24）：攒成一张目标卡，放在这条消息的最前面。
+            // 目标卡不是流里来的块（消息块.js 的 流块类 不认它），所以 收流 不会把它冲掉。
+            改末条(它id, 条 => {
+              let 卡 = 条.parts.find(p => p.type === 'goal');
+              if (卡 === undefined) {
+                卡 = {
+                  type: 'goal',
+                  事件们: []
+                };
+                条.parts.unshift(卡);
+              }
+              卡.事件们.push(obj);
+            });
           } else if (obj.kind === 'reason') {
             报状态('在想');
             流.写思(obj.delta);
@@ -9923,6 +10153,10 @@ function 对话({
   const [自动念, 设自动念] = reactExports.useState(() => localStorage.getItem('自动念') !== '关');
   // 干活档位（2026-12-23）：'work' 走任务闭环（改文件必验证），'chat' 走对话轮。默认关。
   const [干活档, 设干活档] = reactExports.useState(() => localStorage.getItem('干活档') === '开');
+  // 目标档（2026-12-24）：独立第三档，不跟干活档叠着开——
+  // 目标模式有它自己的收工判定（逐步验收 + critic 拿任务判据审），
+  // 跟干活档的「改文件必验证」不是一回事，混在一个开关里以后会互相牵制。
+  const [目标档, 设目标档] = reactExports.useState(() => localStorage.getItem('目标档') === '开');
   const 底 = reactExports.useRef(null);
   // 滚动探针（2026-12-03）留下的空壳：2026-12-06 拆掉，别再留一条死声明
   // 计数（2026-12-03 临时诊断）：分清是「我们自己贴底」还是「浏览器/别处」在动
@@ -10275,7 +10509,8 @@ function 对话({
     设用量,
     设框,
     设提醒,
-    干活档
+    干活档,
+    目标档
   });
   // 重发（2026-12-13 M5）：错误卡、起手句要「原样再发一次」，走一个稳定壳指向最新的 发，
   // 否则把会变的 发 直接传下去，消息列表的 memo 就废了。
@@ -10424,7 +10659,9 @@ function 对话({
       自动念: 自动念,
       设自动念: 设自动念,
       干活档: 干活档,
-      设干活档: 设干活档
+      设干活档: 设干活档,
+      目标档: 目标档,
+      设目标档: 设目标档
     })]
   });
 }function 内核页() {

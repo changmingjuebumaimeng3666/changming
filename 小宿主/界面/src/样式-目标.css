@@ -1,0 +1,103 @@
+/* 目标卡（2026-12-24）：一条能打勾的进度轨。类名一律 gl- 前缀。
+   不折：它就是这一轮的头，过程和正文都排在它后面。 */
+.gl {
+  margin: 2px 0 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel2);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.gl.done {
+  border-color: var(--line2);
+}
+.gl.bad {
+  border-color: var(--err);
+}
+.gl-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.gl-dot {
+  flex: none;
+  color: var(--accent);
+}
+.gl.done .gl-dot {
+  color: var(--ok);
+}
+.gl.bad .gl-dot {
+  color: var(--err);
+}
+.gl-title {
+  font-weight: 600;
+  color: var(--text);
+}
+.gl-accept {
+  margin-top: 2px;
+  color: var(--dim);
+}
+.gl-label {
+  margin-right: 6px;
+  color: var(--dim2);
+}
+.gl-steps {
+  margin: 6px 0 2px;
+}
+.gl-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--dim);
+}
+.gl-row.run {
+  color: var(--accent);
+}
+.gl-row.bad {
+  color: var(--err);
+}
+.gl-row.done {
+  color: var(--text);
+}
+.gl-st {
+  flex: none;
+  width: 12px;
+  color: var(--dim2);
+}
+.gl-row.run .gl-st {
+  color: var(--accent);
+}
+.gl-row.done .gl-st {
+  color: var(--ok);
+}
+.gl-row.bad .gl-st {
+  color: var(--err);
+}
+.gl-tx {
+  flex: none;
+  max-width: 70%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gl-sum {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dim2);
+}
+.gl-foot {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+  color: var(--dim2);
+  font-family: var(--font-num);
+}
+.gl-why {
+  color: var(--err);
+}

@@ -198,8 +198,8 @@ export const 委派块 = memo(function 委派块({ 件, 开预览, 全量 = fals
         {(步们.length > 0 || 工具们.length > 0) && (
           <div className="dleg-proc">
             {步们.map((s) => (
-              <div key={'步' + s.序} className={'dleg-prow' + (s.状态 === '完成' ? ' done' : s.状态 === '跑着' ? ' run' : '')}>
-                <span className="dleg-pst">{s.状态 === '完成' ? '✓' : s.状态 === '跑着' ? '●' : '○'}</span>
+              <div key={'步' + s.序} className={'dleg-prow' + (s.状态 === '完成' ? ' done' : s.状态 === '跑着' ? ' run' : s.状态 === '没做成' ? ' bad' : '')}>
+                <span className="dleg-pst">{s.状态 === '完成' ? '✓' : s.状态 === '跑着' ? '●' : s.状态 === '没做成' ? '✗' : '○'}</span>
                 <span className="dleg-ptx">{s.序}. {s.步}</span>
                 {s.摘要 ? <span className="dleg-psum">{s.摘要}</span> : null}
               </div>

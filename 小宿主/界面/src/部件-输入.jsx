@@ -137,6 +137,7 @@ function 沙箱档位() {
 export function 输入区({
   文件们, 设文件们, 图片们, 设图片们, 输入, 设输入, 粘贴进来, 拖进来, 在听, 停下听, 开始听,
   忙, 叫停, 发, 用量, 自动念, 设自动念, 专注 = 0, 改专注 = () => {}, 干活档 = false, 设干活档 = () => {},
+  目标档 = false, 设目标档 = () => {},
 }) {
   // 数字栏默认只露速度和上下文，其余点「详情」才看（2026-12-02）
   const [详, 设详] = useState(false)
@@ -255,10 +256,28 @@ export function 输入区({
             </button>
             <button
               className={"workchip" + (干活档 ? " on" : "")}
-              onClick={() => { const 新 = !干活档; 设干活档(新); localStorage.setItem("干活档", 新 ? "开" : "关") }}
+              onClick={() => {
+                const 新 = !干活档
+                设干活档(新)
+                localStorage.setItem("干活档", 新 ? "开" : "关")
+                // 独立第三档：开一个就关另一个（2026-12-24）
+                if (新) { 设目标档(false); localStorage.setItem("目标档", "关") }
+              }}
               title={干活档 ? "干活档：开。改文件会先验证再收工。" : "干活档：关。普通对话。"}
             >
               {干活档 ? "干活：开" : "干活：关"}
+            </button>
+            <button
+              className={"workchip" + (目标档 ? " on" : "")}
+              onClick={() => {
+                const 新 = !目标档
+                设目标档(新)
+                localStorage.setItem("目标档", 新 ? "开" : "关")
+                if (新) { 设干活档(false); localStorage.setItem("干活档", "关") }
+              }}
+              title={目标档 ? "目标档：开。先拆计划，再一步步干，每步打勾。" : "目标档：关。"}
+            >
+              {目标档 ? "目标：开" : "目标：关"}
             </button>
             <span>回车发送，Shift+回车换行；文档和文本可以直接拖进来</span>
           </div>

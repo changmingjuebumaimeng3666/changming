@@ -6,6 +6,7 @@ import { 渲染 } from './渲染.js'
 import { 槽位 } from './挂点.jsx'
 import { 思考块, 工具块, 注入块, 心跳块, 摘要块卡, 错误卡, 委派块 } from './部件.jsx'
 import { 审批卡 } from './部件-审批.jsx'
+import { 目标块 } from './部件-目标.jsx'
 import { 流尾巴 } from './部件-流式.jsx'
 
 /**
@@ -45,6 +46,8 @@ function 画块(p, i, 传) {
   const { 开预览, 重发, 全开 } = 传
   // 思考卡片一律默认收起（2026-12-02 照 DSH 改）：流式时不自动展开，
   // 不然它会一边写一边把卡片撑开，看着一直在跳。想看自己点。
+  // 目标卡（2026-12-24）：这一轮的头，不折、不进过程折叠里
+  if (p.type === 'goal') return <目标块 key={i} 件={p} />
   if (p.type === 'think') return <思考块 key={i} 文本={p.text} 全量={全开} />
   // 派活给子智能体的工具卡走专属卡（2026-12-24）：
   // 派活的参数是一整件活、回报又长，用普通工具卡看不出派了什么。
@@ -95,8 +98,11 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 })
   const 传 = { 开预览, 重发, 全开 }
   const 全部们 = 条.parts ?? []
   const 是委派 = (p) => p.type === 'tool' && (p.名 === 'spawn_task' || p.名 === 'delegate_to_agent')
+  // 目标卡（2026-12-24）：单独拎出来画在最前面。它是这一轮的头，
+  // 既不折进过程里，也不跟正文混排——用户盯着的是「走到第几步、哪步成了」。
+  const 目标们 = 全部们.filter((p) => p.type === 'goal')
   const 过程们 = 全部们.filter((p) => (p.type === 'think' || p.type === 'tool') && !是委派(p))
-  const 其余们 = 全部们.filter((p) => !(p.type === 'think' || p.type === 'tool') || 是委派(p))
+  const 其余们 = 全部们.filter((p) => p.type !== 'goal' && (!(p.type === 'think' || p.type === 'tool') || 是委派(p)))
   const 秒 = 共执行秒(条)
   const 折过程 = 走流 === false && 过程们.length >= 2
   const 过程摘要 = (() => {
@@ -145,6 +151,7 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 })
         {/* 「在想」挪进流尾巴（2026-12-10 阶段 3C）：缓冲空了才显示，
             不然会跟正在写的字同时出现，看着像多了一行。 */}
         {条.注入 && <注入块 清单={条.注入} />}
+        {目标们.map((p, i) => 画块(p, '目' + i, 传))}
         {折过程 && (
           <details className="runfold" open={折开} onToggle={(e) => 设折开(e.currentTarget.open)}>
             <summary>
