@@ -3,6 +3,9 @@
 // 为什么不放 程序\核心：这里 import 官方 SDK（@modelcontextprotocol/client），核心零依赖。
 // 为什么是单例：server.js 的 开会话() 每切会话重建根、重装插件，MCP server 进程绝不能跟着重起。
 //   插件 index.js 每次重跑只把缓存的工具重新注册到新根，连接和进程都复用这一份。
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { randomBytes } from 'node:crypto'
 import { Client } from '@modelcontextprotocol/client'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { 读配置, 校验, 组传输参数, 全名, 压平参数 } from './mcp配置.js'
@@ -21,17 +24,40 @@ export async function 重置mcp管理器() {
   单例 = null
 }
 
-/** 把 SDK 的 callTool 结果规整成给模型看的文本。isError 抛错，不伪造成功。 */
-export function 规整结果(果) {
+const 图后缀 = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' }
+
+/**
+ * 把 SDK 的 callTool 结果规整成给模型/界面看的东西。isError 抛错，不伪造成功。
+ * 2026-12-24（A 浏览器自检）：图片不再吞成「[图片]」——给了 存图目录 就把 base64 落盘，
+ * 文本照旧拼，另回 { 文本, 图们:[{ type:'image', path, mimeType }] }。
+ * 没给存图目录（老调用/测试）仍回字符串，行为跟以前一样。
+ */
+export function 规整结果(果, 选项 = {}) {
   if (果?.isError === true) {
     const 文本 = (果?.content ?? []).filter((b) => b?.type === 'text').map((b) => b.text).join('\n')
     throw new Error('MCP 工具报错：' + (文本 || '（没给原因）'))
   }
-  const 拼 = (果?.content ?? []).map((b) => {
-    if (b?.type === 'text') return b.text ?? ''
-    if (b?.type === 'image') return '[图片]'
-    return ''
-  }).join('\n').trim()
+  const 存图目录 = typeof 选项?.存图目录 === 'string' ? 选项.存图目录 : ''
+  const 段们 = []
+  const 图们 = []
+  for (const b of 果?.content ?? []) {
+    if (b?.type === 'text') { 段们.push(b.text ?? ''); continue }
+    if (b?.type !== 'image') continue
+    const 数据 = typeof b.data === 'string' ? b.data : ''
+    const 种 = String(b.mimeType ?? 'image/png')
+    if (存图目录 === '' || 数据 === '') { 段们.push('[图片]'); continue }
+    try {
+      mkdirSync(存图目录, { recursive: true })
+      const 名 = 'mcp-' + Date.now() + '-' + randomBytes(3).toString('hex') + '.' + (图后缀[种] ?? 'png')
+      const 全 = join(存图目录, 名)
+      writeFileSync(全, Buffer.from(数据, 'base64'))
+      图们.push({ type: 'image', path: 全, mimeType: 种 })
+    } catch {
+      段们.push('[图片]')
+    }
+  }
+  const 拼 = 段们.join('\n').trim()
+  if (图们.length > 0) return { 文本: 拼 === '' ? '（截图见下）' : 拼, 图们 }
   return 拼 === '' ? '（工具没回东西）' : 拼
 }
 
@@ -42,10 +68,12 @@ class MCP管理器 {
   #服务器们 = new Map()   // 名 → { 客户端, 工具们, 超时毫秒 }
   #离线 = new Set()
   #错误们 = []
+  #存图目录 = ''
 
   constructor(选项 = {}) {
     this.#配置 = 选项.配置 ?? null
     this.#配置路径 = typeof 选项.配置路径 === 'string' ? 选项.配置路径 : ''
+    this.#存图目录 = typeof 选项.存图目录 === 'string' ? 选项.存图目录 : ''
   }
 
   async #连(项) {
@@ -112,7 +140,7 @@ class MCP管理器 {
     if (this.#离线.has(名)) throw new Error('MCP server「' + 名 + '」离线')
     try {
       const 果 = await 项.客户端.callTool({ name: String(tool名), arguments: (参数 ?? {}) }, { timeout: 项.超时毫秒 })
-      return 规整结果(果)
+      return 规整结果(果, { 存图目录: this.#存图目录 })
     } catch (e) {
       // 连接断了就标离线，别再连打；超时/业务错照常抛。
       if (/connection closed|not connected|disconnect|ECONN|EPIPE|closed/i.test(String(e?.message ?? e))) this.#离线.add(名)

@@ -8,6 +8,7 @@ const 工具们 = [
   { name: 'danger', description: '一个危险工具，用来测审批', inputSchema: { type: 'object', properties: {} } },
   { name: 'boom', description: '回话后崩掉（测崩溃隔离）', inputSchema: { type: 'object', properties: {} } },
   { name: 'hang', description: '永远不回话（测超时）', inputSchema: { type: 'object', properties: {} } },
+  { name: 'shot', description: '回一张 1x1 PNG 图片（测截图通路）', inputSchema: { type: 'object', properties: {} } },
 ]
 
 const 发 = (m) => { process.stdout.write(JSON.stringify(m) + '\n') }
@@ -30,6 +31,9 @@ rl.on('line', (行) => {
     } else if (名 === 'boom') {
       发({ jsonrpc: '2.0', id: m.id, result: { content: [{ type: 'text', text: '要崩了' }] } })
       setTimeout(() => process.exit(1), 100)
+    } else if (名 === 'shot') {
+      // 1x1 透明 PNG：只测通路，画面不重要
+      发({ jsonrpc: '2.0', id: m.id, result: { content: [{ type: 'image', data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', mimeType: 'image/png' }, { type: 'text', text: '截好了' }] } })
     } else if (名 === 'hang') {
       // 故意不回话
     } else {

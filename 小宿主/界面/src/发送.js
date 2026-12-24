@@ -83,7 +83,7 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
     const 收流 = () => {
       const 块们 = 装配.快照().map((x) => {
         if (x.kind === 'tool') {
-          return { type: 'tool', 名: x.name, 参: x.args, 出: x.result, 态: x.state, 失败: x.failed === true, 进展: x.进展 ?? null, id: x.callId ?? '', 过程: 读过程(x.callId) ?? null }
+          return { type: 'tool', 名: x.name, 参: x.args, 出: x.result, 态: x.state, 失败: x.failed === true, 进展: x.进展 ?? null, 图们: x.图们 ?? [], id: x.callId ?? '', 过程: 读过程(x.callId) ?? null }
         }
         return { type: x.kind === 'think' ? 'think' : 'text', text: x.text }
       })
@@ -211,7 +211,7 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
             装配.工具进度(obj)
             收流()
           } else if (obj.kind === 'tool结果') {
-            装配.工具结果(obj.出, obj.失败 === true, obj.id, obj.名)
+            装配.工具结果(obj.出, obj.失败 === true, obj.id, obj.名, obj.图们)
             收流()
           } else if (obj.kind === 'ask') {
             // 工具问用户一句：有选项就让他挑，没有就让他写

@@ -93,13 +93,17 @@ export function 建装配器() {
       }
     },
     /** 工具出结果 */
-    工具结果(出, 失败 = false, callId, 名) {
+    工具结果(出, 失败 = false, callId, 名, 图们 = []) {
       当前工具 = 找工具(callId) ?? 新工具块(callId)
       // 没发过「开始」的工具（批间叫停那批）：新起的卡自己把名字补上，别留一张空名卡
       if (当前工具.name === '') 当前工具.name = String(名 ?? '')
       当前工具.result = String(出 ?? '')
       当前工具.failed = 失败 === true
       当前工具.state = '完成'
+      // 工具回图（2026-12-24）：截图跟着结果挂在这张卡上
+      当前工具.图们 = Array.isArray(图们)
+        ? 图们.filter((g) => g && typeof g.path === 'string').map((g) => ({ path: String(g.path), mimeType: String(g.mimeType ?? '') }))
+        : []
       当前工具 = null
     },
     /** 一轮结束：把没回来的工具标成中断，别留悬空 */

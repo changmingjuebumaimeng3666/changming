@@ -7,6 +7,7 @@
 // 一眼过去全是图标，看不出哪条是结论。现在轴 + ✓ 一条线，扫得下去。
 import { useState, memo } from 'react'
 import { ChevronRight, ChevronDown, FileText } from 'lucide-react'
+import { 接口 } from './接口.js'
 import { 分档, 量级 } from './折叠.js'
 import { use折叠卡 } from './折叠卡.js'
 import { 抠任务, 抠派给, 抠用时 } from './派活.js'
@@ -79,6 +80,8 @@ export const 工具块 = memo(function 工具块({ 件, 开预览, 全量 = fals
     ? '正在跑 ' + String(进展.参 ?? '').slice(0, 40) + '… 已跑 ' + String(进展.秒) + 's'
     : ''
   const 出文 = String(件.出 ?? '')
+  // 工具回图（2026-12-24）：MCP 截图挂在卡片里直接看，不只是一个「[图片]」占位
+  const 图们 = Array.isArray(件.图们) ? 件.图们 : []
   // 展开后也不全铺：先给前 15 行，写明还剩多少（2026-12-24，照 Gemini CLI 的 15 行）
   const 档 = 分档(出文)
   const 给全 = 全量 || 看全
@@ -92,13 +95,23 @@ export const 工具块 = memo(function 工具块({ 件, 开预览, 全量 = fals
           <勾 态={跑着 ? '跑着' : 出错 ? '错' : '好'} />
           <span className="foldname">{件.名}</span>
           <说明 文={跑着的话 || (开 ? '' : 摘要)} />
-          <span className="fl-size">{量级(出文)}</span>
+          <span className="fl-size">{图们.length > 0 ? '图 ' + 图们.length + ' · ' : ''}{量级(出文)}</span>
         </summary>
         <div className="tool2body">
           <div className="t2label">参数</div>
           <pre className="t2pre" dangerouslySetInnerHTML={{ __html: 高亮代码(参 || '（无）') }} />
           <div className="t2label">结果</div>
           <pre className={'t2pre' + (出错 ? ' bad' : '')} dangerouslySetInnerHTML={{ __html: 高亮代码(给全 ? 出文 : (档.显示 || (跑着 ? '还在跑……' : '（空）'))) }} />
+          {图们.length > 0 && (
+            <>
+              <div className="t2label">图</div>
+              <div className="t2imgs">
+                {图们.map((g, i) => (
+                  <img key={i} className="t2img" src={接口('/file?path=' + encodeURIComponent(g.path))} alt="工具图" title={g.path} />
+                ))}
+              </div>
+            </>
+          )}
           {!给全 && 档.还有 > 0 ? (
             <button className="fl-more" onClick={() => 设看全(true)}>
               还有 {档.还有} 行，点这里看全量

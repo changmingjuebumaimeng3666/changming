@@ -400,3 +400,20 @@
   border-radius: 6px;
   word-break: break-word;
 }
+
+/* 工具卡里的截图（2026-12-24）：MCP 截图直接显示在结果下面 */
+.t2imgs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+.t2img {
+  max-width: 100%;
+  max-height: 420px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  display: block;
+  object-fit: contain;
+  background: var(--bg-soft);
+}

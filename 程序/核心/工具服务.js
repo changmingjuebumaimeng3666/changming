@@ -267,7 +267,25 @@ export class ToolService {
       const 限时 = new Promise((_, 拒) => { 闹钟 = setTimeout(() => 拒(new Error('超时')), 项.超时) })
       限时.catch(() => {})
       try {
-        const 果 = String(await Promise.race([项.执行(参数对象, { ...上下文, 已批准, 环境: this.#环境 }), 限时]))
+        const 原始 = await Promise.race([项.执行(参数对象, { ...上下文, 已批准, 环境: this.#环境 }), 限时])
+        // 结构化结果（2026-12-24）：MCP 截图这类工具回 { 文本, 图们 }。
+        // 文本照旧返回；图们走上下文.收图 交给内核记账/推界面，没接就退回文本标记。
+        let 果 = ''
+        let 图们 = []
+        if (原始 !== null && typeof 原始 === 'object' && typeof 原始.文本 === 'string') {
+          果 = 原始.文本
+          图们 = Array.isArray(原始.图们) ? 原始.图们.filter((g) => g && g.type === 'image' && typeof g.path === 'string') : []
+        } else {
+          果 = String(原始)
+        }
+        if (图们.length > 0) {
+          const 收图 = 上下文?.收图
+          if (typeof 收图 === 'function') {
+            try { 收图(图们) } catch (e) { 静默(e, '工具服务') }
+          } else {
+            果 = (果 === '' ? '' : 果 + '\n') + 图们.map((g) => '[图片：' + g.path + ']').join('\n')
+          }
+        }
         return this.#收口(名, 果)
       } finally {
         if (闹钟 !== null) clearTimeout(闹钟)

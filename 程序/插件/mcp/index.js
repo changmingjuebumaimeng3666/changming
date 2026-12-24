@@ -4,7 +4,9 @@
 // 把管理器缓存的工具注册到这个根上。切会话时根重建、本插件重跑，管理器单例不动——
 // 所以 MCP server 不会跟着重起，这是将来开子智能体（多个根共用一条连接）的底子。
 import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { 取mcp管理器 } from '../../../小宿主/宿主/mcp.js'
+import { 读位置 } from '../../../小宿主/宿主/位置.js'
 
 export const 名 = 'mcp'
 export const 说明 = '外部 MCP 工具（mcp__<server>__<tool>）'
@@ -15,7 +17,8 @@ export default {
   async apply(ctx, config = {}) {
     const 记 = typeof config?.记 === 'function' ? config.记 : () => {}
     const 配置路径 = fileURLToPath(new URL('./mcp.json', import.meta.url))
-    const 管理器 = 取mcp管理器({ 配置路径 })
+    // 截图落盘目录（2026-12-24）：MCP 回图片时存到工作篮附件下，/file 路由能直接供界面看
+    const 管理器 = 取mcp管理器({ 配置路径, 存图目录: join(读位置().地盘, '附件') })
     const 工具们 = await 管理器.列工具()
     const 卸们 = []
     for (const 工具 of 工具们) {

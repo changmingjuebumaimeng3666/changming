@@ -2845,7 +2845,9 @@ const Trash2 = createLucideIcon("Trash2", [
   ["path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2", key: "v07s0e" }],
   ["line", { x1: "10", x2: "10", y1: "11", y2: "17", key: "1uufr5" }],
   ["line", { x1: "14", x2: "14", y1: "11", y2: "17", key: "xtxkd" }]
-]);// 折叠分档（2026-12-24）
+]);// 请求口子（2026-12-01 从 App.jsx 抽出来）：所有请求都走这一个前缀。
+// 将来打包成 app，只要改 index.html 里的 window.__API_BASE__，代码一个字不用动。
+const 接口 = p => (window.__API_BASE__ ?? '') + p;// 折叠分档（2026-12-24）
 //
 // 为什么多出这一档：长命原来只有「一行摘要」和「全量」两档。
 // 主流工作台是三档——Codex CLI 的工具结果只留 3 行预览
@@ -5824,6 +5826,8 @@ const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
   const 进展 = 件.进展 ?? null;
   const 跑着的话 = 跑着 && 进展 && Number(进展.秒) > 0 ? '正在跑 ' + String(进展.参 ?? '').slice(0, 40) + '… 已跑 ' + String(进展.秒) + 's' : '';
   const 出文 = String(件.出 ?? '');
+  // 工具回图（2026-12-24）：MCP 截图挂在卡片里直接看，不只是一个「[图片]」占位
+  const 图们 = Array.isArray(件.图们) ? 件.图们 : [];
   // 展开后也不全铺：先给前 15 行，写明还剩多少（2026-12-24，照 Gemini CLI 的 15 行）
   const 档 = 分档(出文);
   const 给全 = 全量 || 看全;
@@ -5851,9 +5855,9 @@ const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
           children: 件.名
         }), /*#__PURE__*/jsxRuntimeExports.jsx(说明, {
           文: 跑着的话 || (开 ? '' : 摘要)
-        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
           className: "fl-size",
-          children: 量级(出文)
+          children: [图们.length > 0 ? '图 ' + 图们.length + ' · ' : '', 量级(出文)]
         })]
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
         className: "tool2body",
@@ -5873,6 +5877,19 @@ const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
           dangerouslySetInnerHTML: {
             __html: 高亮代码(给全 ? 出文 : 档.显示 || (跑着 ? '还在跑……' : '（空）'))
           }
+        }), 图们.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "t2label",
+            children: "图"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "t2imgs",
+            children: 图们.map((g, i) => /*#__PURE__*/jsxRuntimeExports.jsx("img", {
+              className: "t2img",
+              src: 接口('/file?path=' + encodeURIComponent(g.path)),
+              alt: "工具图",
+              title: g.path
+            }, i))
+          })]
         }), !给全 && 档.还有 > 0 ? /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
           className: "fl-more",
           onClick: () => 设看全(true),
@@ -6320,9 +6337,7 @@ function 槽位({
       ...传
     }, i))
   });
-}// 请求口子（2026-12-01 从 App.jsx 抽出来）：所有请求都走这一个前缀。
-// 将来打包成 app，只要改 index.html 里的 window.__API_BASE__，代码一个字不用动。
-const 接口 = p => (window.__API_BASE__ ?? '') + p;// 状态仓（2026-12-12）：全界面共用的数据只取一次。
+}// 状态仓（2026-12-12）：全界面共用的数据只取一次。
 //
 // 为什么要有：原来 45 处 fetch 各取各的，/models、/ui-plugin 清单、/kernel、/sandbox
 // 这几份数据都被两三处重复取；余额、用量、模型徽标、切完页签的状态因此对不上。
@@ -9769,13 +9784,18 @@ function 建装配器() {
       };
     },
     /** 工具出结果 */
-    工具结果(出, 失败 = false, callId, 名) {
+    工具结果(出, 失败 = false, callId, 名, 图们 = []) {
       当前工具 = 找工具(callId) ?? 新工具块(callId);
       // 没发过「开始」的工具（批间叫停那批）：新起的卡自己把名字补上，别留一张空名卡
       if (当前工具.name === '') 当前工具.name = String(名 ?? '');
       当前工具.result = String(出 ?? '');
       当前工具.failed = 失败 === true;
       当前工具.state = '完成';
+      // 工具回图（2026-12-24）：截图跟着结果挂在这张卡上
+      当前工具.图们 = Array.isArray(图们) ? 图们.filter(g => g && typeof g.path === 'string').map(g => ({
+        path: String(g.path),
+        mimeType: String(g.mimeType ?? '')
+      })) : [];
       当前工具 = null;
     },
     /** 一轮结束：把没回来的工具标成中断，别留悬空 */
@@ -10072,6 +10092,7 @@ function use发送({
             态: x.state,
             失败: x.failed === true,
             进展: x.进展 ?? null,
+            图们: x.图们 ?? [],
             id: x.callId ?? '',
             过程: 读过程(x.callId) ?? null
           };
@@ -10247,7 +10268,7 @@ function use发送({
             装配.工具进度(obj);
             收流();
           } else if (obj.kind === 'tool结果') {
-            装配.工具结果(obj.出, obj.失败 === true, obj.id, obj.名);
+            装配.工具结果(obj.出, obj.失败 === true, obj.id, obj.名, obj.图们);
             收流();
           } else if (obj.kind === 'ask') {
             // 工具问用户一句：有选项就让他挑，没有就让他写

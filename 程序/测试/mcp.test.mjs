@@ -3,6 +3,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
+import { mkdtempSync, existsSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { 取mcp管理器, 重置mcp管理器, 规整结果 } from '../../小宿主/宿主/mcp.js'
 import { 压平参数, 脱敏环境, 洗名, 全名, 校验 } from '../../小宿主/宿主/mcp配置.js'
 import { 做守门, 清放行 } from '../核心/守门.js'
@@ -145,6 +148,39 @@ test('规整结果：文本拼起来，空回占位，isError 抛错', () => {
 })
 
 // ---------- 插件 apply（Cordis effect 语义回归，2026-12-21 修） ----------
+
+test('规整结果：图片落盘不吞，返回文本 + 图块（2026-12-24）', () => {
+  const 目 = mkdtempSync(join(tmpdir(), 'mcp-img-'))
+  try {
+    const 果 = 规整结果({ content: [{ type: 'text', text: '截好了' }, { type: 'image', data: Buffer.from('abc').toString('base64'), mimeType: 'image/png' }] }, { 存图目录: 目 })
+    assert.equal(typeof 果, 'object')
+    assert.equal(果.文本, '截好了')
+    assert.equal(果.图们.length, 1)
+    assert.ok(existsSync(果.图们[0].path), '图落盘了')
+    assert.equal(readFileSync(果.图们[0].path, 'utf8'), 'abc')
+    assert.equal(果.图们[0].mimeType, 'image/png')
+  } finally { rmSync(目, { recursive: true, force: true }) }
+})
+
+test('链路：截图工具回图，工具服务走收图回调带出（2026-12-24）', { timeout: 15000 }, async () => {
+  await 重置mcp管理器()
+  const 目 = mkdtempSync(join(tmpdir(), 'mcp-img-'))
+  try {
+    const 管理器 = 取mcp管理器({ 配置: 假配置(), 存图目录: 目 })
+    await 管理器.列工具()
+    const 服务 = new ToolService()
+    服务.注册({ name: 'mcp__假__shot', description: 'x', parameters: { type: 'object', properties: {} } }, (参) => 管理器.调('假', 'shot', 参))
+    let 收到 = []
+    const 出 = await 服务.执行('mcp__假__shot', {}, { 收图: (们) => { 收到 = 们 } })
+    assert.equal(出, '截好了')
+    assert.equal(收到.length, 1)
+    assert.ok(existsSync(收到[0].path), '图落盘了')
+    assert.equal(收到[0].path.endsWith('.png'), true)
+  } finally {
+    await 重置mcp管理器()
+    rmSync(目, { recursive: true, force: true })
+  }
+})
 
 test('插件 apply：工具注册后不被 effect 当场卸掉，teardown 才卸', { timeout: 15000 }, async () => {
   await 重置mcp管理器()

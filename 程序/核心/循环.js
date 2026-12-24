@@ -189,16 +189,28 @@ export async function 跑工具循环({ 会话, 稳定, 带用法, 选项, ctx, 
         try { 通知?.({ kind: 'tool', id: c?.id ?? '', 名: 名字, 参: String(参数).slice(0, 4000) }) } catch (e) { 静默(e, '一轮') }
         // 把「该停」和「推进度」交给工具（2026-12-22）：长命令的工具要能自己收手、
         // 也要能一边跑一边把进展告诉页面。
-        const 工具上下文 = { 该停, 进度: (事件) => { try { 通知?.({ ...事件, id: c?.id ?? '' }) } catch (e) { 静默(e, '一轮') } } }
+        // 工具回图（2026-12-24）：MCP 截图这类结果走 收图 回调带出来，跟着 tool/result 一起记账
+        const 图们 = []
+        const 工具上下文 = {
+          该停,
+          进度: (事件) => { try { 通知?.({ ...事件, id: c?.id ?? '' }) } catch (e) { 静默(e, '一轮') } },
+          收图: (们) => { if (Array.isArray(们)) 图们.push(...们) },
+        }
         const 结果 = 工具服务
           ? await 工具服务.执行(名字, 参数, 工具上下文)
           : await 执行工具(名字, 参数)
         // 成败由内核判断，别让页面靠关键词猜（2026-11-30）
         const 失败 = 判失败(结果)
-        try { 通知?.({ kind: 'tool结果', id: c?.id ?? '', 名: 名字, 出: String(结果).slice(0, 1500), 失败 }) } catch (e) { 静默(e, '一轮') }
+        const 图信们 = 图们.map((g) => ({ type: 'image', path: g.path, mimeType: g.mimeType ?? '' }))
+        try {
+          通知?.({
+            kind: 'tool结果', id: c?.id ?? '', 名: 名字, 出: String(结果).slice(0, 1500), 失败,
+            ...(图信们.length > 0 ? { 图们: 图信们 } : {}),
+          })
+        } catch (e) { 静默(e, '一轮') }
         // 从茅房展开回来的原文（2026-12-12）：打个「不压」记号，压缩归档时跳过它。
         const 展开来的 = 名字 === 'recall_memory' && String(结果).startsWith(展开标记)
-        return { 名: 名字, 失败, callId: c?.id ?? '', 结果, 展开来的 }
+        return { 名: 名字, 失败, callId: c?.id ?? '', 结果, 图们: 图信们, 展开来的 }
       }
       for (let 头 = 0; 头 < 调用.length; 头 += 最大并发) {
         // 批之间问停不停（2026-12-22）：叫停就把这一批往后的都标成没跑完
@@ -228,7 +240,12 @@ export async function 跑工具循环({ 会话, 稳定, 带用法, 选项, ctx, 
             callId: 果.callId,
             name: 果.名,
             ...(果.展开来的 ? { 不压: true } : {}),
-            message: { content: [{ type: 'text', text: 果.结果 }] },
+            message: {
+              content: [
+                { type: 'text', text: 果.结果 },
+                ...(Array.isArray(果.图们) ? 果.图们 : []),
+              ],
+            },
           })
         }
       }

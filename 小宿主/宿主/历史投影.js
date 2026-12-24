@@ -139,10 +139,13 @@ export function 投影历史(会话, dayStr) {
     } else if (e.type === 'tool/result') {
       const id = String(e.data?.callId ?? '')
       const 结果 = 文本(e)
+      const 块们 = e.data?.message?.content ?? e.data?.content ?? []
+      const 图们 = 块们.filter((b) => b?.type === 'image' && typeof b?.path === 'string').map((b) => ({ path: b.path, mimeType: b.mimeType ?? '' }))
       for (let i = messages.length - 1; i >= 0; i -= 1) {
         const 命 = (messages[i].parts ?? []).find((p) => p.type === 'tool' && p.态 === '跑着' && (id === '' || p.id === id))
         if (命) {
           命.出 = 结果
+          if (图们.length > 0) 命.图们 = 图们
           命.态 = '完了'
           命.失败 = /^(参数错了|被拦住了|执行出错|超时了|没有这个工具|找不到)/.test(结果)
           const 母 = messages[i]

@@ -58,9 +58,38 @@ export function 修剪一条(文本) {
   return t.slice(0, 4096) + 标记 + t.slice(-1024)
 }
 
+/** 读一张图成 image_url 块（2026-12-24：用户附件和工具截图共用）。读不出来回 null。 */
+function 图成块(图) {
+  try {
+    const 原始 = readFileSync(图.path)
+    const 小写 = String(图.path).toLowerCase()
+    const 尾 = 小写.endsWith('.jpg') || 小写.endsWith('.jpeg') ? 'jpeg'
+      : 小写.endsWith('.webp') ? 'webp'
+      : 小写.endsWith('.gif') ? 'gif' : 'png'
+    return { type: 'image_url', image_url: { url: `data:image/${尾};base64,` + 原始.toString('base64') } }
+  } catch {
+    return null
+  }
+}
+
 /** 从表层事件拼出要发给模型的消息数组。 */
 export function 造请求(会话, 稳定, 带用法, 补块 = '') {
   const 消息 = []
+  // 工具截图（2026-12-24）：tool 消息只能带文本，图要另起一条 user 消息。
+  // 不能在 tool 结果中间插 user——那会把同一批 tool_calls 的结果隔开，接口整条拒收；
+  // 所以先攒着，等这一串工具结果过完（遇到下一条别的事件）再补。
+  let 待收图 = []
+  const 收图块 = () => {
+    if (待收图.length === 0) return
+    const 内容 = [{ type: 'text', text: '【工具截图】上面的工具返回了图，直接看：' }]
+    for (const 图 of 待收图.slice(0, 4)) {
+      const 块 = 图成块(图)
+      if (块 !== null) 内容.push(块)
+      else 内容.push({ type: 'text', text: `（这张图没读出来：${图.path}）` })
+    }
+    消息.push({ role: 'user', content: 内容 })
+    待收图 = []
+  }
   if (稳定 !== '') 消息.push({ role: 'system', content: 稳定 })
   // 天块：连着的一串先攒着，遇到别的事件时再合成一条前言（2026-12-01）
   let 天块们 = []
@@ -83,6 +112,7 @@ export function 造请求(会话, 稳定, 带用法, 补块 = '') {
   }
 
   for (const e of 会话.surfaceEvents()) {
+    if (e.type !== 'tool/result') 收图块()
     if (e.type === 'summary/块') {
       天块们.push(e.data ?? {})
       continue
@@ -131,14 +161,18 @@ export function 造请求(会话, 稳定, 带用法, 补块 = '') {
       if (Array.isArray(调用) && 调用.length > 0) m.tool_calls = 调用
       消息.push(m)
     } else if (e.type === 'tool/result') {
-      const 原 = (e.data?.message?.content ?? e.data?.content ?? []).map((b) => b?.text ?? '').join('')
+      const 块们 = e.data?.message?.content ?? e.data?.content ?? []
+      const 原 = 块们.map((b) => b?.type === 'image' ? '' : (b?.text ?? '')).join('')
+      const 图们 = 块们.filter((b) => b?.type === 'image' && typeof b?.path === 'string')
       消息.push({
         role: 'tool',
         tool_call_id: e.data?.callId ?? '',
-        content: 修剪一条(原),
+        content: 修剪一条(原.trim() === '' && 图们.length > 0 ? '（截图见下）' : 原),
       })
+      for (const 图 of 图们) 待收图.push(图)
     }
   }
+  收图块()
   if (带用法 !== '') 消息.push({ role: 'system', content: 带用法 })
   if (补块 !== '') 消息.push({ role: 'system', content: 补块 })
   // 配对清理（2026-11-30）：压过段之后可能留下孤儿的「工具结果」，或者只剩调用的助手消息。
