@@ -40,6 +40,11 @@ export const 折叠条 = memo(function 折叠条({ 条, 删, 改, 开预览, 重
 export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 }) {
   const 是它 = 条.role === 'you'
   const 走流 = 条.流式 === true && 是它
+  // 本条消息的「全展开 / 全收起」总开关（2026-12-24）：
+  // 主流都给一条全量通道（Claude Code 的 Ctrl+O 看整段会话、Codex 的 Ctrl+T 看某条命令），
+  // 不用一张张点。这里只管这一条消息里的思考卡/工具卡/委派卡。
+  const [全开, 设全开] = useState(false)
+  const 有卡 = (条.parts ?? []).some((p) => p.type === 'think' || p.type === 'tool')
   // 系统消息（心跳、定时）：不挂谁的名，画一条浅灰提示（2026-12-01）
   if (条.role === 'sys') {
     return (
@@ -60,6 +65,11 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 })
         {条.时间 ? <span className="msgtime">{new Date(条.时间).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</span> : null}
         {条.改写 && <span className="editedmark" title="这条被用户改过">改过</span>}
         {是它 && <槽位 名="消息头" 外class="msg-slot" 传={{ 条 }} />}
+        {有卡 && (
+          <button className="fl-all" onClick={() => 设全开(!全开)} title="这一条消息里的卡片，全展开或全收起">
+            {全开 ? '全收起' : '全展开'}
+          </button>
+        )}
         {条.seq !== undefined && 条.seq !== null && (
           <span className="ops">
             <button title="改这条并重发" onClick={() => 改?.(条)}><Pencil size={14} /></button>
@@ -74,13 +84,16 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 })
         {条.parts.map((p, i) => {
           // 思考卡片一律默认收起（2026-12-02 照 DSH 改）：流式时不自动展开，
           // 不然它会一边写一边把卡片撑开，看着一直在跳。想看自己点。
-          if (p.type === 'think') return <思考块 key={i} 文本={p.text} />
+          // key 里带全开档位：切总开关时让卡片整个重挂载，
+          // 卡内「用户手动开合过没有」的状态也就跟着重置——
+          // 否则上一次手动收起某张卡，会一直粘着不肯展开。
+          if (p.type === 'think') return <思考块 key={i + (全开 ? '-全' : '-单')} 文本={p.text} 全量={全开} />
           // 派活给子智能体的工具卡走专属卡（2026-12-24）：
           // 派活的参数是一整件活、回报又长，用普通工具卡看不出派了什么。
           if (p.type === 'tool' && (p.名 === 'spawn_task' || p.名 === 'delegate_to_agent')) {
-            return <委派块 key={i} 件={p} 开预览={开预览} />
+            return <委派块 key={i + (全开 ? '-全' : '-单')} 件={p} 开预览={开预览} 全量={全开} />
           }
-          if (p.type === 'tool') return <工具块 key={i} 件={p} 开预览={开预览} />
+          if (p.type === 'tool') return <工具块 key={i + (全开 ? '-全' : '-单')} 件={p} 开预览={开预览} 全量={全开} />
           if (p.type === 'note') return <div key={i} className={'note ' + (p.级 ?? 'cut')}>{p.text}</div>
           if (p.type === 'error') return <错误卡 key={i} 件={p} 重发={重发} />
           if (p.type === 'approval') return <审批卡 key={i} 件={p} />

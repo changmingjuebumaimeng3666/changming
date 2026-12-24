@@ -2845,7 +2845,60 @@ const Trash2 = createLucideIcon("Trash2", [
   ["path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2", key: "v07s0e" }],
   ["line", { x1: "10", x2: "10", y1: "11", y2: "17", key: "1uufr5" }],
   ["line", { x1: "14", x2: "14", y1: "11", y2: "17", key: "xtxkd" }]
-]);var jsxRuntime = {exports: {}};var reactJsxRuntime_production_min = {};/**
+]);// 折叠分档（2026-12-24）
+//
+// 为什么多出这一档：长命原来只有「一行摘要」和「全量」两档。
+// 主流工作台是三档——Codex CLI 的工具结果只留 3 行预览
+// （codex-rs/tui/src/tool_output.rs:20 PREVIEW_LINES = 3），
+// Gemini CLI 留 15 行（packages/cli/src/ui/constants.ts:48 ACTIVE_SHELL_MAX_LINES = 15），
+// 超出的写明「还有 N 行」，想看全量再点开。
+// 两档之间没有中间档的后果：用户点开一张卡就是一大片，
+// 既看不出内容有多长，也不知道自己在往下滚什么。
+//
+// 「跑完自己收起来」在主流里查不到实例（2026-12-24 调研），
+// 那是长命可以自己加的增强，不是对标项，所以这里不做。
+//
+// 这一文件只算账（该显示哪几行、还剩几行、摘要怎么写），不做界面活：
+// 界面里的点击行为 jsdom 测不了，纯函数能直接验。
+
+/** 默认预览行数：跟 Gemini CLI 的 15 行一致。 */
+const 预览行 = 15;
+
+/**
+ * 算一算这段文字该显示哪几行、还剩几行。
+ * 空文本不报错：工具还没出结果时就是空串。
+ */
+function 分档(文, 行数 = 预览行) {
+  const 全文 = String(文 ?? '');
+  if (全文 === '') return {
+    显示: '',
+    还有: 0,
+    总行: 0,
+    总字: 0,
+    够短: true
+  };
+  const 行们 = 全文.split('\n');
+  const 总行 = 行们.length;
+  const 总字 = 全文.length;
+  const 够短 = 总行 <= 行数;
+  return {
+    显示: 够短 ? 全文 : 行们.slice(0, 行数).join('\n'),
+    还有: 够短 ? 0 : 总行 - 行数,
+    总行,
+    总字,
+    够短
+  };
+}
+
+/**
+ * 摘要行上的量级：让人不点开就知道这段有多长
+ * （照 Codex 的「… +N lines」那个思路）。
+ */
+function 量级(文) {
+  const 档 = 分档(文);
+  if (档.总字 === 0) return '';
+  return '结果 ' + 档.总行 + ' 行 · ' + 档.总字 + ' 字';
+}var jsxRuntime = {exports: {}};var reactJsxRuntime_production_min = {};/**
  * @license React
  * react-jsx-runtime.production.min.js
  *
@@ -2946,19 +2999,28 @@ function 勾({
 /** 思考：一行标题，点开看全文。跑的时候自动摊开。 */
 const 思考块 = /*#__PURE__*/reactExports.memo(function 思考块({
   文本,
-  自动开 = false
+  自动开 = false,
+  全量 = false
 }) {
-  const [开, 设开] = reactExports.useState(自动开);
+  // 开合是三态：null = 用户没动过（跟着默认走），true / false = 用户手动定的。
+  // 为什么不用 useState(默认)：失败要默认展开、还有个「全展开」开关会改默认值，
+  // 三样叠在一起时只有「用户手动值优先」这一条规则说得通。
+  const [手开, 设手开] = reactExports.useState(null);
+  const [看全, 设看全] = reactExports.useState(false);
   const 原文 = String(文本 ?? '');
   const 长 = 原文.length;
   // 收起时只露一行（照 DSH 的样子）：取第一句有内容的，截断加省略号
   const 行们 = 原文.split('\n').map(x => x.trim()).filter(x => x !== '');
   const 一句 = 行们[0] ?? '';
   const 摘要 = 一句.length > 34 ? 一句.slice(0, 34) + '…' : 一句;
+  // 展开后也不是全铺：先给前 15 行，写明还剩多少（2026-12-24，照 Gemini CLI）
+  const 档 = 分档(原文);
+  const 给全 = 全量 || 看全;
+  const 开 = 手开 === null ? 自动开 || 全量 : 手开;
   return /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
     className: "think2",
     open: 开,
-    onToggle: e => 设开(e.currentTarget.open),
+    onToggle: e => 设手开(e.currentTarget.open),
     children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
       children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
         size: 15,
@@ -2974,9 +3036,13 @@ const 思考块 = /*#__PURE__*/reactExports.memo(function 思考块({
       }), /*#__PURE__*/jsxRuntimeExports.jsx(说明, {
         文: 开 ? 长 + ' 字' : 摘要
       })]
-    }), 开 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    }), 开 ? /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       className: "think2body",
-      children: 原文
+      children: [给全 ? 原文 : 档.显示, !给全 && 档.还有 > 0 ? /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+        className: "fl-more",
+        onClick: () => 设看全(true),
+        children: ["还有 ", 档.还有, " 行，点这里看全量"]
+      }) : null]
     }) : null]
   });
 });
@@ -2984,9 +3050,11 @@ const 思考块 = /*#__PURE__*/reactExports.memo(function 思考块({
 /** 工具：平时一行（✓ + 名字 + 参数摘要），点开看参数和结果。 */
 const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
   件,
-  开预览
+  开预览,
+  全量 = false
 }) {
-  const [开, 设开] = reactExports.useState(false);
+  const [手开, 设手开] = reactExports.useState(null);
+  const [看全, 设看全] = reactExports.useState(false);
   const 跑着 = 件.态 === '跑着';
   const 出错 = 件.失败 === true;
   const 参 = String(件.参 ?? '').trim();
@@ -2995,11 +3063,17 @@ const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
   // 以前命令是个黑盒——在干什么、走到哪一步、为什么慢，界面一个字都不显示。
   const 进展 = 件.进展 ?? null;
   const 跑着的话 = 跑着 && 进展 && Number(进展.秒) > 0 ? '正在跑 ' + String(进展.参 ?? '').slice(0, 40) + '… 已跑 ' + String(进展.秒) + 's' : '';
+  const 出文 = String(件.出 ?? '');
+  // 展开后也不全铺：先给前 15 行，写明还剩多少（2026-12-24，照 Gemini CLI 的 15 行）
+  const 档 = 分档(出文);
+  const 给全 = 全量 || 看全;
+  // 失败默认展开（2026-12-24）：失败只让边框变红，等于把最该看的藏起来了
+  const 开 = 手开 === null ? 出错 ? true : 全量 : 手开;
   return /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
     children: [/*#__PURE__*/jsxRuntimeExports.jsxs("details", {
       className: 'tool2' + (跑着 ? ' running' : '') + (出错 ? ' failed' : ''),
       open: 开,
-      onToggle: e => 设开(e.currentTarget.open),
+      onToggle: e => 设手开(e.currentTarget.open),
       children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
         children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
           size: 12,
@@ -3013,12 +3087,12 @@ const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
           className: "foldname",
           children: 件.名
         }), /*#__PURE__*/jsxRuntimeExports.jsx(说明, {
-          文: 开 ? '' : 跑着的话 || 摘要
+          文: 跑着的话 || (开 ? '' : 摘要)
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "fl-size",
+          children: 量级(出文)
         })]
-      }), 跑着的话 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "tool2prog",
-        children: 跑着的话
-      }) : null, /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
         className: "tool2body",
         children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
           className: "t2label",
@@ -3031,8 +3105,12 @@ const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
           children: "结果"
         }), /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
           className: 't2pre' + (出错 ? ' bad' : ''),
-          children: 件.出 || (跑着 ? '还在跑……' : '（空）')
-        })]
+          children: 给全 ? 出文 : 档.显示 || (跑着 ? '还在跑……' : '（空）')
+        }), !给全 && 档.还有 > 0 ? /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+          className: "fl-more",
+          onClick: () => 设看全(true),
+          children: ["还有 ", 档.还有, " 行，点这里看全量"]
+        }) : null]
       })]
     }), 件.名 === 'present' && 开预览 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
       className: "deliver",
@@ -3063,9 +3141,11 @@ const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
  */
 const 委派块 = /*#__PURE__*/reactExports.memo(function 委派块({
   件,
-  开预览
+  开预览,
+  全量 = false
 }) {
-  const [开, 设开] = reactExports.useState(false);
+  const [手开, 设手开] = reactExports.useState(null);
+  const [看全, 设看全] = reactExports.useState(false);
   const 出 = String(件.出 ?? '');
   const 参 = String(件.参 ?? '');
   // 参数摘要：任务第一句 + 角色名/项目名
@@ -3082,10 +3162,15 @@ const 委派块 = /*#__PURE__*/reactExports.memo(function 委派块({
   const 候选行 = 出.split('\n').find(l => l.includes('技能候选'));
   const 是角色 = 件.名 === 'delegate_to_agent';
   const 结论 = 出.replace(/\n\n（技能候选[^）]*）\s*$/, '').trim();
+  // 回报也可能很长：同样先给前 15 行（2026-12-24）
+  const 档 = 分档(结论);
+  const 给全 = 全量 || 看全;
+  const 出错 = 件.失败 === true;
+  const 开 = 手开 === null ? 出错 ? true : 全量 : 手开;
   return /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
     className: 'dleg' + (是角色 ? ' role' : ' swarm'),
     open: 开,
-    onToggle: e => 设开(e.currentTarget.open),
+    onToggle: e => 设手开(e.currentTarget.open),
     children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
       children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
         size: 13,
@@ -3098,6 +3183,9 @@ const 委派块 = /*#__PURE__*/reactExports.memo(function 委派块({
         children: 是角色 ? '派给「' + (派给 || '角色') + '」' : '派给子代理'
       }), /*#__PURE__*/jsxRuntimeExports.jsx(说明, {
         文: 开 ? '' : 干了 ? 干了.slice(0, 40) + (干了.length > 40 ? '…' : '') : '在派活…'
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "fl-size",
+        children: 量级(结论)
       })]
     }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       className: "dlegbody",
@@ -3111,9 +3199,13 @@ const 委派块 = /*#__PURE__*/reactExports.memo(function 委派块({
         className: "t2label",
         children: "回报"
       }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: 'dleg-out' + (件.失败 === true ? ' bad' : ''),
-        children: 结论 || (件.态 === '跑着' ? '还在跑……' : '（空）')
-      }), 候选行 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: 'dleg-out' + (出错 ? ' bad' : ''),
+        children: 给全 ? 结论 : 档.显示 || (件.态 === '跑着' ? '还在跑……' : '（空）')
+      }), !给全 && 档.还有 > 0 ? /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+        className: "fl-more",
+        onClick: () => 设看全(true),
+        children: ["还有 ", 档.还有, " 行，点这里看全量"]
+      }) : null, 候选行 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
         className: "dleg-cand",
         children: 候选行.trim()
       }), 开预览 && 派给 && /*#__PURE__*/jsxRuntimeExports.jsx("button", {
@@ -7708,6 +7800,11 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
 }) {
   const 是它 = 条.role === 'you';
   const 走流 = 条.流式 === true && 是它;
+  // 本条消息的「全展开 / 全收起」总开关（2026-12-24）：
+  // 主流都给一条全量通道（Claude Code 的 Ctrl+O 看整段会话、Codex 的 Ctrl+T 看某条命令），
+  // 不用一张张点。这里只管这一条消息里的思考卡/工具卡/委派卡。
+  const [全开, 设全开] = reactExports.useState(false);
+  const 有卡 = (条.parts ?? []).some(p => p.type === 'think' || p.type === 'tool');
   // 系统消息（心跳、定时）：不挂谁的名，画一条浅灰提示（2026-12-01）
   if (条.role === 'sys') {
     return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
@@ -7741,6 +7838,11 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
         传: {
           条
         }
+      }), 有卡 && /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "fl-all",
+        onClick: () => 设全开(!全开),
+        title: "这一条消息里的卡片，全展开或全收起",
+        children: 全开 ? '全收起' : '全展开'
       }), 条.seq !== undefined && 条.seq !== null && /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
         className: "ops",
         children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
@@ -7764,21 +7866,27 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
       }), 条.parts.map((p, i) => {
         // 思考卡片一律默认收起（2026-12-02 照 DSH 改）：流式时不自动展开，
         // 不然它会一边写一边把卡片撑开，看着一直在跳。想看自己点。
+        // key 里带全开档位：切总开关时让卡片整个重挂载，
+        // 卡内「用户手动开合过没有」的状态也就跟着重置——
+        // 否则上一次手动收起某张卡，会一直粘着不肯展开。
         if (p.type === 'think') return /*#__PURE__*/jsxRuntimeExports.jsx(思考块, {
-          文本: p.text
-        }, i);
+          文本: p.text,
+          全量: 全开
+        }, i + (全开 ? '-全' : '-单'));
         // 派活给子智能体的工具卡走专属卡（2026-12-24）：
         // 派活的参数是一整件活、回报又长，用普通工具卡看不出派了什么。
         if (p.type === 'tool' && (p.名 === 'spawn_task' || p.名 === 'delegate_to_agent')) {
           return /*#__PURE__*/jsxRuntimeExports.jsx(委派块, {
             件: p,
-            开预览: 开预览
-          }, i);
+            开预览: 开预览,
+            全量: 全开
+          }, i + (全开 ? '-全' : '-单'));
         }
         if (p.type === 'tool') return /*#__PURE__*/jsxRuntimeExports.jsx(工具块, {
           件: p,
-          开预览: 开预览
-        }, i);
+          开预览: 开预览,
+          全量: 全开
+        }, i + (全开 ? '-全' : '-单'));
         if (p.type === 'note') return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
           className: 'note ' + (p.级 ?? 'cut'),
           children: p.text

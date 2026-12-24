@@ -1,0 +1,50 @@
+/* 折叠档位（2026-12-24）：一行摘要 → 前 N 行 → 全量。
+ *
+ * 为什么单独开文件：styles.css 已经 7 万多字节，同名选择器写两遍就撑坏版式
+ * （2026-12-23 刚犯过：.sinput 被写两遍，设置页输入框被撑成 200px 大方块）。
+ * 类名一律带 fl- 前缀，防跟旧选择器撞名。
+ */
+
+/* 「还有 N 行，点这里看全量」——把全量放在一次明确的点击后面，
+ * 免得点开一张卡就被几千行铺满屏。 */
+.fl-more {
+  display: inline-block;
+  margin: 6px 0 2px;
+  padding: 2px 9px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--dim2);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.fl-more:hover {
+  color: var(--ink-5);
+  border-color: var(--line2);
+}
+
+/* 摘要行上的量级小签：「结果 12 行 · 819 字」。 */
+.fl-size {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--dim2);
+  font-family: var(--font-num);
+  white-space: nowrap;
+}
+
+/* 消息头上的「全展开 / 全收起」总开关（只管这一条消息里的卡）。 */
+.fl-all {
+  flex: none;
+  font-size: 12px;
+  color: var(--dim2);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 1px 7px;
+  cursor: pointer;
+}
+.fl-all:hover {
+  color: var(--ink-5);
+  border-color: var(--line2);
+}
