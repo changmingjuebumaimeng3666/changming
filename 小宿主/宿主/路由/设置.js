@@ -1,5 +1,8 @@
 // 宿主 · 路由 · 设置（2026-12-04）
 // 读写配置、模型接口、模型接口凭证。只碰文件，不碰对话与账本。
+// 2026-12-24：选模型 = 换接口（地址、钥匙、适配器一起跟着走），所以要用到换默认接口。
+import { 换默认接口 } from '../../../程序/核心/模型配置.js'
+
 export function 注册设置(表, 依赖) {
   const { readConfig, writeConfig, readBody, ROOT, 读模型配置, 写模型配置, 取模型们, 取默认模型, 设默认模型, 取根 } = 依赖
 
@@ -21,8 +24,16 @@ export function 注册设置(表, 依赖) {
   })
 
   表.登记('/models', async (req, res) => {
+    const 表们 = 读模型配置(ROOT)
+    // 归属：模型名 → 接口名。界面上要显示「这个模型走哪条接口」，
+    // 选中它就换到那条接口去（2026-12-24）。
+    const 归属 = {}
+    for (const x of (表们.接口们 ?? [])) {
+      const m = String(x?.模型 ?? '')
+      if (m !== '' && 归属[m] === undefined) 归属[m] = String(x?.名 ?? '')
+    }
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
-    res.end(JSON.stringify({ models: 取模型们(), default: 取默认模型() }))
+    res.end(JSON.stringify({ models: 取模型们(), default: 取默认模型(), 归属, 接口: 表们.默认 ?? '' }))
   })
 
   表.登记('/model/set', async (req, res) => {
@@ -30,20 +41,35 @@ export function 注册设置(表, 依赖) {
       const b = await readBody(req)
       const 名 = String(b?.名 ?? '').trim()
       const 表们 = 读模型配置(ROOT)
+      const 接口们 = 表们.接口们 ?? []
+      // 先按接口名找，再按模型名找（界面上选的是模型）
+      const 条 = 接口们.find((x) => String(x?.名 ?? '') === 名) ?? 接口们.find((x) => String(x?.模型 ?? '') === 名)
+      if (条) {
+        // 2026-12-24：选哪个模型，就换到拥有它的那条接口——地址、钥匙、适配器
+        // 一起跟着走。不然拿旧家的钥匙去调新家，必然失败。
+        const 条名 = String(条.名 ?? '')
+        if (String(表们.默认 ?? '') !== 条名) {
+          const 换 = 换默认接口(ROOT, 条名)
+          if (!换.ok) throw new Error(换.说明)
+        }
+        const 新模型 = String(条.模型 ?? '')
+        if (新模型 !== '') {
+          writeConfig({ model: 新模型 })
+          设默认模型(新模型)
+        }
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({ ok: true, 默认: 新模型 !== '' ? 新模型 : 名, 模型: 新模型, 接口: 条名 }))
+        return
+      }
+      // 清单里没有这条模型（手动写进顶上的）：只改模型名，接口不动。
       if (取模型们().includes(名)) {
-        // 2026-12-24：换模型 = 改顶上的「当前用哪个」，接口的默认模型不动
-        // （动了就换不回去——旧名字会从模型清单里消失）。
         writeConfig({ model: 名 })
         设默认模型(名)
-      } else {
-        if (!表们.接口们.some((x) => x.名 === 名)) throw new Error('没有这个接口或模型：' + 名)
-        写模型配置(ROOT, { ...表们, 默认: 名 })
-        const 新模型 = String(表们.接口们.find((x) => x.名 === 名)?.模型 ?? 名)
-        writeConfig({ model: 新模型 })
-        设默认模型(新模型)
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({ ok: true, 默认: 名, 模型: 名, 接口: '' }))
+        return
       }
-      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
-      res.end(JSON.stringify({ ok: true, 默认: 名 }))
+      throw new Error('没有这个接口或模型：' + 名)
     } catch (e) {
       res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify({ ok: false, 错误: String(e?.message ?? e) }))
@@ -82,6 +108,10 @@ export function 注册设置(表, 依赖) {
           名: 原名,
           地址: 新地址,
           模型: String(x?.模型 ?? '').trim(),
+          // 适配器（2026-12-24）：这条接口用哪一档请求格式。界面上没这项就用原来那条的。
+          适配器: Object.prototype.hasOwnProperty.call(x ?? {}, '适配器')
+            ? String(x?.适配器 ?? '').trim()
+            : String(原?.适配器 ?? '').trim(),
           钥匙: 给 !== '' ? 给 : (原?.钥匙 ?? ''),
         }
       }).filter((x) => x.名 !== '')

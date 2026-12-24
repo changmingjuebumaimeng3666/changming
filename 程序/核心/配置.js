@@ -96,12 +96,16 @@ export function 造配置(ROOT) {
     const 顶模 = String(配.模型 ?? '')
     const 环境地址 = String(process.env.DEEPSEEK_BASE_URL ?? '')
     const 环境钥匙 = String(process.env.DEEPSEEK_API_KEY ?? '')
+    // 适配器跟着接口走（2026-12-24）：这条接口写的是 minimax，就用 minimax 那一档；
+    // 顶上的「适配器」只在接口没写的时候兜底。
+    const 接口适配 = String(条?.适配器 ?? '')
+    const 顶适配 = String(配.适配器 ?? '')
     return {
       // 模型名：顶上的「模型」是当前用哪个（用户改的），接口里的「模型」是这个接口的默认模型。
       // 顶上有就用顶上的——迁移过来的老配置（只有顶上有模型）也认。
       model: 顶模 !== '' ? 顶模 : (接口模 !== '' ? 接口模 : 兜底默认),
       思考: 配.思考 !== false,
-      适配器: String(配.适配器 ?? 条?.适配器 ?? ''),
+      适配器: 接口适配 !== '' ? 接口适配 : 顶适配,
       接口: String(条?.名 ?? ''),
       地址: 环境地址 !== '' ? 环境地址 : String(条?.地址 ?? 'https://api.deepseek.com/v1'),
       钥匙: 环境钥匙 !== '' ? 环境钥匙 : String(条?.钥匙 ?? ''),
@@ -137,7 +141,10 @@ export function 造配置(ROOT) {
     }
     const 顶 = String(读配置().模型 ?? '')
     if (顶 !== '' && !们.includes(顶)) 们.push(顶)
-    for (const m of 兜底模型们) if (!们.includes(m)) 们.push(m)
+    // 兜底只在「清单里一个模型都没有」的时候顶上（清单读不出来）。
+    // 2026-12-24 改：以前不管清单有没有，都往上加 deepseek-v4-pro——
+    // 那个名字根本没配过，界面上看着能选，选了必然调不通（假选项）。
+    if (们.length === 0) for (const m of 兜底模型们) 们.push(m)
     return 们
   }
 

@@ -20,6 +20,16 @@ export const 预设们 = {
   minimax: { 思考方式: 'minimax', 思考字段: 'reasoning_content', 输出字段: 'max_completion_tokens' },
 }
 
+/**
+ * 没指定适配器时，按模型名/地址猜一档（2026-12-24）。
+ */
+function 猜预设(模型名, 地址) {
+  const t = (String(模型名 ?? '') + ' ' + String(地址 ?? '')).toLowerCase()
+  if (t.includes('minimax')) return 'minimax'
+  if (t.includes('openai')) return 'openai'
+  return 'deepseek'
+}
+
 const 缓存 = new Map()
 
 export default {
@@ -39,7 +49,10 @@ export default {
       取(配置 = {}) {
         // 2026-12-24：适配器跟着配置走（配置.适配器）。以前这里永远 deepseek——
         // 预设表里虽然有 openai 和普通两档，可谁也选不到（readConfig 不带这个字段）。
-        const 名 = String(配置?.适配器 ?? '').toLowerCase()
+        const 自选 = String(配置?.适配器 ?? '').toLowerCase()
+        // 没指定就按模型名/地址猜一档：设置页新增接口时不一定会填这一项，
+        // 填错了更糟——拿 deepseek 那档去调 minimax，会发 max_tokens（它标废弃），直接 400。
+        const 名 = 自选 !== '' ? 自选 : 猜预设(配置?.model ?? '', 配置?.地址 ?? '')
         const 项 = 预设们[名] ?? 预设们.deepseek
         const 键 = 名 + '|' + 项.思考方式 + '|' + (项.输出字段 ?? '')
         if (!缓存.has(键)) {

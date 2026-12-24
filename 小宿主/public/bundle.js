@@ -7343,6 +7343,26 @@ function 新版本条() {
           placeholder: "模型名",
           value: x.模型 ?? "",
           onChange: e => 改一条(i, "模型", e.target.value)
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("select", {
+          className: "sel",
+          value: x.适配器 ?? "",
+          onChange: e => 改一条(i, "适配器", e.target.value),
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("option", {
+            value: "",
+            children: "适配器（自动）"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("option", {
+            value: "deepseek",
+            children: "deepseek"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("option", {
+            value: "openai",
+            children: "openai"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("option", {
+            value: "普通",
+            children: "普通"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("option", {
+            value: "minimax",
+            children: "minimax"
+          })]
         })]
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
         className: "sfields",
@@ -8936,8 +8956,9 @@ function 后台任务条() {
       })]
     })]
   });
-}// 模型切换（2026-12-02 照 DSH）：输入框里一个小胶囊，点开列接口，选一个就切。
-// 切的是「默认」，存服务端 模型.json，不写浏览器——换机器也一样。
+}// 模型切换（2026-12-02 照 DSH）：输入框里一个小胶囊，点开列模型，选一个就切。
+// 2026-12-24：选中哪个模型，就跟着换到拥有它的那条接口（地址、钥匙、适配器一起走）。
+// 以前这里只改模型名，钥匙还是旧那家的——选了别家服务商的模型必然调不通。
 function 模型切换() {
   const [开, 设开] = reactExports.useState(false);
   const {
@@ -8945,8 +8966,11 @@ function 模型切换() {
   } = 用数据('模型表', '/models');
   const 表 = 表数 ?? {
     models: [],
-    default: ''
+    default: '',
+    归属: {}
   };
+  // 归属：模型名 → 接口名（服务端给的，2026-12-24）
+  const 归属 = 表.归属 ?? {};
   const 盒 = reactExports.useRef(null);
   reactExports.useEffect(() => {
     if (!开) return;
@@ -8970,13 +8994,18 @@ function 模型切换() {
       });
       const j = await r.json();
       if (j.ok) {
+        // 服务端已经把默认接口换到那条去了（地址、钥匙跟着走）。
+        // 先按回包更新本地显示，再拉一次服务端的真值。
         写数据('模型表', {
           ...表,
-          default: j.默认
+          default: j.默认 ?? 名
+        });
+        await 取一次('模型表', '/models', {
+          强制: true
         });
         await 取一次('配置', '/config', {
           强制: true
-        }); // 设置页那个下拉框跟着变
+        });
       }
     } catch (e) {
       静默(e, '部件-模型');
@@ -8989,7 +9018,7 @@ function 模型切换() {
     children: [/*#__PURE__*/jsxRuntimeExports.jsxs("button", {
       className: "modelchip",
       onClick: () => 设开(v => !v),
-      title: "切模型",
+      title: "切模型（换个模型 = 换到那条接口）",
       children: [当前, /*#__PURE__*/jsxRuntimeExports.jsx("span", {
         className: "caret",
         children: "▾"
@@ -9003,16 +9032,18 @@ function 模型切换() {
         // 接口给的是字符串数组；将来要是给对象，这两种都认（2026-12-02）
         const 名 = typeof x === 'string' ? x : String(x?.名 ?? '');
         const 实际 = typeof x === 'string' ? '' : String(x?.模型 ?? '');
+        // 这一行模型归哪条接口——选中它就换到那条接口（2026-12-24）
+        const 走哪 = String(归属[名] ?? 实际 ?? '');
         return /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
           className: 'mi' + (名 === 当前 ? ' on' : ''),
           onClick: () => 切(名),
-          title: 实际,
+          title: 走哪 !== '' ? '走 ' + 走哪 + ' 这条接口' : '',
           children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
             className: "mn",
             children: 名
           }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
             className: "mm",
-            children: 实际
+            children: 走哪
           })]
         }, 名);
       })]
@@ -13399,26 +13430,32 @@ function App() {
       设就绪(true);
     })();
   }, []);
+
+  // 换模型（2026-12-24）：走 /model/set —— 选中哪个模型，服务端就换到拥有它的那条接口
+  // （地址、钥匙、适配器一起跟着走）。以前这里只改模型名，钥匙还是旧那家的。
   const 换模型 = reactExports.useCallback(async m => {
-    写数据('配置', {
-      model: m
-    });
     try {
-      await fetch(接口('/config'), {
+      const r = await fetch(接口('/model/set'), {
         method: 'POST',
         headers: {
           'content-type': 'application/json'
         },
         body: JSON.stringify({
-          model: m
+          名: m
         })
       });
+      const d = await r.json();
+      if (!d.ok) throw new Error(d.错误 ?? '换不了');
     } catch (e) {
       静默(e, 'App');
-      await 取一次('配置', '/config', {
-        强制: true
-      }); // 没改成：以服务端的为准，别让界面骗人
     }
+    // 不管成没成，都以服务端的真值为准，别让界面骗人
+    await 取一次('模型表', '/models', {
+      强制: true
+    });
+    await 取一次('配置', '/config', {
+      强制: true
+    });
   }, []);
   const 开新会话 = reactExports.useCallback(async () => {
     try {

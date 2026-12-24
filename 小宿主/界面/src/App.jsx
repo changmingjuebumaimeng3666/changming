@@ -28,7 +28,7 @@ import { 接口 } from './接口.js'
 import { 渲染 } from './渲染.js'
 import { 静默 } from './静默.js'
 // 模型表、默认模型、界面插件清单走共享状态（2026-12-12）：App、设置页、输入框那个胶囊原来各取一遍。
-import { 用数据, 写数据, 取一次 } from './状态.js'
+import { 用数据, 取一次 } from './状态.js'
 
 
 /**
@@ -255,14 +255,19 @@ export default function App() {
     })()
   }, [])
 
+  // 换模型（2026-12-24）：走 /model/set —— 选中哪个模型，服务端就换到拥有它的那条接口
+  // （地址、钥匙、适配器一起跟着走）。以前这里只改模型名，钥匙还是旧那家的。
   const 换模型 = useCallback(async (m) => {
-    写数据('配置', { model: m })
     try {
-      await fetch(接口('/config'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: m }) })
+      const r = await fetch(接口('/model/set'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ 名: m }) })
+      const d = await r.json()
+      if (!d.ok) throw new Error(d.错误 ?? '换不了')
     } catch (e) {
       静默(e, 'App')
-      await 取一次('配置', '/config', { 强制: true })   // 没改成：以服务端的为准，别让界面骗人
     }
+    // 不管成没成，都以服务端的真值为准，别让界面骗人
+    await 取一次('模型表', '/models', { 强制: true })
+    await 取一次('配置', '/config', { 强制: true })
   }, [])
 
   const 开新会话 = useCallback(async () => {

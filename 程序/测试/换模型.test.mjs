@@ -8,6 +8,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { 造配置 } from '../核心/配置.js'
+import { 读模型配置, 写模型配置, 换默认接口 } from '../核心/模型配置.js'
+import { 注册设置 } from '../../小宿主/宿主/路由/设置.js'
 import { 造模型调用 } from '../核心/模型调用.js'
 import { 查单价, 默认单价 } from '../核心/花费.js'
 import { 造兼容适配器 } from '../插件/适配/兼容.js'
@@ -105,6 +107,122 @@ test('计价：按模型查单价（换家服务商，账要算得准）', () =>
   assert.equal(查单价('MiniMax-M3.1-Flash').输出, 4.3, 'M3.1-Flash 的输出比 deepseek-flash 贵一倍多')
   assert.equal(查单价('MiniMax-M4').输出, 22.0)
   assert.equal(查单价('不认识的家').输出, 默认单价.输出, '认不出来就用默认那档')
+})
+
+/** 路由桩：登记一张表，点某条路由。 */
+function 桩表() {
+  const 登记表 = []
+  return {
+    登记表,
+    登记: (路, 处理) => 登记表.push([路, 处理]),
+    找: (路) => (登记表.find(([p]) => p === 路) ?? [])[1] ?? null,
+  }
+}
+
+function 桩响应() {
+  const r = { 码: 0, 体: '', writeHead: (码) => { r.码 = 码 }, end: (b) => { r.体 = String(b ?? '') }, write: () => {} }
+  return r
+}
+
+/** 把环境变量改过的复原（这几个是运行时真相，测试里动过要还回去）。 */
+function 存环境() {
+  const 键们 = ['DEEPSEEK_API_KEY', 'DEEPSEEK_BASE_URL', 'DEEPSEEK_MODEL']
+  const 存 = {}
+  for (const k of 键们) 存[k] = process.env[k]
+  return () => { for (const k of 键们) { if (存[k] === undefined) delete process.env[k]; else process.env[k] = 存[k] } }
+}
+
+test('换默认接口：换过去，地址/钥匙/模型/适配器一起跟着走', () => {
+  const 根 = 造场()
+  const 复原 = 存环境()
+  try {
+    const 器 = 造配置(根)
+    器.readEnv()
+    const 换 = 换默认接口(根, 'minimax')
+    assert.equal(换.ok, true, 换.说明)
+    const 读 = 器.readConfig()
+    assert.equal(读.接口, 'minimax', '当前接口换过去了')
+    assert.equal(读.地址, 'https://api.minimax.io/v1', '地址跟着接口走')
+    assert.equal(读.钥匙, 'minimax那把', '钥匙跟着接口走')
+    assert.equal(读.model, 'MiniMax-M3.1-Flash', '模型跟着接口走')
+    assert.equal(读.适配器, 'minimax', '适配器跟着接口走')
+  } finally {
+    复原()
+    rmSync(根, { recursive: true, force: true })
+  }
+})
+
+test('换默认接口：旧接口的钥匙不丢（挪到自己的槽位，换回来还能用）', () => {
+  const 根 = 造场()
+  const 复原 = 存环境()
+  try {
+    换默认接口(根, 'minimax')
+    const 表 = 读模型配置(根)
+    const 旧 = 表.接口们.find((x) => x.名 === 'deepseek')
+    assert.equal(旧.钥匙, 'deepseek那把', '旧接口的钥匙还在')
+    assert.notEqual(旧.钥匙环境变量, 'DEEPSEEK_API_KEY', '它把默认那个变量名腾出来了')
+    // 换回来
+    const 回 = 换默认接口(根, 'deepseek')
+    assert.equal(回.ok, true, 回.说明)
+    const 读 = 造配置(根).readConfig()
+    assert.equal(读.接口, 'deepseek')
+    assert.equal(读.钥匙, 'deepseek那把', '换回来还是原来那把钥匙')
+  } finally {
+    复原()
+    rmSync(根, { recursive: true, force: true })
+  }
+})
+
+test('模型清单：清单里有模型时，不再拿兜底的假名充数', () => {
+  const 根 = 造场()
+  const 复原 = 存环境()
+  try {
+    const 器 = 造配置(根)
+    器.readEnv()
+    const 们 = 器.看模型们()
+    assert.deepEqual(们, ['deepseek-flash', 'MiniMax-M3.1-Flash'])
+    assert.ok(!们.includes('deepseek-v4-pro'), '那个名字没配过，选了必然调不通')
+  } finally {
+    复原()
+    rmSync(根, { recursive: true, force: true })
+  }
+})
+
+test('/model/set：选了别家的模型，默认接口就跟着换过去', async () => {
+  const 根 = 造场()
+  const 复原 = 存环境()
+  try {
+    const 器 = 造配置(根)
+    器.readEnv()
+    const 表 = 桩表()
+    注册设置(表, {
+      readConfig: 器.readConfig,
+      writeConfig: 器.writeConfig,
+      readBody: async () => ({ 名: 'MiniMax-M3.1-Flash' }),
+      ROOT: 根,
+      读模型配置,
+      写模型配置,
+      取模型们: 器.看模型们,
+      取默认模型: 器.看默认模型,
+      设默认模型: 器.设默认模型,
+      取根: () => ({}),
+    })
+    const 处理 = 表.找('/model/set')
+    assert.ok(处理 !== null, '要有 /model/set')
+    const 应 = 桩响应()
+    await 处理({ method: 'POST' }, 应)
+    const 体 = JSON.parse(应.体)
+    assert.equal(体.ok, true, JSON.stringify(体))
+    assert.equal(体.接口, 'minimax')
+    const 读 = 器.readConfig()
+    assert.equal(读.接口, 'minimax', '默认接口换过去了')
+    assert.equal(读.地址, 'https://api.minimax.io/v1', '地址跟着走')
+    assert.equal(读.钥匙, 'minimax那把', '钥匙跟着走')
+    assert.equal(读.model, 'MiniMax-M3.1-Flash')
+  } finally {
+    复原()
+    rmSync(根, { recursive: true, force: true })
+  }
 })
 
 /** 造一个假的根：适配器 + 模型接口清单。 */

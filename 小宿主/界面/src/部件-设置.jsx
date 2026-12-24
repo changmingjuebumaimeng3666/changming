@@ -69,6 +69,14 @@ function 模型面板() {
             <input className="sinput w1" placeholder="名字" value={x.名 ?? ""} onChange={(e) => 改一条(i, "名", e.target.value)} />
             <input className="sinput" placeholder="地址，例如 https://api.deepseek.com/v1" value={x.地址 ?? ""} onChange={(e) => 改一条(i, "地址", e.target.value)} />
             <input className="sinput w2" placeholder="模型名" value={x.模型 ?? ""} onChange={(e) => 改一条(i, "模型", e.target.value)} />
+            {/* 适配器（2026-12-24）：这条接口用哪一档请求格式。留空 = 按模型名自动猜。 */}
+            <select className="sel" value={x.适配器 ?? ""} onChange={(e) => 改一条(i, "适配器", e.target.value)}>
+              <option value="">适配器（自动）</option>
+              <option value="deepseek">deepseek</option>
+              <option value="openai">openai</option>
+              <option value="普通">普通</option>
+              <option value="minimax">minimax</option>
+            </select>
           </div>
           <div className="sfields" style={{ marginTop: 'var(--sp-2)' }}>
             <input

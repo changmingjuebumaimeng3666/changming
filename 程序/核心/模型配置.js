@@ -37,9 +37,19 @@ function 写整份(根, 整份) {
  * 其它接口按序号排 CHANGMING_KEY_N。
  */
 export function 钥匙变量名(接口们 = [], 名 = '', 默认名 = '') {
-  const 序 = 接口们.findIndex((x) => String(x?.名 ?? '') === String(名 ?? ''))
-  if (String(名 ?? '') === String(默认名 ?? '') || 序 <= 0) return 'DEEPSEEK_API_KEY'
-  return 'CHANGMING_KEY_' + (序 + 1)
+  // 默认那条用 DEEPSEEK_API_KEY（运行时只认这三个变量），别的接口按自己在
+  // 「非默认接口」里的次序排 CHANGMING_KEY_N。
+  // 2026-12-24 修：以前按全表下标排，还把下标 0 的非默认接口也判成默认——
+  // 两条接口抢同一个变量名，钥匙就串了（谁当默认谁拿着别人的钥匙）。
+  if (String(名 ?? '') === String(默认名 ?? '')) return 'DEEPSEEK_API_KEY'
+  let n = 0
+  for (const x of 接口们) {
+    const x名 = String(x?.名 ?? '')
+    if (x名 === String(默认名 ?? '')) continue
+    n += 1
+    if (x名 === String(名 ?? '')) return 'CHANGMING_KEY_' + n
+  }
+  return 'CHANGMING_KEY_' + (n + 1)
 }
 
 /** 读 .env 成一表 { 变量名: 值 }。读不到就空表。 */
@@ -160,6 +170,60 @@ export function 同步环境(根, 配置) {
   }
 }
 
+/**
+ * 换默认接口（2026-12-24）：把「当前用哪条接口」换掉。
+ *
+ * 为什么要有：以前界面上的模型下拉只改模型名，地址和钥匙还是原来那条接口的——
+ * 选了别家服务商的模型，却拿旧家的钥匙去调，必然失败。
+ * 现在换接口 = 地址、钥匙、模型、适配器一起跟着走。
+ *
+ * 钥匙不丢：旧的默认接口要把 DEEPSEEK_API_KEY 腾出来，它的钥匙挪到
+ * CHANGMING_KEY_n 槽位（.env 里留着，换回来还能用）。
+ *
+ * @returns {{ok:boolean, 说明:string, 接口?:string, 旧默认?:string}}
+ */
+export function 换默认接口(根, 名) {
+  try {
+    const 表 = 读模型配置(根)
+    const 接口们 = [...(表.接口们 ?? [])]
+    const 目标 = 接口们.find((x) => String(x?.名 ?? '') === String(名 ?? ''))
+    if (!目标) return { ok: false, 说明: '没有这条接口：' + 名 }
+    const 旧默认 = String(表.默认 ?? '')
+    const 目标名 = String(目标.名 ?? '')
+    const 用过 = new Set(接口们.map((x) => String(x?.钥匙环境变量 ?? '')).filter((x) => x !== ''))
+    if (旧默认 !== '' && 旧默认 !== 目标名) {
+      const 旧条 = 接口们.find((x) => String(x?.名 ?? '') === 旧默认)
+      // 旧默认占着 DEEPSEEK_API_KEY，得给它换个槽位，不然新默认的钥匙会盖掉它
+      if (旧条 && String(旧条.钥匙环境变量 ?? '') === 'DEEPSEEK_API_KEY') {
+        旧条.钥匙环境变量 = 空槽(用过)
+        用过.add(旧条.钥匙环境变量)
+      }
+    }
+    目标.钥匙环境变量 = 'DEEPSEEK_API_KEY'
+    const 用途 = { ...(表.用途 ?? {}) }
+    if (旧默认 !== '' && String(用途.主对话 ?? '') === 旧默认) 用途.主对话 = 目标名
+    const 成 = 写模型配置(根, { 接口们, 默认: 目标名, 用途 })
+    if (!成) return { ok: false, 说明: '没存上' }
+    // 顶层「当前用哪个模型」也跟着换（不然界面上写着旧的，发的却是新的）
+    const 新模型 = String(目标.模型 ?? '')
+    if (新模型 !== '') {
+      const 整份 = 读整份(根)
+      整份.模型 = 新模型
+      写整份(根, 整份)
+    }
+    return { ok: true, 说明: '换到 ' + 目标名, 接口: 目标名, 旧默认 }
+  } catch (e) {
+    return { ok: false, 说明: String(e?.message ?? e) }
+  }
+}
+
+/** 找一个没人用的 CHANGMING_KEY_n 槽位。 */
+function 空槽(用过) {
+  let n = 1
+  while (用过.has('CHANGMING_KEY_' + n)) n += 1
+  return 'CHANGMING_KEY_' + n
+}
+
 /** 给页面看的版本：钥匙只报「有没有」，不回原文。 */
 export function 抹掉钥匙(配置) {
   return {
@@ -169,6 +233,8 @@ export function 抹掉钥匙(配置) {
       名: x.名,
       地址: x.地址,
       模型: x.模型,
+      // 适配器（2026-12-24）：这条接口用哪一档请求格式，页面上要能改。
+      适配器: String(x.适配器 ?? ''),
       有钥匙: typeof x.钥匙 === 'string' && x.钥匙 !== '',
       钥匙尾巴: typeof x.钥匙 === 'string' && x.钥匙.length > 8 ? x.钥匙.slice(-4) : '',
     })),
