@@ -7743,7 +7743,75 @@ function 用滚动跟随(锚点, 可见 = true) {
     }, [贴底]),
     是否跟随: reactExports.useCallback(() => following.current, [])
   };
-}// 目标卡算账（2026-12-24）
+}// 效果图切块（2026-12-24）：把正文里的 ```html / ```svg 代码块切出来，
+// 让它们以沙箱 iframe 卡片渲染，而不是一坨代码。
+// 纯函数（不碰 React/DOM），测试也能直接跑。
+const 围栏 = /```[ \t]*(html|htm|svg)[ \t]*\r?\n([\s\S]*?)```/gi;
+
+/** 给独立的 SVG 代码套一层 HTML 文档（居中、白底），供 iframe 直接看。 */
+function 包svg文档(码) {
+  return '<!doctype html><html><head><meta charset="utf-8"><style>' + 'html,body{margin:0;height:100%;display:flex;align-items:center;justify-content:center;background:white}' + 'svg{max-width:100%;max-height:100%;height:auto;width:auto}' + '</style></head><body>' + String(码 ?? '') + '</body></html>';
+}
+function 切效果图(文本) {
+  const 原文 = String(文本 ?? '');
+  const 段们 = [];
+  let 位 = 0;
+  for (const m of 原文.matchAll(围栏)) {
+    if (m.index > 位) 段们.push({
+      类: '文',
+      文: 原文.slice(位, m.index)
+    });
+    const 语 = m[1].toLowerCase();
+    段们.push({
+      类: '图',
+      种: 语 === 'svg' ? 'svg' : 'html',
+      码: m[2].replace(/\r\n/g, '\n')
+    });
+    位 = m.index + m[0].length;
+  }
+  if (位 === 0) return [{
+    类: '文',
+    文: 原文
+  }];
+  if (位 < 原文.length) 段们.push({
+    类: '文',
+    文: 原文.slice(位)
+  });
+  return 段们;
+}// 效果图卡片（2026-12-24）：正文里的 HTML/SVG 代码块 → 沙箱 iframe 直接看效果。
+// 安全：sandbox 只给 allow-scripts（不给 allow-same-origin），内容跑在独立源里，
+// 拿不到宿主页面、本地存储和接口。默认看效果，可切「看源码」。
+const 效果图块 = /*#__PURE__*/reactExports.memo(function 效果图块({
+  种,
+  码
+}) {
+  const [看码, 设看码] = reactExports.useState(false);
+  const 原文 = String(码 ?? '');
+  const 文档 = 种 === 'svg' ? 包svg文档(原文) : 原文;
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "fx-card",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "fx-head",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        className: "fx-tag",
+        children: ["效果图 · ", 种 === 'svg' ? 'SVG' : 'HTML']
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "fx-btn",
+        onClick: () => 设看码(!看码),
+        children: 看码 ? '看效果' : '看源码'
+      })]
+    }), 看码 ? /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
+      className: "fx-code",
+      children: 原文
+    }) : /*#__PURE__*/jsxRuntimeExports.jsx("iframe", {
+      className: "fx-frame",
+      title: "效果图",
+      sandbox: "allow-scripts",
+      srcDoc: 文档,
+      loading: "lazy"
+    })]
+  });
+});// 目标卡算账（2026-12-24）
 //
 // 纯函数：吃一串目标事件，吐目标卡要显示的东西。不做界面活，能直接进 node --test。
 //
@@ -8449,6 +8517,28 @@ const 折叠条 = /*#__PURE__*/reactExports.memo(function 折叠条({
   });
 });
 
+/** 正文块（2026-12-24）：含 ```html / ```svg 围栏的按效果图卡片画，其余还是 markdown。 */
+function 文本块({
+  文本
+}) {
+  const 段们 = 切效果图(文本);
+  if (段们.length === 1 && 段们[0].类 === '文') {
+    return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "md",
+      dangerouslySetInnerHTML: 渲染(段们[0].文)
+    });
+  }
+  return /*#__PURE__*/jsxRuntimeExports.jsx(jsxRuntimeExports.Fragment, {
+    children: 段们.map((段, i) => 段.类 === '图' ? /*#__PURE__*/jsxRuntimeExports.jsx(效果图块, {
+      种: 段.种,
+      码: 段.码
+    }, '图' + i) : String(段.文 ?? '').trim() === '' ? null : /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "md",
+      dangerouslySetInnerHTML: 渲染(段.文)
+    }, '文' + i))
+  });
+}
+
 /**
  * 画一个块（2026-12-24）：过程折叠之后，正文块和过程块要分开画，
  * 画法却还是同一套——所以把「怎么画一个块」抽出来，两边共用。
@@ -8506,9 +8596,8 @@ function 画块(p, i, 传) {
     src: 接口('/file?path=' + encodeURIComponent(p.path)),
     alt: "图"
   }, 键);
-  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-    className: "md",
-    dangerouslySetInnerHTML: 渲染(p.text)
+  return /*#__PURE__*/jsxRuntimeExports.jsx(文本块, {
+    文本: p.text
   }, 键);
 }
 
@@ -9598,6 +9687,15 @@ function 预览面板({
         }) : 件.种 === 'markdown' ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
           className: "md",
           dangerouslySetInnerHTML: 渲染(件.文本)
+        }) : 件.种 === 'html' || 件.种 === 'svg' ? /*#__PURE__*/jsxRuntimeExports.jsx("iframe", {
+          className: "pvframe",
+          title: "预览",
+          sandbox: "allow-scripts",
+          srcDoc: 件.种 === 'svg' ? 包svg文档(件.文本) : 件.文本
+        }) : 件.种 === 'image' ? /*#__PURE__*/jsxRuntimeExports.jsx("img", {
+          className: "pvimg",
+          src: 接口('/file?path=' + encodeURIComponent(件.路径)),
+          alt: 件.名 ?? '图'
         }) : /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
           className: "pvpre",
           children: 件.文本

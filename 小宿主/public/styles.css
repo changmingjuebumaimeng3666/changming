@@ -1958,6 +1958,72 @@ body.zen .side { display: none; }
   background: var(--bg-soft);
 }
 
+/* 效果图卡片（2026-12-24）：正文里的 html/svg 围栏直接看渲染结果 */
+.fx-card {
+  margin: 10px 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-soft);
+  overflow: hidden;
+}
+.fx-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.fx-tag {
+  font-size: 12px;
+  color: var(--dim);
+  letter-spacing: .02em;
+}
+.fx-btn {
+  border: none;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  padding: 2px 6px;
+}
+.fx-frame {
+  width: 100%;
+  height: 360px;
+  border: 0;
+  display: block;
+  background: var(--panel);
+}
+.fx-code {
+  margin: 0;
+  padding: 10px;
+  max-height: 360px;
+  overflow: auto;
+  font: 12.5px/1.6 var(--font-code);
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ink-code);
+}
+
+/* 右栏预览：html/svg 用 iframe，图片直接铺开（2026-12-24） */
+.pvframe {
+  width: 100%;
+  height: 70vh;
+  min-height: 380px;
+  border: 0;
+  display: block;
+  background: var(--panel);
+  border-radius: 6px;
+}
+.pvimg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  margin: 4px 0;
+}
+
 
 /* ---- 样式-任务.css ---- */
 

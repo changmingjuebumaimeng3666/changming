@@ -3,6 +3,7 @@ import { useState, useCallback, useEffect } from 'react'
 import { 接口 } from './接口.js'
 import { Folder, FileText, ChevronLeft } from 'lucide-react'
 import { 渲染 } from './渲染.js'
+import { 包svg文档 } from './效果图.js'
 import { 静默 } from './静默.js'
 
 export function 预览面板({ 件, 宽, 设宽, 关, 开预览, 浏览默认 = false }) {
@@ -84,6 +85,15 @@ export function 预览面板({ 件, 宽, 设宽, 关, 开预览, 浏览默认 = 
             <div className="k">左边挑一份文件看；点上面「文件」可以翻目录。</div>
           ) : 件.种 === 'markdown' ? (
             <div className="md" dangerouslySetInnerHTML={渲染(件.文本)} />
+          ) : 件.种 === 'html' || 件.种 === 'svg' ? (
+            <iframe
+              className="pvframe"
+              title="预览"
+              sandbox="allow-scripts"
+              srcDoc={件.种 === 'svg' ? 包svg文档(件.文本) : 件.文本}
+            />
+          ) : 件.种 === 'image' ? (
+            <img className="pvimg" src={接口('/file?path=' + encodeURIComponent(件.路径))} alt={件.名 ?? '图'} />
           ) : (
             <pre className="pvpre">{件.文本}</pre>
           )}

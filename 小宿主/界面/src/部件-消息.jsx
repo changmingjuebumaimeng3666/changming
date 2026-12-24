@@ -4,6 +4,8 @@ import { Pencil, Trash2, ChevronRight, ChevronDown } from 'lucide-react'
 import { 接口 } from './接口.js'
 import { 渲染 } from './渲染.js'
 import { 槽位 } from './挂点.jsx'
+import { 切效果图 } from './效果图.js'
+import { 效果图块 } from './部件-效果图.jsx'
 import { 思考块, 工具块, 注入块, 心跳块, 摘要块卡, 错误卡, 委派块 } from './部件.jsx'
 
 import { 目标块 } from './部件-目标.jsx'
@@ -40,6 +42,21 @@ export const 折叠条 = memo(function 折叠条({ 条, 删, 改, 开预览, 重
   )
 })
 
+/** 正文块（2026-12-24）：含 ```html / ```svg 围栏的按效果图卡片画，其余还是 markdown。 */
+function 文本块({ 文本 }) {
+  const 段们 = 切效果图(文本)
+  if (段们.length === 1 && 段们[0].类 === '文') {
+    return <div className="md" dangerouslySetInnerHTML={渲染(段们[0].文)} />
+  }
+  return (
+    <>
+      {段们.map((段, i) => (段.类 === '图'
+        ? <效果图块 key={'图' + i} 种={段.种} 码={段.码} />
+        : (String(段.文 ?? '').trim() === '' ? null : <div key={'文' + i} className="md" dangerouslySetInnerHTML={渲染(段.文)} />)))}
+    </>
+  )
+}
+
 /**
  * 画一个块（2026-12-24）：过程折叠之后，正文块和过程块要分开画，
  * 画法却还是同一套——所以把「怎么画一个块」抽出来，两边共用。
@@ -69,7 +86,7 @@ function 画块(p, i, 传) {
   if (p.type === 'summary') return <摘要块卡 key={键} 件={p} />
   if (p.type === 'heartbeat') return <心跳块 key={键} 件={p} />
   if (p.type === 'image') return <img key={键} className="msgimg" src={接口('/file?path=' + encodeURIComponent(p.path))} alt="图" />
-  return <div key={键} className="md" dangerouslySetInnerHTML={渲染(p.text)} />
+  return <文本块 key={键} 文本={p.text} />
 }
 
 /** 这一轮跑了多久（秒）。

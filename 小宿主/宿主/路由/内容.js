@@ -40,11 +40,21 @@ export function 注册内容(表, 依赖) {
       if (!在根内(全, 根)) throw new Error('这个路径不在允许范围里')
       if (!existsSync(全)) throw new Error('找不到：' + 全)
       const 大小 = statSync(全).size
-      if (大小 > 2 * 1024 * 1024) throw new Error('文件太大（超过 2MB），先别看')
-      const 文 = readFileSync(全, 'utf8')
       const 名 = 全.split('\\').pop()
       const 尾 = String(名).toLowerCase()
-      const 种 = 尾.endsWith('.md') ? 'markdown' : (尾.endsWith('.json') ? 'json' : 'text')
+      // 2026-12-24（C 右栏预览）：图片不走文本读取，回 种:'image' 让前端用 <img> 拉 /file
+      if (/\.(png|jpe?g|gif|webp|bmp)$/.test(尾)) {
+        if (大小 > 20 * 1024 * 1024) throw new Error('图片太大（超过 20MB），先别看')
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({ ok: true, 路径: 全, 名, 种: 'image', 字节: 大小 }))
+        return
+      }
+      if (大小 > 2 * 1024 * 1024) throw new Error('文件太大（超过 2MB），先别看')
+      const 文 = readFileSync(全, 'utf8')
+      const 种 = 尾.endsWith('.md') ? 'markdown'
+        : /\.html?$/.test(尾) ? 'html'
+        : 尾.endsWith('.svg') ? 'svg'
+        : (尾.endsWith('.json') ? 'json' : 'text')
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify({ ok: true, 路径: 全, 名, 种, 字节: 大小, 文本: 文 }))
     } catch (e) {
@@ -57,15 +67,21 @@ export function 注册内容(表, 依赖) {
     try {
       const 要 = String(url?.searchParams?.get('path') ?? '')
       const 附件根 = join(工作篮, '附件')
+      const 允许根 = resolve(位置.允许根 ?? 位置.记忆根)
       const 全 = resolve(要)
-      if (!在根内(全, resolve(附件根)) || !existsSync(全)) {
+      const 小写 = 全.toLowerCase()
+      // 2026-12-24（C 右栏预览）：附件目录照旧；允许根里的图片（看后缀）也给预览面板看。
+      // 只放行图片后缀，配置/钥匙这类文本文件读不到。
+      const 许 = 在根内(全, resolve(附件根)) || (/\.(png|jpe?g|gif|webp|bmp)$/.test(小写) && 在根内(全, 允许根))
+      if (!许 || !existsSync(全)) {
         res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
         res.end('没有这张图')
         return
       }
-      const 尾 = 全.toLowerCase().endsWith('.jpg') || 全.toLowerCase().endsWith('.jpeg') ? 'image/jpeg'
-        : 全.toLowerCase().endsWith('.webp') ? 'image/webp'
-        : 全.toLowerCase().endsWith('.gif') ? 'image/gif' : 'image/png'
+      const 尾 = /\.jpe?g$/.test(小写) ? 'image/jpeg'
+        : 小写.endsWith('.webp') ? 'image/webp'
+        : 小写.endsWith('.gif') ? 'image/gif'
+        : 小写.endsWith('.bmp') ? 'image/bmp' : 'image/png'
       res.writeHead(200, { 'content-type': 尾, 'cache-control': 'max-age=60' })
       res.end(readFileSync(全))
     } catch (e) {
