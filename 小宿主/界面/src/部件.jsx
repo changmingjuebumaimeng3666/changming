@@ -67,7 +67,7 @@ export const 思考块 = memo(function 思考块({ 文本, 自动开 = false, �
 })
 
 /** 工具：平时一行（✓ + 名字 + 参数摘要），点开看参数和结果。 */
-export const 工具块 = memo(function 工具块({ 件, 开预览, 全量 = false }) {
+export const 工具块 = memo(function 工具块({ 件, 全量 = false }) {
   const [看全, 设看全] = useState(false)
   const 跑着 = 件.态 === '跑着'
   const 出错 = 件.失败 === true
@@ -119,22 +119,6 @@ export const 工具块 = memo(function 工具块({ 件, 开预览, 全量 = fals
           ) : null}
         </div>
       </details>
-      {件.名 === 'present' && 开预览 && (
-        <div className="deliver">
-          {String(件.出 ?? '').split('\n')
-            .filter((l) => l.trim().startsWith('- '))
-            .map((l, i) => {
-              const m = l.match(/^-\s*(.+?)（/)
-              const 路径 = m ? m[1].trim() : ''
-              if (路径 === '') return null
-              return (
-                <button key={i} className="filechip" onClick={() => 开预览(路径)} title={路径}>
-                  {String(路径).split('\\').pop()}
-                </button>
-              )
-            })}
-        </div>
-      )}
     </>
   )
 })

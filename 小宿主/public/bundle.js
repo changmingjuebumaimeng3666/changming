@@ -2776,6 +2776,18 @@ const Folder = createLucideIcon("Folder", [
  */
 
 
+const Image = createLucideIcon("Image", [
+  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", ry: "2", key: "1m3agn" }],
+  ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }],
+  ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
 const Mic = createLucideIcon("Mic", [
   ["path", { d: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z", key: "131961" }],
   ["path", { d: "M19 10v2a7 7 0 0 1-14 0v-2", key: "1vc78b" }],
@@ -5813,7 +5825,6 @@ const 思考块 = /*#__PURE__*/reactExports.memo(function 思考块({
 /** 工具：平时一行（✓ + 名字 + 参数摘要），点开看参数和结果。 */
 const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
   件,
-  开预览,
   全量 = false
 }) {
   const [看全, 设看全] = reactExports.useState(false);
@@ -5836,8 +5847,8 @@ const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
     开,
     切换
   } = use折叠卡(出错 ? true : 全量, 全量);
-  return /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
-    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+  return /*#__PURE__*/jsxRuntimeExports.jsx(jsxRuntimeExports.Fragment, {
+    children: /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
       className: 'tool2' + (跑着 ? ' running' : '') + (出错 ? ' failed' : ''),
       open: 开,
       children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
@@ -5896,20 +5907,7 @@ const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
           children: ["还有 ", 档.还有, " 行，点这里看全量"]
         }) : null]
       })]
-    }), 件.名 === 'present' && 开预览 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      className: "deliver",
-      children: String(件.出 ?? '').split('\n').filter(l => l.trim().startsWith('- ')).map((l, i) => {
-        const m = l.match(/^-\s*(.+?)（/);
-        const 路径 = m ? m[1].trim() : '';
-        if (路径 === '') return null;
-        return /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-          className: "filechip",
-          onClick: () => 开预览(路径),
-          title: 路径,
-          children: String(路径).split('\\').pop()
-        }, i);
-      })
-    })]
+    })
   });
 });
 
@@ -8457,11 +8455,17 @@ const 流式正文 = /*#__PURE__*/reactExports.memo(function 流式正文({
 // 只有「正在写的那一条」会挂这个组件，也就只有它会订阅流缓冲。
 // 以前每条消息都订阅，每 120 毫秒整列重渲染一次——整页卡就是这么来的。
 const 流尾巴 = /*#__PURE__*/reactExports.memo(function 流尾巴({
-  显示
+  显示,
+  并进过程 = false
 }) {
   const 文 = reactExports.useSyncExternalStore(流.订阅, 流.快照);
   const 思 = reactExports.useSyncExternalStore(流.订阅, 流.思考快照);
   if (!显示) return null;
+  // 过程已经收成一行时（2026-12-24）：流式思考和「在想」都并进那一行动态里，
+  // 这里只负责正在写的正文，免得旁边又多一行。
+  if (并进过程) return 文 !== '' ? /*#__PURE__*/jsxRuntimeExports.jsx(流式正文, {
+    文本: 文
+  }) : null;
   return /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
     children: [思 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
       className: "streambox",
@@ -8475,6 +8479,134 @@ const 流尾巴 = /*#__PURE__*/reactExports.memo(function 流尾巴({
       children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
         className: "spin"
       }), "在想"]
+    })]
+  });
+});// 交付物（2026-12-24）：把 present 工具的调用从过程流里拎出来，
+// 在正文下面单独出「交付物」区（大卡片、图片直接可见）。
+// 纯函数，不碰 DOM，能进 node --test。
+const 图后缀 = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp']);
+function 尾名(路径) {
+  const s = String(路径 ?? '');
+  const i = Math.max(s.lastIndexOf('/'), s.lastIndexOf('\\'));
+  return i >= 0 ? s.slice(i + 1) : s;
+}
+
+/** 看文件是哪一型：图 / svg / 网页 / 文 / 件。 */
+function 看型(路径) {
+  const 名 = 尾名(路径).toLowerCase();
+  const 点 = 名.lastIndexOf('.');
+  const 尾 = 点 >= 0 ? 名.slice(点 + 1) : '';
+  if (图后缀.has(尾)) return '图';
+  if (尾 === 'svg') return 'svg';
+  if (尾 === 'html' || 尾 === 'htm') return '网页';
+  if (尾 === 'md' || 尾 === 'txt' || 尾 === 'json') return '文';
+  return '件';
+}
+
+/**
+ * 从一条消息的 parts 里抠出交付物。
+ * 认 present 工具的参（JSON.files）；参缺了或被截断了就从结果文本兜底抠。
+ * 同一个路径只留一份；结果里写着「找不到」的标 缺失。
+ */
+function 抠交付们(parts) {
+  const 出 = [];
+  const 见过 = new Set();
+  for (const p of Array.isArray(parts) ? parts : []) {
+    if (p?.type !== 'tool' || String(p?.名 ?? '') !== 'present') continue;
+    const 结果 = String(p?.出 ?? '');
+    let 文件们 = [];
+    try {
+      const 参 = JSON.parse(String(p?.参 ?? ''));
+      if (Array.isArray(参?.files)) 文件们 = 参.files;
+    } catch {
+      文件们 = [];
+    }
+    if (文件们.length === 0) {
+      for (const 行 of 结果.split('\n')) {
+        const m = 行.match(/^\s*-\s*(.+?)（/);
+        if (m) 文件们.push({
+          path: m[1].trim()
+        });
+      }
+    }
+    for (const f of 文件们) {
+      const 路径 = String(f?.path ?? '').trim();
+      if (路径 === '' || 见过.has(路径)) continue;
+      见过.add(路径);
+      const 缺失 = 结果.split('\n').some(l => l.includes(路径) && l.includes('找不到'));
+      出.push({
+        路径,
+        名: 尾名(路径),
+        说明: String(f?.description ?? '').trim(),
+        型: 看型(路径),
+        缺失
+      });
+    }
+  }
+  return 出;
+}// 交付物区（2026-12-24）：present 工具标出的本轮产物，从过程流里拎出来，
+// 放在正文下面——大卡片、图片直接出图，像主流工作台的「产物」区。
+const 交付物区 = /*#__PURE__*/reactExports.memo(function 交付物区({
+  件们,
+  开预览
+}) {
+  const 列表 = Array.isArray(件们) ? 件们 : [];
+  if (列表.length === 0) return null;
+  const 能开 = typeof 开预览 === 'function';
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "dlv-wrap",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "dlv-head",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "dlv-hi",
+        children: "交付物"
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        className: "dlv-hn",
+        children: [列表.length, " 份 · 本轮产物"]
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "dlv-grid",
+      children: 列表.map((f, i) => {
+        const 是图 = f.型 === '图';
+        const 描述 = f.缺失 ? '找不到这个文件' : f.说明 !== '' ? f.说明 : 是图 ? '图片' : f.型 === '网页' ? '网页' : f.型 === 'svg' ? 'SVG' : '文件';
+        return /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+          type: "button",
+          className: 'dlv-card' + (是图 ? ' pic' : '') + (f.缺失 ? ' miss' : ''),
+          onClick: () => {
+            if (能开 && !f.缺失) 开预览(f.路径);
+          },
+          disabled: !能开 || f.缺失,
+          title: f.路径,
+          children: [是图 && !f.缺失 && /*#__PURE__*/jsxRuntimeExports.jsx("img", {
+            className: "dlv-pic",
+            src: 接口('/file?path=' + encodeURIComponent(f.路径)),
+            alt: f.名,
+            loading: "lazy"
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "dlv-meta",
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "dlv-ico",
+              children: 是图 ? /*#__PURE__*/jsxRuntimeExports.jsx(Image, {
+                size: 20
+              }) : /*#__PURE__*/jsxRuntimeExports.jsx(FileText, {
+                size: 20
+              })
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              className: "dlv-txt",
+              children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                className: "dlv-name",
+                children: f.名
+              }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                className: "dlv-desc",
+                children: 描述
+              })]
+            }), !f.缺失 && /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "dlv-open",
+              children: 能开 ? '打开' : ''
+            })]
+          })]
+        }, f.路径 + i);
+      })
     })]
   });
 });// 一条消息（2026-12-01 最后从 App.jsx 搬出来的）：按 part 类型分派画法。
@@ -8618,6 +8750,71 @@ function 时长文(秒) {
   if (秒 < 60) return 秒 + ' 秒';
   return Math.floor(秒 / 60) + ' 分 ' + 秒 % 60 + ' 秒';
 }
+const 不订阅 = () => () => {};
+const 空串 = () => '';
+
+/** 运行中那行的「最新动静」（2026-12-24）：流式思考 > 正在跑的工具 > 正在写正文 > 最后一块过程。 */
+function 最新动静(过程们, 思, 文) {
+  const 思文 = String(思 ?? '').trim();
+  if (思文 !== '') {
+    const 句 = 思文.split('\n').map(x => x.trim()).filter(x => x !== '')[0] ?? '';
+    return 句 === '' ? '在思考…' : '思考：' + (句.length > 28 ? 句.slice(0, 28) + '…' : 句);
+  }
+  const 们 = Array.isArray(过程们) ? 过程们 : [];
+  const 跑 = [...们].reverse().find(p => p?.type === 'tool' && p.态 === '跑着');
+  if (跑) {
+    const 摘 = 参数摘要(String(跑.参 ?? ''));
+    const 进展 = 跑.进展 && Number(跑.进展.秒) > 0 ? ' · 已跑 ' + String(跑.进展.秒) + 's' : '';
+    return '正在跑 ' + String(跑.名 ?? '') + (摘 === '' ? '' : ' ' + 摘) + 进展;
+  }
+  if (String(文 ?? '').trim() !== '') return '正在写…';
+  const 尾 = 们[们.length - 1];
+  if (尾 === undefined) return '在想…';
+  if (尾.type === 'think') {
+    const 句 = String(尾.text ?? '').split('\n').map(x => x.trim()).filter(x => x !== '')[0] ?? '';
+    return 句 === '' ? '在思考…' : '思考：' + (句.length > 28 ? 句.slice(0, 28) + '…' : 句);
+  }
+  if (尾.type === 'tool') {
+    const 摘 = 参数摘要(String(尾.参 ?? ''));
+    return (尾.态 === '跑着' ? '正在跑 ' : '刚完成 ') + String(尾.名 ?? '') + (摘 === '' ? '' : ' ' + 摘);
+  }
+  return '';
+}
+
+/** 过程折叠那一行的头（2026-12-24）：跑着的时候秒数自己走、动作跟着最新事件变；跑完显示总时长。 */
+function 过程头({
+  走流,
+  秒,
+  起时,
+  计数,
+  过程们
+}) {
+  const 思 = reactExports.useSyncExternalStore(走流 ? 流.订阅 : 不订阅, 走流 ? 流.思考快照 : 空串);
+  const 文 = reactExports.useSyncExternalStore(走流 ? 流.订阅 : 不订阅, 走流 ? 流.快照 : 空串);
+  const [此刻, 设此刻] = reactExports.useState(() => Date.now());
+  reactExports.useEffect(() => {
+    if (!走流) return undefined;
+    设此刻(Date.now());
+    const 钟 = setInterval(() => 设此刻(Date.now()), 500);
+    return () => clearInterval(钟);
+  }, [走流]);
+  const 起 = Number(起时 ?? 0);
+  const 跑秒 = 走流 && 起 > 0 ? Math.max(0, Math.floor((此刻 - 起) / 1000)) : 0;
+  const 题 = 走流 ? 跑秒 > 0 ? '正在执行 ' + 时长文(跑秒) : '正在执行…' : 秒 > 0 ? '共执行 ' + 时长文(秒) : '执行过程';
+  const 动 = 走流 ? 最新动静(过程们, 思, 文) : '';
+  const 副 = 走流 ? [动, 计数].filter(x => x !== '').join(' · ') : 计数;
+  return /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      className: 'rf-dot' + (走流 ? ' run' : '')
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      className: "rf-title",
+      children: 题
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      className: "rf-sub",
+      children: 副
+    })]
+  });
+}
 const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
   条,
   删,
@@ -8653,9 +8850,12 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
   // 过程按工具归组（2026-12-24）：连续的同名工具合成一组，
   // 组头一句人话概括（「读了 3 个文件」）。展开后是几条能扫的轨，不是一堵墙。
   const 组们 = 算分组(过程们);
+  // 交付物（2026-12-24）：present 标出的产物从过程流里拎出来，正文下面单独出大卡。
+  const 交付们 = 抠交付们(全部们);
   const 其余们 = 全部们.filter(p => p.type !== 'goal' && p.type !== 'approval' && (!(p.type === 'think' || p.type === 'tool') || 是委派(p)));
   const 秒 = 共执行秒(条);
-  const 折过程 = 走流 === false && 过程们.length >= 2;
+  // 2026-12-24：跑着也收成一行（点开才展开）；跑完照样收着。
+  const 折过程 = 过程们.length > 0;
   const 过程摘要 = (() => {
     const 思 = 过程们.filter(p => p.type === 'think').length;
     const 工 = 过程们.length - 思;
@@ -8725,7 +8925,7 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
       children: [条.注入 && /*#__PURE__*/jsxRuntimeExports.jsx(注入块, {
         清单: 条.注入
       }), 目标们.map((p, i) => 画块(p, '目' + i, 传)), 折过程 && /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
-        className: "runfold",
+        className: 'runfold' + (走流 ? ' running' : ''),
         open: 折开,
         onToggle: e => 设折开(e.currentTarget.open),
         children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
@@ -8735,14 +8935,12 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
           }) : /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
             size: 13,
             className: "foldcaret"
-          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "rf-dot"
-          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "rf-title",
-            children: 秒 > 0 ? '共执行 ' + 时长文(秒) : '执行过程'
-          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-            className: "rf-sub",
-            children: 过程摘要
+          }), /*#__PURE__*/jsxRuntimeExports.jsx(过程头, {
+            走流: 走流,
+            秒: 秒,
+            起时: 条.时间,
+            计数: 过程摘要,
+            过程们: 过程们
           }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
             className: "rf-more",
             children: 折开 ? '收起' : '展开'
@@ -8756,7 +8954,11 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
           }, '组' + i) : 画块(组.块们[0], '过' + i, 传))
         })]
       }), !折过程 && 过程们.map((p, i) => 画块(p, i, 传)), 其余们.map((p, i) => 画块(p, '其' + i, 传)), 走流 && /*#__PURE__*/jsxRuntimeExports.jsx(流尾巴, {
-        显示: true
+        显示: true,
+        并进过程: 折过程
+      }), 交付们.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsx(交付物区, {
+        件们: 交付们,
+        开预览: 开预览
       })]
     }), /*#__PURE__*/jsxRuntimeExports.jsx(槽位, {
       名: "消息尾部",

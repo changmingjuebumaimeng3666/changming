@@ -53,10 +53,13 @@ export const 流式正文 = memo(function 流式正文({ 文本 }) {
 
 // 只有「正在写的那一条」会挂这个组件，也就只有它会订阅流缓冲。
 // 以前每条消息都订阅，每 120 毫秒整列重渲染一次——整页卡就是这么来的。
-export const 流尾巴 = memo(function 流尾巴({ 显示 }) {
+export const 流尾巴 = memo(function 流尾巴({ 显示, 并进过程 = false }) {
   const 文 = useSyncExternalStore(流.订阅, 流.快照)
   const 思 = useSyncExternalStore(流.订阅, 流.思考快照)
   if (!显示) return null
+  // 过程已经收成一行时（2026-12-24）：流式思考和「在想」都并进那一行动态里，
+  // 这里只负责正在写的正文，免得旁边又多一行。
+  if (并进过程) return 文 !== '' ? <流式正文 文本={文} /> : null
   return (
     <>
       {思 !== '' && <div className="streambox"><思考块 文本={思} /></div>}

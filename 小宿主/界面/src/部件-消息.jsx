@@ -1,5 +1,5 @@
 ﻿// 一条消息（2026-12-01 最后从 App.jsx 搬出来的）：按 part 类型分派画法。
-import { memo, useState } from 'react'
+import { memo, useState, useEffect, useSyncExternalStore } from 'react'
 import { Pencil, Trash2, ChevronRight, ChevronDown } from 'lucide-react'
 import { 接口 } from './接口.js'
 import { 渲染 } from './渲染.js'
@@ -12,6 +12,10 @@ import { 目标块 } from './部件-目标.jsx'
 import { 工具组块 } from './部件-分组.jsx'
 import { 算分组 } from './分组.js'
 import { 流尾巴 } from './部件-流式.jsx'
+import { 流 } from './流缓冲.js'
+import { 参数摘要 } from './工具摘要.js'
+import { 抠交付们 } from './交付物.js'
+import { 交付物区 } from './部件-交付.jsx'
 
 /**
  * 旧轮次折起来（2026-12-02 照 DSH 的 deferCompletedTurns）：
@@ -107,6 +111,64 @@ function 时长文(秒) {
   return Math.floor(秒 / 60) + ' 分 ' + (秒 % 60) + ' 秒'
 }
 
+const 不订阅 = () => () => {}
+const 空串 = () => ''
+
+/** 运行中那行的「最新动静」（2026-12-24）：流式思考 > 正在跑的工具 > 正在写正文 > 最后一块过程。 */
+function 最新动静(过程们, 思, 文) {
+  const 思文 = String(思 ?? '').trim()
+  if (思文 !== '') {
+    const 句 = 思文.split('\n').map((x) => x.trim()).filter((x) => x !== '')[0] ?? ''
+    return 句 === '' ? '在思考…' : ('思考：' + (句.length > 28 ? 句.slice(0, 28) + '…' : 句))
+  }
+  const 们 = Array.isArray(过程们) ? 过程们 : []
+  const 跑 = [...们].reverse().find((p) => p?.type === 'tool' && p.态 === '跑着')
+  if (跑) {
+    const 摘 = 参数摘要(String(跑.参 ?? ''))
+    const 进展 = 跑.进展 && Number(跑.进展.秒) > 0 ? ' · 已跑 ' + String(跑.进展.秒) + 's' : ''
+    return '正在跑 ' + String(跑.名 ?? '') + (摘 === '' ? '' : ' ' + 摘) + 进展
+  }
+  if (String(文 ?? '').trim() !== '') return '正在写…'
+  const 尾 = 们[们.length - 1]
+  if (尾 === undefined) return '在想…'
+  if (尾.type === 'think') {
+    const 句 = String(尾.text ?? '').split('\n').map((x) => x.trim()).filter((x) => x !== '')[0] ?? ''
+    return 句 === '' ? '在思考…' : ('思考：' + (句.length > 28 ? 句.slice(0, 28) + '…' : 句))
+  }
+  if (尾.type === 'tool') {
+    const 摘 = 参数摘要(String(尾.参 ?? ''))
+    return (尾.态 === '跑着' ? '正在跑 ' : '刚完成 ') + String(尾.名 ?? '') + (摘 === '' ? '' : ' ' + 摘)
+  }
+  return ''
+}
+
+/** 过程折叠那一行的头（2026-12-24）：跑着的时候秒数自己走、动作跟着最新事件变；跑完显示总时长。 */
+function 过程头({ 走流, 秒, 起时, 计数, 过程们 }) {
+  const 思 = useSyncExternalStore(走流 ? 流.订阅 : 不订阅, 走流 ? 流.思考快照 : 空串)
+  const 文 = useSyncExternalStore(走流 ? 流.订阅 : 不订阅, 走流 ? 流.快照 : 空串)
+  const [此刻, 设此刻] = useState(() => Date.now())
+  useEffect(() => {
+    if (!走流) return undefined
+    设此刻(Date.now())
+    const 钟 = setInterval(() => 设此刻(Date.now()), 500)
+    return () => clearInterval(钟)
+  }, [走流])
+  const 起 = Number(起时 ?? 0)
+  const 跑秒 = 走流 && 起 > 0 ? Math.max(0, Math.floor((此刻 - 起) / 1000)) : 0
+  const 题 = 走流
+    ? (跑秒 > 0 ? '正在执行 ' + 时长文(跑秒) : '正在执行…')
+    : (秒 > 0 ? '共执行 ' + 时长文(秒) : '执行过程')
+  const 动 = 走流 ? 最新动静(过程们, 思, 文) : ''
+  const 副 = 走流 ? [动, 计数].filter((x) => x !== '').join(' · ') : 计数
+  return (
+    <>
+      <span className={'rf-dot' + (走流 ? ' run' : '')} />
+      <span className="rf-title">{题}</span>
+      <span className="rf-sub">{副}</span>
+    </>
+  )
+}
+
 export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 }) {
   const 是它 = 条.role === 'you'
   const 走流 = 条.流式 === true && 是它
@@ -132,9 +194,12 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 })
   // 过程按工具归组（2026-12-24）：连续的同名工具合成一组，
   // 组头一句人话概括（「读了 3 个文件」）。展开后是几条能扫的轨，不是一堵墙。
   const 组们 = 算分组(过程们)
+  // 交付物（2026-12-24）：present 标出的产物从过程流里拎出来，正文下面单独出大卡。
+  const 交付们 = 抠交付们(全部们)
   const 其余们 = 全部们.filter((p) => p.type !== 'goal' && p.type !== 'approval' && (!(p.type === 'think' || p.type === 'tool') || 是委派(p)))
   const 秒 = 共执行秒(条)
-  const 折过程 = 走流 === false && 过程们.length >= 2
+  // 2026-12-24：跑着也收成一行（点开才展开）；跑完照样收着。
+  const 折过程 = 过程们.length > 0
   const 过程摘要 = (() => {
     const 思 = 过程们.filter((p) => p.type === 'think').length
     const 工 = 过程们.length - 思
@@ -184,12 +249,10 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 })
         
         {目标们.map((p, i) => 画块(p, '目' + i, 传))}
         {折过程 && (
-          <details className="runfold" open={折开} onToggle={(e) => 设折开(e.currentTarget.open)}>
+          <details className={'runfold' + (走流 ? ' running' : '')} open={折开} onToggle={(e) => 设折开(e.currentTarget.open)}>
             <summary>
               {折开 ? <ChevronDown size={13} className="foldcaret" /> : <ChevronRight size={13} className="foldcaret" />}
-              <span className="rf-dot" />
-              <span className="rf-title">{秒 > 0 ? '共执行 ' + 时长文(秒) : '执行过程'}</span>
-              <span className="rf-sub">{过程摘要}</span>
+              <过程头 走流={走流} 秒={秒} 起时={条.时间} 计数={过程摘要} 过程们={过程们} />
               <span className="rf-more">{折开 ? '收起' : '展开'}</span>
             </summary>
             <div className="runfoldbody">
@@ -203,7 +266,8 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 })
         {其余们.map((p, i) => 画块(p, '其' + i, 传))}
         {/* 正在写的那一段（2026-12-10 阶段 3C）：只由尾巴订阅流缓冲自己画，
             不再每三帧换整页 state。已落定的块在上面照常画，两边不重叠。 */}
-        {走流 && <流尾巴 显示={true} />}
+        {走流 && <流尾巴 显示={true} 并进过程={折过程} />}
+        {交付们.length > 0 && <交付物区 件们={交付们} 开预览={开预览} />}
       </div>
       <槽位 名="消息尾部" 外class="msg-slot" 传={{ 条 }} />
     </div>

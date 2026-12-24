@@ -2025,6 +2025,120 @@ body.zen .side { display: none; }
 }
 
 
+/* ---- 样式-交付.css ---- */
+
+/* 交付物区（2026-12-24）：present 标出的本轮产物，从过程流里拎出来放正文下面。
+   类名一律 dlv- 前缀；颜色只用令牌。 */
+
+.dlv-wrap {
+  margin: 14px 0 6px;
+  padding: 12px;
+  border: 1px solid var(--accent-line);
+  border-radius: 12px;
+  background: var(--bg-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dlv-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.dlv-hi {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.dlv-hn {
+  font-size: 12px;
+  color: var(--dim2);
+  font-family: var(--font-num);
+}
+.dlv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+.dlv-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+  transition: border-color var(--dur-1) var(--ease);
+}
+.dlv-card:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.dlv-card:disabled {
+  cursor: default;
+  opacity: .72;
+}
+.dlv-pic {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  background: var(--bg-code);
+  border-bottom: 1px solid var(--line-soft);
+}
+.dlv-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+}
+.dlv-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.dlv-txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dlv-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dlv-desc {
+  font-size: 12px;
+  color: var(--dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dlv-open {
+  flex: none;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent);
+}
+.dlv-card.miss {
+  border-color: var(--err);
+}
+
+
 /* ---- 样式-任务.css ---- */
 
 /* 后台任务条（2026-12-24 再定调）：输入框上方的一条。
@@ -2236,6 +2350,13 @@ body.zen .side { display: none; }
   color: var(--dim2);
 }
 .runfold > summary:hover .rf-more { color: var(--accent); }
+/* 跑着的时候也收成一行（2026-12-24）：边线用主色，标题跟着秒数在走。 */
+.runfold.running > summary {
+  border-color: var(--accent-line);
+}
+.runfold.running .rf-title {
+  color: var(--accent);
+}
 .runfoldbody {
   margin: 6px 0 4px 4px;
   padding-left: 12px;
