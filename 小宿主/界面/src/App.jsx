@@ -28,7 +28,7 @@ import { 接口 } from './接口.js'
 import { 渲染 } from './渲染.js'
 import { 静默 } from './静默.js'
 // 模型表、默认模型、界面插件清单走共享状态（2026-12-12）：App、设置页、输入框那个胶囊原来各取一遍。
-import { 用数据, 取一次 } from './状态.js'
+import { 用数据, 取一次, 作废数据 } from './状态.js'
 
 
 /**
@@ -268,6 +268,8 @@ export default function App() {
     // 不管成没成，都以服务端的真值为准，别让界面骗人
     await 取一次('模型表', '/models', { 强制: true })
     await 取一次('配置', '/config', { 强制: true })
+    // 团队页顶上那条主脑状态条跟着换（2026-12-24）：角色表作废，下次进团队页现取。
+    作废数据('角色表')
   }, [])
 
   const 开新会话 = useCallback(async () => {

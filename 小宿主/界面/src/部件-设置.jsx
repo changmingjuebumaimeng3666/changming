@@ -5,6 +5,7 @@ import { RefreshCw, Trash2 } from 'lucide-react'
 // 内容靠行距和字号分层次。逻辑一行没动：模型、字号、字体仍由壳传。
 import { useState, useEffect, useCallback } from 'react'
 import { 接口 } from './接口.js'
+import { 作废数据 } from './状态.js'
 
 function 模型面板() {
   const [配置, 设配置] = useState(null)
@@ -36,6 +37,8 @@ function 模型面板() {
       const d = await r.json()
       设话(d.说明 ?? (d.ok ? "存好了" : "没存上"))
       await 拉()
+      // 接口清单改动了（默认接口/模型都可能变）：团队页的主脑条作废重取（2026-12-24）。
+      作废数据('角色表')
     } catch (e) { 设话("存不上：" + e.message) }
   }
 

@@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from 'react'
 import { 接口 } from './接口.js'
 import { 静默 } from './静默.js'
 // 模型表走共享状态（2026-12-12）：App 和这里原来各取一遍。
-import { 用数据, 写数据, 取一次 } from './状态.js'
+import { 用数据, 写数据, 取一次, 作废数据 } from './状态.js'
 
 export function 模型切换() {
   const [开, 设开] = useState(false)
@@ -37,6 +37,8 @@ export function 模型切换() {
         写数据('模型表', { ...表, default: j.默认 ?? 名 })
         await 取一次('模型表', '/models', { 强制: true })
         await 取一次('配置', '/config', { 强制: true })
+        // 团队页顶上那条主脑状态条跟着换（2026-12-24）：角色表作废，下次进团队页现取。
+        作废数据('角色表')
       }
     } catch (e) { 静默(e, '部件-模型') }
   }
