@@ -122,7 +122,7 @@ test('新页面的类名必须带前缀（agt- / prj- / skl- / dleg-），不许
     'shead-n', 'srow', 'sp', 'linkbtn', 'empty', 'shint', 'ok', 'err', 'warn', 'bad',
     'stextarea', 'sinput', 'arch', 'nav', 'sect', 'navitem', 'grow', 'n', 'num', 'ico',
   ])
-  const 新页们 = ['页面-子智能体.jsx', '页面-项目.jsx', '页面-技能.jsx']
+  const 新页们 = ['页面-团队.jsx', '页面-项目.jsx', '页面-技能.jsx']
   for (const 页 of 新页们) {
     const 源 = readFileSync(join(界面根, 页), 'utf8')
     // 两种写法都要收：

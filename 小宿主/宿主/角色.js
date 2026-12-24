@@ -3,7 +3,7 @@
 // 跟蜂群（任务型）的区别：角色是长期资产——有角色卡、有落盘的施工记录、可冻结/唤醒。
 // 派活时唤醒（没根就建），极简干活，收工后把结果追加进施工记录，派活前读施工尾部给连续性。
 // 判断不落角色型：这里只记「活」，不碰主脑的判断/关系/画像。
-import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, unlinkSync } from 'node:fs'
+import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, unlinkSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { 干活 } from '../../程序/核心/干活.js'
 import { 追加施工记录, 读施工尾部, 列施工记录 } from '../../程序/核心/施工记录.js'
@@ -237,6 +237,11 @@ class 角色管理器 {
         工具白名单: Array.isArray(r.工具白名单) ? [...r.工具白名单] : [],
         允许根: Array.isArray(r.允许根) ? [...r.允许根] : [],
         有角色卡: (() => { try { return existsSync(join(r.库根, '角色卡.md')) } catch { return false } })(),
+        // 2026-12-24（团队面板要显示「谁用什么模型 / 走哪个接口 / 在不在干活」）：
+        // 空串 = 跟主脑（角色卡没写这一行）；在跑 = 正占着派活锁。
+        模型: this.#读默认模型(r.库根),
+        接口: this.#读接口(r.库根),
+        在跑: this.#在跑.has(名),
         库根: r.库根,
       })
     }
@@ -415,6 +420,73 @@ class 角色管理器 {
     if (!条) return '（没有这个角色：「' + 名 + '」）'
     条.状态 = '启用'
     return '复活角色「' + 名 + '」（派活时重建根，施工尾部会接上）。'
+  }
+
+  /**
+   * 换模型（2026-12-24）：改角色卡里那行「默认模型：xxx」。
+   * 角色卡是每轮现读的（#读默认模型），改完下次派活就生效。
+   * 模型传空 = 清掉那行（跟主脑用同一个）。
+   * 面板上的「换模型」和主脑改的是同一份文件，不是另开一份配置。
+   */
+  改模型(参 = {}) {
+    const 名 = 净名(参?.名)
+    const 条 = this.#角色们.get(名)
+    if (!条) return '（没有这个角色：「' + 名 + '」）'
+    if (this.#在跑.has(名)) return '（「' + 名 + '」正在干活，干完再换模型。）'
+    const 新 = String(参?.模型 ?? '').trim().replace(/\s+/g, '')
+    const 路 = join(条.库根, '角色卡.md')
+    let 文 = ''
+    try { 文 = readFileSync(路, 'utf8') } catch { 文 = '' }
+    const 行们 = 文.replace(/\r\n/g, '\n').split('\n').filter((行) => !/^\s*默认模型\s*[:：]/.test(行))
+    while (行们.length > 0 && 行们[行们.length - 1].trim() === '') 行们.pop()
+    if (新 !== '') 行们.push('默认模型：' + 新)
+    try {
+      writeFileSync(路, 行们.join('\n') + '\n', 'utf8')
+    } catch (e) {
+      return '（角色卡没写成：' + String(e?.message ?? e) + '）'
+    }
+    return 新 === ''
+      ? '把「' + 名 + '」的默认模型清掉了（跟主脑用同一个）。'
+      : '把「' + 名 + '」的默认模型改成「' + 新 + '」。'
+  }
+
+  /**
+   * 改名（2026-12-24）：目录名就是角色名（扫盘恢复认的是目录名），
+   * 所以改名 = 移目录 + 换 Map 键 + 顺手改角色卡标题。
+   * 还醒着的（根不是 null）不许改：根里记着旧路径（茅房、角色卡），移了就对不上——先冻结。
+   */
+  改名(参 = {}) {
+    const 旧名 = 净名(参?.旧名)
+    const 新名 = 净名(参?.新名)
+    if (旧名 === '' || 新名 === '') return '（旧名或新名没给）'
+    if (旧名 === 新名) return '（新旧名字一样，不用改）'
+    const 条 = this.#角色们.get(旧名)
+    if (!条) return '（没有这个角色：「' + 旧名 + '」）'
+    if (this.#角色们.has(新名)) return '（已经有角色叫「' + 新名 + '」了）'
+    if (this.#在跑.has(旧名)) return '（「' + 旧名 + '」正在干活，干完再改。）'
+    if (条.根 !== null) return '（「' + 旧名 + '」还醒着，先冻结再改名。）'
+    const 根 = this.#依赖?.角色根
+    if (!根) return '（角色根没接上）'
+    const 新库根 = join(根, 新名)
+    try {
+      renameSync(条.库根, 新库根)
+    } catch (e) {
+      return '（目录没移成：' + String(e?.message ?? e) + '）'
+    }
+    // 角色卡第一行「# 旧名」顺手改成新名（不匹配就不动它，别乱改人家的卡）
+    try {
+      const 路 = join(新库根, '角色卡.md')
+      const 文 = readFileSync(路, 'utf8')
+      const 行们 = 文.replace(/\r\n/g, '\n').split('\n')
+      if (行们[0]?.trim() === '# ' + 旧名) {
+        行们[0] = '# ' + 新名
+        writeFileSync(路, 行们.join('\n'), 'utf8')
+      }
+    } catch { /* 标题改不了不堵改名 */ }
+    this.#角色们.delete(旧名)
+    条.库根 = 新库根
+    this.#角色们.set(新名, 条)
+    return '把角色「' + 旧名 + '」改名为「' + 新名 + '」（目录、角色卡、施工记录一起跟过去）。'
   }
 
   /** 授权：改角色暴露面（工具白名单）+ 允许根。白名单实时生效，允许根下次派活生效。 */

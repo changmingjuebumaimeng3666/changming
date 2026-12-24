@@ -84,7 +84,12 @@ export function 造依赖(状态) {
     提示词: { readBody: s.readBody, archiveRoot: s.archiveRoot },
     // 下属域（2026-12-24）：角色/项目/技能的只读列表，前端面板的数据源。
     // archiveRoot 给了才能推技能目录（技能目录 = archiveRoot 的上一层\技能）。
-    下属: { archiveRoot: s.archiveRoot },
+    下属: {
+      archiveRoot: s.archiveRoot,
+      // 团队面板的四只手（2026-12-24）：改完往会话账本里记一笔，所以要把会话和落盘接上。
+      取会话: s.取会话, 存账本: s.存账本, readBody: s.readBody,
+      位置: s.位置, 读配置: s.readConfig, 取根: s.取根,
+    },
     // 任务域（2026-12-24）：后台任务的只读列表，前端浮卡的数据源。不依赖状态——服务从根上取。
     任务: {},
     压缩: {

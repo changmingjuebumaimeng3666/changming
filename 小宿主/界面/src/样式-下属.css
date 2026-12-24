@@ -12,6 +12,53 @@
  *   4. 程序/测试/界面类名.test.mjs 会盯第 2、3 条。
  */
 
+/* ---------- 团队：主脑条 / 操作行（2026-12-24） ----------
+ * 主脑那一条就是一张普通角色卡加个 agt-boss 记号（边框亮一点）；
+ * 四只手排一行（agt-ops），换模型是个小下拉（agt-pick），改名输入框（agt-rename）。
+ * 颜色一律 var()——令牌在 styles.css 的 :root。 */
+.agt-card.agt-boss {
+  border-color: var(--line-ok);
+  background: var(--bg-soft);
+}
+.agt-ops {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 13px;
+}
+.agt-pickwrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.agt-pick {
+  font-size: 12.5px;
+  color: var(--text);
+  background: var(--bg-code);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.agt-rename {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.agt-rname {
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg-code);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 8px;
+  min-width: 140px;
+}
+
 /* ---------- 子智能体：角色卡 ---------- */
 .agt-card {
   padding: 14px 16px;

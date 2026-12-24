@@ -6592,7 +6592,7 @@ function 侧栏({
         在: 页 === 'persona',
         点: () => 设页('persona')
       }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
-        名: "子智能体",
+        名: "团队",
         在: 页 === 'agents',
         点: () => 设页('agents')
       }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
@@ -12734,19 +12734,18 @@ const 页 = /*#__PURE__*/reactExports.memo(function 页({
       }) : null, children]
     })
   });
-});// 子智能体面板（2026-12-24）
-// 角色型下属的名单：谁在、状态怎么样、接过多少活、能看施工记录。
+});// 团队面板（2026-12-24；原名「子智能体」，只读版）
+// 顶上是你自己（主脑）：用什么模型、走哪条接口、允许根几个、几件工具。
+// 下面每个角色一行：状态、模型/接口、白名单、允许根、施工记录。
 //
-// 这一页只「看」和「读」，不「改」——冻结/复活/删/授权都是主脑的活
-// （模型调 freeze_agent / revive_agent / delete_agent / authorize_agent），
-// 面板改了就会绕过账本，留下「谁改的、为什么改」的空白。
-// 所以这里能做的只有：看状态、看施工记录、跳到对应项目。
+// 这一页现在能改了（2026-12-24）：冻结 / 启用 / 换模型 / 改名。
+// 规矩没破——界面不自己写盘，POST /agent/act 调的是角色管理器同一批方法
+// （跟主脑工具同一个单例），成功后宿主往会话账本追加一条「（团队）……」，
+// 主脑下一轮看得到：谁、何时、改了什么。
+// 不在这里做的事：删角色（主脑要问用户点头）、改权限白名单（那是 authorize_agent 的活）。
 //
-// 骨架走 页壳.jsx（三张面板共用）。
-// 样式：类名一律带 agt- 前缀，样式写在 样式-子智能体.css 里。
-// 为什么单独开文件：styles.css 已经 7 万多字节，同名选择器写两遍就撑坏版式
-// （2026-12-23 刚犯过：.sinput 被写两遍，设置页输入框被撑成 200px 大方块）。
-function 子智能体页() {
+// 骨架走 页壳.jsx；类名一律 agt- 前缀，样式在 样式-下属.css。
+function 团队页() {
   const {
     数据: 表,
     错,
@@ -12754,9 +12753,18 @@ function 子智能体页() {
   } = 用数据('角色表', '/agents', {
     保鲜: 3000
   });
+  const {
+    数据: 模型表
+  } = 用数据('模型表', '/models');
   const [看施工, 设看施工] = reactExports.useState('');
   const [施工表, 设施工表] = reactExports.useState(null);
   const [施工错, 设施工错] = reactExports.useState('');
+  // 四只手的界面状态（2026-12-24）：改名的输入框、正在发请求的那个角色、最近一次回话。
+  const [在改, 设在改] = reactExports.useState('');
+  const [新名, 设新名] = reactExports.useState('');
+  const [忙, 设忙] = reactExports.useState('');
+  const [话, 设话] = reactExports.useState('');
+  const [话错, 设话错] = reactExports.useState(false);
 
   // 拉某个角色的施工记录
   const 拉施工 = async 名 => {
@@ -12781,10 +12789,51 @@ function 子智能体页() {
       设施工错(String(e?.message ?? e));
     }
   };
+
+  // 四只手都走这一个口（2026-12-24）：冻结 / 启用 / 换模型 / 改名。
+  // 回的是管理器的原话（「（...）」开头 = 没成），照着显示就行。
+  const 动 = async (名, 动作, 值 = '') => {
+    if (忙 !== '') return;
+    设忙(名);
+    设话('');
+    设话错(false);
+    try {
+      const r = await fetch(接口('/agent/act'), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          名,
+          动作,
+          值
+        })
+      });
+      const d = await r.json();
+      设话(String(d.说明 ?? d.错误 ?? (d.ok ? '好了' : '没成')));
+      设话错(d.ok !== true);
+      if (d.ok === true) {
+        设在改('');
+        设新名('');
+        重取();
+      }
+    } catch (e) {
+      设话('没发出去：' + String(e?.message ?? e));
+      设话错(true);
+    }
+    设忙('');
+  };
   const 角色们 = 表?.角色们 ?? [];
-  return /*#__PURE__*/jsxRuntimeExports.jsx(页, {
-    名: "子智能体",
-    说明: "角色型是长期下属：有角色卡、有落盘的施工记录，派活时接着老账干。改它们的权限、冻结、删除，都由长命自己调工具来做——这里只让你看得见。",
+  const 主脑 = 表?.主脑 ?? {
+    模型: '',
+    接口: '',
+    允许根: [],
+    工具数: 0
+  };
+  const 模型们 = 模型表?.models ?? [];
+  return /*#__PURE__*/jsxRuntimeExports.jsxs(页, {
+    名: "团队",
+    说明: "角色是长期下属：有角色卡、有落盘的施工记录，派活时接着老账干。顶上是你自己（主脑）；下面的冻结、启用、换模型、改名，改完都记进对话账本。",
     错: 错 ? '读不到角色列表（' + String(错?.message ?? 错) + '）' : '',
     重取: 重取,
     表: 表,
@@ -12801,7 +12850,57 @@ function 子智能体页() {
       值: 角色们.reduce((s, x) => s + (Number(x.施工记录页数) || 0), 0),
       标签: '施工记录页'
     }],
-    children: 角色们.length === 0 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    children: [话 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: 'sdesc ' + (话错 ? 'err' : 'ok'),
+      children: 话
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "agt-card agt-boss",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "agt-head",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "agt-name",
+          children: "主脑"
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "agt-tag",
+          children: "你自己"
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "agt-meta",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "agt-m",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "模型"
+          }), " ", /*#__PURE__*/jsxRuntimeExports.jsx("b", {
+            children: 主脑.模型 || '—'
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "agt-m",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "接口"
+          }), " ", /*#__PURE__*/jsxRuntimeExports.jsx("b", {
+            children: 主脑.接口 || '—'
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "agt-m",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "允许根"
+          }), " ", /*#__PURE__*/jsxRuntimeExports.jsx("b", {
+            children: (主脑.允许根 ?? []).length
+          }), " ", /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "个"
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "agt-m",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "工具"
+          }), " ", /*#__PURE__*/jsxRuntimeExports.jsx("b", {
+            children: 主脑.工具数 ?? 0
+          }), " ", /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "个 · 全放行"
+          })]
+        })]
+      })]
+    }), 角色们.length === 0 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
       className: "empty",
       children: "还没有角色。让长命用「建角色」建一个（比如叫「前端」「后端」「测试」），它会带角色卡和施工记录。"
     }) : 角色们.map(角 => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
@@ -12813,11 +12912,20 @@ function 子智能体页() {
           children: 角.名
         }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
           className: 'agt-state ' + (角.状态 === '启用' ? 'on' : 'off'),
-          children: 角.状态
+          children: 角.在跑 === true ? '干活中' : 角.状态
         })]
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
         className: "agt-meta",
         children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "agt-m",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "模型"
+          }), " ", /*#__PURE__*/jsxRuntimeExports.jsx("b", {
+            children: 角.模型 || '跟主脑'
+          }), ' ', /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            children: ["· ", 角.接口 || 主脑.接口 || '主脑接口']
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
           className: "agt-m",
           children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
             children: "白名单"
@@ -12846,14 +12954,60 @@ function 子智能体页() {
           })]
         })]
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-        className: "agt-foot",
+        className: "agt-ops",
         children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          className: "linkbtn",
+          disabled: 忙 === 角.名,
+          onClick: () => 动(角.名, 角.状态 === '启用' ? '冻结' : '启用'),
+          children: 角.状态 === '启用' ? '冻结' : '启用'
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          className: "agt-pickwrap",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "agt-tag",
+            children: "换模型"
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("select", {
+            className: "agt-pick",
+            value: 角.模型 || '',
+            disabled: 忙 === 角.名,
+            onChange: e => 动(角.名, '换模型', e.target.value),
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("option", {
+              value: "",
+              children: "跟主脑"
+            }), [...new Set([...(模型们 ?? []), 角.模型].filter(Boolean))].map(m => /*#__PURE__*/jsxRuntimeExports.jsx("option", {
+              value: m,
+              children: m
+            }, m))]
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          className: "linkbtn",
+          disabled: 忙 === 角.名,
+          onClick: () => {
+            if (在改 === 角.名) {
+              设在改('');
+              设新名('');
+            } else {
+              设在改(角.名);
+              设新名(角.名);
+            }
+          },
+          children: 在改 === 角.名 ? '收起改名' : '改名'
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
           className: "linkbtn",
           onClick: () => 拉施工(角.名),
           children: 看施工 === 角.名 ? '收起施工记录' : '看施工记录'
-        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-          className: "agt-note",
-          children: "这一页只读——改权限、冻结、删除，都得长命自己调工具来做"
+        })]
+      }), 在改 === 角.名 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "agt-rename",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("input", {
+          className: "agt-rname",
+          value: 新名,
+          onChange: e => 设新名(e.target.value),
+          placeholder: "新名字"
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          className: "linkbtn",
+          disabled: 忙 === 角.名 || 新名.trim() === '' || 新名.trim() === 角.名,
+          onClick: () => 动(角.名, '改名', 新名.trim()),
+          children: "确定改名"
         })]
       }), 看施工 === 角.名 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
         className: "agt-log",
@@ -12876,7 +13030,7 @@ function 子智能体页() {
           })]
         }, 记.文件))
       })]
-    }, 角.名))
+    }, 角.名))]
   });
 }// 项目卡面板（2026-12-24）
 // 项目是主脑给一件长期活起的名字。卡上永远只有四行：目标/验收/状态/下一步。
@@ -13613,7 +13767,7 @@ function App() {
             设框: 设框
           }) : 页 === 'plugins' ? /*#__PURE__*/jsxRuntimeExports.jsx(插件页, {
             设框: 设框
-          }) : 页 === 'kernel' ? /*#__PURE__*/jsxRuntimeExports.jsx(内核页, {}) : 页 === 'prompts' ? /*#__PURE__*/jsxRuntimeExports.jsx(提示词页, {}) : 页 === 'memory' ? /*#__PURE__*/jsxRuntimeExports.jsx(记忆, {}) : 页 === 'agents' ? /*#__PURE__*/jsxRuntimeExports.jsx(子智能体页, {}) : 页 === 'projects' ? /*#__PURE__*/jsxRuntimeExports.jsx(项目页, {}) : 页 === 'skills' ? /*#__PURE__*/jsxRuntimeExports.jsx(技能页, {}) : /*#__PURE__*/jsxRuntimeExports.jsx(设置, {
+          }) : 页 === 'kernel' ? /*#__PURE__*/jsxRuntimeExports.jsx(内核页, {}) : 页 === 'prompts' ? /*#__PURE__*/jsxRuntimeExports.jsx(提示词页, {}) : 页 === 'memory' ? /*#__PURE__*/jsxRuntimeExports.jsx(记忆, {}) : 页 === 'agents' ? /*#__PURE__*/jsxRuntimeExports.jsx(团队页, {}) : 页 === 'projects' ? /*#__PURE__*/jsxRuntimeExports.jsx(项目页, {}) : 页 === 'skills' ? /*#__PURE__*/jsxRuntimeExports.jsx(技能页, {}) : /*#__PURE__*/jsxRuntimeExports.jsx(设置, {
             模型们: 模型们,
             当前模型: 当前模型,
             换模型: 换模型,
