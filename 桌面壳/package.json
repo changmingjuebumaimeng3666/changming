@@ -1,0 +1,13 @@
+{
+  "name": "changming-shell",
+  "version": "0.1.0",
+  "private": true,
+  "description": "长命桌面壳：拉起小宿主内核、开窗、看护朗读桥。源码在 桌面壳/，Electron 依赖装在 桌面壳/node_modules（不进 git）。",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron . --no-sandbox --disable-gpu-sandbox"
+  },
+  "dependencies": {
+    "electron": "^33.4.11"
+  }
+}
