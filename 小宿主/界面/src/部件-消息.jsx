@@ -61,17 +61,16 @@ function 画块(p, i, 传) {
   return <div key={i} className="md" dangerouslySetInnerHTML={渲染(p.text)} />
 }
 
-/** 这一轮跑了多久（秒）。起 是这一轮用户开口的时间。
- * 优先用后端算好的 条.秒（那是「用户开口到长命答完」的整轮时长）；
- * 没有就退回时间差兜底（只准到模型第一声响应，不准但好过没有）。
+/** 这一轮跑了多久（秒）。
+ * 只认算好的整轮时长（2026-12-24）：历史那条路后端已经算好（历史投影.js），
+ * 正在跑的这一轮由 发送.js 收尾时自己算。
+ * 以前这里拿「消息时间 − 用户开口时间」兜底，还 Math.max(1,…) 兜成 1 秒：
+ * 那个差值是模型第一声响应的延迟，不是这一轮的时长——「共执行 1 秒」就是这么来的。
+ * 算不出来就不显示时长（标题退回「执行过程」），不编数字。
  */
-function 共执行秒(条, 起) {
-  const 直接 = Number(条.秒 ?? 0)
-  if (直接 > 0) return 直接
-  const 末 = Number(条.时间 ?? 0)
-  const 初 = Number(起 ?? 0)
-  if (!末 || !初 || 末 <= 初) return 0
-  return Math.max(1, Math.round((末 - 初) / 1000))
+function 共执行秒(条) {
+  const 秒 = Math.round(Number(条.秒 ?? 0))
+  return Number.isFinite(秒) && 秒 > 0 ? 秒 : 0
 }
 
 /** 人话版时长：46 秒 / 1 分 26 秒。 */
@@ -80,7 +79,7 @@ function 时长文(秒) {
   return Math.floor(秒 / 60) + ' 分 ' + (秒 % 60) + ' 秒'
 }
 
-export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发, 起 }) {
+export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 }) {
   const 是它 = 条.role === 'you'
   const 走流 = 条.流式 === true && 是它
   // 本条消息的「全展开 / 全收起」总开关（2026-12-24）：
@@ -98,7 +97,7 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发, �
   const 是委派 = (p) => p.type === 'tool' && (p.名 === 'spawn_task' || p.名 === 'delegate_to_agent')
   const 过程们 = 全部们.filter((p) => (p.type === 'think' || p.type === 'tool') && !是委派(p))
   const 其余们 = 全部们.filter((p) => !(p.type === 'think' || p.type === 'tool') || 是委派(p))
-  const 秒 = 共执行秒(条, 起)
+  const 秒 = 共执行秒(条)
   const 折过程 = 走流 === false && 过程们.length >= 2
   const 过程摘要 = (() => {
     const 思 = 过程们.filter((p) => p.type === 'think').length

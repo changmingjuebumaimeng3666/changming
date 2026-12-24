@@ -33,9 +33,12 @@ function 读清单(名) {
   try { return JSON.parse(readFileSync(join(插件根, 名, '清单.json'), 'utf8')) } catch { return null }
 }
 
-/** 这个插件的代码实际要了什么能力。 */
+/** 这个插件的代码实际要了什么能力。
+ * 扫的是整个插件目录（2026-12-24），跟加载器同一套判断——只扫入口的话，
+ * 活儿写在别的文件里的插件就核对不出来。
+ */
 function 要的能力(名) {
-  return 认能力(扫直连(join(插件根, 名, 'index.js')))
+  return 认能力(扫直连(join(插件根, 名)))
 }
 
 test('每个插件都有清单，而且是一份对象（不是数组）', () => {

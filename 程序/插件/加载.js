@@ -112,18 +112,55 @@ function 做裁决(能力们 = [], log = () => {}, 名 = '') {
   }
 }
 
-/** 扫一个插件入口，看它直连了哪些模块。测试也用它——两套判断就是两套真相。 */
-export function 扫直连(入口, log = () => {}) {
-  let 文 = ''
-  try { 文 = readFileSync(入口, 'utf8') } catch (e) {
+/**
+ * 把一个插件的源码文件收齐（2026-12-24）：给文件就它自己，给目录就整个目录。
+ * 跳过 node_modules 和点开头的隐藏目录；只收 .js / .mjs / .cjs。
+ * @returns {string[]|null} 收不到（路径不存在、目录读不动、一个源码文件都没有）回 null
+ */
+function 收源码(路径) {
+  let 是目录 = false
+  try { 是目录 = statSync(路径).isDirectory() } catch { return null }
+  if (!是目录) return [路径]
+  const 出 = []
+  const 走 = (目录) => {
+    for (const 项 of readdirSync(目录, { withFileTypes: true })) {
+      if (项.name === 'node_modules' || 项.name.startsWith('.')) continue
+      const 全 = join(目录, 项.name)
+      if (项.isDirectory()) 走(全)
+      else if (/\.(js|mjs|cjs)$/.test(项.name)) 出.push(全)
+    }
+  }
+  try { 走(路径) } catch (e) { 报一次(e, '插件-读目录'); return null }
+  return 出.length > 0 ? 出 : null
+}
+
+/**
+ * 扫一个插件的源码，看它直连了哪些模块。测试也用它——两套判断就是两套真相。
+ *
+ * 2026-12-24：以前只扫入口 index.js，插件把活儿写在它 import 的别的文件里就扫不到——
+ * 判直连那道闸对多文件插件形同虚设（实测：后台任务清单写「能力：[]」，
+ * 而 后台任务.js 里 node:fs + node:child_process 都在）。现在扫整个插件目录。
+ * 传文件路径也认（老调用和测试都这么用）。
+ */
+export function 扫直连(路径, log = () => {}) {
+  const 文件们 = 收源码(路径)
+  if (文件们 === null) {
     // 2026-12-11（复审）：读不到源码不能当「干净」。反过来按「有外来依赖」处理，宁可多算能力。
-    log('warn', '[插件] 读不到源码，直连检查按「全都有」处理：' + 入口)
-    报一次(e, '插件-读源码')
+    log('warn', '[插件] 读不到源码，直连检查按「全都有」处理：' + 路径)
     return 直连模块.map(([名]) => 名)
   }
-  const 命中 = []
-  for (const [名, 式] of 直连模块) if (式.test(文)) 命中.push(名)
-  return 命中
+  const 命中 = new Set()
+  for (const 文件 of 文件们) {
+    let 文 = ''
+    try { 文 = readFileSync(文件, 'utf8') } catch (e) {
+      // 目录里只要有一个文件读不到，就按「全都有」处理——宁可多算能力，不能漏。
+      log('warn', '[插件] 读不到源码，直连检查按「全都有」处理：' + 文件)
+      报一次(e, '插件-读源码')
+      return 直连模块.map(([名]) => 名)
+    }
+    for (const [名, 式] of 直连模块) if (式.test(文)) 命中.add(名)
+  }
+  return [...命中]
 }
 
 /** 插件目录里的 本地配置.json（不进版本库）：这台机器自己的开关。 */
@@ -165,8 +202,9 @@ export async function 装插件们(根, 目录, log = () => {}, 外 = {}) {
     }
 
     const 插件 = 模?.default ?? 模?.插件 ?? null
-    // 直连扫描（2026-12-05）：先扫再挂。
-    const 直连 = 扫直连(入口, log)
+    // 直连扫描（2026-12-05）：先扫再挂。扫的是整个插件目录（2026-12-24），
+    // 不只是入口——活儿写在别的文件里也跑不掉。
+    const 直连 = 扫直连(join(目录, 目录名), log)
     // 清单（2026-12-05）：来源与能力由清单定，插件运行时无权改。
     let 清单 = null
     // 清单可以没有：没有就按默认来源走，这是预期情况，故意不记

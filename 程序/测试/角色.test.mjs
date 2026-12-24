@@ -2,7 +2,7 @@
 // 施工记录是纯函数可测；角色管理器测建/列/删（派角色走端到端验收——它要真模型）。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, existsSync } from 'node:fs'
+import { mkdtempSync, rmSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { 追加施工记录, 列施工记录, 读施工尾部 } from '../核心/施工记录.js'
@@ -119,6 +119,140 @@ test('角色管理器：删角色问用户（拒 / 准）', async () => {
     assert.ok(拒.includes('没删'))
     const 准 = await 管理器.删角色({ 名: '前端' })
     assert.ok(准.includes('删掉'))
+  } finally {
+    rmSync(根, { recursive: true, force: true })
+    重置角色管理器()
+  }
+})
+
+// 权限落盘（2026-12-24）：白名单/允许根以前只活在内存里，宿主一重启，
+// 扫盘恢复把它们一律置 null（= 不限制）——主脑刚收窄的角色悄悄变放宽。
+test('角色管理器：建角色带的权限落盘，重启后扫盘恢复读得回来', async () => {
+  const 根 = mkdtempSync(join(tmpdir(), '长命-角色权限-'))
+  const 角色根 = join(根, '角色型')
+  try {
+    重置角色管理器()
+    let 管理器 = 取角色管理器()
+    管理器.设家当({ 角色根 })
+    await 管理器.建角色({ 名: '前端', 工具白名单: ['read_file'], 允许根: ['E:/长命/工作篮'] })
+    assert.ok(existsSync(join(角色根, '前端', '权限.json')), '权限得写进盘')
+
+    // 假装宿主重启：内存 Map 没了，只剩盘上的东西
+    重置角色管理器()
+    管理器 = 取角色管理器()
+    管理器.设家当({ 角色根 })
+    const 果 = 管理器.扫盘恢复()
+    assert.equal(果.恢复, 1)
+    const 条 = 管理器.列角色数据().find((x) => x.名 === '前端')
+    assert.deepEqual(条.工具白名单, ['read_file'], '重启后白名单不能丢')
+    assert.deepEqual(条.允许根, ['E:/长命/工作篮'], '重启后允许根不能丢')
+  } finally {
+    rmSync(根, { recursive: true, force: true })
+    重置角色管理器()
+  }
+})
+
+test('角色管理器：授权改的权限也落盘，重启后读得回来', async () => {
+  const 根 = mkdtempSync(join(tmpdir(), '长命-角色权限2-'))
+  const 角色根 = join(根, '角色型')
+  try {
+    重置角色管理器()
+    let 管理器 = 取角色管理器()
+    管理器.设家当({ 角色根 })
+    await 管理器.建角色({ 名: '后端' })
+    const 授 = 管理器.授权({ 名: '后端', 工具白名单: ['read_file', 'list_dir'] })
+    assert.ok(授.includes('改了'))
+
+    重置角色管理器()
+    管理器 = 取角色管理器()
+    管理器.设家当({ 角色根 })
+    管理器.扫盘恢复()
+    const 条 = 管理器.列角色数据().find((x) => x.名 === '后端')
+    assert.deepEqual(条.工具白名单, ['read_file', 'list_dir'])
+  } finally {
+    rmSync(根, { recursive: true, force: true })
+    重置角色管理器()
+  }
+})
+
+test('角色管理器：授权撤销白名单（置空）也落盘，重启后还是空的', async () => {
+  const 根 = mkdtempSync(join(tmpdir(), '长命-角色权限3-'))
+  const 角色根 = join(根, '角色型')
+  try {
+    重置角色管理器()
+    let 管理器 = 取角色管理器()
+    管理器.设家当({ 角色根 })
+    await 管理器.建角色({ 名: '杂工', 工具白名单: ['read_file'] })
+    管理器.授权({ 名: '杂工', 工具白名单: [] })
+
+    重置角色管理器()
+    管理器 = 取角色管理器()
+    管理器.设家当({ 角色根 })
+    管理器.扫盘恢复()
+    const 条 = 管理器.列角色数据().find((x) => x.名 === '杂工')
+    assert.deepEqual(条.工具白名单, [], '撤销了就是撤销了')
+  } finally {
+    rmSync(根, { recursive: true, force: true })
+    重置角色管理器()
+  }
+})
+
+test('角色管理器：删过的角色重启后不被认回来；同名重建才认', async () => {
+  const 根 = mkdtempSync(join(tmpdir(), '长命-角色删-'))
+  const 角色根 = join(根, '角色型')
+  try {
+    重置角色管理器()
+    let 管理器 = 取角色管理器()
+    管理器.设家当({ 角色根 })
+    await 管理器.建角色({ 名: '临时' })
+    const 删 = await 管理器.删角色({ 名: '临时' })
+    assert.ok(删.includes('删掉角色'))
+    assert.ok(existsSync(join(角色根, '临时', '已删.md')), '删了要留标记')
+    assert.ok(existsSync(join(角色根, '临时', '角色卡.md')), '目录还是留档')
+
+    // 假装宿主重启
+    重置角色管理器()
+    管理器 = 取角色管理器()
+    管理器.设家当({ 角色根 })
+    const 果 = 管理器.扫盘恢复()
+    assert.equal(果.恢复, 0, '删掉的角色不能自己活回来')
+    assert.ok(管理器.列角色().includes('还没有角色'))
+
+    // 同名重建：标记擦掉，再重启认得回来
+    await 管理器.建角色({ 名: '临时' })
+    assert.ok(!existsSync(join(角色根, '临时', '已删.md')), '重建要擦掉标记')
+    重置角色管理器()
+    管理器 = 取角色管理器()
+    管理器.设家当({ 角色根 })
+    assert.equal(管理器.扫盘恢复().恢复, 1, '重建的得认回来')
+  } finally {
+    rmSync(根, { recursive: true, force: true })
+    重置角色管理器()
+  }
+})
+
+test('角色管理器：老角色（只有角色卡）照旧不限制；权限文件读不懂也不炸', async () => {
+  const 根 = mkdtempSync(join(tmpdir(), '长命-角色权限4-'))
+  const 角色根 = join(根, '角色型')
+  try {
+    // 老角色：盘上只有角色卡，没有权限.json
+    mkdirSync(join(角色根, '老角色'), { recursive: true })
+    writeFileSync(join(角色根, '老角色', '角色卡.md'), '# 老角色\n', 'utf8')
+    // 坏文件：写了半截的 JSON
+    mkdirSync(join(角色根, '坏权限'), { recursive: true })
+    writeFileSync(join(角色根, '坏权限', '角色卡.md'), '# 坏权限\n', 'utf8')
+    writeFileSync(join(角色根, '坏权限', '权限.json'), '{ "工具白名单": [', 'utf8')
+
+    重置角色管理器()
+    const 管理器 = 取角色管理器()
+    管理器.设家当({ 角色根 })
+    const 果 = 管理器.扫盘恢复()
+    assert.equal(果.恢复, 2, '两个目录都该认领')
+    const 老 = 管理器.列角色数据().find((x) => x.名 === '老角色')
+    assert.deepEqual(老.工具白名单, [])
+    assert.deepEqual(老.允许根, [])
+    const 坏 = 管理器.列角色数据().find((x) => x.名 === '坏权限')
+    assert.deepEqual(坏.工具白名单, [], '读不懂按不限制，但不该抛')
   } finally {
     rmSync(根, { recursive: true, force: true })
     重置角色管理器()

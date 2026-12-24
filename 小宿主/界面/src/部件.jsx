@@ -8,6 +8,7 @@
 import { useState, memo } from 'react'
 import { ChevronRight, ChevronDown, FileText } from 'lucide-react'
 import { 分档, 量级 } from './折叠.js'
+import { use折叠卡 } from './折叠卡.js'
 import { 抠任务, 抠派给, 抠用时 } from './派活.js'
 
 /** 一小段淡掉的说明（定调稿里的 .ms）：等宽数字 + 次要色。 */
@@ -55,10 +56,8 @@ function 勾({ 态 }) {
 
 /** 思考：一行标题，点开看全文。跑的时候自动摊开。 */
 export const 思考块 = memo(function 思考块({ 文本, 自动开 = false, 全量 = false }) {
-  // 开合是三态：null = 用户没动过（跟着默认走），true / false = 用户手动定的。
-  // 为什么不用 useState(默认)：失败要默认展开、还有个「全展开」开关会改默认值，
-  // 三样叠在一起时只有「用户手动值优先」这一条规则说得通。
-  const [手开, 设手开] = useState(null)
+  // 开合归 use折叠卡 管（2026-12-24）：手动值优先，但「全展开 / 全收起」一变就以它为准。
+  const { 开, 切换 } = use折叠卡(自动开 || 全量, 全量)
   const [看全, 设看全] = useState(false)
   const 原文 = String(文本 ?? '')
   const 长 = 原文.length
@@ -69,10 +68,9 @@ export const 思考块 = memo(function 思考块({ 文本, 自动开 = false, �
   // 展开后也不是全铺：先给前 15 行，写明还剩多少（2026-12-24，照 Gemini CLI）
   const 档 = 分档(原文)
   const 给全 = 全量 || 看全
-  const 开 = 手开 === null ? (自动开 || 全量) : 手开
   return (
-    <details className="think2" open={开} onToggle={(e) => 设手开(e.currentTarget.open)}>
-      <summary>
+    <details className="think2" open={开}>
+      <summary onClick={切换}>
         {开 ? <ChevronDown size={15} className="foldcaret" /> : <ChevronRight size={15} className="foldcaret" />}
         <勾 态={开 ? '好' : '好'} />
         <span className="foldname">思考</span>
@@ -94,7 +92,6 @@ export const 思考块 = memo(function 思考块({ 文本, 自动开 = false, �
 
 /** 工具：平时一行（✓ + 名字 + 参数摘要），点开看参数和结果。 */
 export const 工具块 = memo(function 工具块({ 件, 开预览, 全量 = false }) {
-  const [手开, 设手开] = useState(null)
   const [看全, 设看全] = useState(false)
   const 跑着 = 件.态 === '跑着'
   const 出错 = 件.失败 === true
@@ -111,11 +108,11 @@ export const 工具块 = memo(function 工具块({ 件, 开预览, 全量 = fals
   const 档 = 分档(出文)
   const 给全 = 全量 || 看全
   // 失败默认展开（2026-12-24）：失败只让边框变红，等于把最该看的藏起来了
-  const 开 = 手开 === null ? (出错 ? true : 全量) : 手开
+  const { 开, 切换 } = use折叠卡(出错 ? true : 全量, 全量)
   return (
     <>
-      <details className={'tool2' + (跑着 ? ' running' : '') + (出错 ? ' failed' : '')} open={开} onToggle={(e) => 设手开(e.currentTarget.open)}>
-        <summary>
+      <details className={'tool2' + (跑着 ? ' running' : '') + (出错 ? ' failed' : '')} open={开}>
+        <summary onClick={切换}>
           {开 ? <ChevronDown size={12} className="foldcaret" /> : <ChevronRight size={12} className="foldcaret" />}
           <勾 态={跑着 ? '跑着' : 出错 ? '错' : '好'} />
           <span className="foldname">{件.名}</span>
@@ -166,7 +163,6 @@ export const 工具块 = memo(function 工具块({ 件, 开预览, 全量 = fals
  * kind:'agent' 事件还没到位，这张卡也能画出来。
  */
 export const 委派块 = memo(function 委派块({ 件, 开预览, 全量 = false }) {
-  const [手开, 设手开] = useState(null)
   const [看全, 设看全] = useState(false)
   const 出 = String(件.出 ?? '')
   const 参 = String(件.参 ?? '')
@@ -182,10 +178,10 @@ export const 委派块 = memo(function 委派块({ 件, 开预览, 全量 = fals
   const 档 = 分档(结论)
   const 给全 = 全量 || 看全
   const 出错 = 件.失败 === true
-  const 开 = 手开 === null ? (出错 ? true : 全量) : 手开
+  const { 开, 切换 } = use折叠卡(出错 ? true : 全量, 全量)
   return (
-    <details className={'dleg' + (是角色 ? ' role' : ' swarm')} open={开} onToggle={(e) => 设手开(e.currentTarget.open)}>
-      <summary>
+    <details className={'dleg' + (是角色 ? ' role' : ' swarm')} open={开}>
+      <summary onClick={切换}>
         {开 ? <ChevronDown size={13} className="foldcaret" /> : <ChevronRight size={13} className="foldcaret" />}
         <span className="foldname">{是角色 ? ('派给「' + (派给 || '角色') + '」') : '派给子代理'}</span>
         <说明 文={开 ? '' : (干了 ? 干了.slice(0, 40) + (干了.length > 40 ? '…' : '') : '在派活…')} />

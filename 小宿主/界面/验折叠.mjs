@@ -65,6 +65,27 @@ const 错卡 = 卡们.find((c) => c.classList.contains('failed'))
 查(失败们, 错卡?.open === true, '失败卡默认展开')
 
 // 「全展开」总开关在消息头上
-查(失败们, 窗.document.querySelectorAll('.fl-all').length >= 1, '有「全展开」总开关')
+const 总开关 = 窗.document.querySelector('.fl-all')
+查(失败们, 总开关 !== null, '有「全展开」总开关')
+
+// 「全收起」要真收得回去（2026-12-24）：以前每张卡把「用户点开」回写成手动值，
+// 手动值优先级最高——点过一次「全展开」之后，再点「全收起」就再也收不回去了。
+const 等一下 = (毫秒) => new Promise((r) => setTimeout(r, 毫秒))
+const 卡们现在 = () => [...窗.document.querySelectorAll('details.tool2, details.think2')]
+总开关?.click()
+await 等一下(200)
+查(失败们, 卡们现在().length >= 3 && 卡们现在().every((c) => c.open === true), '全展开：每张卡都开了')
+总开关?.click()
+await 等一下(200)
+查(失败们, 卡们现在().every((c) => c.open === false), '全收起：每张卡都收回去了（失败的卡也收）')
+
+// 手动点一张：单独开 / 关还灵
+const 试卡 = 窗.document.querySelector('details.tool2')
+试卡?.querySelector('summary')?.click()
+await 等一下(200)
+查(失败们, 试卡?.open === true, '手动点开一张')
+试卡?.querySelector('summary')?.click()
+await 等一下(200)
+查(失败们, 试卡?.open === false, '再点一次收回去')
 
 收尾(失败们)

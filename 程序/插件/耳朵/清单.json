@@ -2,9 +2,10 @@
   "名": "耳朵",
   "来源": "self",
   "取自": "",
-  "能力": ["文件系统"],
+  "能力": ["文件系统", "子进程"],
   "范围": {
-    "读": ["小宿主/模型/sensevoice", "小宿主/node_modules/sherpa-onnx"]
+    "读": ["小宿主/模型/sensevoice", "小宿主/node_modules/sherpa-onnx"],
+    "写": ["系统临时目录（ffmpeg 转出来的裸 PCM，用完就删）"]
   },
-  "说明": "本地语音识别。只在启动时检查模型和依赖在不在，不写盘。"
+  "说明": "本地语音识别：ffmpeg 转码 + SenseVoice 转写。启动时检查模型和依赖在不在。2026-12-24 补登记子进程：扫直连以前只扫入口 index.js，扫不到 听.js 里的 node:child_process（调 ffmpeg）。"
 }

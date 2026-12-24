@@ -2898,6 +2898,41 @@ function 量级(文) {
   const 档 = 分档(文);
   if (档.总字 === 0) return '';
   return '结果 ' + 档.总行 + ' 行 · ' + 档.总字 + ' 字';
+}// 折叠卡的开合（2026-12-24）
+//
+// 为什么不能写 <details open={开} onToggle={回写}>：
+// 浏览器在 open 被改的时候也会发 toggle，回写回来的值就成了「用户手动值」，
+// 而手动值优先级最高——于是点过一次「全展开」，每张卡的手动值都成了 true，
+// 再点「全收起」就再也收不回去了（全局开关被手动值压死）。
+//
+// 规矩只有一条：全局开关（全展开 / 全收起）一变，就以它为准，手动值作废。
+// 平时没人动过全局开关，才用卡片自己的默认（失败的卡默认展开）。
+//
+// 点击也不交给浏览器：summary 上 preventDefault，自己改状态。
+// 不然浏览器先改了 open 再发 toggle，又回到「手动值锁死」那条老路上。
+
+/**
+ * @param {boolean} 默认开 没人动过时这张卡该不该开（失败的卡传 true）
+ * @param {boolean} 全量 这条消息的「全展开 / 全收起」总开关
+ * @returns {{开: boolean, 切换: (事件?: { preventDefault?: () => void }) => void}}
+ */
+function use折叠卡(默认开, 全量) {
+  const [手开, 设手开] = reactExports.useState(null);
+  const [上次全量, 设上次全量] = reactExports.useState(全量);
+  // 全局开关变了：以它为准。写在渲染期（不是 useEffect），React 会当场重画一遍，不闪。
+  if (上次全量 !== 全量) {
+    设上次全量(全量);
+    设手开(全量);
+  }
+  const 开 = 手开 === null ? 默认开 : 手开;
+  const 切换 = 事件 => {
+    事件?.preventDefault?.();
+    设手开(!开);
+  };
+  return {
+    开,
+    切换
+  };
 }// 派活卡的任务解析（2026-12-24）
 //
 // 为什么单独一个文件：派活卡老显示「（没写任务）」，用户骂这是黑箱。
@@ -3052,10 +3087,11 @@ const 思考块 = /*#__PURE__*/reactExports.memo(function 思考块({
   自动开 = false,
   全量 = false
 }) {
-  // 开合是三态：null = 用户没动过（跟着默认走），true / false = 用户手动定的。
-  // 为什么不用 useState(默认)：失败要默认展开、还有个「全展开」开关会改默认值，
-  // 三样叠在一起时只有「用户手动值优先」这一条规则说得通。
-  const [手开, 设手开] = reactExports.useState(null);
+  // 开合归 use折叠卡 管（2026-12-24）：手动值优先，但「全展开 / 全收起」一变就以它为准。
+  const {
+    开,
+    切换
+  } = use折叠卡(自动开 || 全量, 全量);
   const [看全, 设看全] = reactExports.useState(false);
   const 原文 = String(文本 ?? '');
   const 长 = 原文.length;
@@ -3066,12 +3102,11 @@ const 思考块 = /*#__PURE__*/reactExports.memo(function 思考块({
   // 展开后也不是全铺：先给前 15 行，写明还剩多少（2026-12-24，照 Gemini CLI）
   const 档 = 分档(原文);
   const 给全 = 全量 || 看全;
-  const 开 = 手开 === null ? 自动开 || 全量 : 手开;
   return /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
     className: "think2",
     open: 开,
-    onToggle: e => 设手开(e.currentTarget.open),
     children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
+      onClick: 切换,
       children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
         size: 15,
         className: "foldcaret"
@@ -3103,7 +3138,6 @@ const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
   开预览,
   全量 = false
 }) {
-  const [手开, 设手开] = reactExports.useState(null);
   const [看全, 设看全] = reactExports.useState(false);
   const 跑着 = 件.态 === '跑着';
   const 出错 = 件.失败 === true;
@@ -3118,13 +3152,16 @@ const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
   const 档 = 分档(出文);
   const 给全 = 全量 || 看全;
   // 失败默认展开（2026-12-24）：失败只让边框变红，等于把最该看的藏起来了
-  const 开 = 手开 === null ? 出错 ? true : 全量 : 手开;
+  const {
+    开,
+    切换
+  } = use折叠卡(出错 ? true : 全量, 全量);
   return /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
     children: [/*#__PURE__*/jsxRuntimeExports.jsxs("details", {
       className: 'tool2' + (跑着 ? ' running' : '') + (出错 ? ' failed' : ''),
       open: 开,
-      onToggle: e => 设手开(e.currentTarget.open),
       children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
+        onClick: 切换,
         children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
           size: 12,
           className: "foldcaret"
@@ -3194,7 +3231,6 @@ const 委派块 = /*#__PURE__*/reactExports.memo(function 委派块({
   开预览,
   全量 = false
 }) {
-  const [手开, 设手开] = reactExports.useState(null);
   const [看全, 设看全] = reactExports.useState(false);
   const 出 = String(件.出 ?? '');
   const 参 = String(件.参 ?? '');
@@ -3210,12 +3246,15 @@ const 委派块 = /*#__PURE__*/reactExports.memo(function 委派块({
   const 档 = 分档(结论);
   const 给全 = 全量 || 看全;
   const 出错 = 件.失败 === true;
-  const 开 = 手开 === null ? 出错 ? true : 全量 : 手开;
+  const {
+    开,
+    切换
+  } = use折叠卡(出错 ? true : 全量, 全量);
   return /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
     className: 'dleg' + (是角色 ? ' role' : ' swarm'),
     open: 开,
-    onToggle: e => 设手开(e.currentTarget.open),
     children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
+      onClick: 切换,
       children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
         size: 13,
         className: "foldcaret"
@@ -7897,17 +7936,16 @@ function 画块(p, i, 传) {
   }, i);
 }
 
-/** 这一轮跑了多久（秒）。起 是这一轮用户开口的时间。
- * 优先用后端算好的 条.秒（那是「用户开口到长命答完」的整轮时长）；
- * 没有就退回时间差兜底（只准到模型第一声响应，不准但好过没有）。
+/** 这一轮跑了多久（秒）。
+ * 只认算好的整轮时长（2026-12-24）：历史那条路后端已经算好（历史投影.js），
+ * 正在跑的这一轮由 发送.js 收尾时自己算。
+ * 以前这里拿「消息时间 − 用户开口时间」兜底，还 Math.max(1,…) 兜成 1 秒：
+ * 那个差值是模型第一声响应的延迟，不是这一轮的时长——「共执行 1 秒」就是这么来的。
+ * 算不出来就不显示时长（标题退回「执行过程」），不编数字。
  */
-function 共执行秒(条, 起) {
-  const 直接 = Number(条.秒 ?? 0);
-  if (直接 > 0) return 直接;
-  const 末 = Number(条.时间 ?? 0);
-  const 初 = Number(起 ?? 0);
-  if (!末 || !初 || 末 <= 初) return 0;
-  return Math.max(1, Math.round((末 - 初) / 1000));
+function 共执行秒(条) {
+  const 秒 = Math.round(Number(条.秒 ?? 0));
+  return Number.isFinite(秒) && 秒 > 0 ? 秒 : 0;
 }
 
 /** 人话版时长：46 秒 / 1 分 26 秒。 */
@@ -7920,8 +7958,7 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
   删,
   改,
   开预览,
-  重发,
-  起
+  重发
 }) {
   const 是它 = 条.role === 'you';
   const 走流 = 条.流式 === true && 是它;
@@ -7944,7 +7981,7 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
   const 是委派 = p => p.type === 'tool' && (p.名 === 'spawn_task' || p.名 === 'delegate_to_agent');
   const 过程们 = 全部们.filter(p => (p.type === 'think' || p.type === 'tool') && !是委派(p));
   const 其余们 = 全部们.filter(p => !(p.type === 'think' || p.type === 'tool') || 是委派(p));
-  const 秒 = 共执行秒(条, 起);
+  const 秒 = 共执行秒(条);
   const 折过程 = 走流 === false && 过程们.length >= 2;
   const 过程摘要 = (() => {
     const 思 = 过程们.filter(p => p.type === 'think').length;
@@ -8824,6 +8861,50 @@ function 建装配器() {
     块们.push(新块);
     return 新块;
   };
+
+  /**
+   * 新起一个工具块（2026-12-24）。
+   * 为什么不再走 取或建尾('tool')：那个函数见尾块是 tool 就直接复用，
+   * 于是连着两个工具调用（并发，或者中间没有正文）会合成一张卡——
+   * 第二个调用的名字和参数把第一个覆盖掉，第一个的结果也被第二个顶掉。
+   * 实测：串行两个工具 → 只剩 1 个块，A 的参数和结果全丢。
+   */
+  const 新工具块 = callId => {
+    const 新块 = {
+      kind: 'tool',
+      callId: String(callId ?? ''),
+      name: '',
+      args: '',
+      result: '',
+      failed: false,
+      state: '跑着'
+    };
+    块们.push(新块);
+    return 新块;
+  };
+
+  /**
+   * 按 callId 找那张工具卡（2026-12-24）。
+   * 并发下结果回来的顺序和调用顺序不一样，靠「当前工具」一个游标会配错；
+   * 有 callId 就只认 callId——找不到就当没见过（返回 null，让调用方新起一块），
+   * 绝不能退回去劫持别的卡：批间叫停那批工具从没发过「开始」，它们的
+   * 「结果」要是落到游标上，就会把「用户叫停」记到正在跑的那张卡头上。
+   * 没给 id（老事件：主脑写摘要、验链路脚本）才退到游标，再退到最后一个还在跑的。
+   */
+  const 找工具 = id => {
+    const 号 = String(id ?? '');
+    if (号 !== '') {
+      for (let i = 块们.length - 1; i >= 0; i -= 1) {
+        if (块们[i].kind === 'tool' && 块们[i].callId === 号) return 块们[i];
+      }
+      return null;
+    }
+    if (当前工具 !== null) return 当前工具;
+    for (let i = 块们.length - 1; i >= 0; i -= 1) {
+      if (块们[i].kind === 'tool' && 块们[i].state === '跑着') return 块们[i];
+    }
+    return null;
+  };
   return {
     /** 正文增量 */
     正文(增量) {
@@ -8835,17 +8916,19 @@ function 建装配器() {
       if (!增量) return;
       取或建尾('think').text += String(增量);
     },
-    /** 开始一个工具调用（界面上就是一张卡） */
-    开始工具(名, 参) {
-      当前工具 = 取或建尾('tool');
+    /** 开始一个工具调用（界面上就是一张卡）。每次调用都新起一块，不复用尾块。 */
+    开始工具(名, 参, callId) {
+      当前工具 = 新工具块(callId);
       当前工具.name = String(名 ?? '');
       当前工具.args = String(参 ?? '');
       当前工具.state = '跑着';
       当前工具.failed = false;
     },
-    /** 长命令的实时进展（2026-12-22）：命令跑着的时候更新当前这张卡，不另起一张。 */
+    /** 长命令的实时进展（2026-12-22）：更新 callId 对上的那张卡，不另起一张。 */
     工具进度(事件) {
-      if (当前工具 === null) 当前工具 = 取或建尾('tool');
+      当前工具 = 找工具(事件?.id) ?? 新工具块(事件?.id);
+      // 进度先到、开始没到（或者压根没开始）时，这张卡得自己把名字补上
+      if (当前工具.name === '') 当前工具.name = String(事件?.名 ?? '');
       当前工具.进展 = {
         秒: Number(事件?.秒 ?? 0),
         参: String(事件?.参 ?? ''),
@@ -8854,8 +8937,10 @@ function 建装配器() {
       };
     },
     /** 工具出结果 */
-    工具结果(出, 失败 = false) {
-      if (当前工具 === null) 当前工具 = 取或建尾('tool');
+    工具结果(出, 失败 = false, callId, 名) {
+      当前工具 = 找工具(callId) ?? 新工具块(callId);
+      // 没发过「开始」的工具（批间叫停那批）：新起的卡自己把名字补上，别留一张空名卡
+      if (当前工具.name === '') 当前工具.name = String(名 ?? '');
       当前工具.result = String(出 ?? '');
       当前工具.failed = 失败 === true;
       当前工具.state = '完成';
@@ -9028,7 +9113,8 @@ function use发送({
             出: x.result,
             态: x.state,
             失败: x.failed === true,
-            进展: x.进展 ?? null
+            进展: x.进展 ?? null,
+            id: x.callId ?? ''
           };
         }
         return {
@@ -9170,14 +9256,14 @@ function use发送({
               }
             }
             报状态('在调 ' + obj.名);
-            装配.开始工具(obj.名, obj.参);
+            装配.开始工具(obj.名, obj.参, obj.id);
             收流();
           } else if (obj.kind === 'tool进度') {
             // 长命令跑着时的实时进展（2026-12-22）：只更新当前这张卡，不新开一张。
             装配.工具进度(obj);
             收流();
           } else if (obj.kind === 'tool结果') {
-            装配.工具结果(obj.出, obj.失败 === true);
+            装配.工具结果(obj.出, obj.失败 === true, obj.id, obj.名);
             收流();
           } else if (obj.kind === 'ask') {
             // 工具问用户一句：有选项就让他挑，没有就让他写
@@ -9284,8 +9370,13 @@ function use发送({
       装配.收尾();
       收流();
       流.清空();
+      // 这一轮跑了多久（2026-12-24）：历史那条路后端算好了「秒」，正在跑的这一轮没有，
+      // 界面以前只能拿「消息时间 − 用户开口」兜底——那是响应延迟，恒等于 1 秒。
+      // 这里自己算整轮时长：用户开口 → 这一轮收尾。
+      const 整轮秒 = Math.round((Date.now() - Number(我条.时间 ?? Date.now())) / 1000);
       改末条(它id, 条 => {
         条.流式 = false;
+        条.秒 = 整轮秒 > 0 ? 整轮秒 : 0;
       });
       设忙(false);
       报状态('');
@@ -9491,19 +9582,6 @@ function use收件(通知状态) {
   };
 }// 对话（2026-12-01 从 App.jsx 整块搬出来）：消息流 + 预览 + 输入区。
 // 它自己管自己的状态；壳只递进来「消息、忙不忙、用量、提醒」这几样。
-
-/**
- * 这一轮是从哪句话开始的（2026-12-24）：
- * 用来算「共执行 46 秒」——从用户开口到长命答完，差多少秒。
- * 往前找最近的一条用户消息就是起点；找不到就不显示秒数。
- */
-function 起时间(列, i) {
-  for (let k = i - 1; k >= 0; k--) {
-    const 条 = 列[k];
-    if (条?.role === 'me' && Number(条?.时间 ?? 0) > 0) return Number(条.时间);
-  }
-  return 0;
-}
 function 对话({
   条们,
   设条们,
@@ -10006,8 +10084,7 @@ function 对话({
               删: 删条,
               改: 改条,
               开预览: 开预览,
-              重发: 重发,
-              起: 起时间(列, i)
+              重发: 重发
             }, 条.id);
           }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
             ref: 底

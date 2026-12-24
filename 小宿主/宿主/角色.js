@@ -3,7 +3,7 @@
 // 跟蜂群（任务型）的区别：角色是长期资产——有角色卡、有落盘的施工记录、可冻结/唤醒。
 // 派活时唤醒（没根就建），极简干活，收工后把结果追加进施工记录，派活前读施工尾部给连续性。
 // 判断不落角色型：这里只记「活」，不碰主脑的判断/关系/画像。
-import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs'
+import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { 干活 } from '../../程序/核心/干活.js'
 import { 追加施工记录, 读施工尾部, 列施工记录 } from '../../程序/核心/施工记录.js'
@@ -22,6 +22,14 @@ export function 取角色管理器() {
 export function 重置角色管理器() {
   单例 = null
 }
+
+/**
+ * 删角色的留档标记（2026-12-24）。
+ * 为什么要有它：删角色只从内存 Map 里摘掉、目录留着（施工记录是长期资产），
+ * 而扫盘恢复认的是「有角色卡的目录」——于是删掉的角色重启后又活了，等于没删。
+ * 标记写在库根里；同名重建时擦掉，重建的那个才认得回来。
+ */
+const 已删标记 = '已删.md'
 
 /** 角色名归一：去非法文件名字符，留个能当目录名的。 */
 function 净名(名) {
@@ -64,6 +72,47 @@ class 角色管理器 {
     }
   }
 
+  /**
+   * 权限落盘（2026-12-24）。
+   * 为什么必须落盘：白名单和允许根以前只活在内存 Map 里——主脑刚把一个角色
+   * 收窄成「只能读文件」，宿主一重启，扫盘恢复把它恢复成 null（= 不限制），
+   * 收窄悄悄变放宽，而且没人知道。
+   * @returns {string} 写不进去时的提醒（给用户看），写成了回空串
+   */
+  #写权限(条) {
+    try {
+      writeFileSync(
+        join(条.库根, '权限.json'),
+        JSON.stringify({ 工具白名单: 条.工具白名单 ?? null, 允许根: 条.允许根 ?? null }, null, 2) + '\n',
+        'utf8',
+      )
+      return ''
+    } catch (e) {
+      const 提醒 = '（权限没写进盘：' + String(e?.message ?? e) + '；重启后这个角色会恢复成不限制）'
+      console.log('[角色] ' + 提醒)
+      return 提醒
+    }
+  }
+
+  /**
+   * 读回权限（2026-12-24）：扫盘恢复时用。
+   * 没这个文件（老角色）按「不限制」——那是它本来就没被收窄过。
+   * 有文件但读不懂也按「不限制」，但必须出声：不能让人以为收窄还在。
+   */
+  #读权限(库根) {
+    const 空 = { 工具白名单: null, 允许根: null }
+    const 文件 = join(库根, '权限.json')
+    if (!existsSync(文件)) return 空
+    try {
+      const 配 = JSON.parse(readFileSync(文件, 'utf8'))
+      const 整 = (v) => (Array.isArray(v) && v.length > 0 ? v.map(String) : null)
+      return { 工具白名单: 整(配?.工具白名单), 允许根: 整(配?.允许根) }
+    } catch (e) {
+      console.log('[角色] 权限文件读不出来，按「不限制」处理：' + 文件 + '（' + String(e?.message ?? e) + '）')
+      return 空
+    }
+  }
+
   async 建角色(参 = {}) {
     if (this.#依赖 === null) throw new Error('角色管理器没接上：server 没注入依赖')
     const 名 = 净名(参?.名)
@@ -73,14 +122,22 @@ class 角色管理器 {
     mkdirSync(库根, { recursive: true })
     const 卡文 = String(参?.角色卡 ?? '').trim() || `# ${名}\n职责：${名}\n边界：只干主脑派的活，越界先问。\n汇报：先结论后过程。`
     writeFileSync(join(库根, '角色卡.md'), 卡文 + '\n', 'utf8')
-    this.#角色们.set(名, {
+    // 同名重建（2026-12-24）：把上一回删角色留的标记擦掉，不然扫盘恢复会跳过它
+    try {
+      if (existsSync(join(库根, 已删标记))) unlinkSync(join(库根, 已删标记))
+    } catch (e) {
+      console.log('[角色] 已删标记没擦掉（扫盘恢复可能不认这个角色）：' + (e?.message ?? e))
+    }
+    const 条 = {
       库根,
       根: null,
       状态: '冻结',
       工具白名单: Array.isArray(参?.工具白名单) && 参.工具白名单.length > 0 ? 参.工具白名单.map(String) : null,
       允许根: Array.isArray(参?.允许根) && 参.允许根.length > 0 ? 参.允许根.map(String) : null,
-    })
-    return '建好角色「' + 名 + '」（状态：冻结，派活时自动唤醒）。角色卡：' + join(库根, '角色卡.md')
+    }
+    this.#角色们.set(名, 条)
+    const 提醒 = this.#写权限(条)
+    return '建好角色「' + 名 + '」（状态：冻结，派活时自动唤醒）。角色卡：' + join(库根, '角色卡.md') + 提醒
   }
 
   列角色() {
@@ -114,12 +171,16 @@ class 角色管理器 {
       const 库根 = join(根, 名)
       // 没有角色卡的目录不算角色（可能是半截的活儿，别认领）
       if (!existsSync(join(库根, '角色卡.md'))) continue
+      // 删过的角色不认领（2026-12-24）：目录留档是给人翻的，不是让它自己活回来
+      if (existsSync(join(库根, 已删标记))) continue
+      // 权限从盘上读回（2026-12-24）：不能再一律置 null——那等于重启就把收窄悄悄放宽
+      const 权 = this.#读权限(库根)
       this.#角色们.set(名, {
         库根,
         根: null,
         状态: '冻结',
-        工具白名单: null,
-        允许根: null,
+        工具白名单: 权.工具白名单,
+        允许根: 权.允许根,
       })
       恢复 += 1
     }
@@ -266,7 +327,17 @@ class 角色管理器 {
     try { 条.根?.heartbeat?.停?.() } catch { /* 没心跳就算了 */ }
     条.根 = null
     this.#角色们.delete(名)
-    return '删掉角色「' + 名 + '」（目录留档没物理删；再用同名 建角色 会接着老施工记录干）。'
+    // 留「已删」标记（2026-12-24）：不然扫盘恢复会把带角色卡的目录全认回来
+    try {
+      writeFileSync(
+        join(条.库根, 已删标记),
+        '> 删于 ' + new Date().toISOString() + '\n\n这个角色被删了，目录留档（施工记录都在）。\n扫盘恢复不会认领它；同名重建会擦掉这个标记。\n',
+        'utf8',
+      )
+    } catch (e) {
+      console.log('[角色] 已删标记没写上（重启后它可能被认回来）：' + (e?.message ?? e))
+    }
+    return '删掉角色「' + 名 + '」（目录留档没物理删，重启也不会自己活回来；再用同名 建角色 会接着老施工记录干）。'
   }
 
   /** 冻结：释放根（丢表层），施工记录落盘都在。下次派活/复活重建根。 */
@@ -302,6 +373,8 @@ class 角色管理器 {
     if (参?.允许根 !== undefined) {
       条.允许根 = Array.isArray(参.允许根) && 参.允许根.length > 0 ? 参.允许根.map(String) : null
     }
-    return '改了「' + 名 + '」的权限（白名单实时生效；允许根下次派活生效）。'
+    // 改了就得落盘（2026-12-24）：不然这次收窄只活到下次重启
+    const 提醒 = this.#写权限(条)
+    return '改了「' + 名 + '」的权限（白名单实时生效；允许根下次派活生效）。' + 提醒
   }
 }

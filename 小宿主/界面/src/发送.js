@@ -82,7 +82,7 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
     const 收流 = () => {
       const 块们 = 装配.快照().map((x) => {
         if (x.kind === 'tool') {
-          return { type: 'tool', 名: x.name, 参: x.args, 出: x.result, 态: x.state, 失败: x.failed === true, 进展: x.进展 ?? null }
+          return { type: 'tool', 名: x.name, 参: x.args, 出: x.result, 态: x.state, 失败: x.failed === true, 进展: x.进展 ?? null, id: x.callId ?? '' }
         }
         return { type: x.kind === 'think' ? 'think' : 'text', text: x.text }
       })
@@ -182,14 +182,14 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
               if (剩 !== '') { 排队念(剩); 念到哪个字 = 本轮正文.length }
             }
             报状态('在调 ' + obj.名)
-            装配.开始工具(obj.名, obj.参)
+            装配.开始工具(obj.名, obj.参, obj.id)
             收流()
           } else if (obj.kind === 'tool进度') {
             // 长命令跑着时的实时进展（2026-12-22）：只更新当前这张卡，不新开一张。
             装配.工具进度(obj)
             收流()
           } else if (obj.kind === 'tool结果') {
-            装配.工具结果(obj.出, obj.失败 === true)
+            装配.工具结果(obj.出, obj.失败 === true, obj.id, obj.名)
             收流()
           } else if (obj.kind === 'ask') {
             // 工具问用户一句：有选项就让他挑，没有就让他写
@@ -248,7 +248,11 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
       装配.收尾()
       收流()
       流.清空()
-      改末条(它id, (条) => { 条.流式 = false })
+      // 这一轮跑了多久（2026-12-24）：历史那条路后端算好了「秒」，正在跑的这一轮没有，
+      // 界面以前只能拿「消息时间 − 用户开口」兜底——那是响应延迟，恒等于 1 秒。
+      // 这里自己算整轮时长：用户开口 → 这一轮收尾。
+      const 整轮秒 = Math.round((Date.now() - Number(我条.时间 ?? Date.now())) / 1000)
+      改末条(它id, (条) => { 条.流式 = false; 条.秒 = 整轮秒 > 0 ? 整轮秒 : 0 })
       设忙(false)
       报状态('')
       滚到底()

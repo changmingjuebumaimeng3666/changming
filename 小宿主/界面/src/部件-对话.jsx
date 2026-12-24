@@ -13,18 +13,6 @@ import { 预览面板 } from './部件-预览.jsx'
 import { 排队念, 切句, 设报语音错, 停播放 } from './语音门面.js'
 import { use发送, 中断本轮 } from './发送.js'
 
-/**
- * 这一轮是从哪句话开始的（2026-12-24）：
- * 用来算「共执行 46 秒」——从用户开口到长命答完，差多少秒。
- * 往前找最近的一条用户消息就是起点；找不到就不显示秒数。
- */
-function 起时间(列, i) {
-  for (let k = i - 1; k >= 0; k--) {
-    const 条 = 列[k]
-    if (条?.role === 'me' && Number(条?.时间 ?? 0) > 0) return Number(条.时间)
-  }
-  return 0
-}
 import { use专注 } from './专注.js'
 import { use预览 } from './预览.js'
 import { use收件 } from './收件.js'
@@ -355,7 +343,7 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
             const 长 = (条.parts ?? []).length >= 4 || (条.parts ?? []).some((p) => p.type === 'text' && String(p.text ?? '').length > 400)
             return 旧 && 长
               ? <折叠条 key={条.id} 条={条} 删={删条} 改={改条} 开预览={开预览} 重发={重发} />
-              : <一条 key={条.id} 条={条} 删={删条} 改={改条} 开预览={开预览} 重发={重发} 起={起时间(列, i)} />
+              : <一条 key={条.id} 条={条} 删={删条} 改={改条} 开预览={开预览} 重发={重发} />
           })}
           <div ref={底} />
         </div>
