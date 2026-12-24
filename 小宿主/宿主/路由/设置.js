@@ -1,7 +1,7 @@
 // 宿主 · 路由 · 设置（2026-12-04）
 // 读写配置、模型接口、模型接口凭证。只碰文件，不碰对话与账本。
 // 2026-12-24：选模型 = 换接口（地址、钥匙、适配器一起跟着走），所以要用到换默认接口。
-import { 换默认接口 } from '../../../程序/核心/模型配置.js'
+import { 换默认接口, 拉模型们, 找接口有模型 } from '../../../程序/核心/模型配置.js'
 
 export function 注册设置(表, 依赖) {
   const { readConfig, writeConfig, readBody, ROOT, 读模型配置, 写模型配置, 取模型们, 取默认模型, 设默认模型, 取根 } = 依赖
@@ -25,15 +25,27 @@ export function 注册设置(表, 依赖) {
 
   表.登记('/models', async (req, res) => {
     const 表们 = 读模型配置(ROOT)
+    const 接口们 = 表们.接口们 ?? []
     // 归属：模型名 → 接口名。界面上要显示「这个模型走哪条接口」，
     // 选中它就换到那条接口去（2026-12-24）。
     const 归属 = {}
-    for (const x of (表们.接口们 ?? [])) {
+    const 们 = [...取模型们()]
+    for (const x of 接口们) {
       const m = String(x?.模型 ?? '')
       if (m !== '' && 归属[m] === undefined) 归属[m] = String(x?.名 ?? '')
     }
+    // 再问每条接口自己有哪些模型（2026-12-24）：真名单在服务商那儿。
+    // 以前靠一张写死的表（deepseek-flash / deepseek-v4-pro）——它只是碰巧对上了
+    // DeepSeek，换个服务商就成假选项。现在直接问，问不到就少几个，不装样子。
+    const 拉来们 = await Promise.all(接口们.map((x) => 拉模型们(x)))
+    接口们.forEach((x, i) => {
+      for (const m of (拉来们[i] ?? [])) {
+        if (!们.includes(m)) 们.push(m)
+        if (归属[m] === undefined) 归属[m] = String(x?.名 ?? '')
+      }
+    })
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
-    res.end(JSON.stringify({ models: 取模型们(), default: 取默认模型(), 归属, 接口: 表们.默认 ?? '' }))
+    res.end(JSON.stringify({ models: 们, default: 取默认模型(), 归属, 接口: 表们.默认 ?? '' }))
   })
 
   表.登记('/model/set', async (req, res) => {
@@ -42,8 +54,9 @@ export function 注册设置(表, 依赖) {
       const 名 = String(b?.名 ?? '').trim()
       const 表们 = 读模型配置(ROOT)
       const 接口们 = 表们.接口们 ?? []
-      // 先按接口名找，再按模型名找（界面上选的是模型）
-      const 条 = 接口们.find((x) => String(x?.名 ?? '') === 名) ?? 接口们.find((x) => String(x?.模型 ?? '') === 名)
+      // 先按接口名找，再按模型名找（界面上选的是模型）；
+      // 清单里没有的，问各条接口自己有没有（真名单在服务商那儿，2026-12-24）。
+      const 条 = await 找接口有模型(接口们, 名)
       if (条) {
         // 2026-12-24：选哪个模型，就换到拥有它的那条接口——地址、钥匙、适配器
         // 一起跟着走。不然拿旧家的钥匙去调新家，必然失败。
@@ -52,7 +65,10 @@ export function 注册设置(表, 依赖) {
           const 换 = 换默认接口(ROOT, 条名)
           if (!换.ok) throw new Error(换.说明)
         }
-        const 新模型 = String(条.模型 ?? '')
+        // 选的是「接口名」就用它自己的默认模型；选的是「具体模型名」就用那个模型
+        // （比如 DeepSeek 有 deepseek-flash 和 deepseek-v4-pro 两个，接口的默认模型
+        //  只有一个，用户选另一个时要保住他选的那个）。
+        const 新模型 = 名 === String(条.名 ?? '') ? (String(条.模型 ?? '') || 名) : 名
         if (新模型 !== '') {
           writeConfig({ model: 新模型 })
           设默认模型(新模型)

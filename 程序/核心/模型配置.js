@@ -224,6 +224,72 @@ function 空槽(用过) {
   return 'CHANGMING_KEY_' + n
 }
 
+// 模型名单的缓存（2026-12-24）：问服务商要来的名单，5 分钟内复用。
+// 问失败的那次只缓存 30 秒，别把一次网不通记成半小时。
+const 模型缓存 = new Map()
+const 缓存毫秒 = 5 * 60 * 1000
+const 失败缓存毫秒 = 30 * 1000
+
+/**
+ * 问一条接口自己有哪些模型（2026-12-24）。
+ *
+ * 为什么要有：模型的真名单在服务商那儿，不在本机的兜底表里。
+ * 以前那张写死的表（deepseek-flash / deepseek-v4-pro）只是碰巧对上了 DeepSeek——
+ * 换个服务商，它就成了两个假选项（看着能选，选了调不通）。
+ * 现在直接问服务商：GET <地址>/models。
+ *
+ * 问不到（服务商没这个接口 / 网不通 / 超时）就回空表，界面上退回清单里那几个。
+ *
+ * @param {object} 接口 { 名, 地址, 钥匙 }
+ * @param {number} 超时毫秒
+ * @returns {Promise<string[]>}
+ */
+export async function 拉模型们(接口, 超时毫秒 = 8000) {
+  const 地址 = String(接口?.地址 ?? '').replace(/\/+$/, '')
+  const 名 = String(接口?.名 ?? '')
+  if (地址 === '') return []
+  const 缓存键 = 地址 + '|' + 名
+  const 旧 = 模型缓存.get(缓存键)
+  if (旧) {
+    const 隔 = Date.now() - 旧.时
+    if (隔 < (旧.们.length === 0 ? 失败缓存毫秒 : 缓存毫秒)) return 旧.们
+  }
+  let 们 = []
+  try {
+    const 头 = {}
+    const 钥匙 = String(接口?.钥匙 ?? '')
+    if (钥匙 !== '') 头.authorization = 'Bearer ' + 钥匙
+    const r = await fetch(地址 + '/models', { headers: 头, signal: AbortSignal.timeout(超时毫秒) })
+    if (r.ok) {
+      const j = await r.json()
+      const 数据 = Array.isArray(j?.data) ? j.data : []
+      们 = 数据.map((x) => String(x?.id ?? '')).filter((x) => x !== '')
+    }
+  } catch {
+    们 = []
+  }
+  模型缓存.set(缓存键, { 时: Date.now(), 们 })
+  return 们
+}
+
+/**
+ * 找出哪条接口有这个模型（2026-12-24）。
+ * 先看清单里写的，再问接口自己（服务商那儿才是真名单）。
+ *
+ * @returns {Promise<object|null>}
+ */
+export async function 找接口有模型(接口们 = [], 名 = '') {
+  const 目标 = String(名 ?? '')
+  if (目标 === '') return null
+  const 清单里的 = 接口们.find((x) => String(x?.名 ?? '') === 目标) ?? 接口们.find((x) => String(x?.模型 ?? '') === 目标)
+  if (清单里的) return 清单里的
+  for (const x of 接口们) {
+    const 们 = await 拉模型们(x)
+    if (们.includes(目标)) return x
+  }
+  return null
+}
+
 /** 给页面看的版本：钥匙只报「有没有」，不回原文。 */
 export function 抹掉钥匙(配置) {
   return {

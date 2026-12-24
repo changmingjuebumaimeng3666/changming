@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { 造配置 } from '../核心/配置.js'
-import { 读模型配置, 写模型配置, 换默认接口 } from '../核心/模型配置.js'
+import { 读模型配置, 写模型配置, 换默认接口, 拉模型们 } from '../核心/模型配置.js'
 import { 注册设置 } from '../../小宿主/宿主/路由/设置.js'
 import { 造模型调用 } from '../核心/模型调用.js'
 import { 查单价, 默认单价 } from '../核心/花费.js'
@@ -220,6 +220,116 @@ test('/model/set：选了别家的模型，默认接口就跟着换过去', asyn
     assert.equal(读.钥匙, 'minimax那把', '钥匙跟着走')
     assert.equal(读.model, 'MiniMax-M3.1-Flash')
   } finally {
+    复原()
+    rmSync(根, { recursive: true, force: true })
+  }
+})
+
+test('模型名单：问服务商要，不靠本机写死的表', async () => {
+  const 原来 = globalThis.fetch
+  let 次数 = 0
+  globalThis.fetch = async () => {
+    次数 += 1
+    return { ok: true, status: 200, json: async () => ({ data: [{ id: 'model-a' }, { id: 'model-b' }] }) }
+  }
+  try {
+    const 们 = await 拉模型们({ 名: 'fake', 地址: 'https://fake-list.example.com/v1', 钥匙: 'k' })
+    assert.deepEqual(们, ['model-a', 'model-b'], '问服务商要来的名单')
+    const 再 = await 拉模型们({ 名: 'fake', 地址: 'https://fake-list.example.com/v1', 钥匙: 'k' })
+    assert.deepEqual(再, ['model-a', 'model-b'])
+    assert.equal(次数, 1, '五分钟内不重复问服务商')
+  } finally {
+    globalThis.fetch = 原来
+  }
+})
+
+test('模型名单：服务商问不到就少几个，不装样子', async () => {
+  const 原来 = globalThis.fetch
+  globalThis.fetch = async () => { throw new Error('连不上') }
+  try {
+    assert.deepEqual(await 拉模型们({ 名: 'down', 地址: 'https://down-list.example.com/v1' }), [])
+  } finally {
+    globalThis.fetch = 原来
+  }
+})
+
+test('/models：把服务商真有的模型也列进下拉（带归属）', async () => {
+  const 根 = 造场()
+  const 复原 = 存环境()
+  const 原来 = globalThis.fetch
+  globalThis.fetch = async (地址) => {
+    if (String(地址).includes('deepseek')) {
+      return { ok: true, status: 200, json: async () => ({ data: [{ id: 'deepseek-flash' }, { id: 'deepseek-v4-pro' }] }) }
+    }
+    return { ok: true, status: 200, json: async () => ({ data: [{ id: 'MiniMax-M3.1-Flash' }] }) }
+  }
+  try {
+    const 器 = 造配置(根)
+    器.readEnv()
+    const 表 = 桩表()
+    注册设置(表, {
+      readConfig: 器.readConfig,
+      writeConfig: 器.writeConfig,
+      readBody: async () => ({}),
+      ROOT: 根,
+      读模型配置,
+      写模型配置,
+      取模型们: 器.看模型们,
+      取默认模型: 器.看默认模型,
+      设默认模型: 器.设默认模型,
+      取根: () => ({}),
+    })
+    const 处理 = 表.找('/models')
+    const 应 = 桩响应()
+    await 处理({ method: 'GET' }, 应)
+    const 体 = JSON.parse(应.体)
+    assert.ok(体.models.includes('deepseek-v4-pro'), '服务商真有的模型要出现在下拉里')
+    assert.equal(体.归属['deepseek-v4-pro'], 'deepseek', '要说得清它走哪条接口')
+    assert.equal(体.归属['MiniMax-M3.1-Flash'], 'minimax')
+  } finally {
+    globalThis.fetch = 原来
+    复原()
+    rmSync(根, { recursive: true, force: true })
+  }
+})
+
+test('/model/set：选服务商才有的那个模型，接口对、模型名也保住', async () => {
+  const 根 = 造场()
+  const 复原 = 存环境()
+  const 原来 = globalThis.fetch
+  globalThis.fetch = async (地址) => {
+    if (String(地址).includes('deepseek')) {
+      return { ok: true, status: 200, json: async () => ({ data: [{ id: 'deepseek-flash' }, { id: 'deepseek-v4-pro' }] }) }
+    }
+    return { ok: true, status: 200, json: async () => ({ data: [{ id: 'MiniMax-M3.1-Flash' }] }) }
+  }
+  try {
+    const 器 = 造配置(根)
+    器.readEnv()
+    const 表 = 桩表()
+    注册设置(表, {
+      readConfig: 器.readConfig,
+      writeConfig: 器.writeConfig,
+      readBody: async () => ({ 名: 'deepseek-v4-pro' }),
+      ROOT: 根,
+      读模型配置,
+      写模型配置,
+      取模型们: 器.看模型们,
+      取默认模型: 器.看默认模型,
+      设默认模型: 器.设默认模型,
+      取根: () => ({}),
+    })
+    const 处理 = 表.找('/model/set')
+    const 应 = 桩响应()
+    await 处理({ method: 'POST' }, 应)
+    const 体 = JSON.parse(应.体)
+    assert.equal(体.ok, true, JSON.stringify(体))
+    assert.equal(体.接口, 'deepseek')
+    const 读 = 器.readConfig()
+    assert.equal(读.model, 'deepseek-v4-pro', '用户选的是哪个模型，就用哪个（别偷偷换成接口的默认模型）')
+    assert.equal(读.地址, 'https://api.deepseek.com/v1')
+  } finally {
+    globalThis.fetch = 原来
     复原()
     rmSync(根, { recursive: true, force: true })
   }
