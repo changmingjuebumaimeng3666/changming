@@ -3,7 +3,7 @@
 // 跟蜂群（任务型）的区别：角色是长期资产——有角色卡、有落盘的施工记录、可冻结/唤醒。
 // 派活时唤醒（没根就建），极简干活，收工后把结果追加进施工记录，派活前读施工尾部给连续性。
 // 判断不落角色型：这里只记「活」，不碰主脑的判断/关系/画像。
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { 干活 } from '../../程序/核心/干活.js'
 import { 追加施工记录, 读施工尾部, 列施工记录 } from '../../程序/核心/施工记录.js'
@@ -91,6 +91,84 @@ class 角色管理器 {
       行.push(`${名}（${r.状态}，施工记录 ${记} 页）`)
     }
     return 行.join('\n')
+  }
+
+  /**
+   * 扫盘恢复（2026-12-24）：重启后角色还在盘上，但内存 Map 是空的。
+   * 为什么必须扫：角色是长期资产（角色卡 + 施工记录落盘），进程一重启就"忘了"它，
+   * 那等于角色的积累白费——面板也列不出角色。
+   * 为什么只恢复不建根：根（会话 + 插件 + 模型调用）重建代价大，而且派活时本来就会建。
+   * 恢复出来的一律是「冻结」状态，等派活或显式复活再起来——别在启动时偷偷把一堆角色跑起来。
+   */
+  扫盘恢复() {
+    if (this.#依赖 === null) return { 恢复: 0, 已有: 0 }
+    const 根 = this.#依赖.角色根
+    if (!根) return { 恢复: 0, 已有: 0 }
+    let 名们 = []
+    try {
+      名们 = readdirSync(根, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
+    } catch { 名们 = [] }
+    let 恢复 = 0
+    for (const 名 of 名们) {
+      if (this.#角色们.has(名)) continue
+      const 库根 = join(根, 名)
+      // 没有角色卡的目录不算角色（可能是半截的活儿，别认领）
+      if (!existsSync(join(库根, '角色卡.md'))) continue
+      this.#角色们.set(名, {
+        库根,
+        根: null,
+        状态: '冻结',
+        工具白名单: null,
+        允许根: null,
+      })
+      恢复 += 1
+    }
+    if (恢复 > 0) console.log('[角色] 扫盘恢复 ' + 恢复 + ' 个角色')
+    return { 恢复, 已有: this.#角色们.size }
+  }
+
+  /**
+   * 列角色的结构化数据（2026-12-24）：给前端子智能体面板用。
+   * 为什么另开一个方法而不是改 列角色()：列角色() 返回的是给模型看的文本（模型读文字），
+   * 面板要的是字段（前端读 JSON）。两种消费者两种形状，不互相迁就。
+   * 状态只有两个值：冻结 / 启用。启用且根在跑 = 正在干活。
+   */
+  列角色数据() {
+    const 角色们 = []
+    for (const [名, r] of this.#角色们) {
+      let 页数 = 0
+      try { 页数 = 列施工记录(r.库根).length } catch { /* 读不到就当没有 */ }
+      角色们.push({
+        名,
+        状态: String(r.状态 ?? '冻结'),
+        施工记录页数: 页数,
+        工具白名单: Array.isArray(r.工具白名单) ? [...r.工具白名单] : [],
+        允许根: Array.isArray(r.允许根) ? [...r.允许根] : [],
+        有角色卡: (() => { try { return existsSync(join(r.库根, '角色卡.md')) } catch { return false } })(),
+        库根: r.库根,
+      })
+    }
+    return 角色们
+  }
+
+  /**
+   * 读某个角色的施工记录页（2026-12-24）：给面板的「施工记录」入口用。
+   * @returns {{错:string}|{记录们:Array<{名:string,文件:string,内容:string}>}}
+   * 为什么带页码上限：记录是只追加不压缩的（角色要长期积累），一次全读会撑爆响应。
+   */
+  读角色施工(名, 页数 = 20) {
+    const 名净 = 净名(名)
+    if (名净 === '') return { 错: '没给角色名' }
+    const 条 = this.#角色们.get(名净)
+    if (!条) return { 错: '没有这个角色：「' + 名净 + '」' }
+    const 上限 = Math.max(1, Math.min(100, Number(页数) || 20))
+    const 记录们 = []
+    for (const 记 of 列施工记录(条.库根).slice(0, 上限)) {
+      let 内容 = ''
+      try { 内容 = readFileSync(记.文件, 'utf8') } catch { 内容 = '（读不出来）' }
+      记录们.push({ 名: 记.名, 文件: 记.文件, 内容 })
+    }
+    return { 记录们 }
   }
 
   /**

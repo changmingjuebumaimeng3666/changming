@@ -59,7 +59,25 @@ export default {
           required: ['名', '任务'],
         },
       },
-      async (参, 上下文) => await 管理器.派角色(参, 上下文),
+      async (参, 上下文) => {
+        // 派活痕迹（2026-12-24）：跟蜂群同一个道理——在插件层发 agent 事件，
+        // 不在循环层发（循环层是共用的，在那儿发会混进子代理内部的工具事件）。
+        const 推 = 上下文?.进度
+        const id = 'ag-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+        const 名 = String(参?.名 ?? '')
+        const 发 = (状态, 额外) => {
+          try { 推?.({ kind: 'agent', id, 类型: '角色', 名, 状态, ...(额外 ?? {}) }) } catch { /* 推不动不堵活 */ }
+        }
+        发('开始', { 任务: String(参?.任务 ?? ''), 项目: String(参?.项目 ?? '') })
+        try {
+          const 结果 = await 管理器.派角色(参, 上下文)
+          发('收工', { 结果: String(结果 ?? '').slice(0, 2000) })
+          return 结果
+        } catch (e) {
+          发('出错', { 错误: String(e?.message ?? e) })
+          throw e
+        }
+      },
       { 用法: '把某类活交给对应的角色下属干，拿回结论。', 超时: 300000 }
     ))
 

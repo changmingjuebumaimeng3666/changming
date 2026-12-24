@@ -16,6 +16,7 @@ import { 注册语音 } from './宿主/路由/语音.js'
 import { 注册界面 } from './宿主/路由/界面.js'
 import { 注册压缩 } from './宿主/路由/压缩.js'
 import { 注册提示词 } from './宿主/路由/提示词.js'
+import { 注册下属 } from './宿主/路由/下属.js'
 
 /** 装配需要的全部依赖名。缺一个就不许起——这正是过去漏掉的那类错。 */
 export const 必需名 = [
@@ -80,6 +81,9 @@ export function 造依赖(状态) {
     语音: { 取根: s.取根, 工作篮: s.工作篮, 位置: s.位置, readBody: s.readBody },
     界面: { 插件目录: s.插件目录, readBody: s.readBody },
     提示词: { readBody: s.readBody, archiveRoot: s.archiveRoot },
+    // 下属域（2026-12-24）：角色/项目/技能的只读列表，前端面板的数据源。
+    // archiveRoot 给了才能推技能目录（技能目录 = archiveRoot 的上一层\技能）。
+    下属: { archiveRoot: s.archiveRoot },
     压缩: {
       取会话: s.取会话, 取选项: s.取选项, 判模型: s.判模型, 压一轮: s.压一轮, 计量: s.计量, 存账本: s.存账本,
       // 单轮锁（2026-12-12）：手动收也要查锁、占锁；回合内来的（compact_now）只查不占。
@@ -113,5 +117,6 @@ export function 注册全部(路由, 状态) {
   注册界面(路由, 依赖.界面)
   注册压缩(路由, 依赖.压缩)
   注册提示词(路由, 依赖.提示词)
+  注册下属(路由, 依赖.下属)
   return 依赖
 }

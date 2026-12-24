@@ -90,6 +90,42 @@ export function 记进度(项目根, 参 = {}) {
   return { 好: '记了「' + 名 + '」的进度' + 记 }
 }
 
+/**
+ * 列项目（结构化，2026-12-24）：给前端项目卡面板用。
+ * 为什么另开一个：列项目() 返回给模型看的文本；面板要字段。两种消费者两种形状。
+ * 项目卡是四行单一真值（目标/验收/状态/下一步），这里就是照那四行拆出来。
+ */
+export function 列项目数据(项目根) {
+  let 项们 = []
+  try {
+    项们 = readdirSync(项目根, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
+  } catch { 项们 = [] }
+  const 项目们 = []
+  for (const 名 of 项们) {
+    let 卡 = ''
+    try {
+      if (!statSync(卡路(项目根, 名)).isFile()) continue
+      卡 = readFileSync(卡路(项目根, 名), 'utf8')
+    } catch { continue }
+    const 取 = (键) => {
+      const m = 卡.match(new RegExp('^' + 键 + '：([^\\n]*)', 'm'))
+      return m ? m[1].trim() : ''
+    }
+    let 页数 = 0
+    try { 页数 = 列施工记录(join(项目根, 名)).length } catch { /* 读不到当没有 */ }
+    项目们.push({
+      名,
+      目标: 取('目标'),
+      验收: 取('验收'),
+      状态: 取('状态'),
+      下一步: 取('下一步'),
+      施工记录页数: 页数,
+    })
+  }
+  项目们.sort((a, b) => a.名.localeCompare(b.名))
+  return 项目们
+}
+
 /** 派活简报：把项目卡抠成一句话，给角色/蜂群当上下文（不塞全文）。 */
 export function 读项目简报(项目根, 名) {
   const 名净 = 净名(名)
