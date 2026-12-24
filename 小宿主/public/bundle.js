@@ -4068,7 +4068,7 @@ const 档名 = {
 };
 
 /** 秒数摆成 m:ss（定调稿里是「1:12」）。 */
-function 时长(秒) {
+function 时长$1(秒) {
   const n = Math.max(0, Math.round(Number(秒) || 0));
   const 分 = Math.floor(n / 60);
   const 余 = n % 60;
@@ -4297,7 +4297,7 @@ function 右栏({
         className: "railstat",
         children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
           className: "big num",
-          children: 时长(本轮秒)
+          children: 时长$1(本轮秒)
         }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
           className: "lab",
           children: 本轮.在跑 === true ? '这一轮' : '上一轮'
@@ -8190,6 +8190,139 @@ function 上下文占用({
       })]
     })]
   });
+}// 后台任务条（2026-12-24）：输入框上方的一条，默认收起成一个条，点了才展开。
+//
+// 为什么默认收起：一轮跑下来输入区已经很挤了，面板不该天天占地方。
+// 但任务会自己冒出来（命令跑满两分钟自动转后台），所以收着的时候也隔几秒看一眼。
+//
+// 只读：卡里没有「停」。要停哪一个，跟长命说一声（它有 stop_job）——
+// 停任务走主脑的工具才留得下账，面板自己杀进程就成了另一条没有账的路。
+const 键 = '后台任务';
+const 地址 = '/jobs';
+
+/** 秒 → 人话：46 秒 / 1 分 26 秒。算不出来（任务被中断）就直说，不编。 */
+function 时长(秒) {
+  if (秒 === null || 秒 === undefined) return '时长不明';
+  const s = Math.max(0, Math.round(Number(秒) || 0));
+  if (s < 60) return s + ' 秒';
+  return Math.floor(s / 60) + ' 分 ' + s % 60 + ' 秒';
+}
+
+/** 状态 → 样式类：跑着 / 完了 / 其余（出错、被杀、中断）都算「不好」。 */
+function 态类(任务) {
+  if (任务?.跑着 === true) return ' run';
+  if (String(任务?.状态 ?? '').startsWith('完了')) return ' ok';
+  return ' bad';
+}
+function 后台任务条() {
+  const {
+    数据
+  } = 用数据(键, 地址, {
+    保鲜: 2000
+  });
+  const [开, 设开] = reactExports.useState(false);
+  const [展开的, 设展开的] = reactExports.useState('');
+  const [输出们, 设输出们] = reactExports.useState({});
+  const 任务们 = Array.isArray(数据?.任务们) ? 数据.任务们 : [];
+  const 跑着 = 任务们.filter(x => x?.跑着 === true).length;
+
+  // 收着的时候 5 秒看一眼，展开的时候 2 秒——任务在跑，数字得跟着动。
+  reactExports.useEffect(() => {
+    if (typeof globalThis.fetch !== 'function') return;
+    const 间隔 = 开 ? 2000 : 5000;
+    const 表 = setInterval(() => {
+      取一次(键, 地址, {
+        保鲜: 1000
+      });
+    }, 间隔);
+    return () => clearInterval(表);
+  }, [开]);
+
+  // 展开的那一刻马上取一次，别让用户等轮询
+  reactExports.useEffect(() => {
+    if (开) 取一次(键, 地址, {
+      强制: true
+    });
+  }, [开]);
+  const 看输出 = async 编号 => {
+    if (展开的 === 编号) {
+      设展开的('');
+      return;
+    }
+    设展开的(编号);
+    try {
+      const r = await fetch(接口('/job?id=' + encodeURIComponent(编号)));
+      const j = await r.json();
+      const 文 = j?.ok === true ? String(j.输出 ?? '') : '（' + String(j?.错误 ?? '读不到') + '）';
+      设输出们(旧 => ({
+        ...旧,
+        [编号]: 文
+      }));
+    } catch (e) {
+      设输出们(旧 => ({
+        ...旧,
+        [编号]: '（读不到）'
+      }));
+      静默(e, '部件-任务');
+    }
+  };
+
+  // 一个任务都没有、也没展开：这条不占地方
+  if (任务们.length === 0 && !开) return null;
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "jobwrap",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+      type: "button",
+      className: "jobbar",
+      onClick: () => 设开(!开),
+      "aria-expanded": 开,
+      title: "后台任务（只读）。要停哪一个，跟长命说一声。",
+      children: [开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
+        size: 13
+      }) : /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
+        size: 13
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "jobbar-t",
+        children: "后台任务"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: 'jobbar-n' + (跑着 > 0 ? ' run' : ''),
+        children: 跑着 > 0 ? 跑着 + ' 个在跑' : '没有在跑的'
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        className: "jobbar-c",
+        children: [任务们.length, " 条"]
+      })]
+    }), 开 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "jobcard",
+      children: [任务们.length === 0 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "jobempty",
+        children: "现在没有后台任务。"
+      }) : 任务们.map(x => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "jobrow",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+          type: "button",
+          className: "jobhead",
+          onClick: () => 看输出(x.编号),
+          title: x.命令,
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: 'jobst' + 态类(x),
+            children: x.状态
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "jobcmd",
+            children: x.命令
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "jobsec",
+            children: 时长(x.跑了秒)
+          })]
+        }), 展开的 === x.编号 && /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
+          className: "jobout",
+          children: 输出们[x.编号] ?? '（读取中……）'
+        })]
+      }, x.编号)), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "jobhint",
+        children: "只读。要停哪一个，跟长命说一声（它有 stop_job）。"
+      })]
+    })]
+  });
 }// 模型切换（2026-12-02 照 DSH）：输入框里一个小胶囊，点开列接口，选一个就切。
 // 切的是「默认」，存服务端 模型.json，不写浏览器——换机器也一样。
 function 模型切换() {
@@ -8501,7 +8634,7 @@ function 输入区({
             size: 15
           }), " ", x.split(/[\\/]/).pop()]
         }, i))
-      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(后台任务条, {}), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
         className: "composer",
         onDragOver: e => {
           e.preventDefault();

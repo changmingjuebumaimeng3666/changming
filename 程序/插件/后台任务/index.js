@@ -1,7 +1,7 @@
 // 插件 · 后台任务（2026-12-04）
 // 从内核搬出来：任务表落盘、起/读/停/列都在这儿；三个工具也由插件注册。
 // 内核那边要用「起任务」时，通过设后台服务拿一个取用函数，不再 import。
-import { 起, 读, 停, 列, 设地盘 } from './后台任务.js'
+import { 起, 读, 停, 列, 列数据, 设地盘 } from './后台任务.js'
 
 export const 名 = '后台任务'
 export const 说明 = '跑长命令、按编号取结果（服务 + read_job / stop_job / list_jobs）'
@@ -37,6 +37,7 @@ export default {
       读(编号) { return 读(编号) }
       停(编号) { return 停(编号) }
       列() { return 列() }
+      列数据() { return 列数据() }
       设地盘(路径) { return 设地盘(路径) }
     }
     ctx.plugin(后台任务服务)

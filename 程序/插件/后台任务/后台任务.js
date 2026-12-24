@@ -306,14 +306,48 @@ export function 停(编号) {
   return { 结果: '停了（从落盘表找的）：' + 号 }
 }
 
-/** 列全部任务：内存 + 落盘，去重。 */
-export function 列() {
+/**
+ * 列全部任务的结构化数据（2026-12-24）：内存 + 落盘，去重，给 /jobs 面板用。
+ * 列() 给模型看的是一行字，面板要字段——两种消费者两种形状，但数据只有这一份。
+ */
+export function 列数据() {
   const 全部 = new Map()
-  for (const r of 读表()) 全部.set(r.编号, r)
-  for (const r of 内存表.values()) 全部.set(r.编号, { ...r, pid: r.子?.pid })
+  for (const r of 读表()) 全部.set(r.编号, { ...r, 来自磁盘: true })
+  for (const r of 内存表.values()) 全部.set(r.编号, { ...r, pid: r.子?.pid, 来自磁盘: false })
+  const 现在 = Date.now()
   return [...全部.values()]
     .sort((a, b) => (b.起于 ?? 0) - (a.起于 ?? 0))
     .slice(0, 50)
-    .map((r) => `${r.编号}  ${r.状态}  ${String(r.命令).slice(0, 40)}`)
+    .map((r) => {
+      let 状态 = String(r.状态 ?? '')
+      // 落盘的记录：状态还写着跑着、进程却没了 → 中断。跟 读() 一个口径，不能两套说法。
+      if (r.来自磁盘 === true && 状态 === '跑着' && 进程还在(r.pid) === false) {
+        状态 = '中断（进程没了，输出是断的）'
+      }
+      const 起于 = Number(r.起于 ?? 0)
+      const 跑着 = 状态 === '跑着'
+      // 跑着的按「现在」算，跑完的用止于；中断的（进程没了，不知道它啥时候没的）算不出来——
+      // 给 null，不编一个 0 秒出来。
+      let 跑了秒 = null
+      if (起于 > 0) {
+        if (跑着) 跑了秒 = Math.max(0, Math.round((现在 - 起于) / 1000))
+        else if (Number(r.止于 ?? 0) > 0) 跑了秒 = Math.max(0, Math.round((Number(r.止于) - 起于) / 1000))
+      }
+      return {
+        编号: String(r.编号 ?? ''),
+        命令: String(r.命令 ?? ''),
+        状态,
+        跑着,
+        起于,
+        止于: r.止于 ?? null,
+        跑了秒,
+        降级: String(r.降级 ?? ''),
+      }
+    })
+}
+
+/** 列全部任务（给模型看的一行字）：从 列数据 出，字段只有一份真相。 */
+export function 列() {
+  return 列数据().map((r) => `${r.编号}  ${r.状态}  ${String(r.命令).slice(0, 40)}`)
 }
 

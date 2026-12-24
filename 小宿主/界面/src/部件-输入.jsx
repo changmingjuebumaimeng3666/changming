@@ -7,6 +7,7 @@ import { 接口 } from './接口.js'
 import { 用数据, 取一次 } from './状态.js'
 import { 槽位 } from './挂点.jsx'
 import { 上下文占用 } from './部件-上下文.jsx'
+import { 后台任务条 } from './部件-任务.jsx'
 import { 模型切换 } from './部件-模型.jsx'
 import { 静默 } from './静默.js'
 
@@ -174,6 +175,8 @@ export function 输入区({
             ))}
           </div>
         )}
+        {/* 后台任务浮卡（2026-12-24）：输入框上方，默认收成一条，点了才展开 */}
+        <后台任务条 />
         <div
           className="composer"
           onDragOver={(e) => { e.preventDefault() }}
