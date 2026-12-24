@@ -12,7 +12,7 @@ import { readBody } from './宿主/请求.js'
 import { 查门禁, 挂安全头 } from './宿主/门禁.js'
 import { 账本库, 读会话元, 写会话元 } from './宿主/账本.js'
 import { 设推送, 发出去, 问页面, 问页面一句, 答审批, 答问题 } from './宿主/推送.js'
-import { 建根, 服务说明, 看体检 } from './应用.js'
+import { 建根, 服务说明, 看体检, 放根 } from './应用.js'
 import { 跑一轮 } from '../程序/核心/一轮.js'
 import { 干活 } from '../程序/核心/干活.js'
 import { 补这一圈的悬空, 清配对 } from '../程序/核心/配平.js'
@@ -35,6 +35,7 @@ import { 迁移配置 } from '../程序/核心/配置迁移.js'
 import { 取蜂群管理器 } from './宿主/子智能体.js'
 import { 取角色管理器 } from './宿主/角色.js'
 import { 取项目管理器 } from './宿主/项目.js'
+import { 取mcp管理器 } from './宿主/mcp.js'
 
 
 /** 叫停：用户按停，这一轮就松手（2026-12-01）。一次一轮，进来就复位。 */
@@ -398,7 +399,8 @@ await 装插件()
  */
 async function 开会话(号) {
   // 换会话前先把旧根的定时器停掉；否则旧心跳还在往旧根上跑。
-  try { 根?.heartbeat?.停?.() } catch (e) { 静默(e, 'server') }
+  const 旧根 = 根
+  try { 旧根?.heartbeat?.停?.() } catch (e) { 静默(e, 'server') }
   根 = await 建根({ id: 号, archiveRoot, 允许根: 位置.允许根, 设应答方: 问页面, 设问答: 问页面一句, 宿主根: ROOT, 命令行程序: (位置.命令行程序 ?? 'pwsh'), 沙箱: { 开: (位置.沙箱开 === true), 执行器: (位置.沙箱执行器 || join(位置.搬家根, '插件', '启动器-沙箱.exe')), 模式: (位置.沙箱模式 ?? 'workspace-write'), 额外根: (Array.isArray(位置.沙箱额外根) ? 位置.沙箱额外根 : []) }, ...选项 })
   // 重建根之后必须重挂插件（2026-12-05 修）：新根上没有适配器，调模型会报「根上没有 适配器.取」。
   await 装插件(根)
@@ -408,6 +410,9 @@ async function 开会话(号) {
   记会话文件(号)
   灌账本(会话)
   装心跳()
+  // 旧根收掉（2026-12-24）：以前只是把引用丢掉，旧根上的插件和定时器还活着，
+  // 切几次会话就攒几套常驻。顺序：先把新的装好（插件、心跳都在新根上），再收旧的。
+  try { await 放根(旧根) } catch (e) { 静默(e, 'server') }
   return 号
 }
 
@@ -686,6 +691,22 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`[小宿主] 起来了：http://127.0.0.1:${PORT}`)
   console.log(`[小宿主] 家在：${假家根}（真家副本，真库没动）`)
 })
+
+// 退出收摊（2026-12-24）：MCP server 是独立进程，宿主退了它们不会跟着退
+// （Windows 上父进程退了，子进程照样活着——孤儿进程白占内存和端口）。
+// 语音桥也是子进程。退出时这几样得亲手收干净。
+let 收过摊 = false
+async function 收摊() {
+  if (收过摊) return
+  收过摊 = true
+  try { await 取mcp管理器().关() } catch (e) { 静默(e, 'server') }
+  try { 根?.heartbeat?.停?.() } catch (e) { 静默(e, 'server') }
+  try { await 放根(根) } catch (e) { 静默(e, 'server') }
+}
+process.on('SIGINT', () => { void 收摊().finally(() => process.exit(0)) })
+process.on('SIGTERM', () => { void 收摊().finally(() => process.exit(0)) })
+// exit 里没法 await，只能同步按 pid 杀（异步做不完，进程就退了）。
+process.on('exit', () => { try { 取mcp管理器().立刻关?.() } catch (e) { 静默(e, 'server') } })
 
 
 

@@ -10,6 +10,7 @@ import { 追加施工记录 } from '../../程序/核心/施工记录.js'
 import { 读项目简报 } from '../../程序/核心/项目库.js'
 import { 召回技能 } from '../../程序/核心/技能.js'
 import { 转发子事件 } from './子事件.js'
+import { 放根 } from '../应用.js'
 import { join } from 'node:path'
 
 let 单例 = null
@@ -60,9 +61,10 @@ class 蜂群管理器 {
     if (技能段 !== '') 前情.push('（书架上有这些相关技能，先读照着做）：\n' + 技能段)
     const 说 = 前情.length > 0 ? 前情.join('\n\n') + '\n\n任务：' + 任务 : 任务
     this.#深度 += 1
+    let 子根 = null
     try {
       // 一、建轻量子根：继承主脑环境，只挂 session/tools/models/approval
-      const 子根 = await this.#依赖.建子根(上下文?.环境 ?? null)
+      子根 = await this.#依赖.建子根(上下文?.环境 ?? null)
       // 二、装插件：适配器（调模型要）+ 工具插件。蜂群 apply 因深度>0 不注册 spawn_task。
       await this.#依赖.装插件(子根)
       // 三、造子根自己的模型调用（取根=子根，钥匙共享主脑）
@@ -101,6 +103,9 @@ class 蜂群管理器 {
       return 回复 + 候选附
     } finally {
       this.#深度 -= 1
+      // 用完就放（2026-12-24）：子根是临时工，干完就该收。
+      // 以前只把引用丢掉，根上的插件和定时器还活着——派十次活就攒十套常驻。
+      try { await 放根(子根) } catch (e) { console.log('[蜂群] 子根没收干净：' + (e?.message ?? e)) }
     }
   }
 }

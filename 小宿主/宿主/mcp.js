@@ -53,7 +53,9 @@ class MCP管理器 {
     const 客户端 = new Client({ name: 'changming', version: '0.1.0' })
     await 客户端.connect(传输)
     const { tools } = await 客户端.listTools()
-    this.#服务器们.set(项.名, { 客户端, 工具们: tools ?? [], 超时毫秒: 项.超时毫秒 })
+    // 记下传输和 pid（2026-12-24）：退出时要能亲手杀子进程。
+    // MCP server 是独立进程，Windows 上父进程退了它照样活着（孤儿）。
+    this.#服务器们.set(项.名, { 客户端, 传输, 进程号: 传输.pid ?? null, 工具们: tools ?? [], 超时毫秒: 项.超时毫秒 })
   }
 
   /**
@@ -121,9 +123,32 @@ class MCP管理器 {
   async 关() {
     for (const [, 项] of this.#服务器们) {
       try { await 项.客户端.close() } catch { /* 关不掉不拦 */ }
+      try { await 项.传输?.close?.() } catch { /* 关不掉不拦 */ }
     }
     this.#服务器们.clear()
     this.#离线.clear()
     this.#起过 = false
+  }
+
+  /**
+   * 立刻关（2026-12-24）：不等协议握手，直接按 pid 杀子进程。
+   * 为什么要有这一路：进程的 'exit' 事件里没法 await（异步还没做完就退出了），
+   * 而 MCP server 是独立进程——Windows 上父进程退了就剩一堆孤儿进程占着内存和端口。
+   */
+  立刻关() {
+    for (const [, 项] of this.#服务器们) {
+      const 号 = 项.进程号
+      if (typeof 号 === 'number' && 号 > 0) {
+        try { process.kill(号, 'SIGKILL') } catch { /* 已经退了 */ }
+      }
+    }
+    this.#服务器们.clear()
+    this.#离线.clear()
+    this.#起过 = false
+  }
+
+  /** 现在连着的 MCP server 进程（名 + pid），给面板和测试看。 */
+  进程们() {
+    return [...this.#服务器们].map(([名, 项]) => ({ 名, 进程号: 项.进程号 ?? null }))
   }
 }

@@ -417,3 +417,25 @@ export async function 建根(选项 = {}) {
   }
   return ctx
 }
+
+/**
+ * 放根（2026-12-24）：把一个根上的东西全收了——插件、服务、定时器。
+ * 为什么现在才补：以前换会话、派子活、冻角色，都只是「把引用丢掉」，
+ * 根上的插件还活着（工具还挂着、心跳还在跑），攒着攒着就是一堆常驻。
+ * 怎么放：Cordis 里每个插件/服务都是一个 fiber，把这个根下面所有 fiber dispose 掉，
+ * 插件自己登记的 ctx.effect 清理（卸工具、杀子进程）会跟着跑。
+ * @param {object} ctx 要放的根（放 null 不炸）
+ */
+export async function 放根(ctx) {
+  if (!ctx) return
+  try { ctx.heartbeat?.停?.() } catch (e) { 静默(e, '放根') }
+  try {
+    const 运行时们 = [...(ctx.registry?.values?.() ?? [])]
+    for (const 运行时 of 运行时们) {
+      const 纤维们 = [...(运行时.fibers ?? [])]
+      for (const 纤维 of 纤维们) {
+        try { await 纤维.dispose() } catch (e) { 静默(e, '放根') }
+      }
+    }
+  } catch (e) { 静默(e, '放根') }
+}
