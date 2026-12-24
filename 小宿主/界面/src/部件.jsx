@@ -8,6 +8,7 @@
 import { useState, memo } from 'react'
 import { ChevronRight, ChevronDown, FileText } from 'lucide-react'
 import { 分档, 量级 } from './折叠.js'
+import { 抠任务, 抠派给, 抠用时 } from './派活.js'
 
 /** 一小段淡掉的说明（定调稿里的 .ms）：等宽数字 + 次要色。 */
 function 说明({ 文 }) {
@@ -170,15 +171,9 @@ export const 委派块 = memo(function 委派块({ 件, 开预览, 全量 = fals
   const 出 = String(件.出 ?? '')
   const 参 = String(件.参 ?? '')
   // 参数摘要：任务第一句 + 角色名/项目名
-  let 派给 = ''
-  let 干了 = ''
-  try {
-    const 解 = JSON.parse(参)
-    if (解 && typeof 解 === 'object') {
-      派给 = String(解.名 ?? '')
-      干了 = String(解.任务 ?? 解.task ?? '')
-    }
-  } catch { /* 不是 JSON 就整段用 */ }
+  // 抠任务/抠派给 自己扛得住「参被截断」，不用在这儿判 JSON 能不能解析
+  const 派给 = 抠派给(参)
+  const 干了 = 抠任务(参)
   // 技能候选：子代理收工自报的「值得沉淀成技能」的那一行
   const 候选行 = 出.split('\n').find((l) => l.includes('技能候选'))
   const 是角色 = 件.名 === 'delegate_to_agent'
@@ -195,6 +190,7 @@ export const 委派块 = memo(function 委派块({ 件, 开预览, 全量 = fals
         <span className="foldname">{是角色 ? ('派给「' + (派给 || '角色') + '」') : '派给子代理'}</span>
         <说明 文={开 ? '' : (干了 ? 干了.slice(0, 40) + (干了.length > 40 ? '…' : '') : '在派活…')} />
         <span className="fl-size">{量级(结论)}</span>
+        {抠用时(出) > 0 ? <span className="fl-size">用了 {抠用时(出)} 秒</span> : null}
       </summary>
       <div className="dlegbody">
         <div className="t2label">派的活</div>

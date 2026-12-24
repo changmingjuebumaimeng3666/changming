@@ -1,6 +1,6 @@
 ﻿// 一条消息（2026-12-01 最后从 App.jsx 搬出来的）：按 part 类型分派画法。
 import { memo, useState } from 'react'
-import { Pencil, Trash2 } from 'lucide-react'
+import { Pencil, Trash2, ChevronRight, ChevronDown } from 'lucide-react'
 import { 接口 } from './接口.js'
 import { 渲染 } from './渲染.js'
 import { 槽位 } from './挂点.jsx'
@@ -37,14 +37,79 @@ export const 折叠条 = memo(function 折叠条({ 条, 删, 改, 开预览, 重
   )
 })
 
-export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 }) {
+/**
+ * 画一个块（2026-12-24）：过程折叠之后，正文块和过程块要分开画，
+ * 画法却还是同一套——所以把「怎么画一个块」抽出来，两边共用。
+ */
+function 画块(p, i, 传) {
+  const { 开预览, 重发, 全开 } = 传
+  // 思考卡片一律默认收起（2026-12-02 照 DSH 改）：流式时不自动展开，
+  // 不然它会一边写一边把卡片撑开，看着一直在跳。想看自己点。
+  if (p.type === 'think') return <思考块 key={i} 文本={p.text} 全量={全开} />
+  // 派活给子智能体的工具卡走专属卡（2026-12-24）：
+  // 派活的参数是一整件活、回报又长，用普通工具卡看不出派了什么。
+  if (p.type === 'tool' && (p.名 === 'spawn_task' || p.名 === 'delegate_to_agent')) {
+    return <委派块 key={i} 件={p} 开预览={开预览} 全量={全开} />
+  }
+  if (p.type === 'tool') return <工具块 key={i} 件={p} 开预览={开预览} 全量={全开} />
+  if (p.type === 'note') return <div key={i} className={'note ' + (p.级 ?? 'cut')}>{p.text}</div>
+  if (p.type === 'error') return <错误卡 key={i} 件={p} 重发={重发} />
+  if (p.type === 'approval') return <审批卡 key={i} 件={p} />
+  if (p.type === 'summary') return <摘要块卡 key={i} 件={p} />
+  if (p.type === 'heartbeat') return <心跳块 key={i} 件={p} />
+  if (p.type === 'image') return <img key={i} className="msgimg" src={接口('/file?path=' + encodeURIComponent(p.path))} alt="图" />
+  return <div key={i} className="md" dangerouslySetInnerHTML={渲染(p.text)} />
+}
+
+/** 这一轮跑了多久（秒）。起 是这一轮用户开口的时间。
+ * 优先用后端算好的 条.秒（那是「用户开口到长命答完」的整轮时长）；
+ * 没有就退回时间差兜底（只准到模型第一声响应，不准但好过没有）。
+ */
+function 共执行秒(条, 起) {
+  const 直接 = Number(条.秒 ?? 0)
+  if (直接 > 0) return 直接
+  const 末 = Number(条.时间 ?? 0)
+  const 初 = Number(起 ?? 0)
+  if (!末 || !初 || 末 <= 初) return 0
+  return Math.max(1, Math.round((末 - 初) / 1000))
+}
+
+/** 人话版时长：46 秒 / 1 分 26 秒。 */
+function 时长文(秒) {
+  if (秒 < 60) return 秒 + ' 秒'
+  return Math.floor(秒 / 60) + ' 分 ' + (秒 % 60) + ' 秒'
+}
+
+export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发, 起 }) {
   const 是它 = 条.role === 'you'
   const 走流 = 条.流式 === true && 是它
   // 本条消息的「全展开 / 全收起」总开关（2026-12-24）：
   // 主流都给一条全量通道（Claude Code 的 Ctrl+O 看整段会话、Codex 的 Ctrl+T 看某条命令），
   // 不用一张张点。这里只管这一条消息里的思考卡/工具卡/委派卡。
   const [全开, 设全开] = useState(false)
+  const [折开, 设折开] = useState(false)
   const 有卡 = (条.parts ?? []).some((p) => p.type === 'think' || p.type === 'tool')
+  // 过程块（思考 + 普通工具）跟正文块分开（2026-12-24）：
+  // 一轮跑下来几十个单行卡铺满屏，看着就是一长串噪音。
+  // 主流是跑完收成一行（DSH：共执行 46 秒 ›），点开才看过程。
+  // 派活卡不折：派给谁、干了什么是要紧的事，得一眼看见。
+  const 传 = { 开预览, 重发, 全开 }
+  const 全部们 = 条.parts ?? []
+  const 是委派 = (p) => p.type === 'tool' && (p.名 === 'spawn_task' || p.名 === 'delegate_to_agent')
+  const 过程们 = 全部们.filter((p) => (p.type === 'think' || p.type === 'tool') && !是委派(p))
+  const 其余们 = 全部们.filter((p) => !(p.type === 'think' || p.type === 'tool') || 是委派(p))
+  const 秒 = 共执行秒(条, 起)
+  const 折过程 = 走流 === false && 过程们.length >= 2
+  const 过程摘要 = (() => {
+    const 思 = 过程们.filter((p) => p.type === 'think').length
+    const 工 = 过程们.length - 思
+    const 派 = 全部们.filter((p) => 是委派(p)).length
+    const 些 = []
+    if (思 > 0) 些.push('思考 ' + 思)
+    if (工 > 0) 些.push('工具 ' + 工)
+    if (派 > 0) 些.push('派活 ' + 派)
+    return 些.join(' · ')
+  })()
   // 系统消息（心跳、定时）：不挂谁的名，画一条浅灰提示（2026-12-01）
   if (条.role === 'sys') {
     return (
@@ -81,27 +146,20 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 })
         {/* 「在想」挪进流尾巴（2026-12-10 阶段 3C）：缓冲空了才显示，
             不然会跟正在写的字同时出现，看着像多了一行。 */}
         {条.注入 && <注入块 清单={条.注入} />}
-        {条.parts.map((p, i) => {
-          // 思考卡片一律默认收起（2026-12-02 照 DSH 改）：流式时不自动展开，
-          // 不然它会一边写一边把卡片撑开，看着一直在跳。想看自己点。
-          // key 里带全开档位：切总开关时让卡片整个重挂载，
-          // 卡内「用户手动开合过没有」的状态也就跟着重置——
-          // 否则上一次手动收起某张卡，会一直粘着不肯展开。
-          if (p.type === 'think') return <思考块 key={i + (全开 ? '-全' : '-单')} 文本={p.text} 全量={全开} />
-          // 派活给子智能体的工具卡走专属卡（2026-12-24）：
-          // 派活的参数是一整件活、回报又长，用普通工具卡看不出派了什么。
-          if (p.type === 'tool' && (p.名 === 'spawn_task' || p.名 === 'delegate_to_agent')) {
-            return <委派块 key={i + (全开 ? '-全' : '-单')} 件={p} 开预览={开预览} 全量={全开} />
-          }
-          if (p.type === 'tool') return <工具块 key={i + (全开 ? '-全' : '-单')} 件={p} 开预览={开预览} 全量={全开} />
-          if (p.type === 'note') return <div key={i} className={'note ' + (p.级 ?? 'cut')}>{p.text}</div>
-          if (p.type === 'error') return <错误卡 key={i} 件={p} 重发={重发} />
-          if (p.type === 'approval') return <审批卡 key={i} 件={p} />
-          if (p.type === 'summary') return <摘要块卡 key={i} 件={p} />
-          if (p.type === 'heartbeat') return <心跳块 key={i} 件={p} />
-          if (p.type === 'image') return <img key={i} className="msgimg" src={接口('/file?path=' + encodeURIComponent(p.path))} alt="图" />
-          return <div key={i} className="md" dangerouslySetInnerHTML={渲染(p.text)} />
-        })}
+        {折过程 && (
+          <details className="runfold" open={折开} onToggle={(e) => 设折开(e.currentTarget.open)}>
+            <summary>
+              {折开 ? <ChevronDown size={13} className="foldcaret" /> : <ChevronRight size={13} className="foldcaret" />}
+              <span className="rf-title">{秒 > 0 ? '共执行 ' + 时长文(秒) : '执行过程'}</span>
+              <span className="rf-sub">{过程摘要}</span>
+            </summary>
+            <div className="runfoldbody">
+              {过程们.map((p, i) => 画块(p, '过' + i, 传))}
+            </div>
+          </details>
+        )}
+        {!折过程 && 过程们.map((p, i) => 画块(p, i, 传))}
+        {其余们.map((p, i) => 画块(p, '其' + i, 传))}
         {/* 正在写的那一段（2026-12-10 阶段 3C）：只由尾巴订阅流缓冲自己画，
             不再每三帧换整页 state。已落定的块在上面照常画，两边不重叠。 */}
         {走流 && <流尾巴 显示={true} />}

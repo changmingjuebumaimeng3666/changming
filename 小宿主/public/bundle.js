@@ -2898,6 +2898,56 @@ function 量级(文) {
   const 档 = 分档(文);
   if (档.总字 === 0) return '';
   return '结果 ' + 档.总行 + ' 行 · ' + 档.总字 + ' 字';
+}// 派活卡的任务解析（2026-12-24）
+//
+// 为什么单独一个文件：派活卡老显示「（没写任务）」，用户骂这是黑箱。
+// 病根有两处：后端把工具参数砍到 90 字符（已修，循环.js），前端只认完整 JSON。
+// 这一层做成纯函数，是为了能直接测——「派了什么活」不能再是黑箱。
+// 宁可给半截，也不能给「没写任务」：黑箱比半截更糟。
+
+/** 从参数里抠出任务文本。参被截断导致 JSON 解析不了时，用正则兜底。 */
+function 抠任务(参) {
+  const 原 = String(参 ?? '');
+  try {
+    const 解 = JSON.parse(原);
+    if (解 && typeof 解 === 'object') {
+      const t = 解.任务 ?? 解.task ?? '';
+      if (typeof t === 'string' && t !== '') return t;
+    }
+  } catch {/* 参被截断了，走正则 */}
+  // 宽松版：不要结尾那个引号——参被截断的时候根本没有结尾引号
+  const m = /"(?:task|任务)"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(原);
+  if (!m) return '';
+  try {
+    return JSON.parse('"' + m[1] + '"');
+  } catch {
+    return m[1];
+  }
+}
+
+/** 从参数里抠出派给谁（角色名）。 */
+function 抠派给(参) {
+  const 原 = String(参 ?? '');
+  try {
+    const 解 = JSON.parse(原);
+    if (解 && typeof 解 === 'object') {
+      const n = 解.名 ?? 解.role ?? '';
+      if (typeof n === 'string' && n !== '') return n;
+    }
+  } catch {/* 参被截断了，走正则 */}
+  const m = /"(?:名|role)"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(原);
+  if (!m) return '';
+  try {
+    return JSON.parse('"' + m[1] + '"');
+  } catch {
+    return m[1];
+  }
+}
+
+/** 从工具结果尾巴里抠出用时（工具会写「（成功 · 用了 12 秒）」）。 */
+function 抠用时(文) {
+  const m = /用了\s*(\d+)\s*秒/.exec(String(文 ?? ''));
+  return m ? Number(m[1]) : 0;
 }var jsxRuntime = {exports: {}};var reactJsxRuntime_production_min = {};/**
  * @license React
  * react-jsx-runtime.production.min.js
@@ -3149,15 +3199,9 @@ const 委派块 = /*#__PURE__*/reactExports.memo(function 委派块({
   const 出 = String(件.出 ?? '');
   const 参 = String(件.参 ?? '');
   // 参数摘要：任务第一句 + 角色名/项目名
-  let 派给 = '';
-  let 干了 = '';
-  try {
-    const 解 = JSON.parse(参);
-    if (解 && typeof 解 === 'object') {
-      派给 = String(解.名 ?? '');
-      干了 = String(解.任务 ?? 解.task ?? '');
-    }
-  } catch {/* 不是 JSON 就整段用 */}
+  // 抠任务/抠派给 自己扛得住「参被截断」，不用在这儿判 JSON 能不能解析
+  const 派给 = 抠派给(参);
+  const 干了 = 抠任务(参);
   // 技能候选：子代理收工自报的「值得沉淀成技能」的那一行
   const 候选行 = 出.split('\n').find(l => l.includes('技能候选'));
   const 是角色 = 件.名 === 'delegate_to_agent';
@@ -3186,7 +3230,10 @@ const 委派块 = /*#__PURE__*/reactExports.memo(function 委派块({
       }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
         className: "fl-size",
         children: 量级(结论)
-      })]
+      }), 抠用时(出) > 0 ? /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        className: "fl-size",
+        children: ["用了 ", 抠用时(出), " 秒"]
+      }) : null]
     }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       className: "dlegbody",
       children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
@@ -7791,12 +7838,90 @@ const 折叠条 = /*#__PURE__*/reactExports.memo(function 折叠条({
     })
   });
 });
+
+/**
+ * 画一个块（2026-12-24）：过程折叠之后，正文块和过程块要分开画，
+ * 画法却还是同一套——所以把「怎么画一个块」抽出来，两边共用。
+ */
+function 画块(p, i, 传) {
+  const {
+    开预览,
+    重发,
+    全开
+  } = 传;
+  // 思考卡片一律默认收起（2026-12-02 照 DSH 改）：流式时不自动展开，
+  // 不然它会一边写一边把卡片撑开，看着一直在跳。想看自己点。
+  if (p.type === 'think') return /*#__PURE__*/jsxRuntimeExports.jsx(思考块, {
+    文本: p.text,
+    全量: 全开
+  }, i);
+  // 派活给子智能体的工具卡走专属卡（2026-12-24）：
+  // 派活的参数是一整件活、回报又长，用普通工具卡看不出派了什么。
+  if (p.type === 'tool' && (p.名 === 'spawn_task' || p.名 === 'delegate_to_agent')) {
+    return /*#__PURE__*/jsxRuntimeExports.jsx(委派块, {
+      件: p,
+      开预览: 开预览,
+      全量: 全开
+    }, i);
+  }
+  if (p.type === 'tool') return /*#__PURE__*/jsxRuntimeExports.jsx(工具块, {
+    件: p,
+    开预览: 开预览,
+    全量: 全开
+  }, i);
+  if (p.type === 'note') return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: 'note ' + (p.级 ?? 'cut'),
+    children: p.text
+  }, i);
+  if (p.type === 'error') return /*#__PURE__*/jsxRuntimeExports.jsx(错误卡, {
+    件: p,
+    重发: 重发
+  }, i);
+  if (p.type === 'approval') return /*#__PURE__*/jsxRuntimeExports.jsx(审批卡, {
+    件: p
+  }, i);
+  if (p.type === 'summary') return /*#__PURE__*/jsxRuntimeExports.jsx(摘要块卡, {
+    件: p
+  }, i);
+  if (p.type === 'heartbeat') return /*#__PURE__*/jsxRuntimeExports.jsx(心跳块, {
+    件: p
+  }, i);
+  if (p.type === 'image') return /*#__PURE__*/jsxRuntimeExports.jsx("img", {
+    className: "msgimg",
+    src: 接口('/file?path=' + encodeURIComponent(p.path)),
+    alt: "图"
+  }, i);
+  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "md",
+    dangerouslySetInnerHTML: 渲染(p.text)
+  }, i);
+}
+
+/** 这一轮跑了多久（秒）。起 是这一轮用户开口的时间。
+ * 优先用后端算好的 条.秒（那是「用户开口到长命答完」的整轮时长）；
+ * 没有就退回时间差兜底（只准到模型第一声响应，不准但好过没有）。
+ */
+function 共执行秒(条, 起) {
+  const 直接 = Number(条.秒 ?? 0);
+  if (直接 > 0) return 直接;
+  const 末 = Number(条.时间 ?? 0);
+  const 初 = Number(起 ?? 0);
+  if (!末 || !初 || 末 <= 初) return 0;
+  return Math.max(1, Math.round((末 - 初) / 1000));
+}
+
+/** 人话版时长：46 秒 / 1 分 26 秒。 */
+function 时长文(秒) {
+  if (秒 < 60) return 秒 + ' 秒';
+  return Math.floor(秒 / 60) + ' 分 ' + 秒 % 60 + ' 秒';
+}
 const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
   条,
   删,
   改,
   开预览,
-  重发
+  重发,
+  起
 }) {
   const 是它 = 条.role === 'you';
   const 走流 = 条.流式 === true && 是它;
@@ -7804,7 +7929,33 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
   // 主流都给一条全量通道（Claude Code 的 Ctrl+O 看整段会话、Codex 的 Ctrl+T 看某条命令），
   // 不用一张张点。这里只管这一条消息里的思考卡/工具卡/委派卡。
   const [全开, 设全开] = reactExports.useState(false);
+  const [折开, 设折开] = reactExports.useState(false);
   const 有卡 = (条.parts ?? []).some(p => p.type === 'think' || p.type === 'tool');
+  // 过程块（思考 + 普通工具）跟正文块分开（2026-12-24）：
+  // 一轮跑下来几十个单行卡铺满屏，看着就是一长串噪音。
+  // 主流是跑完收成一行（DSH：共执行 46 秒 ›），点开才看过程。
+  // 派活卡不折：派给谁、干了什么是要紧的事，得一眼看见。
+  const 传 = {
+    开预览,
+    重发,
+    全开
+  };
+  const 全部们 = 条.parts ?? [];
+  const 是委派 = p => p.type === 'tool' && (p.名 === 'spawn_task' || p.名 === 'delegate_to_agent');
+  const 过程们 = 全部们.filter(p => (p.type === 'think' || p.type === 'tool') && !是委派(p));
+  const 其余们 = 全部们.filter(p => !(p.type === 'think' || p.type === 'tool') || 是委派(p));
+  const 秒 = 共执行秒(条, 起);
+  const 折过程 = 走流 === false && 过程们.length >= 2;
+  const 过程摘要 = (() => {
+    const 思 = 过程们.filter(p => p.type === 'think').length;
+    const 工 = 过程们.length - 思;
+    const 派 = 全部们.filter(p => 是委派(p)).length;
+    const 些 = [];
+    if (思 > 0) 些.push('思考 ' + 思);
+    if (工 > 0) 些.push('工具 ' + 工);
+    if (派 > 0) 些.push('派活 ' + 派);
+    return 些.join(' · ');
+  })();
   // 系统消息（心跳、定时）：不挂谁的名，画一条浅灰提示（2026-12-01）
   if (条.role === 'sys') {
     return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
@@ -7863,57 +8014,29 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
       className: 'bubble ' + (是它 ? 'you' : 'me') + (条.parts.length === 0 && 条.流式 ? ' bare' : ''),
       children: [条.注入 && /*#__PURE__*/jsxRuntimeExports.jsx(注入块, {
         清单: 条.注入
-      }), 条.parts.map((p, i) => {
-        // 思考卡片一律默认收起（2026-12-02 照 DSH 改）：流式时不自动展开，
-        // 不然它会一边写一边把卡片撑开，看着一直在跳。想看自己点。
-        // key 里带全开档位：切总开关时让卡片整个重挂载，
-        // 卡内「用户手动开合过没有」的状态也就跟着重置——
-        // 否则上一次手动收起某张卡，会一直粘着不肯展开。
-        if (p.type === 'think') return /*#__PURE__*/jsxRuntimeExports.jsx(思考块, {
-          文本: p.text,
-          全量: 全开
-        }, i + (全开 ? '-全' : '-单'));
-        // 派活给子智能体的工具卡走专属卡（2026-12-24）：
-        // 派活的参数是一整件活、回报又长，用普通工具卡看不出派了什么。
-        if (p.type === 'tool' && (p.名 === 'spawn_task' || p.名 === 'delegate_to_agent')) {
-          return /*#__PURE__*/jsxRuntimeExports.jsx(委派块, {
-            件: p,
-            开预览: 开预览,
-            全量: 全开
-          }, i + (全开 ? '-全' : '-单'));
-        }
-        if (p.type === 'tool') return /*#__PURE__*/jsxRuntimeExports.jsx(工具块, {
-          件: p,
-          开预览: 开预览,
-          全量: 全开
-        }, i + (全开 ? '-全' : '-单'));
-        if (p.type === 'note') return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: 'note ' + (p.级 ?? 'cut'),
-          children: p.text
-        }, i);
-        if (p.type === 'error') return /*#__PURE__*/jsxRuntimeExports.jsx(错误卡, {
-          件: p,
-          重发: 重发
-        }, i);
-        if (p.type === 'approval') return /*#__PURE__*/jsxRuntimeExports.jsx(审批卡, {
-          件: p
-        }, i);
-        if (p.type === 'summary') return /*#__PURE__*/jsxRuntimeExports.jsx(摘要块卡, {
-          件: p
-        }, i);
-        if (p.type === 'heartbeat') return /*#__PURE__*/jsxRuntimeExports.jsx(心跳块, {
-          件: p
-        }, i);
-        if (p.type === 'image') return /*#__PURE__*/jsxRuntimeExports.jsx("img", {
-          className: "msgimg",
-          src: 接口('/file?path=' + encodeURIComponent(p.path)),
-          alt: "图"
-        }, i);
-        return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "md",
-          dangerouslySetInnerHTML: 渲染(p.text)
-        }, i);
-      }), 走流 && /*#__PURE__*/jsxRuntimeExports.jsx(流尾巴, {
+      }), 折过程 && /*#__PURE__*/jsxRuntimeExports.jsxs("details", {
+        className: "runfold",
+        open: 折开,
+        onToggle: e => 设折开(e.currentTarget.open),
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("summary", {
+          children: [折开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
+            size: 13,
+            className: "foldcaret"
+          }) : /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
+            size: 13,
+            className: "foldcaret"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "rf-title",
+            children: 秒 > 0 ? '共执行 ' + 时长文(秒) : '执行过程'
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "rf-sub",
+            children: 过程摘要
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "runfoldbody",
+          children: 过程们.map((p, i) => 画块(p, '过' + i, 传))
+        })]
+      }), !折过程 && 过程们.map((p, i) => 画块(p, i, 传)), 其余们.map((p, i) => 画块(p, '其' + i, 传)), 走流 && /*#__PURE__*/jsxRuntimeExports.jsx(流尾巴, {
         显示: true
       })]
     }), /*#__PURE__*/jsxRuntimeExports.jsx(槽位, {
@@ -9368,6 +9491,19 @@ function use收件(通知状态) {
   };
 }// 对话（2026-12-01 从 App.jsx 整块搬出来）：消息流 + 预览 + 输入区。
 // 它自己管自己的状态；壳只递进来「消息、忙不忙、用量、提醒」这几样。
+
+/**
+ * 这一轮是从哪句话开始的（2026-12-24）：
+ * 用来算「共执行 46 秒」——从用户开口到长命答完，差多少秒。
+ * 往前找最近的一条用户消息就是起点；找不到就不显示秒数。
+ */
+function 起时间(列, i) {
+  for (let k = i - 1; k >= 0; k--) {
+    const 条 = 列[k];
+    if (条?.role === 'me' && Number(条?.时间 ?? 0) > 0) return Number(条.时间);
+  }
+  return 0;
+}
 function 对话({
   条们,
   设条们,
@@ -9870,7 +10006,8 @@ function 对话({
               删: 删条,
               改: 改条,
               开预览: 开预览,
-              重发: 重发
+              重发: 重发,
+              起: 起时间(列, i)
             }, 条.id);
           }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
             ref: 底
@@ -12138,6 +12275,9 @@ function App() {
           // 每条带上它在账本里的 seq：鼠标放上去才能出「改 / 删」
           seq: m.seq,
           时间: m.时间 ?? 0,
+          // 这一轮跑了多久（2026-12-24）：后端按「用户开口 → 长命答完」算好的。
+          // 不带过来的话，前端只能用消息开始时间减用户时间，算出来是响应延迟（几秒），不是整轮时长。
+          秒: m.秒 ?? 0,
           改写: m.改写 ?? null,
           seqs: Array.isArray(m.seqs) ? m.seqs : m.seq !== undefined ? [m.seq] : [],
           流式: false

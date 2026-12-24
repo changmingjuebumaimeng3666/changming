@@ -223,6 +223,9 @@ export default function App() {
           // 每条带上它在账本里的 seq：鼠标放上去才能出「改 / 删」
           seq: m.seq,
           时间: m.时间 ?? 0,
+          // 这一轮跑了多久（2026-12-24）：后端按「用户开口 → 长命答完」算好的。
+          // 不带过来的话，前端只能用消息开始时间减用户时间，算出来是响应延迟（几秒），不是整轮时长。
+          秒: m.秒 ?? 0,
           改写: m.改写 ?? null,
           seqs: Array.isArray(m.seqs) ? m.seqs : (m.seq !== undefined ? [m.seq] : []),
           流式: false,

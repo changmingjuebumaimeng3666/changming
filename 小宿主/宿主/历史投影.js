@@ -165,5 +165,24 @@ export function 投影历史(会话, dayStr) {
   for (const m of messages) {
     try { m.时间 = 会话.eventAt(m.seq)?.time ?? 0 } catch { m.时间 = 0 }
   }
+  // 这一轮跑了多久（2026-12-24）：从用户开口到长命答完，整轮多少秒。
+  // 为什么不能拿 m.时间：那是这条消息「第一个事件」的时间，也就是模型第一声响应落地的时刻——
+  // 拿它减用户开口的时间，算出来只有几秒（响应延迟），不是这一轮的时长。
+  // 结束时间要取这条消息最后一个事件的时间（seqs 的最后一个，工具结果也算在内）。
+  let 上一用户时间 = 0
+  for (const m of messages) {
+    try {
+      const 末seq = Array.isArray(m.seqs) && m.seqs.length > 0 ? m.seqs[m.seqs.length - 1] : m.seq
+      const 末 = Number(会话.eventAt(末seq)?.time ?? 0)
+      if (m.role === 'user') {
+        上一用户时间 = Number(m.时间 ?? 0)
+        m.秒 = 0
+        continue
+      }
+      m.秒 = 末 > 0 && 上一用户时间 > 0 && 末 > 上一用户时间
+        ? Math.round((末 - 上一用户时间) / 1000)
+        : 0
+    } catch { m.秒 = 0 }
+  }
   return { day: dayStr(), messages, 用量: 上一轮用量 }
 }

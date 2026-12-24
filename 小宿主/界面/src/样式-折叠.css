@@ -1,3 +1,42 @@
+
+/* 一轮的过程收成一行（2026-12-24）：照 DSH 的「共执行 46 秒 ›」。
+ * 为什么：一轮跑下来几十个单行卡铺满屏，看着就是一长串噪音。
+ * 主流是跑完收成一行，点开才看过程；正文照常留着。
+ * 派活卡不收——派给谁、干了什么是要紧的事，得一眼看见。 */
+.runfold {
+  margin: 2px 0 6px;
+}
+.runfold > summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  list-style: none;
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid var(--line);
+  font-size: 13px;
+  color: var(--dim);
+}
+.runfold > summary::-webkit-details-marker { display: none; }
+.runfold > summary:hover { color: var(--ink-5); }
+.runfold[open] > summary { border-left-color: var(--line2); }
+.rf-title {
+  font-size: 13px;
+  color: var(--ink-5);
+  flex: none;
+}
+.rf-sub {
+  font-size: 12px;
+  color: var(--dim2);
+  font-family: var(--font-num);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.runfoldbody {
+  margin: 2px 0 4px 14px;
+}
+
 /* 折叠档位（2026-12-24）：一行摘要 → 前 N 行 → 全量。
  *
  * 为什么单独开文件：styles.css 已经 7 万多字节，同名选择器写两遍就撑坏版式
