@@ -231,7 +231,7 @@ export function 注册对话(表, 依赖) {
         const 命中 = 用.命中 - 用量前.命中
         const 毫秒 = Date.now() - 起钟
         try {
-          const 这轮 = 算这一轮({ 提示, 完成, 缓存命中率: 提示 === 0 ? 0 : Math.round((命中 / 提示) * 100) }, 默认单价)
+          const 这轮 = 算这一轮({ 提示, 完成, 缓存命中率: 提示 === 0 ? 0 : Math.round((命中 / 提示) * 100) })
           记一笔(取真家根(), { 元: 这轮.元, 轮: 会话.allEvents().filter((e) => e.type === 'user/message').length })
         } catch (e) {
           warn('花费记账失败：' + (e?.message ?? e))

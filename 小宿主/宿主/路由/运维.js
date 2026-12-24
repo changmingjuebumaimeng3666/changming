@@ -11,6 +11,22 @@ import { 日志目录 } from '../../../程序/核心/路径.js'
 let 切档令牌 = null
 
 /**
+ * 充值页按接口给（2026-12-24）：余额挂在各家自己的平台上，
+ * 换一家模型服务商，充值按钮就得指到对的地方，不能永远指 DeepSeek。
+ */
+const 充值页们 = {
+  deepseek: 'https://platform.deepseek.com/top_up',
+  minimax: 'https://platform.minimax.io',
+}
+function 充值页(接口名) {
+  const 名 = String(接口名 ?? '').toLowerCase()
+  for (const [键, 页] of Object.entries(充值页们)) {
+    if (名.includes(键)) return 页
+  }
+  return ''
+}
+
+/**
  * 心跳自己写的状态（2026-12-13）：家\记忆\代谢日志\心跳状态.json。
  * 心跳是活的，这个文件也是活的。以前右栏那行「看门」读的是 DSH 的看门狗，停在 12-02。
  */
@@ -135,7 +151,20 @@ export function 注册运维(表, 依赖) {
         res.end(JSON.stringify({ ok: false, 说明: '没有钥匙，查不了余额' }))
         return
       }
-      const 基 = String(条?.地址 ?? 'https://api.deepseek.com/v1').replace(/\/v1\/?$/, '')
+const 基 = String(条?.地址 ?? 'https://api.deepseek.com/v1').replace(/\/v1\/?$/, '')
+      // 2026-12-24：余额是 deepseek 这家挂在自家平台上的接口（/user/balance）。
+      // 换一家（比如 MiniMax）就没有这个接口——明说「查不了」，
+      // 别拿一个错数字糊弄人；充值按钮按接口指到对的地方。
+      if (!/deepseek/i.test(基)) {
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({
+          ok: false,
+          说明: '这个接口查不了余额（余额挂在服务商自己的平台上）',
+          接口: String(条?.名 ?? ''),
+          充值页: 充值页(String(条?.名 ?? '')),
+        }))
+        return
+      }
       const r = await fetch(基 + '/user/balance', { headers: { authorization: 'Bearer ' + 钥匙 }, signal: AbortSignal.timeout(15000) })
       const 文 = await r.text()
       if (!r.ok) {
@@ -153,7 +182,7 @@ export function 注册运维(表, 依赖) {
         币种: String(币?.currency ?? 'CNY'),
         充值: Number(币?.topped_up_balance ?? 0),
         赠送: Number(币?.granted_balance ?? 0),
-        充值页: 'https://platform.deepseek.com/top_up',
+        充值页: 充值页(String(条?.名 ?? '')),
       }))
     } catch (e) {
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })

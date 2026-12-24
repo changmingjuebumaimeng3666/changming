@@ -27,7 +27,10 @@ export function 造模型调用({ 读配置, 取根, 用量 }) {
    */
   async function 调模型(messages, tools, maxTokens = 2000, onDelta = () => {}, signal = null) {
     const 配置 = 读配置()
-    const 端点 = (process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com/v1').replace(/\/$/, '')
+    // 2026-12-24：地址和钥匙跟着配置走（配置里是接口清单那条），
+    // 不再写死在代码里——换一家服务商不用改代码。环境变量仍然优先（那是运行时的真相）。
+    const 端点 = String(配置.地址 ?? process.env.DEEPSEEK_BASE_URL ?? 'https://api.deepseek.com/v1').replace(/\/$/, '')
+    const 钥匙 = String(配置.钥匙 ?? process.env.DEEPSEEK_API_KEY ?? '')
     // 请求体交给适配器（2026-12-03）：内核只说「要不要想、多少字」，不写字段名
     const 适配 = 取根()?.适配器?.取 ? 取根().适配器.取(配置) : null
     if (适配 === null) throw new Error('适配器插件没挂上：根上没有 适配器.取')
@@ -38,7 +41,7 @@ export function 造模型调用({ 读配置, 取根, 用量 }) {
     try {
       res = await fetch(端点 + '/chat/completions', {
         method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.DEEPSEEK_API_KEY}` },
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${钥匙}` },
         body: JSON.stringify(body),
         ...(signal ? { signal } : {}),
       })
@@ -48,7 +51,14 @@ export function 造模型调用({ 读配置, 取根, 用量 }) {
       const 因 = 取原因(e)
       throw new Error('连不上模型接口' + (因 !== '' ? '：' + 因 : '：' + String(e?.message ?? e)))
     }
-    if (!res.ok) throw new Error(`接口 ${res.status}：${(await res.text()).slice(0, 200)}`)
+    if (!res.ok) {
+      // 状态码带上：重试的时候要分得清「限流了等一等」和「参数错了别再试」。
+      const 错 = new Error(`接口 ${res.status}：${(await res.text()).slice(0, 200)}`)
+      错.状态 = res.status
+      const 等 = Number(res.headers?.get?.('retry-after') ?? '')
+      if (Number.isFinite(等) && 等 > 0) 错.等多久 = Math.min(30000, 等 * 1000)
+      throw 错
+    }
 
     const reader = res.body.getReader()
     const decoder = new TextDecoder()
@@ -153,10 +163,24 @@ export function 造模型调用({ 读配置, 取根, 用量 }) {
         console.log(`[重试] 第 ${次} 次${有思考 ? "空回（只有思考）" : "空回"}`)
       } catch (e) {
         if (是叫停(e, signal)) throw 叫停错()
+        // 2026-12-24：4xx（除 429）是「请求本身不对」，再试一百遍也一样——
+        // 立刻抛出去，别把用户的额度耗在重试上。429 是限流，要等。
+        const 状态 = Number(e?.状态 ?? 0)
+        if (状态 >= 400 && 状态 < 500 && 状态 !== 429) {
+          console.log(`[模型] 接口 ${状态}，不重试：${String(e?.message ?? e)}`)
+          throw e
+        }
         最后错 = e
         console.log(`[重试] 第 ${次} 次失败：${String(e?.message ?? e)}`)
       }
-      if (次 < 4) await new Promise((r) => setTimeout(r, 600 * 次 + Math.random() * 400))
+      if (次 < 4) {
+        // 退避改成指数（2026-12-24）：以前是 0.6/1.2/1.8 秒，撞上服务商的
+        // 每分钟限额（MiniMax 200 RPM / 1000 万 TPM）根本缓不过来。
+        // 服务商给了 Retry-After 就听它的。
+        const 指数 = Math.min(8000, 600 * (2 ** (次 - 1)))
+        const 等 = Math.max(指数, Number(最后错?.等多久 ?? 0))
+        await new Promise((r) => setTimeout(r, 等 + Math.random() * 400))
+      }
     }
     throw 最后错
   }
@@ -169,7 +193,11 @@ export function 造模型调用({ 读配置, 取根, 用量 }) {
     return r.content
   }
 
-  /** 查真余额：官方 /user/balance。查不到就回 null。 */
+  /**
+   * 查真余额：官方 /user/balance。查不到就回 null。
+   * 2026-12-24：只有 deepseek 这类接口有这个接口（余额挂在它自家平台上）。
+   * 换成别家就回 null——面板显示「查不了」，比报一个错数字诚实。
+   */
   async function 查余额() {
     try {
       const 配 = 取根()?.models?.读 ? 取根().models.读() : { 接口们: [] }
@@ -178,6 +206,7 @@ export function 造模型调用({ 读配置, 取根, 用量 }) {
       const 钥匙 = String(条?.钥匙 ?? process.env.DEEPSEEK_API_KEY ?? "")
       if (钥匙 === "") return null
       const 基 = String(条?.地址 ?? 'https://api.deepseek.com/v1').replace(/\/v1\/?$/, '')
+      if (!/deepseek/i.test(基)) return null   // 这家没有 /user/balance，查了也是白查
       const r = await fetch(基 + "/user/balance", { headers: { authorization: "Bearer " + 钥匙 }, signal: AbortSignal.timeout(12000) })
       if (!r.ok) return null
       const j = await r.json()

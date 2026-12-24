@@ -23,13 +23,13 @@ import { 装插件们 } from '../程序/插件/加载.js'
 import { 压一轮, 计量 } from '../程序/核心/压缩.js'
 import { 启动记, 兜住崩溃, info, warn, 静默, error as 日志错, 最近 } from '../程序/核心/日志.js'
 import { 查模型, 记模型结果 } from '../程序/核心/探活.js'
-import { 算这一轮, 记一笔, 看预算, 默认单价, 今天花了 } from '../程序/核心/花费.js'
+import { 算这一轮, 记一笔, 看预算, 默认单价, 查单价, 今天花了 } from '../程序/核心/花费.js'
 import { 做守门 } from '../程序/核心/守门.js'
 import { 看全部 as 看能力们, 拨 as 拨能力 } from '../程序/核心/插件表.js'
 import { 设问答 } from '../程序/核心/问答.js'
 import { 开一轮, 关一轮 } from '../程序/核心/请求.js'
 import { 造模型调用 } from '../程序/核心/模型调用.js'
-import { 造配置, 看模型们, 看默认模型, 设默认模型 } from '../程序/核心/配置.js'
+import { 造配置 } from '../程序/核心/配置.js'
 import { 首启整家 } from './宿主/首启.js'
 import { 迁移配置 } from '../程序/核心/配置迁移.js'
 import { 取蜂群管理器 } from './宿主/子智能体.js'
@@ -48,7 +48,7 @@ let 插件们 = null
 const 迁移 = 迁移配置({ 根: ROOT })
 if (迁移.迁移了) console.log('[配置] ' + 迁移.说明)
 
-const { 读配置, 写配置, readConfig, writeConfig, readEnv, 挂配置审计 } = 造配置(ROOT)
+const { 读配置, 写配置, readConfig, writeConfig, readEnv, 挂配置审计, 看模型们, 看默认模型, 设默认模型 } = 造配置(ROOT)
 readEnv()
 挂配置审计()
 
@@ -395,6 +395,8 @@ await 装插件()
   总用量,
   选项,
   archiveRoot,
+  // 角色卡里写「接口：xxx」时，让那个角色走另一把钥匙/另一个地址（2026-12-24）。
+  取接口: (名) => (读模型配置(ROOT).接口们 ?? []).find((x) => String(x?.名 ?? '') === String(名 ?? '')) ?? null,
   角色根: resolve(dirname(archiveRoot), '角色型'),
   项目根: resolve(dirname(archiveRoot), '项目'),
   问批准: async (问题, 选项们) => await 问页面一句({ 问题, 选项们 }),
@@ -498,7 +500,7 @@ async function 心跳醒来(info) {
       const 命中数 = 总用量.命中 - 用量前.命中
       const 率 = 提示数 === 0 ? 0 : Math.round((命中数 / 提示数) * 100)
       if (提示数 > 0) {
-        const 这轮 = 算这一轮({ 提示: 提示数, 完成: 完成数, 缓存命中率: 率 }, 默认单价)
+        const 这轮 = 算这一轮({ 提示: 提示数, 完成: 完成数, 缓存命中率: 率 }, 查单价(readConfig().model))
         记一笔(真家根, { 元: 这轮.元, 来源: "心跳", 命中率: 率 })
       }
     } catch (e) { 静默(e, 'server') }
@@ -552,7 +554,10 @@ const 路由 = new 路由表()
   设上次提示: (v) => { 上次提示 = v; return v },
   设最近注入: (v) => { 最近注入 = v },
   设上次清单: (v) => { 上次清单 = v },
-  算这一轮, 记一笔, 默认单价, 取真家根: () => 真家根,
+  // 算这一轮包一层（2026-12-24）：不传单价就按「当前这个模型」的单价算——
+  // 换一家服务商，单价差好几倍，用一份固定单价算出来的账是错的。
+  算这一轮: (用量, 单价) => 算这一轮(用量, 单价 ?? 查单价(readConfig().model)),
+  记一笔, 默认单价, 取真家根: () => 真家根,
   warn, info, 日志错,
   今天花了, 查余额, 心跳醒来, 计量, 发出去, 压一轮,
   插件目录: join(位置.搬家根, '插件', '界面'),

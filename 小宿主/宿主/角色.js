@@ -65,13 +65,41 @@ class 角色管理器 {
     }
   }
 
-  /** 读配置 + 默认模型覆盖：角色卡指定了模型就换 model，钥匙/地址不动。 */
+/**
+   * 从角色卡正文抠「接口：xxx」。没有就空（用主脑那个接口）。
+   * 2026-12-24 加：角色可以走另一把钥匙/另一个地址了——
+   * 以前角色只能换模型名（钥匙地址共用主脑那把），现在连接口都能单挑。
+   */
+  #读接口(库根) {
+    try {
+      const 文 = readFileSync(join(库根, '角色卡.md'), 'utf8')
+      const m = 文.match(/接口\s*[:：]\s*([^\s\n]+)/)
+      return m ? m[1].trim() : ''
+    } catch {
+      return ''
+    }
+  }
+
+  /** 读配置 + 覆盖：角色卡指定了模型就换 model，指定了接口就换接口（钥匙/地址跟着换）。 */
   #造读配置(库根) {
     return () => {
       const 配 = this.#依赖.读配置()
       const 默认模型 = this.#读默认模型(库根)
-      if (默认模型 !== '' && 配 && typeof 配 === 'object') return { ...配, model: 默认模型 }
-      return 配
+      const 接口名 = this.#读接口(库根)
+      if (配 === null || typeof 配 !== 'object') return 配
+      const 出 = { ...配 }
+      if (默认模型 !== '') 出.model = 默认模型
+      if (接口名 !== '' && typeof this.#依赖.取接口 === 'function') {
+        const 条 = this.#依赖.取接口(接口名)
+        if (条 !== null && 条 !== undefined) {
+          出.接口 = String(条.名 ?? 接口名)
+          出.地址 = String(条.地址 ?? '')
+          出.钥匙 = String(条.钥匙 ?? '')
+          if (条.适配器 !== undefined && 条.适配器 !== '') 出.适配器 = String(条.适配器)
+          if (条.模型 !== undefined && 条.模型 !== '' && 默认模型 === '') 出.model = String(条.模型)
+        }
+      }
+      return 出
     }
   }
 

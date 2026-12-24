@@ -8,16 +8,21 @@ import { readFileSync, watch, existsSync, copyFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { 静默, 报一次 } from './日志.js'
 import { 原子写 } from './落盘.js'
+import { 读模型配置, 写模型配置 } from './模型配置.js'
 
-const MODELS = ['deepseek-flash', 'deepseek-v4-pro']
-let 默认模型 = process.env.DEEPSEEK_MODEL || 'deepseek-flash'
+// 2026-12-24：模型名不再有一张写死的白名单。
+// 以前是 ['deepseek-flash','deepseek-v4-pro']，写别的名字会被丢回默认——
+// 换个模型服务商都换不了。现在真值是「接口清单里各接口的模型名」，
+// 下面这两个只是「清单读不出来时」的兜底。
+const 兜底模型们 = ['deepseek-flash', 'deepseek-v4-pro']
+let 兜底默认 = process.env.DEEPSEEK_MODEL || 'deepseek-flash'
 
-/** 当前默认模型（设置页要读）。 */
-export function 看默认模型() { return 默认模型 }
-/** 改默认模型（设置页要写）。空值不动。 */
-export function 设默认模型(值) { if (typeof 值 === 'string' && 值 !== '') 默认模型 = 值 }
-/** 可选的模型清单（设置页要读）。 */
-export function 看模型们() { return MODELS }
+/** 当前默认模型（没有 ROOT 的地方用；宿主用造配置()里那个）。 */
+export function 看默认模型() { return 兜底默认 }
+/** 改默认模型（空值不动）。 */
+export function 设默认模型(值) { if (typeof 值 === 'string' && 值 !== '') 兜底默认 = 值 }
+/** 可选的模型清单（没有 ROOT 的地方用）。 */
+export function 看模型们() { return [...兜底模型们] }
 
 export function 造配置(ROOT) {
   const 配置路 = join(ROOT, '配置.json')
@@ -65,17 +70,53 @@ export function 造配置(ROOT) {
     }
   }
 
-  /** 读模型与思考开关（2026-12-13：原来在 config.json，现在在 配置.json 里）。 */
+  /**
+   * 现在用哪一条接口（清单里的默认那条）。
+   * 清单是唯一真值：地址、模型名、钥匙都在这儿（钥匙的值在 .env，列表里只留变量名）。
+   */
+  function 默认接口条() {
+    const 表 = 读模型配置(ROOT)
+    const 名 = String(表.默认 ?? '')
+    const 们 = Array.isArray(表.接口们) ? 表.接口们 : []
+    return 们.find((x) => String(x?.名 ?? '') === 名) ?? 们[0] ?? null
+  }
+
+  /**
+   * 读「这一把」：这次请求用哪把钥匙、哪个地址、哪个模型、哪种适配器。
+   * 2026-12-24 加的：以前这里只回 {model, 思考}，地址和钥匙写死在模型调用里
+   * （DEEPSEEK_BASE_URL / DEEPSEEK_API_KEY），换一家服务商就得改代码。
+   * 现在这些都从接口清单来，适配器也跟着配置走。
+   * 注意：地址和钥匙仍以环境变量优先——清单的默认值会同步进 .env，
+   * 而环境变量是运行时的真相（自动化测试就靠它指到假服务器）。
+   */
   function readConfig() {
     const 配 = 读配置()
-    const 模 = String(配.模型 ?? '')
-    return { model: MODELS.includes(模) ? 模 : 默认模型, 思考: 配.思考 !== false }
+    const 条 = 默认接口条()
+    const 接口模 = String(条?.模型 ?? '')
+    const 顶模 = String(配.模型 ?? '')
+    const 环境地址 = String(process.env.DEEPSEEK_BASE_URL ?? '')
+    const 环境钥匙 = String(process.env.DEEPSEEK_API_KEY ?? '')
+    return {
+      // 模型名：顶上的「模型」是当前用哪个（用户改的），接口里的「模型」是这个接口的默认模型。
+      // 顶上有就用顶上的——迁移过来的老配置（只有顶上有模型）也认。
+      model: 顶模 !== '' ? 顶模 : (接口模 !== '' ? 接口模 : 兜底默认),
+      思考: 配.思考 !== false,
+      适配器: String(配.适配器 ?? 条?.适配器 ?? ''),
+      接口: String(条?.名 ?? ''),
+      地址: 环境地址 !== '' ? 环境地址 : String(条?.地址 ?? 'https://api.deepseek.com/v1'),
+      钥匙: 环境钥匙 !== '' ? 环境钥匙 : String(条?.钥匙 ?? ''),
+    }
   }
 
   function writeConfig(next) {
     const cur = readConfig()
     const merged = { ...cur, ...next }
-    if (!MODELS.includes(merged.model)) merged.model = 默认模型
+    // 「当前用哪个模型」记在顶上的「模型」键里（2026-12-24）。
+    // 接口清单里那条「模型」是这个接口的默认模型——两回事：
+    // 改了当前模型，接口的默认模型不动（这样换回来还换得回去）。
+    if (typeof next?.model === 'string' && next.model !== '') {
+      兜底默认 = next.model
+    }
     // 写回整份配置.json——路径、开关都在里面，不能只写两个键把别的抹掉。
     const 配 = 读配置()
     配.模型 = merged.model
@@ -83,6 +124,25 @@ export function 造配置(ROOT) {
     写配置(配)
     return merged
   }
+
+  /**
+   * 可选的模型清单：接口清单里各接口的模型名 + 当前配置里的模型 + 常见那几个。
+   * 白名单不当闸门了（写别的名字照样认），这里留着只是让设置页的下拉有东西可选。
+   */
+  function 看模型们() {
+    const 们 = []
+    for (const x of (读模型配置(ROOT).接口们 ?? [])) {
+      const m = String(x?.模型 ?? '')
+      if (m !== '' && !们.includes(m)) 们.push(m)
+    }
+    const 顶 = String(读配置().模型 ?? '')
+    if (顶 !== '' && !们.includes(顶)) 们.push(顶)
+    for (const m of 兜底模型们) if (!们.includes(m)) 们.push(m)
+    return 们
+  }
+
+  /** 当前默认模型：默认接口的模型名（没有就退回顶上的那个）。 */
+  function 看默认模型() { return readConfig().model }
 
   /** 读 .env 到 process.env（没有也能起）。 */
   function readEnv() {
@@ -130,5 +190,5 @@ export function 造配置(ROOT) {
     } catch (e) { console.log('[配置] 审计挂不上：' + String(e?.message ?? e)) }
   }
 
-  return { 读配置, 写配置, readConfig, writeConfig, readEnv, 挂配置审计 }
+  return { 读配置, 写配置, readConfig, writeConfig, readEnv, 挂配置审计, 看模型们, 看默认模型, 设默认模型 }
 }

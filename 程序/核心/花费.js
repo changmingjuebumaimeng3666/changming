@@ -17,6 +17,29 @@ export const 默认单价 = Object.freeze({
   输出: 2.0,
 })
 
+/**
+ * 单价表（2026-12-24 加）：按模型名匹配，认不出来就用默认那档。
+ * 为什么要有：换一家服务商，单价差好几倍——M3.1-Flash 的输出比 deepseek-flash 贵一倍多，
+ * M4 更贵。用一份固定单价算，「今天花了」就是错的，那个八块钱的闸也就没意义了。
+ * 数字按官方价折成人民币（美元价乘 7.1），是估的；要改改这儿。
+ * 顺序要紧：先长后短（minimax-m3.1-flash 得排在 minimax-m3 前面）。
+ */
+export const 单价表 = Object.freeze([
+  { 匹配: 'minimax-m3.1-flash', 单价: { 缓存命中: 0.1, 输入: 1.1, 输出: 4.3 } },
+  { 匹配: 'minimax-m3', 单价: { 缓存命中: 0.4, 输入: 2.1, 输出: 8.5 } },
+  { 匹配: 'minimax-m4', 单价: { 缓存命中: 0.4, 输入: 5.7, 输出: 22.0 } },
+  { 匹配: 'deepseek', 单价: { 缓存命中: 0.1, 输入: 1.0, 输出: 2.0 } },
+])
+
+/** 这个模型用哪档单价。认不出来就用默认那档。 */
+export function 查单价(模型名) {
+  const 名 = String(模型名 ?? '').toLowerCase()
+  for (const 行 of 单价表) {
+    if (名.includes(行.匹配)) return { ...行.单价 }
+  }
+  return { ...默认单价 }
+}
+
 function 今天() {
   const d = new Date()
   const p = (v) => String(v).padStart(2, '0')
