@@ -4,18 +4,19 @@ import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } fr
 import { Mic, Send, Square, ChevronRight, FileText, Wrench, Brain, Check, X, Loader2, Pencil, Archive, Undo2, RefreshCw, Trash2, Cpu, Database, Settings2, User, Circle, Plus, MessageSquare, ScrollText } from 'lucide-react'
 import { 接口 } from './接口.js'
 import { 渲染 } from './渲染.js'
+import { 抠交付们 } from './交付物.js'
 import { 槽位 } from './挂点.jsx'
 import { 用滚动跟随 } from './滚动跟随.js'
 import { 思考块, 工具块, 注入块, 心跳块, 摘要块卡 } from './部件.jsx'
 import { 一条, 折叠条 } from './部件-消息.jsx'
 import { 审批卡 } from './部件-审批.jsx'
 import { 输入区 } from './部件-输入.jsx'
-import { 预览面板 } from './部件-预览.jsx'
+import { 工作台 } from './部件-工作台.jsx'
 import { 排队念, 切句, 设报语音错, 停播放 } from './语音门面.js'
 import { use发送, 中断本轮 } from './发送.js'
 
 import { use专注 } from './专注.js'
-import { use预览 } from './预览.js'
+import { use工作台 } from './预览.js'
 import { use收件 } from './收件.js'
 import { 静默 } from './静默.js'
 
@@ -24,7 +25,16 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
   const [显示条数, 设显示条数] = useState(40)
   useEffect(() => { 设报语音错((m) => 通知状态(m + "（点一下页面再试）")) }, [通知状态])
   // 预览那摊抽成钩子了（2026-12-05）：状态、宽度、开哪份都归 预览.js。
-  const { 预览, 设预览, 开面板, 设开面板, 预览宽, 设预览宽, 开预览 } = use预览(通知状态)
+  const { 工作台开, 开工作台, 关工作台, 态: 工作台态, 设态: 设工作台态, 宽度: 工作台宽, 设宽: 设工作台宽, 开预览 } = use工作台(通知状态)
+  // 本轮交付（2026-12-25 · M0）：最近一条带 present 交付物的消息；工作台空着的时候直接摆出来
+  const 本轮交付们 = useMemo(() => {
+    const 条列 = Array.isArray(条们) ? 条们 : []
+    for (let i = 条列.length - 1; i >= 0; i -= 1) {
+      const 件们 = 抠交付们(条列[i]?.parts)
+      if (件们.length > 0) return 件们
+    }
+    return []
+  }, [条们])
 
   const [输入, 设输入] = useState('')
   // 审批（2026-12-25 18:30）：审批卡不再长在流里，改成盖在输入框上面的弹层，
@@ -326,8 +336,8 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
       <div className="workspace">
       {/* 「文件」按钮跟着消息列走（2026-12-25 18:30）：挪进 .workspace，
           它的定位就跟着工作区走——右栏打开时也不会飘到右栏上面去。 */}
-      {(开面板 || 预览 !== null) ? null : (
-        <button className="panelbtn" onClick={() => 设开面板(true)} title="打开右侧面板（文件列表）">
+      {工作台开 ? null : (
+        <button className="panelbtn" onClick={开工作台} title="打开右侧工作台">
           文件
         </button>
       )}
@@ -367,8 +377,8 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
           <div ref={底} />
         </div>
       </div>
-      {专注 < 1 && (开面板 || 预览 !== null) && (
-        <预览面板 件={预览} 宽={预览宽} 设宽={设预览宽} 开预览={开预览} 浏览默认={预览 === null} 关={() => { 设预览(null); 设开面板(false); try { localStorage.removeItem('预览路径') } catch (e) { 静默(e, '部件-对话') } }} />
+      {专注 < 1 && 工作台开 && (
+        <工作台 态={工作台态} 设态={设工作台态} 宽={工作台宽} 设宽={设工作台宽} 开预览={开预览} 交付们={本轮交付们} 关={关工作台} />
       )}
       </div>
       {拖 && <div className="dropmask">松手就放进来</div>}

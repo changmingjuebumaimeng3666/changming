@@ -166,7 +166,9 @@ test('/skills 列出技能：名、说明、核对日、多少天没核', async 
   const 家 = 造家()
   try {
     mkdirSync(join(家.archiveRoot, '..', '技能'), { recursive: true })
-    writeFileSync(join(家.archiveRoot, '..', '技能', '前端规范.md'), '# 前端规范\n\n类名一律带前缀。\n\n最后核对：2026-12-24\n', 'utf8')
+    const 今 = new Date()
+    const 今文 = 今.getFullYear() + '-' + String(今.getMonth() + 1).padStart(2, '0') + '-' + String(今.getDate()).padStart(2, '0')
+    writeFileSync(join(家.archiveRoot, '..', '技能', '前端规范.md'), '# 前端规范\n\n类名一律带前缀。\n\n最后核对：' + 今文 + '\n', 'utf8')
 
     const 调 = 装路由(家.archiveRoot)
     const r = await 调('/skills')
@@ -175,7 +177,7 @@ test('/skills 列出技能：名、说明、核对日、多少天没核', async 
     const s = r.技能们[0]
     assert.equal(s.名, '前端规范')
     assert.equal(s.说明, '类名一律带前缀。')
-    assert.equal(s.核对日, '2026-12-24')
+    assert.equal(s.核对日, 今文)
     assert.equal(s.天数, 0)
   } finally {
     rmSync(家.家, { recursive: true, force: true })

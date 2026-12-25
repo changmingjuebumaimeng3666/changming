@@ -2726,16 +2726,6 @@ const ChevronDown = createLucideIcon("ChevronDown", [
  */
 
 
-const ChevronLeft = createLucideIcon("ChevronLeft", [
-  ["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]
-]);/**
- * @license lucide-react v0.469.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
 const ChevronRight = createLucideIcon("ChevronRight", [
   ["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]
 ]);/**
@@ -2760,12 +2750,12 @@ const FileText = createLucideIcon("FileText", [
  */
 
 
-const Folder = createLucideIcon("Folder", [
+const FolderOpen = createLucideIcon("FolderOpen", [
   [
     "path",
     {
-      d: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
-      key: "1kt360"
+      d: "m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2",
+      key: "usdka0"
     }
   ]
 ]);/**
@@ -2788,10 +2778,36 @@ const Image = createLucideIcon("Image", [
  */
 
 
+const Maximize2 = createLucideIcon("Maximize2", [
+  ["polyline", { points: "15 3 21 3 21 9", key: "mznyad" }],
+  ["polyline", { points: "9 21 3 21 3 15", key: "1avn1i" }],
+  ["line", { x1: "21", x2: "14", y1: "3", y2: "10", key: "ota7mn" }],
+  ["line", { x1: "3", x2: "10", y1: "21", y2: "14", key: "1atl0r" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
 const Mic = createLucideIcon("Mic", [
   ["path", { d: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z", key: "131961" }],
   ["path", { d: "M19 10v2a7 7 0 0 1-14 0v-2", key: "1vc78b" }],
   ["line", { x1: "12", x2: "12", y1: "19", y2: "22", key: "x3vr5v" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const Minimize2 = createLucideIcon("Minimize2", [
+  ["polyline", { points: "4 14 10 14 10 20", key: "11kfnr" }],
+  ["polyline", { points: "20 10 14 10 14 4", key: "rlmsce" }],
+  ["line", { x1: "14", x2: "21", y1: "10", y2: "3", key: "o5lafz" }],
+  ["line", { x1: "3", x2: "10", y1: "21", y2: "14", key: "1atl0r" }]
 ]);/**
  * @license lucide-react v0.469.0 - ISC
  *
@@ -2857,6 +2873,17 @@ const Trash2 = createLucideIcon("Trash2", [
   ["path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2", key: "v07s0e" }],
   ["line", { x1: "10", x2: "10", y1: "11", y2: "17", key: "1uufr5" }],
   ["line", { x1: "14", x2: "14", y1: "11", y2: "17", key: "xtxkd" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const X = createLucideIcon("X", [
+  ["path", { d: "M18 6 6 18", key: "1bl5f8" }],
+  ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
 ]);// 请求口子（2026-12-01 从 App.jsx 抽出来）：所有请求都走这一个前缀。
 // 将来打包成 app，只要改 index.html 里的 window.__API_BASE__，代码一个字不用动。
 const 接口 = p => (window.__API_BASE__ ?? '') + p;// 折叠分档（2026-12-24）
@@ -7590,6 +7617,69 @@ function 设置({
       })]
     })
   });
+}// 交付物（2026-12-24）：把 present 工具的调用从过程流里拎出来，
+// 在正文下面单独出「交付物」区（大卡片、图片直接可见）。
+// 纯函数，不碰 DOM，能进 node --test。
+const 图后缀 = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp']);
+function 尾名(路径) {
+  const s = String(路径 ?? '');
+  const i = Math.max(s.lastIndexOf('/'), s.lastIndexOf('\\'));
+  return i >= 0 ? s.slice(i + 1) : s;
+}
+
+/** 看文件是哪一型：图 / svg / 网页 / 文 / 件。 */
+function 看型(路径) {
+  const 名 = 尾名(路径).toLowerCase();
+  const 点 = 名.lastIndexOf('.');
+  const 尾 = 点 >= 0 ? 名.slice(点 + 1) : '';
+  if (图后缀.has(尾)) return '图';
+  if (尾 === 'svg') return 'svg';
+  if (尾 === 'html' || 尾 === 'htm') return '网页';
+  if (尾 === 'md' || 尾 === 'txt' || 尾 === 'json') return '文';
+  return '件';
+}
+
+/**
+ * 从一条消息的 parts 里抠出交付物。
+ * 认 present 工具的参（JSON.files）；参缺了或被截断了就从结果文本兜底抠。
+ * 同一个路径只留一份；结果里写着「找不到」的标 缺失。
+ */
+function 抠交付们(parts) {
+  const 出 = [];
+  const 见过 = new Set();
+  for (const p of Array.isArray(parts) ? parts : []) {
+    if (p?.type !== 'tool' || String(p?.名 ?? '') !== 'present') continue;
+    const 结果 = String(p?.出 ?? '');
+    let 文件们 = [];
+    try {
+      const 参 = JSON.parse(String(p?.参 ?? ''));
+      if (Array.isArray(参?.files)) 文件们 = 参.files;
+    } catch {
+      文件们 = [];
+    }
+    if (文件们.length === 0) {
+      for (const 行 of 结果.split('\n')) {
+        const m = 行.match(/^\s*-\s*(.+?)（/);
+        if (m) 文件们.push({
+          path: m[1].trim()
+        });
+      }
+    }
+    for (const f of 文件们) {
+      const 路径 = String(f?.path ?? '').trim();
+      if (路径 === '' || 见过.has(路径)) continue;
+      见过.add(路径);
+      const 缺失 = 结果.split('\n').some(l => l.includes(路径) && l.includes('找不到'));
+      出.push({
+        路径,
+        名: 尾名(路径),
+        说明: String(f?.description ?? '').trim(),
+        型: 看型(路径),
+        缺失
+      });
+    }
+  }
+  return 出;
 }// 滚动跟随（2026-12-25 18:20 重写）：你往上滚，它就不跟了
 //
 // 病根（用户实测：「它始终在把我往底部拽，我没法正常滑动」）：
@@ -8481,70 +8571,7 @@ const 流尾巴 = /*#__PURE__*/reactExports.memo(function 流尾巴({
       }), "在想"]
     })]
   });
-});// 交付物（2026-12-24）：把 present 工具的调用从过程流里拎出来，
-// 在正文下面单独出「交付物」区（大卡片、图片直接可见）。
-// 纯函数，不碰 DOM，能进 node --test。
-const 图后缀 = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp']);
-function 尾名(路径) {
-  const s = String(路径 ?? '');
-  const i = Math.max(s.lastIndexOf('/'), s.lastIndexOf('\\'));
-  return i >= 0 ? s.slice(i + 1) : s;
-}
-
-/** 看文件是哪一型：图 / svg / 网页 / 文 / 件。 */
-function 看型(路径) {
-  const 名 = 尾名(路径).toLowerCase();
-  const 点 = 名.lastIndexOf('.');
-  const 尾 = 点 >= 0 ? 名.slice(点 + 1) : '';
-  if (图后缀.has(尾)) return '图';
-  if (尾 === 'svg') return 'svg';
-  if (尾 === 'html' || 尾 === 'htm') return '网页';
-  if (尾 === 'md' || 尾 === 'txt' || 尾 === 'json') return '文';
-  return '件';
-}
-
-/**
- * 从一条消息的 parts 里抠出交付物。
- * 认 present 工具的参（JSON.files）；参缺了或被截断了就从结果文本兜底抠。
- * 同一个路径只留一份；结果里写着「找不到」的标 缺失。
- */
-function 抠交付们(parts) {
-  const 出 = [];
-  const 见过 = new Set();
-  for (const p of Array.isArray(parts) ? parts : []) {
-    if (p?.type !== 'tool' || String(p?.名 ?? '') !== 'present') continue;
-    const 结果 = String(p?.出 ?? '');
-    let 文件们 = [];
-    try {
-      const 参 = JSON.parse(String(p?.参 ?? ''));
-      if (Array.isArray(参?.files)) 文件们 = 参.files;
-    } catch {
-      文件们 = [];
-    }
-    if (文件们.length === 0) {
-      for (const 行 of 结果.split('\n')) {
-        const m = 行.match(/^\s*-\s*(.+?)（/);
-        if (m) 文件们.push({
-          path: m[1].trim()
-        });
-      }
-    }
-    for (const f of 文件们) {
-      const 路径 = String(f?.path ?? '').trim();
-      if (路径 === '' || 见过.has(路径)) continue;
-      见过.add(路径);
-      const 缺失 = 结果.split('\n').some(l => l.includes(路径) && l.includes('找不到'));
-      出.push({
-        路径,
-        名: 尾名(路径),
-        说明: String(f?.description ?? '').trim(),
-        型: 看型(路径),
-        缺失
-      });
-    }
-  }
-  return 出;
-}// 交付物区（2026-12-24）：present 工具标出的本轮产物，从过程流里拎出来，
+});// 交付物区（2026-12-24）：present 工具标出的本轮产物，从过程流里拎出来，
 // 放在正文下面——大卡片、图片直接出图，像主流工作台的「产物」区。
 const 交付物区 = /*#__PURE__*/reactExports.memo(function 交付物区({
   件们,
@@ -9149,7 +9176,7 @@ function 上下文占用({
 //
 // 只读：卡里没有「停」。要停哪一个，跟长命说一声（它有 stop_job）——
 // 停任务走主脑的工具才留得下账，面板自己杀进程就成了另一条没有账的路。
-const 键 = '后台任务';
+const 键$1 = '后台任务';
 const 地址 = '/jobs';
 
 /** 秒 → 人话：46 秒 / 1 分 26 秒。算不出来（任务被中断）就直说，不编。 */
@@ -9169,7 +9196,7 @@ function 态类(任务) {
 function 后台任务条() {
   const {
     数据
-  } = 用数据(键, 地址, {
+  } = 用数据(键$1, 地址, {
     保鲜: 2000
   });
   const [开, 设开] = reactExports.useState(false);
@@ -9183,7 +9210,7 @@ function 后台任务条() {
     if (typeof globalThis.fetch !== 'function') return;
     const 间隔 = 开 ? 2000 : 5000;
     const 表 = setInterval(() => {
-      取一次(键, 地址, {
+      取一次(键$1, 地址, {
         保鲜: 1000
       });
     }, 间隔);
@@ -9192,7 +9219,7 @@ function 后台任务条() {
 
   // 展开的那一刻马上取一次，别让用户等轮询
   reactExports.useEffect(() => {
-    if (开) 取一次(键, 地址, {
+    if (开) 取一次(键$1, 地址, {
       强制: true
     });
   }, [开]);
@@ -9764,42 +9791,336 @@ function 输入区({
       })]
     })
   });
-}// 右侧预览面板（2026-12-01 从 App.jsx 拆出来）：点文件在右边读，边框能拖。
-function 预览面板({
-  件,
-  宽,
-  设宽,
-  关,
-  开预览,
-  浏览默认 = false
+}// 工作台渲染器（2026-12-25 · M0）：按页签的种分派——md/图/html/svg/文本先搬进来，
+// 浏览器（M2）、审查（M4）先占位。
+const 渲染器 = /*#__PURE__*/reactExports.memo(function 渲染器({
+  页签
 }) {
-  // 2026-12-02：目录能收起来（好全屏看内容），也能搜文件
-  const [搜, 设搜] = reactExports.useState('');
-  const [收目录, 设收目录] = reactExports.useState(false);
-  const [浏览] = reactExports.useState(true);
+  if (页签 === null || 页签 === undefined) return null;
+  if (页签.状态 === '载入中') return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "wb-hint",
+    children: "正在打开……"
+  });
+  if (页签.状态 === '失败') return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "wb-err",
+    children: ["打不开：", 页签.错误 ?? '原因不明']
+  });
+  if (页签.类 === '浏览器') {
+    return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "wb-webph",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "wb-webph-t",
+        children: 页签.标题 || 页签.地址 || '浏览器'
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "wb-hint",
+        children: "内嵌浏览器在 M2 接入；现在先在系统浏览器里看。"
+      })]
+    });
+  }
+  if (页签.类 === '审查') return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "wb-hint",
+    children: "代码审查页签在 M4 接入。"
+  });
+  const 种 = 页签.种;
+  if (种 === 'markdown') return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "md",
+    dangerouslySetInnerHTML: 渲染(页签.文本 ?? '')
+  });
+  if (种 === 'html' || 种 === 'svg') {
+    return /*#__PURE__*/jsxRuntimeExports.jsx("iframe", {
+      className: "pvframe",
+      title: "预览",
+      sandbox: "allow-scripts",
+      srcDoc: 种 === 'svg' ? 包svg文档(页签.文本 ?? '') : 页签.文本 ?? ''
+    });
+  }
+  if (种 === 'image') return /*#__PURE__*/jsxRuntimeExports.jsx("img", {
+    className: "pvimg",
+    src: 接口('/file?path=' + encodeURIComponent(页签.路径 ?? '')),
+    alt: 页签.标题 ?? '图'
+  });
+  return /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
+    className: "pvpre",
+    children: 页签.文本 ?? ''
+  });
+});// 工作台页签模型（2026-12-25 · M0）
+//
+// 右侧原来的「预览面板」升级成工作台：一个地方多个页签，交付、文件、浏览器、审查都在这儿看。
+// 这里只管页签的纯逻辑（开/关/切换/去重/上限/序列化），不碰 React、不碰 DOM，能直接进 node --test。
+const 页签上限 = 8;
+function 空态() {
+  return {
+    页签们: [],
+    当前: null,
+    序: 0
+  };
+}
+
+/** 同一个东西的判重键：文件按路径，浏览器按地址，审查按路径 + 基准。 */
+function 键(项) {
+  const 类 = String(项?.类 ?? '文件');
+  if (类 === '浏览器') return 类 + ':' + String(项?.地址 ?? '');
+  if (类 === '审查') return 类 + ':' + String(项?.路径 ?? '') + ':' + String(项?.基准 ?? '');
+  return 类 + ':' + String(项?.路径 ?? '');
+}
+function 规整(态) {
+  const 旧 = 态 !== null && typeof 态 === 'object' ? 态 : {};
+  const 页签们 = Array.isArray(旧.页签们) ? 旧.页签们 : [];
+  const 当前 = 页签们.some(x => x?.id === 旧.当前) ? 旧.当前 : 页签们[0]?.id ?? null;
+  return {
+    页签们,
+    当前,
+    序: Number.isFinite(Number(旧.序)) ? Number(旧.序) : 页签们.length
+  };
+}
+
+/** 开一个页签：已存在就聚焦并更新内容；超出上限按「最久没用」淘汰一个（不淘汰当前的）。 */
+function 开页签(态, 项) {
+  const 旧 = 规整(态);
+  const 来 = 项 !== null && typeof 项 === 'object' ? 项 : {};
+  const 新键 = 键(来);
+  const 已有 = 旧.页签们.find(x => 键(x) === 新键);
+  if (已有 !== undefined) {
+    const 用 = 旧.序 + 1;
+    const 们 = 旧.页签们.map(x => x.id === 已有.id ? {
+      ...已有,
+      ...来,
+      id: 已有.id,
+      用
+    } : x);
+    return {
+      页签们: 们,
+      当前: 已有.id,
+      序: 用
+    };
+  }
+  const 用 = 旧.序 + 1;
+  const id = 't' + 用;
+  const 新 = {
+    来源: '我',
+    状态: '就绪',
+    ...来,
+    id,
+    用
+  };
+  let 们 = [...旧.页签们, 新];
+  if (们.length > 页签上限) {
+    const 候选 = 们.filter(x => x.id !== id).sort((a, b) => (Number(a.用) || 0) - (Number(b.用) || 0));
+    const 去 = 候选[0];
+    if (去 !== undefined) 们 = 们.filter(x => x.id !== 去.id);
+  }
+  return {
+    页签们: 们,
+    当前: id,
+    序: 用
+  };
+}
+function 切页签(态, id) {
+  const 旧 = 规整(态);
+  if (!旧.页签们.some(x => x.id === id)) return 旧;
+  const 用 = 旧.序 + 1;
+  return {
+    页签们: 旧.页签们.map(x => x.id === id ? {
+      ...x,
+      用
+    } : x),
+    当前: id,
+    序: 用
+  };
+}
+function 关页签(态, id) {
+  const 旧 = 规整(态);
+  const 位 = 旧.页签们.findIndex(x => x.id === id);
+  if (位 < 0) return 旧;
+  const 剩 = 旧.页签们.filter(x => x.id !== id);
+  let 当前 = 旧.当前;
+  if (当前 === id || !剩.some(x => x.id === 当前)) {
+    const 邻 = 剩[位] ?? 剩[位 - 1] ?? null;
+    当前 = 邻 !== null && 邻 !== undefined ? 邻.id : null;
+  }
+  return {
+    页签们: 剩,
+    当前,
+    序: 旧.序
+  };
+}
+function 更新页签(态, id, 补丁) {
+  const 旧 = 规整(态);
+  if (!旧.页签们.some(x => x.id === id)) return 旧;
+  return {
+    ...旧,
+    页签们: 旧.页签们.map(x => x.id === id ? {
+      ...x,
+      ...(补丁 ?? {})
+    } : x)
+  };
+}
+
+/** 存进 localStorage 的只有骨架：正文/大文本/种不落盘，恢复时再按路径拉。 */
+const 留的字段 = ['id', '类', '标题', '路径', '地址', '来源', '锁', '基准', '用'];
+function 存页签(态) {
+  const 旧 = 规整(态);
+  const 页签们 = 旧.页签们.map(x => {
+    const 只 = {};
+    for (const k of 留的字段) if (x?.[k] !== undefined) 只[k] = x[k];
+    return 只;
+  });
+  return JSON.stringify({
+    v: 1,
+    当前: 旧.当前,
+    序: 旧.序,
+    页签们
+  });
+}
+function 读页签(串) {
+  try {
+    if (typeof 串 !== 'string' || 串.trim() === '') return null;
+    const 物 = JSON.parse(串);
+    if (物 === null || typeof 物 !== 'object' || !Array.isArray(物.页签们)) return null;
+    const 页签们 = 物.页签们.filter(x => x !== null && typeof x === 'object' && typeof x.id === 'string' && typeof x.类 === 'string').slice(-页签上限).map(x => ({
+      ...x
+    }));
+    if (页签们.length === 0) return null;
+    const 当前 = 页签们.some(x => x.id === 物.当前) ? 物.当前 : 页签们[页签们.length - 1].id;
+    return {
+      页签们,
+      当前,
+      序: Number.isFinite(Number(物.序)) ? Number(物.序) : 页签们.length
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** 这个页签是什么类型（给头里的徽标用）。 */
+function 种文(页签) {
+  if (页签 === null || typeof 页签 !== 'object') return '';
+  const 类 = String(页签.类 ?? '');
+  if (类 === '浏览器') return '浏览器';
+  if (类 === '审查') return '审查';
+  const 种 = String(页签.种 ?? '');
+  if (种 === 'markdown') return 'Markdown';
+  if (种 === 'html') return 'HTML';
+  if (种 === 'svg') return 'SVG';
+  if (种 === 'image') return '图片';
+  if (种 === 'json') return 'JSON';
+  if (种 === 'text') return '文本';
+  return 类 === '交付' ? '交付' : '文件';
+}// 右侧工作台（2026-12-25 · M0）：页签栏 + 头 + 渲染区 + 状态条 + 浏览抽屉。
+// 旧「预览面板」的升级：点开就是渲染好的内容（本轮交付优先），文件树收进「浏览」抽屉。
+function 浏览抽屉({
+  开预览,
+  关
+}) {
   const [目录, 设目录] = reactExports.useState(null);
-  // 过滤要放在「目录」声明之后，不然是「先用后声明」，页面会直接白（2026-12-02 栽过一次）
-  const 过滤后 = (目录?.项们 ?? []).filter(x => 搜 === '' || String(x.名).toLowerCase().includes(搜.toLowerCase()));
+  const [搜, 设搜] = reactExports.useState('');
   const 列 = reactExports.useCallback(async 路径 => {
     try {
       const r = await fetch(接口('/list') + (路径 ? '?path=' + encodeURIComponent(路径) : ''));
       const d = await r.json();
-      if (d.ok) 设目录(d);
+      if (d && d.ok) 设目录(d);
     } catch (e) {
-      静默(e, '部件-预览');
+      静默(e, '工作台');
     }
   }, []);
-
-  // 一进来就把根目录列出来（2026-12-01）
   reactExports.useEffect(() => {
     列('');
   }, [列]);
+  const 过滤后 = (目录?.项们 ?? []).filter(x => 搜 === '' || String(x.名).toLowerCase().includes(搜.toLowerCase()));
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "wb-browse",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "wb-browse-head",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx(FolderOpen, {
+        size: 15
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        children: "浏览文件"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        type: "button",
+        className: "wb-btn",
+        onClick: 关,
+        title: "收起浏览",
+        children: "收起"
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "filelist",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "flsearch",
+        children: /*#__PURE__*/jsxRuntimeExports.jsx("input", {
+          value: 搜,
+          placeholder: "搜文件……",
+          onChange: e => 设搜(e.target.value)
+        })
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "flbar",
+        children: [目录?.上 ? /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          type: "button",
+          className: "wb-btn",
+          onClick: () => 列(目录.上),
+          children: "上一级"
+        }) : null, /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "flpath",
+          title: 目录?.路径 ?? '',
+          children: 目录?.路径 ?? ''
+        })]
+      }), 目录 === null ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "wb-hint",
+        children: "正在读……"
+      }) : 过滤后.map(x => /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+        type: "button",
+        className: "flitem",
+        onClick: () => {
+          if (x.目录) {
+            void 列(目录.路径 + '\\' + x.名);
+            return;
+          }
+          void 开预览(目录.路径 + '\\' + x.名, '我');
+          关();
+        },
+        children: [x.目录 ? /*#__PURE__*/jsxRuntimeExports.jsx(FolderOpen, {
+          size: 15
+        }) : /*#__PURE__*/jsxRuntimeExports.jsx(FileText, {
+          size: 15
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "flname",
+          children: x.名
+        })]
+      }, x.名))]
+    })]
+  });
+}
+function 工作台({
+  态,
+  设态,
+  宽,
+  设宽,
+  开预览,
+  交付们 = [],
+  关
+}) {
+  const 页签们 = Array.isArray(态?.页签们) ? 态.页签们 : [];
+  const 当前 = 页签们.find(x => x.id === 态?.当前) ?? null;
+  const 索引 = 当前 === null ? -1 : 页签们.findIndex(x => x.id === 当前.id);
+  const [抽屉开, 设抽屉开] = reactExports.useState(false);
+  const [专注, 设专注] = reactExports.useState(false);
+  const 切 = id => 设态(旧 => 切页签(旧, id));
+  const 关一个 = (e, id) => {
+    e?.stopPropagation?.();
+    设态(旧 => 关页签(旧, id));
+    if (页签们.length <= 1) 设抽屉开(false);
+  };
+  const 关工作台 = () => {
+    设抽屉开(false);
+    设专注(false);
+    关?.();
+  };
   const 开始拖 = e => {
     e.preventDefault();
     const 起X = e.clientX;
     const 起宽 = 宽;
     const 动 = ev => {
-      const 新 = Math.max(260, Math.min(window.innerWidth - 200, 起宽 - (ev.clientX - 起X)));
+      const 右限 = Math.max(380, Math.min(1200, window.innerWidth - 240));
+      const 新 = Math.max(380, Math.min(右限, 起宽 - (ev.clientX - 起X)));
       设宽(新);
     };
     const 停 = () => {
@@ -9809,101 +10130,132 @@ function 预览面板({
     window.addEventListener('pointermove', 动);
     window.addEventListener('pointerup', 停);
   };
-  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-    className: "preview",
+
+  // Esc 退出专注
+  reactExports.useEffect(() => {
+    if (!专注) return undefined;
+    const 按 = e => {
+      if (e.key === 'Escape') 设专注(false);
+    };
+    window.addEventListener('keydown', 按);
+    return () => window.removeEventListener('keydown', 按);
+  }, [专注]);
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("aside", {
+    className: 'wb' + (专注 ? ' wb-focus' : ''),
     style: {
-      width: 宽
+      width: 专注 ? '100vw' : 宽
     },
+    "aria-label": "工作台",
     children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-      className: "dragbar",
+      className: "wb-drag",
       onPointerDown: 开始拖,
       title: "拖我改宽度"
     }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "pvhead",
-      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        className: "pvname",
-        title: 件?.路径 ?? "",
-        children: 件?.名 ?? "文件"
-      }), 件 ? /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
-        className: "pvsize",
-        children: [Math.round(件.字节 / 1024), " KB"]
-      }) : null, /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-        className: "iconbtn",
-        onClick: () => 设收目录(v => !v),
-        title: 收目录 ? '展开文件列表' : '收起文件列表，整屏看内容',
-        children: 收目录 ? '目录' : '收起'
+      className: "wb-tabs",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "wb-tablist",
+        children: 页签们.map(t => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: 'wb-tab' + (t.id === 态?.当前 ? ' on' : ''),
+          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+            type: "button",
+            className: "wb-tab-main",
+            onClick: () => 切(t.id),
+            title: t.路径 ?? t.地址 ?? t.标题 ?? '',
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "wb-tab-name",
+              children: t.标题 || t.地址 || '未命名'
+            }), t.来源 === '长命' && /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "wb-tab-src",
+              children: "长命"
+            })]
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            type: "button",
+            className: "wb-tab-x",
+            onClick: e => 关一个(e, t.id),
+            title: "关这个页签",
+            children: "×"
+          })]
+        }, t.id))
       }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-        className: "iconbtn",
-        onClick: 关,
-        children: "关"
+        type: "button",
+        className: "wb-btn wb-browse-toggle",
+        onClick: () => 设抽屉开(v => !v),
+        title: "浏览文件",
+        children: /*#__PURE__*/jsxRuntimeExports.jsx(FolderOpen, {
+          size: 15
+        })
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        type: "button",
+        className: 'wb-btn' + (专注 ? ' on' : ''),
+        onClick: () => 设专注(v => !v),
+        title: 专注 ? '退出专注' : '专注（铺满整窗）',
+        children: 专注 ? /*#__PURE__*/jsxRuntimeExports.jsx(Minimize2, {
+          size: 15
+        }) : /*#__PURE__*/jsxRuntimeExports.jsx(Maximize2, {
+          size: 15
+        })
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        type: "button",
+        className: "wb-btn",
+        onClick: 关工作台,
+        title: "关闭工作台（页签留着，下次点「文件」回来）",
+        children: /*#__PURE__*/jsxRuntimeExports.jsx(X, {
+          size: 16
+        })
       })]
     }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-      className: "pvsplit",
-      children: [浏览 && !收目录 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "filelist",
-        children: 目录 === null ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "k",
-          style: {
-            padding: 10
-          },
-          children: "正在读……"
-        }) : /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
-          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
-            className: "flsearch",
-            children: /*#__PURE__*/jsxRuntimeExports.jsx("input", {
-              value: 搜,
-              placeholder: "搜文件……",
-              onChange: e => 设搜(e.target.value)
-            })
-          }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
-            className: "flbar",
-            children: [目录.上 ? /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
-              className: "iconbtn",
-              onClick: () => 列(目录.上),
-              children: [/*#__PURE__*/jsxRuntimeExports.jsx(ChevronLeft, {
-                size: 15
-              }), "上一级"]
-            }) : null, /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              className: "flpath",
-              title: 目录.路径,
-              children: 目录.路径
-            })]
-          }), 过滤后.map(x => /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
-            className: "flitem",
-            onClick: () => x.目录 ? 列(目录.路径 + '\\' + x.名) : 开预览?.(目录.路径 + '\\' + x.名),
-            children: [x.目录 ? /*#__PURE__*/jsxRuntimeExports.jsx(Folder, {
-              size: 16
-            }) : /*#__PURE__*/jsxRuntimeExports.jsx(FileText, {
-              size: 16
-            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-              className: "flname",
-              children: x.名
-            })]
-          }, x.名))]
-        })
-      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-        className: "pvbody",
-        children: 件 === null ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "k",
-          children: "左边挑一份文件看；点上面「文件」可以翻目录。"
-        }) : 件.种 === 'markdown' ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-          className: "md",
-          dangerouslySetInnerHTML: 渲染(件.文本)
-        }) : 件.种 === 'html' || 件.种 === 'svg' ? /*#__PURE__*/jsxRuntimeExports.jsx("iframe", {
-          className: "pvframe",
-          title: "预览",
-          sandbox: "allow-scripts",
-          srcDoc: 件.种 === 'svg' ? 包svg文档(件.文本) : 件.文本
-        }) : 件.种 === 'image' ? /*#__PURE__*/jsxRuntimeExports.jsx("img", {
-          className: "pvimg",
-          src: 接口('/file?path=' + encodeURIComponent(件.路径)),
-          alt: 件.名 ?? '图'
-        }) : /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
-          className: "pvpre",
-          children: 件.文本
-        })
+      className: "wb-head",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "wb-kind",
+        children: 当前 === null ? '工作台' : 种文(当前)
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "wb-title",
+        children: 当前 === null ? '本轮产物' : 当前.标题 || 当前.地址 || '未命名'
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "wb-path",
+        title: 当前?.路径 ?? 当前?.地址 ?? '',
+        children: 当前?.路径 ?? 当前?.地址 ?? ''
       })]
-    }), "    "]
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "wb-body",
+      children: [当前 === null ? /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "wb-land",
+        children: [交付们.length > 0 ? /*#__PURE__*/jsxRuntimeExports.jsx(交付物区, {
+          件们: 交付们,
+          开预览: 开预览
+        }) : /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "wb-empty",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "wb-empty-t",
+            children: "还没有打开的东西"
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "wb-empty-d",
+            children: "点上面那个文件夹图标挑一份文件；对话里的交付物点一下，也会开到这里。"
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          type: "button",
+          className: "wb-browsebtn",
+          onClick: () => 设抽屉开(true),
+          children: "浏览文件"
+        })]
+      }) : /*#__PURE__*/jsxRuntimeExports.jsx(渲染器, {
+        页签: 当前
+      }), 抽屉开 && /*#__PURE__*/jsxRuntimeExports.jsx(浏览抽屉, {
+        开预览: 开预览,
+        关: () => 设抽屉开(false)
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "wb-status",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        children: 当前 === null ? '还没开页签' : '页签 ' + (索引 + 1) + ' / ' + 页签们.length
+      }), 当前?.字节 !== undefined && /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        children: [Math.max(0, Math.round(Number(当前.字节) / 1024)), " KB"]
+      }), 当前 !== null && /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        children: ["来源：", 当前.来源 === '长命' ? '长命' : '我']
+      }), 当前 !== null && /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        children: 当前.状态 === '失败' ? '失败' : 当前.状态 === '载入中' ? '载入中' : '就绪'
+      })]
+    })]
   });
 }// 语音门面（2026-12-03 插件化后）
 //
@@ -10747,65 +11099,140 @@ function use专注() {
     专注,
     改专注
   };
-}// 预览面板的状态（2026-12-05 从 部件-对话 抽出来的钩子）
-// 管三件事：打开哪份、面板开没开、面板多宽；宽度写进 CSS 变量 --pw，让整页往左让。
-// 不自动恢复（2026-12-01 的教训：个别浏览器状态下会把整页弄白），只记住上次的路径。
-function use预览(通知状态) {
-  const [预览, 设预览] = reactExports.useState(null);
-  const [开面板, 设开面板] = reactExports.useState(false);
-  const [预览宽, 设预览宽] = reactExports.useState(() => {
-    const n = Number(localStorage.getItem('预览宽'));
-    return Number.isFinite(n) && n >= 260 && n <= 1400 ? n : 460;
+}// 工作台状态（2026-12-25 · M0 从「预览面板」升级）：页签状态 + 宽度 + 开关 + 恢复补内容。
+// 宽度写进 CSS 变量 --pw，让整页往左让；根节点挂 data-预览，右栏让位（沿用旧机制）。
+const 存键 = '工作台页签';
+const 宽键 = '工作台宽';
+function 读宽() {
+  try {
+    const n = Number(localStorage.getItem(宽键) ?? localStorage.getItem('预览宽'));
+    return n >= 380 && n <= 1200 ? n : 520;
+  } catch {
+    return 520;
+  }
+}
+function use工作台(通知状态) {
+  const [工作台开, 设工作台开] = reactExports.useState(false);
+  const [态, 设态] = reactExports.useState(() => {
+    try {
+      return 读页签(localStorage.getItem(存键)) ?? 空态();
+    } catch {
+      return 空态();
+    }
   });
+  const [宽度, 设宽度原] = reactExports.useState(读宽);
+  const 补过 = reactExports.useRef(new Set());
+  const 设宽 = reactExports.useCallback(w => {
+    const n = Math.max(380, Math.min(1200, Math.round(Number(w) || 520)));
+    设宽度原(n);
+    try {
+      localStorage.setItem(宽键, String(n));
+    } catch (e) {
+      静默(e, '工作台');
+    }
+  }, []);
 
-  // 预览占多宽，整页就往左让多少（用 CSS 变量，不动结构）
+  // 页签骨架落盘
   reactExports.useEffect(() => {
-    const 开 = 开面板 || 预览 !== null ? 预览宽 + 'px' : '0px';
-    document.documentElement.style.setProperty('--pw', 开);
-  }, [预览, 预览宽, 开面板]);
+    try {
+      localStorage.setItem(存键, 存页签(态));
+    } catch (e) {
+      静默(e, '工作台');
+    }
+  }, [态]);
 
-  // 预览开着的时候，右边那条状态栏收掉（2026-12-13 用户点名）。
-  // 为什么：预览是浮在右边的固定面板，右栏还占着 280——两块挤在一起，
-  // 谁也看不清，而且中间空出一条谁都不管的带子。收掉右栏，位置让给预览。
-  // 用根节点上的标记，不用往下传参——预览状态在对话页里，右栏在壳的外头。
+  // 占多宽：整页往左让；关掉就还回去
   reactExports.useEffect(() => {
+    document.documentElement.style.setProperty('--pw', 工作台开 ? 宽度 + 'px' : '0px');
     const 根 = document.documentElement;
-    if (开面板 || 预览 !== null) 根.setAttribute('data-预览', '开');else 根.removeAttribute('data-预览');
+    if (工作台开) 根.setAttribute('data-预览', '开');else 根.removeAttribute('data-预览');
     return () => {
+      根.style.setProperty('--pw', '0px');
       根.removeAttribute('data-预览');
     };
-  }, [预览, 开面板]);
-  const 开预览 = reactExports.useCallback(async 路径 => {
+  }, [工作台开, 宽度]);
+  const 开工作台 = reactExports.useCallback(() => 设工作台开(true), []);
+  const 关工作台 = reactExports.useCallback(() => 设工作台开(false), []);
+  const 开预览 = reactExports.useCallback(async (路径, 来源 = '我') => {
     try {
-      const r = await fetch(接口('/preview?path=') + encodeURIComponent(路径));
+      const r = await fetch(接口('/preview?path=') + encodeURIComponent(String(路径 ?? '')));
       const d = await r.json();
-      if (!d.ok) {
-        通知状态(d.错误 ?? '打不开');
+      if (!d || !d.ok) {
+        通知状态(d?.错误 ?? '打不开');
         return;
       }
-      设预览(d);
-      try {
-        localStorage.setItem('预览路径', 路径);
-      } catch (e) {
-        静默(e, '预览');
-      }
-      try {
-        localStorage.setItem('预览宽', String(预览宽));
-      } catch (e) {
-        静默(e, '预览');
-      }
+      设态(旧 => 开页签(旧, {
+        类: '文件',
+        标题: d.名 ?? '',
+        路径: d.路径 ?? String(路径 ?? ''),
+        来源,
+        种: d.种,
+        字节: d.字节,
+        文本: d.文本 ?? '',
+        状态: '就绪'
+      }));
+      设工作台开(true);
     } catch (e) {
-      通知状态('打不开：' + e.message);
+      通知状态('打不开：' + (e?.message ?? e));
     }
-  }, [通知状态, 预览宽]);
+  }, [通知状态]);
+  const 开页签$1 = reactExports.useCallback(项 => {
+    const 来 = 项 !== null && typeof 项 === 'object' ? 项 : {};
+    补过.current.clear();
+    设态(旧 => 开页签(旧, 来));
+    设工作台开(true);
+  }, []);
+  const 关页签$1 = reactExports.useCallback(id => 设态(旧 => 关页签(旧, id)), []);
+  const 切页签$1 = reactExports.useCallback(id => 设态(旧 => 切页签(旧, id)), []);
+
+  // 恢复出来的文件页签只有路径：当前激活的那份去 /preview 补一次内容
+  const 当前 = 态.页签们.find(x => x.id === 态.当前);
+  const 当前id = 当前?.id ?? '';
+  const 当前要补 = 当前 !== undefined && 当前.类 === '文件' && 当前.种 === undefined && 当前.状态 !== '载入中' && 当前.状态 !== '失败';
+  reactExports.useEffect(() => {
+    if (!工作台开 || !当前要补 || 当前id === '') return;
+    if (补过.current.has(当前id)) return;
+    补过.current.add(当前id);
+    const 路径 = 当前.路径;
+    设态(旧 => 更新页签(旧, 当前id, {
+      状态: '载入中',
+      错误: ''
+    }));
+    fetch(接口('/preview?path=') + encodeURIComponent(String(路径 ?? ''))).then(r => r.json()).then(d => {
+      if (!d || !d.ok) {
+        设态(旧 => 更新页签(旧, 当前id, {
+          状态: '失败',
+          错误: d?.错误 ?? '打不开'
+        }));
+        return;
+      }
+      设态(旧 => 更新页签(旧, 当前id, {
+        状态: '就绪',
+        标题: d.名 ?? 当前.标题,
+        种: d.种,
+        字节: d.字节,
+        文本: d.文本 ?? ''
+      }));
+    }).catch(e => {
+      设态(旧 => 更新页签(旧, 当前id, {
+        状态: '失败',
+        错误: String(e?.message ?? e)
+      }));
+    });
+  }, [工作台开, 当前要补, 当前id]);
   return {
-    预览,
-    设预览,
-    开面板,
-    设开面板,
-    预览宽,
-    设预览宽,
-    开预览
+    工作台开,
+    设工作台开,
+    开工作台,
+    关工作台,
+    态,
+    设态,
+    宽度,
+    设宽,
+    开预览,
+    开页签: 开页签$1,
+    关页签: 关页签$1,
+    切页签: 切页签$1
   };
 }// 收件（2026-12-05 从 部件-对话 抽出来的钩子）
 // 拖和粘贴共用一条路：壳里能拿到真实路径就直接引用，拿不到就上传到地盘换路径。
@@ -10910,14 +11337,24 @@ function 对话({
   }, [通知状态]);
   // 预览那摊抽成钩子了（2026-12-05）：状态、宽度、开哪份都归 预览.js。
   const {
-    预览,
-    设预览,
-    开面板,
-    设开面板,
-    预览宽,
-    设预览宽,
+    工作台开,
+    开工作台,
+    关工作台,
+    态: 工作台态,
+    设态: 设工作台态,
+    宽度: 工作台宽,
+    设宽: 设工作台宽,
     开预览
-  } = use预览(通知状态);
+  } = use工作台(通知状态);
+  // 本轮交付（2026-12-25 · M0）：最近一条带 present 交付物的消息；工作台空着的时候直接摆出来
+  const 本轮交付们 = reactExports.useMemo(() => {
+    const 条列 = Array.isArray(条们) ? 条们 : [];
+    for (let i = 条列.length - 1; i >= 0; i -= 1) {
+      const 件们 = 抠交付们(条列[i]?.parts);
+      if (件们.length > 0) return 件们;
+    }
+    return [];
+  }, [条们]);
   const [输入, 设输入] = reactExports.useState('');
   // 审批（2026-12-25 18:30）：审批卡不再长在流里，改成盖在输入框上面的弹层，
   // 点一下就下去。「已答」表记着哪几张点过了。
@@ -11337,10 +11774,10 @@ function 对话({
       })]
     }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       className: "workspace",
-      children: [开面板 || 预览 !== null ? null : /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+      children: [工作台开 ? null : /*#__PURE__*/jsxRuntimeExports.jsx("button", {
         className: "panelbtn",
-        onClick: () => 设开面板(true),
-        title: "打开右侧面板（文件列表）",
+        onClick: 开工作台,
+        title: "打开右侧工作台",
         children: "文件"
       }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
         className: "stream",
@@ -11406,21 +11843,14 @@ function 对话({
             ref: 底
           })]
         })
-      }), 专注 < 1 && (开面板 || 预览 !== null) && /*#__PURE__*/jsxRuntimeExports.jsx(预览面板, {
-        件: 预览,
-        宽: 预览宽,
-        设宽: 设预览宽,
+      }), 专注 < 1 && 工作台开 && /*#__PURE__*/jsxRuntimeExports.jsx(工作台, {
+        态: 工作台态,
+        设态: 设工作台态,
+        宽: 工作台宽,
+        设宽: 设工作台宽,
         开预览: 开预览,
-        浏览默认: 预览 === null,
-        关: () => {
-          设预览(null);
-          设开面板(false);
-          try {
-            localStorage.removeItem('预览路径');
-          } catch (e) {
-            静默(e, '部件-对话');
-          }
-        }
+        交付们: 本轮交付们,
+        关: 关工作台
       })]
     }), 拖 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
       className: "dropmask",
