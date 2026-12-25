@@ -118,6 +118,7 @@
   --err: #ff6b5e;
   --err-soft: #2e1d1b;
   --ok: #5ec98a;
+  --ok-soft: #1e3328;
   --think: #98a1af;
   --copper: #9aa6dc;
   /* 代码高亮（2026-12-24）：四类记号，一眼看得出是字符串还是注释。 */

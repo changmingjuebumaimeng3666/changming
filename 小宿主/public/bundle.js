@@ -2770,6 +2770,19 @@ const ExternalLink = createLucideIcon("ExternalLink", [
  */
 
 
+const FileDiff = createLucideIcon("FileDiff", [
+  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
+  ["path", { d: "M9 10h6", key: "9gxzsh" }],
+  ["path", { d: "M12 13V7", key: "h0r20n" }],
+  ["path", { d: "M9 17h6", key: "r8uit2" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
 const FileText = createLucideIcon("FileText", [
   ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
@@ -5931,6 +5944,7 @@ const 思考块 = /*#__PURE__*/reactExports.memo(function 思考块({
 /** 工具：平时一行（✓ + 名字 + 参数摘要），点开看参数和结果。 */
 const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
   件,
+  开审查,
   全量 = false
 }) {
   const [看全, 设看全] = reactExports.useState(false);
@@ -5938,6 +5952,16 @@ const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
   const 出错 = 件.失败 === true;
   const 参 = String(件.参 ?? '').trim();
   const 摘要 = 参数摘要(参);
+  // 审查联动（2026-12-25 · M4）：改了文件的工具卡上直接能点「看改动」。只认 edit_file / write_file。
+  const 改路径 = (() => {
+    if (件.名 !== 'edit_file' && 件.名 !== 'write_file') return '';
+    try {
+      const 物 = JSON.parse(参 || '{}');
+      return typeof 物?.path === 'string' ? 物.path.trim() : '';
+    } catch {
+      return '';
+    }
+  })();
   // 长命令的实时进展（2026-12-22）：命令跑着的时候，那行灰字实时滚。
   // 以前命令是个黑盒——在干什么、走到哪一步、为什么慢，界面一个字都不显示。
   const 进展 = 件.进展 ?? null;
@@ -6007,7 +6031,13 @@ const 工具块 = /*#__PURE__*/reactExports.memo(function 工具块({
               title: g.path
             }, i))
           })]
-        }), !给全 && 档.还有 > 0 ? /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+        }), 改路径 !== '' && 件.失败 !== true && 件.态 !== '跑着' && typeof 开审查 === 'function' ? /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          type: "button",
+          className: "linkbtn wb-rev-link",
+          onClick: () => 开审查(改路径),
+          title: '审查改动：' + 改路径,
+          children: "看改动"
+        }) : null, !给全 && 档.还有 > 0 ? /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
           className: "fl-more",
           onClick: () => 设看全(true),
           children: ["还有 ", 档.还有, " 行，点这里看全量"]
@@ -6918,7 +6948,7 @@ function 时长$2(秒) {
 }
 
 /** 一行「名 —— 值」。右栏里到处是这个。 */
-function 行({
+function 行$1({
   名,
   值,
   弱,
@@ -6993,16 +7023,16 @@ function 今日块({
   return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
     children: [/*#__PURE__*/jsxRuntimeExports.jsx(头, {
       文: "今日"
-    }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+    }), /*#__PURE__*/jsxRuntimeExports.jsx(行$1, {
       名: "说了",
       值: 说了 + ' 句'
-    }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+    }), /*#__PURE__*/jsxRuntimeExports.jsx(行$1, {
       名: "心跳",
       值: 心跳次数 + ' 次'
-    }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+    }), /*#__PURE__*/jsxRuntimeExports.jsx(行$1, {
       名: "归档",
       值: 归档 + ' 条'
-    }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+    }), /*#__PURE__*/jsxRuntimeExports.jsx(行$1, {
       名: "下次醒",
       值: 醒文本(下次醒)
     })]
@@ -7168,24 +7198,24 @@ function 右栏({
     }), /*#__PURE__*/jsxRuntimeExports.jsx(线, {}), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       children: [/*#__PURE__*/jsxRuntimeExports.jsx(头, {
         文: "档位"
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(行$1, {
         名: "沙箱",
         值: 档文字 || '读不到',
         好: !!沙 && 沙.开 !== false,
         弱: !沙 || 沙.开 === false
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(行$1, {
         名: "外来代码",
         值: 插件档 || '无外来插件'
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(行$1, {
         名: "命令行",
         值: 命令行档 || '没探过',
         好: 命令行档 === '沙箱',
         弱: 命令行档 !== '' && 命令行档 !== '沙箱'
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(行$1, {
         名: "这台机器",
         值: 缺口们.length === 0 ? '全好' : '还差 ' + 缺口们.length + ' 件',
         弱: 缺口们.length > 0
-      }), /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(行$1, {
         名: "朗读",
         值: 念着 ? '正在念' : '闲着',
         好: 念着
@@ -8167,6 +8197,7 @@ const 目标块 = /*#__PURE__*/reactExports.memo(function 目标块({
 const 工具组块 = /*#__PURE__*/reactExports.memo(function 工具组块({
   组,
   开预览,
+  开审查,
   全量 = false
 }) {
   // 跑过就一直开着（2026-12-24）：跑着的时候自动展开——
@@ -8209,6 +8240,7 @@ const 工具组块 = /*#__PURE__*/reactExports.memo(function 工具组块({
       children: 组.块们.map((p, i) => /*#__PURE__*/jsxRuntimeExports.jsx(工具块, {
         件: p,
         开预览: 开预览,
+        开审查: 开审查,
         全量: 全量
       }, i))
     })]
@@ -8721,6 +8753,7 @@ const 折叠条 = /*#__PURE__*/reactExports.memo(function 折叠条({
   删,
   改,
   开预览,
+  开审查,
   重发
 }) {
   const [开, 设开] = reactExports.useState(false);
@@ -8735,6 +8768,7 @@ const 折叠条 = /*#__PURE__*/reactExports.memo(function 折叠条({
         删: 删,
         改: 改,
         开预览: 开预览,
+        开审查: 开审查,
         重发: 重发
       })]
     });
@@ -8784,6 +8818,7 @@ function 文本块({
 function 画块(p, i, 传) {
   const {
     开预览,
+    开审查,
     重发,
     全开
   } = 传;
@@ -8813,6 +8848,7 @@ function 画块(p, i, 传) {
   if (p.type === 'tool') return /*#__PURE__*/jsxRuntimeExports.jsx(工具块, {
     件: p,
     开预览: 开预览,
+    开审查: 开审查,
     全量: 全开
   }, 键);
   if (p.type === 'note') return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
@@ -8926,6 +8962,7 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
   删,
   改,
   开预览,
+  开审查,
   重发
 }) {
   const 是它 = 条.role === 'you';
@@ -8942,6 +8979,7 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
   // 派活卡不折：派给谁、干了什么是要紧的事，得一眼看见。
   const 传 = {
     开预览,
+    开审查,
     重发,
     全开
   };
@@ -9056,6 +9094,7 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
           children: 组们.map((组, i) => 组.类型 === '工具' ? /*#__PURE__*/jsxRuntimeExports.jsx(工具组块, {
             组: 组,
             开预览: 开预览,
+            开审查: 开审查,
             全量: 全开
           }, '组' + i) : 画块(组.块们[0], '过' + i, 传))
         })]
@@ -9870,6 +9909,363 @@ function 输入区({
       })]
     })
   });
+}// 审查页签的数据整形（2026-12-25 · M4）：统一 diff → 能画的块（文件 / 块 / 行），以及「未改行折叠」。
+// 纯函数，不碰 React / DOM，能直接进 node --test。
+
+const 块头 = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$/;
+
+/** 把 git 的统一 diff 文本拆成文件 → 块 → 行。行上带旧/新行号，增删着色靠 型。 */
+function 解析补丁(文本) {
+  const 行们 = String(文本 ?? '').split('\n');
+  const 文件们 = [];
+  let 文件 = null;
+  let 块 = null;
+  let 旧号 = 0;
+  let 新号 = 0;
+  let 加 = 0;
+  let 减 = 0;
+  let 在块头前 = true;
+  const 保文件 = () => {
+    if (文件 === null) {
+      文件 = {
+        名: '',
+        旧名: '',
+        新名: '',
+        块们: []
+      };
+      文件们.push(文件);
+    }
+    return 文件;
+  };
+  for (const 行 of 行们) {
+    if (行 === '') continue;
+    if (行.startsWith('diff --git ')) {
+      文件 = {
+        名: '',
+        旧名: '',
+        新名: '',
+        块们: []
+      };
+      文件们.push(文件);
+      块 = null;
+      在块头前 = true;
+      const m = /^diff --git a\/(.+?) b\/(.+)$/.exec(行);
+      if (m !== null) {
+        文件.旧名 = m[1];
+        文件.新名 = m[2];
+        文件.名 = m[2];
+      }
+      continue;
+    }
+    if (行.startsWith('--- ')) {
+      const f = 保文件();
+      if (在块头前) {
+        const p = 行.slice(4).trim();
+        if (p !== '/dev/null') f.旧名 = p.replace(/^a\//, '');
+        if (f.名 === '') f.名 = f.旧名;
+      }
+      continue;
+    }
+    if (行.startsWith('+++ ')) {
+      const f = 保文件();
+      if (在块头前) {
+        const p = 行.slice(4).trim();
+        if (p !== '/dev/null') {
+          f.新名 = p.replace(/^b\//, '');
+          f.名 = f.新名;
+        }
+      }
+      continue;
+    }
+    const m = 块头.exec(行);
+    if (m !== null) {
+      const f = 保文件();
+      在块头前 = false;
+      块 = {
+        头: 行,
+        注: String(m[5] ?? '').trim(),
+        旧起: Number(m[1]),
+        旧数: m[2] === undefined ? 1 : Number(m[2]),
+        新起: Number(m[3]),
+        新数: m[4] === undefined ? 1 : Number(m[4]),
+        行们: []
+      };
+      f.块们.push(块);
+      旧号 = 块.旧起;
+      新号 = 块.新起;
+      continue;
+    }
+    if (块 === null) continue;
+    if (行.startsWith('\\')) {
+      块.行们.push({
+        型: '标',
+        旧: null,
+        新: null,
+        文: 行
+      });
+      continue;
+    }
+    const 头字 = 行[0];
+    if (头字 === '+') {
+      块.行们.push({
+        型: '加',
+        旧: null,
+        新: 新号,
+        文: 行.slice(1)
+      });
+      新号 += 1;
+      加 += 1;
+    } else if (头字 === '-') {
+      块.行们.push({
+        型: '减',
+        旧: 旧号,
+        新: null,
+        文: 行.slice(1)
+      });
+      旧号 += 1;
+      减 += 1;
+    } else if (头字 === ' ') {
+      块.行们.push({
+        型: '平',
+        旧: 旧号,
+        新: 新号,
+        文: 行.slice(1)
+      });
+      旧号 += 1;
+      新号 += 1;
+    }
+  }
+  return {
+    文件们: 文件们.filter(f => f.块们.length > 0 || f.名 !== ''),
+    加,
+    减
+  };
+}
+
+/** 把一块里长串没改的行折起来：只露头尾「边」行，中间的可点开。 */
+function 折行(行们, {
+  边 = 2,
+  门槛 = 6
+} = {}) {
+  const 出 = [];
+  const 列 = Array.isArray(行们) ? 行们 : [];
+  let i = 0;
+  while (i < 列.length) {
+    const 行 = 列[i];
+    if (行?.型 !== '平') {
+      出.push({
+        型: '行',
+        行
+      });
+      i += 1;
+      continue;
+    }
+    let j = i;
+    while (j < 列.length && 列[j]?.型 === '平') j += 1;
+    const 数 = j - i;
+    if (数 > 门槛 && 数 > 边 * 2) {
+      for (let k = i; k < i + 边; k += 1) 出.push({
+        型: '行',
+        行: 列[k]
+      });
+      出.push({
+        型: '折',
+        数: 数 - 边 * 2,
+        行们: 列.slice(i + 边, j - 边)
+      });
+      for (let k = j - 边; k < j; k += 1) 出.push({
+        型: '行',
+        行: 列[k]
+      });
+    } else {
+      for (let k = i; k < j; k += 1) 出.push({
+        型: '行',
+        行: 列[k]
+      });
+    }
+    i = j;
+  }
+  return 出;
+}// 审查页签（2026-12-25 · M4）：统一 diff 渲染——增删着色、旧/新行号、折叠未改块。
+// 数据来自宿主 /diff：git diff（单个文件或整个仓库）或两份文本对比。
+function 改动址(页签) {
+  if (页签?.旧路径 && 页签?.新路径) {
+    return '/diff?旧=' + encodeURIComponent(页签.旧路径) + '&新=' + encodeURIComponent(页签.新路径);
+  }
+  const 部 = [];
+  if (页签?.路径) 部.push('path=' + encodeURIComponent(页签.路径));
+  部.push('base=' + encodeURIComponent(页签?.基准 || 'HEAD'));
+  return '/diff?' + 部.join('&');
+}
+function 行({
+  件
+}) {
+  const 类 = 件.型 === '加' ? 'wj-row wj-add' : 件.型 === '减' ? 'wj-row wj-del' : 件.型 === '标' ? 'wj-row wj-meta' : 'wj-row wj-ctx';
+  const 号 = 件.型 === '加' ? '+' : 件.型 === '减' ? '-' : 件.型 === '标' ? '\\' : ' ';
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: 类,
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      className: "wj-no",
+      children: 件.旧 ?? ''
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      className: "wj-no",
+      children: 件.新 ?? ''
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      className: "wj-sign",
+      children: 号
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      className: "wj-code",
+      children: 件.文 === '' ? ' ' : 件.文
+    })]
+  });
+}
+function 审查看({
+  页签
+}) {
+  const [数据, 设数据] = reactExports.useState(null);
+  const [忙, 设忙] = reactExports.useState(false);
+  const [错, 设错] = reactExports.useState('');
+  const [展, 设展] = reactExports.useState(() => new Set());
+  const [折块, 设折块] = reactExports.useState(() => new Set());
+  const 址串 = 改动址(页签);
+  const 载 = reactExports.useCallback(async () => {
+    设忙(true);
+    设错('');
+    try {
+      const r = await fetch(接口(址串));
+      const d = await r.json();
+      if (!d || !d.ok) {
+        设数据(null);
+        设错(String(d?.错误 ?? '读不到改动'));
+        return;
+      }
+      设数据(d);
+    } catch (e) {
+      设数据(null);
+      设错(String(e?.message ?? e));
+    } finally {
+      设忙(false);
+    }
+  }, [址串]);
+  reactExports.useEffect(() => {
+    设数据(null);
+    设展(new Set());
+    设折块(new Set());
+    void 载();
+  }, [载]);
+  const 解析 = reactExports.useMemo(() => 解析补丁(数据?.补丁 ?? ''), [数据?.补丁]);
+  const 换展开 = 键 => 设展(旧 => {
+    const 新 = new Set(旧);
+    if (新.has(键)) 新.delete(键);else 新.add(键);
+    return 新;
+  });
+  const 换折块 = 键 => 设折块(旧 => {
+    const 新 = new Set(旧);
+    if (新.has(键)) 新.delete(键);else 新.add(键);
+    return 新;
+  });
+  const 基准文 = 页签?.基准 === '两版' ? '两版对比' : '基准 ' + (页签?.基准 || 'HEAD');
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "wj",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "wj-bar",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        className: "wj-stat",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          className: "wj-plus",
+          children: ["＋", 数据?.加 ?? 0]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          className: "wj-minus",
+          children: ["－", 数据?.减 ?? 0]
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "wj-ref",
+        children: 基准文
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "wj-space"
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+        type: "button",
+        className: "wj-refresh",
+        onClick: () => void 载(),
+        disabled: 忙,
+        title: "重新读改动",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx(RefreshCw, {
+          size: 13
+        }), " 刷新"]
+      })]
+    }), 错 !== '' && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "wb-err",
+      children: ["读不了改动：", 错]
+    }), 忙 && 数据 === null && 错 === '' && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "wb-hint",
+      children: "正在读改动……"
+    }), 数据 !== null && 解析.文件们.length === 0 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "wb-hint",
+      children: ["没有改动（", 基准文, "）。"]
+    }), 数据?.截了 === true && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "wb-note",
+      children: "改动太长，只显示前 40 万字。"
+    }), 数据 !== null && 解析.文件们.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "wj-scroll",
+      children: 解析.文件们.map((f, fi) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "wj-filewrap",
+        children: [解析.文件们.length > 1 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "wj-file",
+          children: f.名 || '文件 ' + (fi + 1)
+        }), f.块们.length === 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "wb-hint",
+          children: "这个文件的改动不能按行显示（可能是二进制或只剩模式变化）。"
+        }), f.块们.map((块, hi) => {
+          const 键 = fi + '-' + hi;
+          const 收 = 折块.has(键);
+          const 上块 = hi > 0 ? f.块们[hi - 1] : null;
+          const 上末 = 上块 === null ? 0 : 上块.旧数 > 0 ? 上块.旧起 + 上块.旧数 - 1 : 上块.旧起;
+          const 间 = 上块 === null ? 0 : 块.旧起 - 上末 - 1;
+          const 段们 = 折行(块.行们);
+          return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "wj-hunkwrap",
+            children: [间 > 0 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+              className: "wj-gap",
+              children: ["⋯ 中间 ", 间, " 行未改（折叠）"]
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+              type: "button",
+              className: 'wj-hunk' + (收 ? ' folded' : ''),
+              onClick: () => 换折块(键),
+              title: 收 ? '展开这一块' : '收起这一块',
+              children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                className: "wj-hunk-t",
+                children: 块.头
+              }), 块.注 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                className: "wj-hunk-c",
+                children: 块.注
+              })]
+            }), !收 && 段们.map((段, si) => {
+              if (段.型 === '折') {
+                const 折键 = 键 + '-折' + si;
+                if (展.has(折键)) {
+                  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+                    children: 段.行们.map((行件, ri) => /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+                      件: 行件
+                    }, ri))
+                  }, si);
+                }
+                return /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+                  type: "button",
+                  className: "wj-fold",
+                  onClick: () => 换展开(折键),
+                  title: "展开未改的这几行",
+                  children: ["⋯ 折叠 ", 段.数, " 行未改（点开）"]
+                }, si);
+              }
+              return /*#__PURE__*/jsxRuntimeExports.jsx(行, {
+                件: 段.行
+              }, si);
+            })]
+          }, hi);
+        })]
+      }, fi))
+    })]
+  });
 }// 工作台渲染器（2026-12-25 · M0 起步，M1 扩产物）：按页签的种分派。
 // md / html / svg / 图片 / 文本；M1 加 pdf / docx / xlsx / pptx（文字版）/ 音视频 / 二进制。
 // 重型库（JSZip、docx-preview、SheetJS）不打进主包：用到才从 /vendor 动态拉。
@@ -10135,9 +10531,8 @@ const 渲染器 = /*#__PURE__*/reactExports.memo(function 渲染器({
       })]
     });
   }
-  if (页签.类 === '审查') return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
-    className: "wb-hint",
-    children: "代码审查页签在 M4 接入。"
+  if (页签.类 === '审查') return /*#__PURE__*/jsxRuntimeExports.jsx(审查看, {
+    页签: 页签
   });
   const 种 = 页签.种;
   const 路径 = 页签.路径 ?? '';
@@ -10396,7 +10791,7 @@ function 更新页签(态, id, 补丁) {
 }
 
 /** 存进 localStorage 的只有骨架：正文/大文本/种不落盘，恢复时再按路径拉。 */
-const 留的字段 = ['id', '类', '标题', '路径', '地址', '来源', '锁', '基准', '用'];
+const 留的字段 = ['id', '类', '标题', '路径', '地址', '来源', '锁', '基准', '旧路径', '新路径', '用'];
 function 存页签(态) {
   const 旧 = 规整(态);
   const 页签们 = 旧.页签们.map(x => {
@@ -10826,6 +11221,7 @@ function 工作台({
   宽,
   设宽,
   开预览,
+  开审查,
   交付们 = [],
   关
 }) {
@@ -10931,6 +11327,16 @@ function 工作台({
         onClick: 开网页,
         title: "新建网页页签（内嵌浏览器）",
         children: /*#__PURE__*/jsxRuntimeExports.jsx(Globe, {
+          size: 15
+        })
+      }), typeof 开审查 === 'function' && /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        type: "button",
+        className: "wb-btn wb-revdiff",
+        onClick: () => 开审查('', {
+          基准: 'HEAD'
+        }),
+        title: "看全部未提交改动（审查页签）",
+        children: /*#__PURE__*/jsxRuntimeExports.jsx(FileDiff, {
           size: 15
         })
       }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
@@ -12020,6 +12426,36 @@ function use工作台(通知状态) {
     设态(旧 => 开页签(旧, 来));
     设工作台开(true);
   }, []);
+
+  // 开审查页签（2026-12-25 · M4）：单个文件的 git 改动、整个仓库的未提交改动，或两版文本对比。
+  const 开审查 = reactExports.useCallback((路径 = '', 选项 = {}) => {
+    const 旧路径 = String(选项?.旧路径 ?? '');
+    const 新路径 = String(选项?.新路径 ?? '');
+    const 两版 = 旧路径 !== '' && 新路径 !== '';
+    const 基准 = 两版 ? '两版' : String(选项?.基准 ?? 'HEAD');
+    const 名 = 两版 ? 旧路径.split(/[\\/]/).pop() + ' → ' + 新路径.split(/[\\/]/).pop() : String(路径 ?? '').split(/[\\/]/).pop();
+    const 标题 = String(选项?.标题 ?? (两版 ? '两版对比' : String(路径 ?? '') !== '' ? '改动 · ' + 名 : '未提交改动'));
+    const 项 = 两版 ? {
+      类: '审查',
+      标题,
+      路径: 旧路径 + ' → ' + 新路径,
+      旧路径,
+      新路径,
+      基准,
+      来源: 选项?.来源 ?? '我',
+      状态: '就绪'
+    } : {
+      类: '审查',
+      标题,
+      路径: String(路径 ?? ''),
+      基准,
+      来源: 选项?.来源 ?? '我',
+      状态: '就绪'
+    };
+    补过.current.clear();
+    设态(旧 => 开页签(旧, 项));
+    设工作台开(true);
+  }, []);
   const 关页签$1 = reactExports.useCallback(id => 设态(旧 => 关页签(旧, id)), []);
   const 切页签$1 = reactExports.useCallback(id => 设态(旧 => 切页签(旧, id)), []);
 
@@ -12071,6 +12507,7 @@ function use工作台(通知状态) {
     宽度,
     设宽,
     开预览,
+    开审查,
     开页签: 开页签$1,
     关页签: 关页签$1,
     切页签: 切页签$1
@@ -12185,7 +12622,8 @@ function 对话({
     设态: 设工作台态,
     宽度: 工作台宽,
     设宽: 设工作台宽,
-    开预览
+    开预览,
+    开审查
   } = use工作台(通知状态);
   // 本轮交付（2026-12-25 · M0）：最近一条带 present 交付物的消息；工作台空着的时候直接摆出来
   const 本轮交付们 = reactExports.useMemo(() => {
@@ -12672,12 +13110,14 @@ function 对话({
               删: 删条,
               改: 改条,
               开预览: 开预览,
+              开审查: 开审查,
               重发: 重发
             }, 条.id) : /*#__PURE__*/jsxRuntimeExports.jsx(一条, {
               条: 条,
               删: 删条,
               改: 改条,
               开预览: 开预览,
+              开审查: 开审查,
               重发: 重发
             }, 条.id);
           }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
@@ -12690,6 +13130,7 @@ function 对话({
         宽: 工作台宽,
         设宽: 设工作台宽,
         开预览: 开预览,
+        开审查: 开审查,
         交付们: 本轮交付们,
         关: 关工作台
       })]

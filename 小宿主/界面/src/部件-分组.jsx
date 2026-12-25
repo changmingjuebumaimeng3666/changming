@@ -9,7 +9,7 @@ import { 工具块 } from './部件.jsx'
 import { use折叠卡 } from './折叠卡.js'
 
 /** 一组工具：组头一行（状态点 + 人话概括 + 参数摘要 + 次数），点开看里面每张卡。 */
-export const 工具组块 = memo(function 工具组块({ 组, 开预览, 全量 = false }) {
+export const 工具组块 = memo(function 工具组块({ 组, 开预览, 开审查, 全量 = false }) {
   // 跑过就一直开着（2026-12-24）：跑着的时候自动展开——
   // 命令的实时进展就在里面那几张卡的摘要行上，不展开就等于没这功能。
   // 跑完也别自己合上：合上了就看不到结果了。
@@ -28,7 +28,7 @@ export const 工具组块 = memo(function 工具组块({ 组, 开预览, 全量 
         <span className="fl-size">{组.数 + ' 次'}</span>
       </summary>
       <div className="pg-body">
-        {组.块们.map((p, i) => <工具块 key={i} 件={p} 开预览={开预览} 全量={全量} />)}
+        {组.块们.map((p, i) => <工具块 key={i} 件={p} 开预览={开预览} 开审查={开审查} 全量={全量} />)}
       </div>
     </details>
   )

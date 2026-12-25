@@ -1,7 +1,7 @@
 // 右侧工作台（2026-12-25 · M0）：页签栏 + 头 + 渲染区 + 状态条 + 浏览抽屉。
 // 旧「预览面板」的升级：点开就是渲染好的内容（本轮交付优先），文件树收进「浏览」抽屉。
 import { useState, useCallback, useEffect } from 'react'
-import { X, FolderOpen, FileText, Maximize2, Minimize2, Globe } from 'lucide-react'
+import { X, FolderOpen, FileText, Maximize2, Minimize2, Globe, FileDiff } from 'lucide-react'
 import { 接口 } from './接口.js'
 import { 静默 } from './静默.js'
 import { 渲染器 } from './部件-渲染器.jsx'
@@ -56,7 +56,7 @@ function 浏览抽屉({ 开预览, 关 }) {
   )
 }
 
-export function 工作台({ 态, 设态, 宽, 设宽, 开预览, 交付们 = [], 关 }) {
+export function 工作台({ 态, 设态, 宽, 设宽, 开预览, 开审查, 交付们 = [], 关 }) {
   const 页签们 = Array.isArray(态?.页签们) ? 态.页签们 : []
   const 当前 = 页签们.find((x) => x.id === 态?.当前) ?? null
   const 索引 = 当前 === null ? -1 : 页签们.findIndex((x) => x.id === 当前.id)
@@ -129,6 +129,16 @@ export function 工作台({ 态, 设态, 宽, 设宽, 开预览, 交付们 = [],
         >
           <Globe size={15} />
         </button>
+        {typeof 开审查 === 'function' && (
+          <button
+            type="button"
+            className="wb-btn wb-revdiff"
+            onClick={() => 开审查('', { 基准: 'HEAD' })}
+            title="看全部未提交改动（审查页签）"
+          >
+            <FileDiff size={15} />
+          </button>
+        )}
         <button
           type="button"
           className="wb-btn wb-browse-toggle"

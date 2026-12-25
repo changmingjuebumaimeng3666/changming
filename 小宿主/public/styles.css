@@ -118,6 +118,7 @@
   --err: #ff6b5e;
   --err-soft: #2e1d1b;
   --ok: #5ec98a;
+  --ok-soft: #1e3328;
   --think: #98a1af;
   --copper: #9aa6dc;
   /* 代码高亮（2026-12-24）：四类记号，一眼看得出是字符串还是注释。 */
@@ -2734,6 +2735,119 @@ body.zen .side { display: none; }
 }
 .wb-lockbtn:hover { background: var(--bg-hover); color: var(--text); }
 .wb-lockbtn.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+
+
+/* M4（2026-12-25）：审查页签——统一 diff，增删着色 / 旧新行号 / 折叠未改块 */
+.wj { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.wj-bar { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--dim); flex-wrap: wrap; }
+.wj-stat { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.wj-plus { color: var(--ok); }
+.wj-minus { color: var(--err); }
+.wj-ref { color: var(--ink-faint); font-size: 11.5px; }
+.wj-space { flex: 1; }
+.wj-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--text);
+  border-radius: 7px;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.wj-refresh:hover:not(:disabled) { background: var(--bg-hover); }
+.wj-refresh:disabled { opacity: .5; cursor: default; }
+.wj-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.wj-filewrap { min-width: max-content; }
+.wj-file {
+  position: sticky;
+  left: 0;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--bg-soft);
+  border-bottom: 1px solid var(--line-soft);
+}
+.wj-gap {
+  padding: 4px 10px;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  background: var(--bg-soft);
+  border-top: 1px dashed var(--line-soft);
+  border-bottom: 1px dashed var(--line-soft);
+}
+.wj-hunk {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  min-width: 100%;
+  box-sizing: border-box;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--bg-soft);
+  color: var(--dim);
+  padding: 4px 10px;
+  text-align: left;
+  cursor: pointer;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11.5px;
+}
+.wj-hunk:hover { background: var(--bg-hover); color: var(--text); }
+.wj-hunk.folded { opacity: .75; }
+.wj-hunk-t { white-space: pre; }
+.wj-hunk-c { color: var(--ink-faint); white-space: pre; }
+.wj-fold {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--bg-soft);
+  color: var(--accent);
+  padding: 4px 10px;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11.5px;
+}
+.wj-fold:hover { background: var(--bg-hover); }
+.wj-row {
+  display: flex;
+  align-items: stretch;
+  min-width: 100%;
+  width: max-content;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--text);
+}
+.wj-add { background: var(--ok-soft); }
+.wj-del { background: var(--err-soft); }
+.wj-meta { background: var(--bg-soft); color: var(--ink-faint); font-style: italic; }
+.wj-no {
+  flex: none;
+  width: 42px;
+  padding: 0 6px;
+  text-align: right;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.wj-sign { flex: none; width: 16px; text-align: center; user-select: none; }
+.wj-add .wj-sign { color: var(--ok); }
+.wj-del .wj-sign { color: var(--err); }
+.wj-code { flex: none; white-space: pre; padding-right: 12px; }
+.wb-rev-link { display: inline-flex; margin-top: 6px; font-size: 12px; }
 
 
 /* ---- 样式-折叠.css ---- */

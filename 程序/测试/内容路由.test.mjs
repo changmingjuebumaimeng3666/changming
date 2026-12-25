@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Writable } from 'node:stream'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { 注册内容 } from '../../小宿主/宿主/路由/内容.js'
 
 function 造({ 转文本 } = {}) {
@@ -156,5 +157,96 @@ test('/file：Range 请求回 206 与对应片段（音视频能拖进度）', a
     const 坏 = await 请求(处, join(场.根, '片.wav'), { 头: { range: 'bytes=99-100' } })
     assert.equal(坏.码, 416)
     assert.equal(坏.头['content-range'], 'bytes */10')
+  } finally { 场.清() }
+})
+
+async function 请求参(处, 参们) {
+  const res = 桩响应()
+  await 处({ method: 'GET', headers: {} }, res, { searchParams: new URLSearchParams(参们) })
+  if (!res.writableEnded) await new Promise((好) => res.on('finish', 好))
+  return res.取()
+}
+
+const 有git = spawnSync('git', ['--version'], { encoding: 'utf8' }).status === 0
+
+test('/diff：git diff 单文件 / 整仓 / 未跟踪新文件；基准与路径越界要拦', { skip: !有git }, async () => {
+  const 场 = 造()
+  try {
+    const git = (...参) => execFileSync('git', 参, { cwd: 场.根, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+    git('init')
+    git('config', 'user.email', 't@example.com')
+    git('config', 'user.name', 't')
+    场.写('改.txt', '第一行\n第二行\n')
+    git('add', '.')
+    git('commit', '-m', 'init')
+    场.写('改.txt', '第一行\n改过的第二行\n第三行\n')
+    场.写('新.txt', '新的一行\n新的二行\n')
+    const 处 = 场.找('/diff')
+    assert.ok(处 !== null, '要有 /diff')
+
+    const 单 = JSON.parse((await 请求参(处, { path: join(场.根, '改.txt'), base: 'HEAD' })).体)
+    assert.equal(单.ok, true)
+    assert.equal(单.名, '改.txt')
+    assert.equal(单.基准, 'HEAD')
+    assert.ok(单.补丁.includes('-第二行'), '要含删掉的行')
+    assert.ok(单.补丁.includes('+改过的第二行'), '要含新写上的行')
+    assert.ok(单.补丁.includes('+第三行'), '新增的行也要有')
+    assert.equal(单.加, 2)
+    assert.equal(单.减, 1)
+
+    const 整仓 = JSON.parse((await 请求参(处, { base: 'HEAD' })).体)
+    assert.equal(整仓.ok, true)
+    assert.ok(整仓.补丁.includes('改过的第二行'), '不指定 path 看整仓改动')
+
+    const 新 = JSON.parse((await 请求参(处, { path: join(场.根, '新.txt'), base: 'HEAD' })).体)
+    assert.equal(新.ok, true)
+    assert.ok(新.补丁.includes('+新的一行'), '未跟踪新文件按全部新增给')
+    assert.equal(新.加, 2)
+    assert.equal(新.减, 0)
+
+    const 区 = JSON.parse((await 请求参(处, { path: join(场.根, '改.txt'), base: '工作区' })).体)
+    assert.equal(区.ok, true)
+    assert.ok(区.补丁.includes('+改过的第二行'))
+
+    const 坏基 = JSON.parse((await 请求参(处, { path: join(场.根, '改.txt'), base: '--output=C:\\x' })).体)
+    assert.equal(坏基.ok, false, '怪基准要拦')
+    const 越 = JSON.parse((await 请求参(处, { path: 'C:\\Windows\\win.ini', base: 'HEAD' })).体)
+    assert.equal(越.ok, false, '允许根外要拦')
+
+    const 场2 = 造()
+    try {
+      场2.写('单独.txt', 'x')
+      const 无仓 = JSON.parse((await 请求参(场2.找('/diff'), { path: join(场2.根, '单独.txt'), base: 'HEAD' })).体)
+      assert.equal(无仓.ok, false)
+      assert.ok(String(无仓.错误).includes('git 仓库'), '不在仓库里要明说')
+    } finally { 场2.清() }
+  } finally { 场.清() }
+})
+
+test('/diff：两版文本对比（旧/新），相同与缺参', { skip: !有git }, async () => {
+  const 场 = 造()
+  try {
+    场.写('旧版.txt', 'a\nb\nc\n')
+    场.写('新版.txt', 'a\nB\nc\nd\n')
+    场.写('一样.txt', 'a\nb\nc\n')
+    const 处 = 场.找('/diff')
+    const 比 = JSON.parse((await 请求参(处, { 旧: join(场.根, '旧版.txt'), 新: join(场.根, '新版.txt') })).体)
+    assert.equal(比.ok, true)
+    assert.equal(比.基准, '两版')
+    assert.equal(比.名, '旧版.txt → 新版.txt')
+    assert.ok(比.补丁.includes('--- a/旧版.txt'), '头换成了干净文件名')
+    assert.ok(比.补丁.includes('+++ b/新版.txt'))
+    assert.ok(比.补丁.includes('-b') && 比.补丁.includes('+B') && 比.补丁.includes('+d'))
+    assert.equal(比.加, 2)
+    assert.equal(比.减, 1)
+
+    const 同 = JSON.parse((await 请求参(处, { 旧: join(场.根, '旧版.txt'), 新: join(场.根, '一样.txt') })).体)
+    assert.equal(同.ok, true)
+    assert.equal(同.补丁, '')
+    assert.equal(同.加, 0)
+    assert.equal(同.减, 0)
+
+    const 缺 = JSON.parse((await 请求参(处, { 旧: join(场.根, '旧版.txt') })).体)
+    assert.equal(缺.ok, false)
   } finally { 场.清() }
 })

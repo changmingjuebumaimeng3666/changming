@@ -5,6 +5,7 @@ import { memo, useEffect, useRef, useState } from 'react'
 import { 接口 } from './接口.js'
 import { 渲染 } from './渲染.js'
 import { 包svg文档 } from './效果图.js'
+import { 审查看 } from './部件-审查.jsx'
 
 const 脚本们 = new Map()
 
@@ -173,7 +174,7 @@ export const 渲染器 = memo(function 渲染器({ 页签 }) {
       </div>
     )
   }
-  if (页签.类 === '审查') return <div className="wb-hint">代码审查页签在 M4 接入。</div>
+  if (页签.类 === '审查') return <审查看 页签={页签} />
   const 种 = 页签.种
   const 路径 = 页签.路径 ?? ''
   const 文件址 = 接口('/file?path=' + encodeURIComponent(路径))

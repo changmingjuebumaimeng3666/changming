@@ -22,13 +22,13 @@ import { 交付物区 } from './部件-交付.jsx'
  * 早先那些长的、工具多的消息，默认只占一行，点开才渲染整条。
  * 目的是让长会话的 DOM 别一直堆着，滚动才跟手。
  */
-export const 折叠条 = memo(function 折叠条({ 条, 删, 改, 开预览, 重发 }) {
+export const 折叠条 = memo(function 折叠条({ 条, 删, 改, 开预览, 开审查, 重发 }) {
   const [开, 设开] = useState(false)
   if (开) {
     return (
       <div>
         <button className="iconbtn foldbar" onClick={() => 设开(false)}>收起这一段</button>
-        <一条 条={条} 删={删} 改={改} 开预览={开预览} 重发={重发} />
+        <一条 条={条} 删={删} 改={改} 开预览={开预览} 开审查={开审查} 重发={重发} />
       </div>
     )
   }
@@ -66,7 +66,7 @@ function 文本块({ 文本 }) {
  * 画法却还是同一套——所以把「怎么画一个块」抽出来，两边共用。
  */
 function 画块(p, i, 传) {
-  const { 开预览, 重发, 全开 } = 传
+  const { 开预览, 开审查, 重发, 全开 } = 传
   // 键要稳（2026-12-25）：拿数组下标当键，前面多插一个块（心跳标记塞在开头…），
   // 后面那个块的键就变了 → React 把它拆了重建 → 卡片跳一下，连已点的状态都丢。
   // 审批卡、工具卡自带 id，就用 id 当键；没 id 的块才退回下标。
@@ -83,7 +83,7 @@ function 画块(p, i, 传) {
   if (p.type === 'tool' && (p.名 === 'spawn_task' || p.名 === 'delegate_to_agent')) {
     return <委派块 key={键} 件={p} 开预览={开预览} 全量={全开} />
   }
-  if (p.type === 'tool') return <工具块 key={键} 件={p} 开预览={开预览} 全量={全开} />
+  if (p.type === 'tool') return <工具块 key={键} 件={p} 开预览={开预览} 开审查={开审查} 全量={全开} />
   if (p.type === 'note') return <div key={键} className={'note ' + (p.级 ?? 'cut')}>{p.text}</div>
   if (p.type === 'error') return <错误卡 key={键} 件={p} 重发={重发} />
   
@@ -169,7 +169,7 @@ function 过程头({ 走流, 秒, 起时, 计数, 过程们 }) {
   )
 }
 
-export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 }) {
+export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 开审查, 重发 }) {
   const 是它 = 条.role === 'you'
   const 走流 = 条.流式 === true && 是它
   // 本条消息的「全展开 / 全收起」总开关（2026-12-24）：
@@ -182,7 +182,7 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 })
   // 一轮跑下来几十个单行卡铺满屏，看着就是一长串噪音。
   // 主流是跑完收成一行（DSH：共执行 46 秒 ›），点开才看过程。
   // 派活卡不折：派给谁、干了什么是要紧的事，得一眼看见。
-  const 传 = { 开预览, 重发, 全开 }
+  const 传 = { 开预览, 开审查, 重发, 全开 }
   const 全部们 = 条.parts ?? []
   const 是委派 = (p) => p.type === 'tool' && (p.名 === 'spawn_task' || p.名 === 'delegate_to_agent')
   // 目标卡（2026-12-24）：单独拎出来画在最前面。它是这一轮的头，
@@ -257,7 +257,7 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 重发 })
             </summary>
             <div className="runfoldbody">
               {组们.map((组, i) => (组.类型 === '工具'
-                ? <工具组块 key={'组' + i} 组={组} 开预览={开预览} 全量={全开} />
+                ? <工具组块 key={'组' + i} 组={组} 开预览={开预览} 开审查={开审查} 全量={全开} />
                 : 画块(组.块们[0], '过' + i, 传)))}
             </div>
           </details>

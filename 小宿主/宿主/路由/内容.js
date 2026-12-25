@@ -1,7 +1,9 @@
 // 宿主 · 路由 · 内容（2026-12-04）
 // 列目录、看文件、收拖进来的东西、把文档转成文字。只碰文件与插件服务，不碰对话。
 import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync, unlinkSync, createWriteStream, createReadStream } from 'node:fs'
-import { resolve, join, sep } from 'node:path'
+import { resolve, join, sep, dirname, relative, basename } from 'node:path'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import { 在根内 } from '../../../程序/核心/路径范围.js'
 import { 静默 } from '../../../程序/核心/日志.js'
 
@@ -22,6 +24,70 @@ const 型表 = {
   mp4: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg',
 }
 const 取尾 = (名) => String(名).toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? ''
+
+// M4（2026-12-25）：审查页签的数据来源。只跑 git 只读命令（diff / rev-parse / ls-files），不过 shell。
+const 跑命令 = promisify(execFile)
+
+async function 跑git(参, 目录) {
+  try {
+    const r = await 跑命令('git', ['-C', 目录, ...参], { windowsHide: true, timeout: 12000, maxBuffer: 8 * 1024 * 1024, encoding: 'utf8' })
+    return { 码: 0, 出: String(r.stdout ?? ''), 错: String(r.stderr ?? '') }
+  } catch (e) {
+    const 码 = typeof e?.code === 'number' ? e.code : -1
+    return { 码, 出: String(e?.stdout ?? ''), 错: String(e?.stderr ?? e?.message ?? e) }
+  }
+}
+
+/** 数一下补丁里加了几行、减了几行（头里的 --- / +++ 不算）。 */
+function 数增删(补丁) {
+  let 加 = 0
+  let 减 = 0
+  for (const 行 of String(补丁 ?? '').split('\n')) {
+    if (行.startsWith('+++') || 行.startsWith('---')) continue
+    if (行.startsWith('+')) 加 += 1
+    else if (行.startsWith('-')) 减 += 1
+  }
+  return { 加, 减 }
+}
+
+/** 新文件还没进 git（untracked），git diff 是空的；这里按「全部新增」造一份统一补丁。 */
+function 造新文件补丁(相对, 文) {
+  const 行们 = String(文 ?? '').split('\n')
+  if (行们.length > 0 && 行们[行们.length - 1] === '') 行们.pop()
+  const 头 = [
+    'diff --git a/' + 相对 + ' b/' + 相对,
+    'new file mode 100644',
+    '--- /dev/null',
+    '+++ b/' + 相对,
+    '@@ -0,0 +1,' + 行们.length + ' @@',
+  ]
+  const 尾 = 行们.map((x) => '+' + x)
+  if (行们.length > 0 && !String(文).endsWith('\n')) 尾.push('\\ No newline at end of file')
+  return 头.concat(尾).join('\n') + '\n'
+}
+
+/** 两版对比时 git --no-index 的头里是绝对路径，换成干净的文件名（只动第一个 @@ 之前）。 */
+function 换两版头(补丁, 旧名, 新名) {
+  const 行们 = String(补丁 ?? '').split('\n')
+  for (let i = 0; i < 行们.length; i += 1) {
+    const l = 行们[i]
+    if (l.startsWith('@@')) break
+    if (l.startsWith('diff --git ')) 行们[i] = 'diff --git a/' + 旧名 + ' b/' + 新名
+    else if (l.startsWith('--- ')) 行们[i] = '--- a/' + 旧名
+    else if (l.startsWith('+++ ')) 行们[i] = '+++ b/' + 新名
+  }
+  return 行们.join('\n')
+}
+
+function 最近存在目录(起) {
+  let 在 = resolve(起)
+  while (!existsSync(在)) {
+    const 上 = dirname(在)
+    if (上 === 在) break
+    在 = 上
+  }
+  return 在
+}
 
 export function 注册内容(表, 依赖) {
   const { 位置, 工作篮, 取根 } = 依赖
@@ -244,6 +310,89 @@ export function 注册内容(表, 依赖) {
     } catch (e) {
       res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify({ ok: false, 错误: String(e?.message ?? e) }))
+    }
+  })
+
+  // 审查页签（2026-12-25 · M4）：/diff?path=<文件>&base=HEAD 看 git 改动；
+  // /diff?旧=<文件>&新=<文件> 对比两份文本。只读，不回传文件原文，只回统一补丁。
+  表.登记('/diff', async (req, res, url) => {
+    const 好回 = (体) => {
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+      res.end(JSON.stringify({ ok: true, ...体 }))
+    }
+    const 坏回 = (e) => {
+      res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, 错误: String(e?.message ?? e) }))
+    }
+    try {
+      const 根 = resolve(位置.允许根 ?? 位置.记忆根)
+      const 旧要 = String(url?.searchParams?.get('旧') ?? '').trim()
+      const 新要 = String(url?.searchParams?.get('新') ?? '').trim()
+      if (旧要 !== '' || 新要 !== '') {
+        if (旧要 === '' || 新要 === '') throw new Error('两版对比要同时给旧文件和新文件')
+        const 旧全 = resolve(旧要)
+        const 新全 = resolve(新要)
+        for (const 全 of [旧全, 新全]) {
+          if (!在根内(全, 根)) throw new Error('这个路径不在允许范围里')
+          if (!existsSync(全) || !statSync(全).isFile()) throw new Error('找不到：' + 全)
+          if (statSync(全).size > 2 * 1024 * 1024) throw new Error('文件太大（超过 2MB），不好对比')
+        }
+        if (readFileSync(旧全).includes(0) || readFileSync(新全).includes(0)) throw new Error('只能对比文本文件')
+        const r = await 跑git(['-c', 'core.quotepath=false', 'diff', '--no-index', '--no-color', '-U8', '--', 旧全, 新全], 根)
+        if (r.码 !== 0 && r.码 !== 1) throw new Error(String(r.错 || 'git diff 跑不起来').replace(/^fatal:\s*/, '').trim())
+        const 旧名 = basename(旧全)
+        const 新名 = basename(新全)
+        let 补丁 = r.码 === 1 ? 换两版头(r.出, 旧名, 新名) : ''
+        const 截了 = 补丁.length > 400000
+        if (截了) 补丁 = 补丁.slice(0, 400000)
+        const 计 = 数增删(补丁)
+        好回({ 路径: 旧全 + ' → ' + 新全, 名: 旧名 + ' → ' + 新名, 基准: '两版', 补丁, 加: 计.加, 减: 计.减, 截了 })
+        return
+      }
+      const 路要 = String(url?.searchParams?.get('path') ?? '').trim()
+      const 基准 = String(url?.searchParams?.get('base') ?? '').trim() || 'HEAD'
+      let 全 = ''
+      if (路要 !== '') {
+        全 = resolve(路要)
+        if (!在根内(全, 根)) throw new Error('这个路径不在允许范围里')
+      }
+      const 起目录 = 全 !== '' ? 最近存在目录(dirname(全)) : 根
+      const 顶 = await 跑git(['rev-parse', '--show-toplevel'], 起目录)
+      if (顶.码 !== 0 || 顶.出.trim() === '') throw new Error('这里不是 git 仓库，看不了改动')
+      const 仓 = 顶.出.trim()
+      let 引用们 = []
+      if (基准 === '工作区') 引用们 = []
+      else if (基准 === '暂存') 引用们 = ['--cached']
+      else if (基准 === 'HEAD' || 基准 === '全部') 引用们 = ['HEAD']
+      else {
+        if (!/^[A-Za-z0-9_][A-Za-z0-9._~^@{}\-\/]{0,100}$/.test(基准)) throw new Error('基准写得不对：' + 基准)
+        引用们 = [基准]
+      }
+      const 参 = ['-c', 'core.quotepath=false', 'diff', '--no-color', '-U8', ...引用们]
+      let 相对 = ''
+      if (全 !== '') {
+        相对 = relative(仓, 全).replace(/\\/g, '/')
+        if (相对 === '' || 相对.startsWith('..')) throw new Error('这个文件不在这个 git 仓库里')
+        参.push('--', 相对)
+      }
+      const r = await 跑git(参, 仓)
+      if (r.码 !== 0 && r.码 !== 1) throw new Error(String(r.错 || 'git diff 跑不起来').replace(/^fatal:\s*/, '').trim())
+      let 补丁 = r.出
+      if (全 !== '' && 补丁.trim() === '' && existsSync(全) && statSync(全).isFile()) {
+        const 追 = await 跑git(['ls-files', '--others', '--exclude-standard', '--', 相对], 仓)
+        if (追.码 === 0 && 追.出.trim() !== '') {
+          if (statSync(全).size > 2 * 1024 * 1024) throw new Error('新文件太大（超过 2MB），先别看')
+          const 文 = readFileSync(全, 'utf8')
+          if (文.includes('\u0000')) throw new Error('只能看文本文件')
+          补丁 = 造新文件补丁(相对, 文)
+        }
+      }
+      const 截了 = 补丁.length > 400000
+      if (截了) 补丁 = 补丁.slice(0, 400000)
+      const 计 = 数增删(补丁)
+      好回({ 路径: 全 !== '' ? 全 : 仓, 名: 全 !== '' ? basename(全) : '全部改动', 基准, 补丁, 加: 计.加, 减: 计.减, 截了 })
+    } catch (e) {
+      坏回(e)
     }
   })
 }

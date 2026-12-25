@@ -67,12 +67,20 @@ export const 思考块 = memo(function 思考块({ 文本, 自动开 = false, �
 })
 
 /** 工具：平时一行（✓ + 名字 + 参数摘要），点开看参数和结果。 */
-export const 工具块 = memo(function 工具块({ 件, 全量 = false }) {
+export const 工具块 = memo(function 工具块({ 件, 开审查, 全量 = false }) {
   const [看全, 设看全] = useState(false)
   const 跑着 = 件.态 === '跑着'
   const 出错 = 件.失败 === true
   const 参 = String(件.参 ?? '').trim()
   const 摘要 = 参数摘要(参)
+  // 审查联动（2026-12-25 · M4）：改了文件的工具卡上直接能点「看改动」。只认 edit_file / write_file。
+  const 改路径 = (() => {
+    if (件.名 !== 'edit_file' && 件.名 !== 'write_file') return ''
+    try {
+      const 物 = JSON.parse(参 || '{}')
+      return typeof 物?.path === 'string' ? 物.path.trim() : ''
+    } catch { return '' }
+  })()
   // 长命令的实时进展（2026-12-22）：命令跑着的时候，那行灰字实时滚。
   // 以前命令是个黑盒——在干什么、走到哪一步、为什么慢，界面一个字都不显示。
   const 进展 = 件.进展 ?? null
@@ -112,6 +120,9 @@ export const 工具块 = memo(function 工具块({ 件, 全量 = false }) {
               </div>
             </>
           )}
+          {改路径 !== '' && 件.失败 !== true && 件.态 !== '跑着' && typeof 开审查 === 'function' ? (
+            <button type="button" className="linkbtn wb-rev-link" onClick={() => 开审查(改路径)} title={'审查改动：' + 改路径}>看改动</button>
+          ) : null}
           {!给全 && 档.还有 > 0 ? (
             <button className="fl-more" onClick={() => 设看全(true)}>
               还有 {档.还有} 行，点这里看全量
