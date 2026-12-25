@@ -214,17 +214,17 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
             装配.工具结果(obj.出, obj.失败 === true, obj.id, obj.名, obj.图们)
             收流()
           } else if (obj.kind === 'ask') {
-            // 工具问用户一句：有选项就让他挑，没有就让他写
-            const 回 = async (答案) => {
-              await fetch(接口('/answer'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: obj.id, 答案 }) })
-            }
-            设框({
-              标题: '它要问你一句',
-              说明: obj.问题,
-              选项们: obj.选项们 ?? [],
-              动作: (值) => 回(String(值?.文本 ?? 值?.值 ?? '')),
-              取消动作: () => 回(''),
+            // 2026-12-25：跟审批卡一样，不再走 App 的整屏弹框（设框）——
+            // 收进这条消息的 parts，由 对话.jsx 的弹层画在输入框上面，一个位置两种卡。
+            改末条(它id, (条) => {
+              条.parts.push({
+                type: 'ask',
+                id: obj.id,
+                问题: obj.问题 ?? '',
+                选项们: Array.isArray(obj.选项们) ? obj.选项们 : [],
+              })
             })
+            滚到底()
           } else if (obj.kind === 'approval') {
             // 审批不弹窗（2026-12-02 照 DSH）：直接作为一条卡片长在对话里
             改末条(它id, (条) => {

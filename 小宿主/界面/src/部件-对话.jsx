@@ -9,7 +9,7 @@ import { 槽位 } from './挂点.jsx'
 import { 用滚动跟随 } from './滚动跟随.js'
 import { 思考块, 工具块, 注入块, 心跳块, 摘要块卡 } from './部件.jsx'
 import { 一条, 折叠条 } from './部件-消息.jsx'
-import { 审批卡 } from './部件-审批.jsx'
+import { 审批卡, 提问卡 } from './部件-审批.jsx'
 import { 输入区 } from './部件-输入.jsx'
 import { 工作台 } from './部件-工作台.jsx'
 import { 排队念, 切句, 设报语音错, 停播放 } from './语音门面.js'
@@ -37,8 +37,8 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
   }, [条们])
 
   const [输入, 设输入] = useState('')
-  // 审批（2026-12-25 18:30）：审批卡不再长在流里，改成盖在输入框上面的弹层，
-  // 点一下就下去。「已答」表记着哪几张点过了。
+  // 审批卡 / 提问卡（2026-12-25）：都住在输入框上面的弹层里，共用这一份「已答」表。
+  // 点一下就下去（审批记 允许/拒绝，提问记 答了）。
   const [审批答, 设审批答] = useState({})
   const 设审批态 = useCallback((id, 态) => {
     if (!id) return
@@ -48,9 +48,8 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
     const 出 = []
     for (const 条 of 条们) {
       for (const p of (条.parts ?? [])) {
-        if (p?.type !== 'approval') continue
-        const 态 = 审批答[p.id]
-        if (态 === '允许' || 态 === '拒绝') continue   // 点过了：不上了
+        if (p?.type !== 'approval' && p?.type !== 'ask') continue
+        if (审批答[p.id]) continue   // 点过了：不上了
         出.push(p)
       }
     }
@@ -388,8 +387,9 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
         {待审们.length > 0 && (
           <div className="appovl">
             <div className="appovlin">
-              {待审们.map((p) => (
-                <审批卡 key={String(p.id)} 件={p} 设答={设审批态} 通知={通知状态} />
+              {待审们.map((p) => (p.type === 'ask'
+                ? <提问卡 key={String(p.id)} 件={p} 设答={设审批态} 通知={通知状态} />
+                : <审批卡 key={String(p.id)} 件={p} 设答={设审批态} 通知={通知状态} />
               ))}
             </div>
           </div>

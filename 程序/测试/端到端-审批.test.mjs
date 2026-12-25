@@ -78,7 +78,8 @@ async function 走一遍(允许) {
     } else {
       assert.equal(existsSync(目标), false, '点了拒绝，文件居然落了盘（答了：' + 说明 + '）')
     }
-  })
+  // 2026-12-25：站「工作区档」上验（DSH_SANDBOX=1）——「完全权限」下守门不问，这条路测的是会问的那档。
+  }, { 环境: { DSH_SANDBOX: '1' } })
   return { 状态, 说明 }
 }
 

@@ -52,5 +52,8 @@ function 加环境覆盖(位置) {
   出.__环境覆盖 = 管着的
   if (process.env.DSH_HEARTBEAT === '0') 出.心跳开关 = false
   if (process.env.DSH_SANDBOX === '0') 出.沙箱开 = false
+  // 2026-12-25：'1' = 明确要开着沙箱。测试要跟 配置.json 里那一档脱钩——
+  // 「完全权限」（沙箱开=false）现在守门不问，审批那几条端到端得站在「工作区档」上验。
+  if (process.env.DSH_SANDBOX === '1') 出.沙箱开 = true
   return 出
 }

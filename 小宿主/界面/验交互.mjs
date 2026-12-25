@@ -62,6 +62,7 @@ const 观察们 = []
 
 // —— 假后端 ————————————————————————————————————————————————
 const 批过 = []
+const 答过 = []
 const 消息 = {
   role: 'assistant',
   seq: 1,
@@ -69,6 +70,7 @@ const 消息 = {
   parts: [
     { type: 'text', text: '我要写个文件。' },
     { type: 'approval', id: 'a1', 工具: 'write_file', 路径们: ['E:/长命/临时/x.txt'], 原因: '写可写根外面' },
+    { type: 'ask', id: 'q1', 问题: '要发哪一台？', 选项们: ['甲', '乙'] },
   ],
 }
 窗.fetch = async (u, o) => {
@@ -84,6 +86,10 @@ const 消息 = {
     批过.push(JSON.parse(String(o?.body ?? '{}')))
     return { ok: true, json: async () => ({ ok: true, 说明: '允许这一次' }) }
   }
+  if (a.includes('/answer')) {
+    答过.push(JSON.parse(String(o?.body ?? '{}')))
+    return { ok: true, json: async () => ({ ok: true }) }
+  }
   return { ok: true, json: async () => ({}) }
 }
 for (const 段 of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) { try { 窗.eval(段[1]) } catch (e) { 静默(e, '验交互') } }
@@ -94,18 +100,32 @@ const 失败们 = []
 查(失败们, 查新鲜(join(这里, 'src'), 产物).新鲜, '产物比源码新（改了源码要先打包）')
 const 文档 = 窗.document
 
-// —— 一、审批卡：盖在输入框上面的弹层，点完就下去 ————————————
-const 卡 = 文档.querySelector('.appovl .appcard')
-查(失败们, 卡 !== null, '审批卡在弹层里画出来了（不是长在流里）')
+// —— 一、审批卡 + 提问卡：同一个弹层（盖在输入框上），点完就下去 ————————————
+const 卡们 = 文档.querySelectorAll('.appovl .appcard')
+查(失败们, 卡们.length === 2, '审批卡和提问卡都画在同一个弹层里（现在有 ' + 卡们.length + ' 张）')
+const 卡 = 卡们[0]
+查(失败们, 卡 !== null && 卡 !== undefined, '审批卡在弹层里画出来了（不是长在流里）')
 查(失败们, 文档.querySelector('.msgcol .appcard') === null, '对话流里没有审批卡了')
 查(失败们, 卡?.closest('.inputdock') !== null && 卡?.closest('.inputdock') !== undefined, '弹层挂在输入区上（盖住输入框）')
 查(失败们, (卡?.textContent ?? '').includes('write_file'), '卡上写着是哪个工具要越界')
 查(失败们, (卡?.textContent ?? '').includes('允许一次') && (卡?.textContent ?? '').includes('拒绝'), '两个按钮都在')
-const 允许 = 文档.querySelector('.appovl .appyes')
+// 提问卡：跟审批卡同一个地方（不再走整屏弹框），问题是「要发哪一台？」，两个选项
+const 问卡 = 卡们[1]
+查(失败们, (问卡?.textContent ?? '').includes('它要问你一句'), '提问卡也在同一个弹层里')
+查(失败们, (问卡?.textContent ?? '').includes('要发哪一台？'), '提问卡上写着问题')
+查(失败们, 文档.querySelectorAll('.appovl .appchoice').length === 2, '两个选项按钮在')
+// 点掉审批卡（允许一次）→ 审批那张下去，提问这张还在
+const 允许 = [...文档.querySelectorAll('.appovl .appyes')].find((b) => b.textContent === '允许一次')
 允许?.dispatchEvent(new 窗.MouseEvent('click', { bubbles: true }))
 await 等(300)
-查(失败们, 文档.querySelector('.appovl') === null, '点完「允许一次」，弹层就下去了')
 查(失败们, 批过.length === 1 && 批过[0].id === 'a1' && 批过[0].允许 === true, '审批真的送到后端了（id + 允许）')
+查(失败们, 文档.querySelectorAll('.appovl .appcard').length === 1, '点完「允许一次」，审批那张下去了，提问这张还在')
+查(失败们, 文档.querySelector('.appovl .appcard')?.textContent.includes('要发哪一台？') === true, '剩下的是提问卡')
+// 点选项「甲」→ POST /answer，弹层就下去了
+文档.querySelector('.appovl .appchoice')?.dispatchEvent(new 窗.MouseEvent('click', { bubbles: true }))
+await 等(300)
+查(失败们, 答过.length === 1 && 答过[0].id === 'q1' && 答过[0].答案 === '甲', '回答真的送到后端了（id + 答案）')
+查(失败们, 文档.querySelector('.appovl') === null, '答完提问卡，弹层就下去了')
 
 // —— 二、右栏：占位的一栏，不浮在正文上 ————————————————————————
 const 样式 = readFileSync(join(这里, '..', 'public', 'styles.css'), 'utf8')

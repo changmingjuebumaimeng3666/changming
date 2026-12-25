@@ -591,6 +591,18 @@ body, textarea { font-family: var(--font-chat); }
 .appactions .appno:hover { border-color: var(--err); color: var(--err); }
 .appactions .appyes { background: var(--accent); border-color: var(--accent); color: var(--white); }
 .appactions .appyes:hover { background: var(--accent-hover); }
+/* 提问卡（2026-12-25）：跟审批卡同一个弹层——选项竖排；没有选项就自己写一句 */
+.appchoices { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.appchoice {
+  text-align: left; font-size: 14px; padding: 8px 12px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line2); background: var(--panel); color: var(--text);
+  transition: border-color 100ms ease, background 100ms ease;
+}
+.appchoice:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.appinput {
+  flex: 1; font-size: 14px; padding: 6px 10px; border-radius: 7px;
+  border: 1px solid var(--line2); background: var(--panel); color: var(--text);
+}
 .approvalstate { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--copper); margin-bottom: 6px; }
 .approvalstate .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--copper); display: inline-block; }
 .approvalcode {

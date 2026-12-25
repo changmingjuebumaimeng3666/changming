@@ -196,7 +196,7 @@ export const 一条 = memo(function 一条({ 条, 删, 改, 开预览, 开审查
   const 组们 = 算分组(过程们)
   // 交付物（2026-12-24）：present 标出的产物从过程流里拎出来，正文下面单独出大卡。
   const 交付们 = 抠交付们(全部们)
-  const 其余们 = 全部们.filter((p) => p.type !== 'goal' && p.type !== 'approval' && (!(p.type === 'think' || p.type === 'tool') || 是委派(p)))
+  const 其余们 = 全部们.filter((p) => p.type !== 'goal' && p.type !== 'approval' && p.type !== 'ask' && (!(p.type === 'think' || p.type === 'tool') || 是委派(p)))
   const 秒 = 共执行秒(条)
   // 2026-12-24：跑着也收成一行（点开才展开）；跑完照样收着。
   const 折过程 = 过程们.length > 0

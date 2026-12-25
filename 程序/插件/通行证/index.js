@@ -74,6 +74,14 @@ export default {
   apply(ctx, config = {}) {
     const 记 = typeof config?.记 === 'function' ? config.记 : () => {}
     喊 = 记
+    // 2026-12-25 修：拨沙箱要拨到这个根的环境上。
+    // 12-22 环境分离之后，不带环的 设沙箱() 改的是「默认环境」，主脑的 ctx.环境 纹丝不动
+    // —— 通行证记着「开了」，命令却还照旧走沙箱（node --test 起不了子进程那种 EPERM）。
+    const 环 = ctx?.环境 ?? undefined
+    const 设沙箱到根 = async (开) => {
+      const { 设沙箱 } = await import(工作台模块)
+      设沙箱({ 开, 模式: 'workspace-write' }, 环)
+    }
     let 定时器 = null
     let 当前 = null // { 分钟, 原因, 到 }
 
@@ -82,8 +90,7 @@ export default {
 
     const 关回 = async (谁) => {
       try {
-        const { 设沙箱 } = await import(工作台模块)
-        设沙箱({ 开: true, 模式: 'workspace-write' })
+        await 设沙箱到根(true)
       } catch (e) { 静默(e, '插件') }
       写配置(true)
       // 通行证一关，守门立刻恢复弹卡（核心那份状态也清掉）
@@ -100,15 +107,14 @@ export default {
       try {
         const 悬 = 还挂着()
         const 配 = 读配置()
-        const { 设沙箱 } = await import(工作台模块)
         if (悬) {
-          设沙箱({ 开: true, 模式: 'workspace-write' })
+          await 设沙箱到根(true)
           写配置(true)
           关通行证()
           记审计({ 动作: '关', 触发: '开机自检', 说明: '上次开了没关，自动恢复', 原定分钟: 悬.分钟 ?? null })
           记('通行证：开机自检发现上次没关回，已恢复沙箱')
         } else if (配 && 配['沙箱开'] === false) {
-          设沙箱({ 开: true, 模式: 'workspace-write' })
+          await 设沙箱到根(true)
           写配置(true)
           记审计({ 动作: '关', 触发: '开机自检（配置不一致）' })
           记('通行证：配置里沙箱是关的但没有对应通行证，已拉回')
@@ -142,8 +148,7 @@ export default {
         if (要 > 30) { 要 = 30; 夹 = '（被夹到 30 分钟）' }
 
         try {
-          const { 设沙箱 } = await import(工作台模块)
-          设沙箱({ 开: false, 模式: 'workspace-write' })
+          await 设沙箱到根(false)
         } catch (e) {
           return '拨不动运行时沙箱：' + String(e?.message ?? e)
         }

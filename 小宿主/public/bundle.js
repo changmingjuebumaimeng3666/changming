@@ -8996,7 +8996,7 @@ const 一条 = /*#__PURE__*/reactExports.memo(function 一条({
   const 组们 = 算分组(过程们);
   // 交付物（2026-12-24）：present 标出的产物从过程流里拎出来，正文下面单独出大卡。
   const 交付们 = 抠交付们(全部们);
-  const 其余们 = 全部们.filter(p => p.type !== 'goal' && p.type !== 'approval' && (!(p.type === 'think' || p.type === 'tool') || 是委派(p)));
+  const 其余们 = 全部们.filter(p => p.type !== 'goal' && p.type !== 'approval' && p.type !== 'ask' && (!(p.type === 'think' || p.type === 'tool') || 是委派(p)));
   const 秒 = 共执行秒(条);
   // 2026-12-24：跑着也收成一行（点开才展开）；跑完照样收着。
   const 折过程 = 过程们.length > 0;
@@ -9178,6 +9178,77 @@ function 审批卡({
         className: "appyes",
         onClick: () => 回(true),
         children: "允许一次"
+      })]
+    })]
+  });
+}
+
+// 提问卡（2026-12-25）：跟审批卡同一个弹层位置——问的是「是什么」，不是「许不许」。
+// 以前它走 App 的整屏弹框（设框），跟审批卡像两个世界；现在都从输入框上面出来，
+// 点一个选项（或自己写一句）就下去，POST /answer。
+function 提问卡({
+  件,
+  设答,
+  通知
+}) {
+  const 选项们 = Array.isArray(件.选项们) ? 件.选项们 : [];
+  const [自己写, 设自己写] = reactExports.useState('');
+  const 回 = async 答案 => {
+    设答?.(件.id, '答了'); // 先收起来：点了就下去，不答等网络来回
+    try {
+      const r = await fetch(接口('/answer'), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          id: 件.id,
+          答案: String(答案 ?? '')
+        })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (d.ok === false) {
+        // 过期了 / 答过了：让它回来，别让人以为答上了
+        设答?.(件.id, '');
+        通知?.(String(d.说明 ?? d.错误 ?? '这个回答没送到'));
+      }
+    } catch (e) {
+      设答?.(件.id, '');
+      通知?.('回答没发出去：' + (e?.message ?? e));
+      静默(e, '部件-审批');
+    }
+  };
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "appcard",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "apphead",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("i", {
+        className: "appdot"
+      }), "它要问你一句"]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "appbody",
+      children: 件.问题
+    }), 选项们.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "appchoices",
+      children: 选项们.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "appchoice",
+        onClick: () => 回(x),
+        children: x
+      }, i))
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "appactions",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("input", {
+        className: "appinput",
+        value: 自己写,
+        placeholder: 选项们.length > 0 ? '或者自己写' : '写点什么',
+        onChange: e => 设自己写(e.target.value),
+        onKeyDown: e => {
+          if (e.key === 'Enter') 回(自己写);
+        }
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        className: "appyes",
+        onClick: () => 回(自己写),
+        children: "回答"
       })]
     })]
   });
@@ -12111,26 +12182,17 @@ function use发送({
             装配.工具结果(obj.出, obj.失败 === true, obj.id, obj.名, obj.图们);
             收流();
           } else if (obj.kind === 'ask') {
-            // 工具问用户一句：有选项就让他挑，没有就让他写
-            const 回 = async 答案 => {
-              await fetch(接口('/answer'), {
-                method: 'POST',
-                headers: {
-                  'content-type': 'application/json'
-                },
-                body: JSON.stringify({
-                  id: obj.id,
-                  答案
-                })
+            // 2026-12-25：跟审批卡一样，不再走 App 的整屏弹框（设框）——
+            // 收进这条消息的 parts，由 对话.jsx 的弹层画在输入框上面，一个位置两种卡。
+            改末条(它id, 条 => {
+              条.parts.push({
+                type: 'ask',
+                id: obj.id,
+                问题: obj.问题 ?? '',
+                选项们: Array.isArray(obj.选项们) ? obj.选项们 : []
               });
-            };
-            设框({
-              标题: '它要问你一句',
-              说明: obj.问题,
-              选项们: obj.选项们 ?? [],
-              动作: 值 => 回(String(值?.文本 ?? 值?.值 ?? '')),
-              取消动作: () => 回('')
             });
+            滚到底();
           } else if (obj.kind === 'approval') {
             // 审批不弹窗（2026-12-02 照 DSH）：直接作为一条卡片长在对话里
             改末条(它id, 条 => {
@@ -12703,8 +12765,8 @@ function 对话({
     return [];
   }, [条们]);
   const [输入, 设输入] = reactExports.useState('');
-  // 审批（2026-12-25 18:30）：审批卡不再长在流里，改成盖在输入框上面的弹层，
-  // 点一下就下去。「已答」表记着哪几张点过了。
+  // 审批卡 / 提问卡（2026-12-25）：都住在输入框上面的弹层里，共用这一份「已答」表。
+  // 点一下就下去（审批记 允许/拒绝，提问记 答了）。
   const [审批答, 设审批答] = reactExports.useState({});
   const 设审批态 = reactExports.useCallback((id, 态) => {
     if (!id) return;
@@ -12717,9 +12779,8 @@ function 对话({
     const 出 = [];
     for (const 条 of 条们) {
       for (const p of 条.parts ?? []) {
-        if (p?.type !== 'approval') continue;
-        const 态 = 审批答[p.id];
-        if (态 === '允许' || 态 === '拒绝') continue; // 点过了：不上了
+        if (p?.type !== 'approval' && p?.type !== 'ask') continue;
+        if (审批答[p.id]) continue; // 点过了：不上了
         出.push(p);
       }
     }
@@ -13212,7 +13273,11 @@ function 对话({
         className: "appovl",
         children: /*#__PURE__*/jsxRuntimeExports.jsx("div", {
           className: "appovlin",
-          children: 待审们.map(p => /*#__PURE__*/jsxRuntimeExports.jsx(审批卡, {
+          children: 待审们.map(p => p.type === 'ask' ? /*#__PURE__*/jsxRuntimeExports.jsx(提问卡, {
+            件: p,
+            设答: 设审批态,
+            通知: 通知状态
+          }, String(p.id)) : /*#__PURE__*/jsxRuntimeExports.jsx(审批卡, {
             件: p,
             设答: 设审批态,
             通知: 通知状态
