@@ -36,7 +36,14 @@ function 造场() {
 
 test('配置层：readConfig 说清「这一把」——哪个接口、哪把钥匙、哪个地址、哪种适配器', () => {
   const 根 = 造场()
+  const 复原 = 存环境()
   try {
+    // 2026-12-25：宿主把真 .env 的 DEEPSEEK_API_KEY 灌进了 process.env，子进程会带下来；
+    // readConfig 里环境变量优先（那是运行时真相）——要验「钥匙从 .env 的变量名取」，
+    // 先把手上的这几个清干净，用完 复原() 还回去。
+    delete process.env.DEEPSEEK_API_KEY
+    delete process.env.DEEPSEEK_BASE_URL
+    delete process.env.DEEPSEEK_MODEL
     const 器 = 造配置(根)
     器.readEnv()
     const 读 = 器.readConfig()
