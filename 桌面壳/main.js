@@ -7,6 +7,8 @@ const { spawn } = require('node:child_process')
 const fs = require('node:fs')
 const http = require('node:http')
 const path = require('node:path')
+const { 装浏览器 } = require('./浏览器视图.cjs')
+const { 起内嵌桥 } = require('./内嵌桥.cjs')
 
 // 这台机器上 Chromium 的沙箱子进程会崩（STATUS_BREAKPOINT 0x80000003），
 // 社区口径是加这个开关才起得来（2026-12-02 实测：不加连 --version 都不打印）。
@@ -189,6 +191,8 @@ async function 拉内核() {
 
 let 窗 = null
 let 托盘 = null
+let 浏览器 = null
+let 桥 = null
 app.退出中 = false
 const 图标 = path.join(__dirname, 'icon.ico')
 
@@ -255,10 +259,20 @@ if (!只有一个) {
   })
 }
 
+// 证书错误一律拦下，不给「忽略继续」（2026-12-25 · M2 内嵌浏览器安全）
+app.on('certificate-error', (事件, _wc, 网址, _错, _证, 回调) => {
+  try { 事件.preventDefault() } catch {}
+  记('拦了证书错误：' + 网址)
+  try { 回调(false) } catch {}
+})
+
 app.whenReady().then(async () => {
   记('whenReady 到了')
   开始看语音()
   await 拉内核()
+  // 内嵌浏览器（M2）：视图池 + 本机桥，开窗之前挂好 IPC
+  浏览器 = 装浏览器({ 根, 取窗口: () => 窗, 记 })
+  桥 = 起内嵌桥({ 根, 取视图们: () => (浏览器 ? 浏览器.摘要() : []), 记 })
   开窗()
   建托盘()
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) 开窗() })
@@ -266,6 +280,8 @@ app.whenReady().then(async () => {
 
 app.on('before-quit', () => {
   app.退出中 = true
+  try { if (浏览器) 浏览器.收尾() } catch {}
+  try { if (桥) 桥.关() } catch {}
   停语音看护()
   // 退出时把语音收掉：它是壳拉起来的，别留孤儿
   try { if (语音进程 !== null) 语音进程.kill() } catch {}

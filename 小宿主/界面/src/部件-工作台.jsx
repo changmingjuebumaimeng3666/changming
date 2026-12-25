@@ -1,12 +1,13 @@
 // 右侧工作台（2026-12-25 · M0）：页签栏 + 头 + 渲染区 + 状态条 + 浏览抽屉。
 // 旧「预览面板」的升级：点开就是渲染好的内容（本轮交付优先），文件树收进「浏览」抽屉。
 import { useState, useCallback, useEffect } from 'react'
-import { X, FolderOpen, FileText, Maximize2, Minimize2 } from 'lucide-react'
+import { X, FolderOpen, FileText, Maximize2, Minimize2, Globe } from 'lucide-react'
 import { 接口 } from './接口.js'
 import { 静默 } from './静默.js'
 import { 渲染器 } from './部件-渲染器.jsx'
+import { 浏览器页签 } from './部件-浏览器页签.jsx'
 import { 交付物区 } from './部件-交付.jsx'
-import { 关页签 as 关页签模型, 切页签 as 切页签模型, 种文 } from './工作台.js'
+import { 开页签 as 开页签模型, 关页签 as 关页签模型, 切页签 as 切页签模型, 种文 } from './工作台.js'
 
 function 浏览抽屉({ 开预览, 关 }) {
   const [目录, 设目录] = useState(null)
@@ -63,9 +64,14 @@ export function 工作台({ 态, 设态, 宽, 设宽, 开预览, 交付们 = [],
   const [专注, 设专注] = useState(false)
 
   const 切 = (id) => 设态((旧) => 切页签模型(旧, id))
+  const 开网页 = () => 设态((旧) => 开页签模型(旧, { 类: '浏览器', 标题: '新网页', 地址: 'about:blank', 来源: '我', 状态: '就绪' }))
   const 关一个 = (e, id) => {
     e?.stopPropagation?.()
+    const 要关 = 页签们.find((x) => x.id === id)
     设态((旧) => 关页签模型(旧, id))
+    if (要关?.类 === '浏览器') {
+      try { window.壳?.浏览器?.关?.(id)?.catch?.(() => {}) } catch (err) { 静默(err, '工作台') }
+    }
     if (页签们.length <= 1) 设抽屉开(false)
   }
   const 关工作台 = () => { 设抽屉开(false); 设专注(false); 关?.() }
@@ -117,6 +123,14 @@ export function 工作台({ 态, 设态, 宽, 设宽, 开预览, 交付们 = [],
         </div>
         <button
           type="button"
+          className="wb-btn wb-newweb"
+          onClick={开网页}
+          title="新建网页页签（内嵌浏览器）"
+        >
+          <Globe size={15} />
+        </button>
+        <button
+          type="button"
           className="wb-btn wb-browse-toggle"
           onClick={() => 设抽屉开((v) => !v)}
           title="浏览文件"
@@ -140,7 +154,7 @@ export function 工作台({ 态, 设态, 宽, 设宽, 开预览, 交付们 = [],
         <span className="wb-title">{当前 === null ? '本轮产物' : (当前.标题 || 当前.地址 || '未命名')}</span>
         <span className="wb-path" title={当前?.路径 ?? 当前?.地址 ?? ''}>{当前?.路径 ?? 当前?.地址 ?? ''}</span>
       </div>
-      <div className="wb-body">
+      <div className={'wb-body' + (当前?.类 === '浏览器' ? ' wb-body-web' : '')}>
         {当前 === null ? (
           <div className="wb-land">
             {交付们.length > 0 ? (
@@ -153,6 +167,8 @@ export function 工作台({ 态, 设态, 宽, 设宽, 开预览, 交付们 = [],
             )}
             <button type="button" className="wb-browsebtn" onClick={() => 设抽屉开(true)}>浏览文件</button>
           </div>
+        ) : 当前.类 === '浏览器' ? (
+          <浏览器页签 key={当前.id} 页签={当前} 遮挡={抽屉开} 设态={设态} />
         ) : (
           <渲染器 key={当前.id} 页签={当前} />
         )}
