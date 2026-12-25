@@ -20,7 +20,7 @@ import { use工作台 } from './预览.js'
 import { use收件 } from './收件.js'
 import { 静默 } from './静默.js'
 
-export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, 设用量, 提醒, 设提醒, 清提醒, 刷新, 设框, 有框 = false, 可见 = true }) {
+export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, 设用量, 提醒, 设提醒, 清提醒, 压缩态, 设压缩态, 刷新, 设框, 有框 = false, 可见 = true }) {
   // 一次只画这么多条，多的收在上面：三百多条全画一遍，打字会卡（2026-12-01）
   const [显示条数, 设显示条数] = useState(40)
   useEffect(() => { 设报语音错((m) => 通知状态(m + "（点一下页面再试）")) }, [通知状态])
@@ -304,31 +304,59 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
   const 发 = use发送({
     改末条, 滚到底,
     条们, 设条们, 忙, 设忙, 输入, 设输入, 图片们, 设图片们, 文件们, 设文件们,
-    通知状态, 刷新, 自动念, 排队念, 切句, 设用量, 设框, 设提醒, 干活档, 目标档,
+    通知状态, 刷新, 自动念, 排队念, 切句, 设用量, 设框, 设提醒, 设压缩态, 干活档, 目标档,
   })
   // 重发（2026-12-13 M5）：错误卡、起手句要「原样再发一次」，走一个稳定壳指向最新的 发，
   // 否则把会变的 发 直接传下去，消息列表的 memo 就废了。
   const 发Ref = useRef(发)
   useEffect(() => { 发Ref.current = 发 }, [发])
   const 重发 = useCallback((文) => { 发Ref.current(文) }, [])
+  // 手动收也走两拍（2026-12-25）：点了只挂账+让主脑写稿；这里盯到收手结束，再把待压状态刷出来。
+  const [收着, 设收着] = useState(false)
+  const 收一段 = useCallback(async () => {
+    if (收着) return
+    设收着(true)
+    try {
+      const r = await fetch(接口('/compact'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+      const d = await r.json()
+      if (!d.ok) { window.alert(d.错误 ?? '没收到'); return }
+      if (d.开始 === false) { window.alert(d.说明 ?? '现在收不了'); await 刷新(); return }
+      清提醒()
+      let 收完 = false
+      for (let i = 0; i < 120; i += 1) {
+        await new Promise((ok) => setTimeout(ok, i === 0 ? 200 : 500))
+        try {
+          const s = await fetch(接口('/compact/status'))
+          const st = await s.json()
+          if (设压缩态) 设压缩态(st?.压缩态 ?? null)
+          if (st?.在收 === false) { 收完 = true; break }
+        } catch (e) { 静默(e, '对话') }
+      }
+      await 刷新()
+      if (!收完) 通知状态?.('收段还在跑，稍后刷新看结果')
+    } catch (e) { window.alert('收不动：' + e.message) } finally { 设收着(false) }
+  }, [收着, 清提醒, 刷新, 设压缩态, 通知状态])
 
   return (
     <>
+      {压缩态 && (
+        <div className="compactbar">
+          <span>
+            {压缩态.摘要稿
+              ? `待压 seq ${压缩态.起}–${压缩态.止}：${压缩态.写者}已写好摘要稿（${压缩态.稿字} 字），下一轮开头过账替换。`
+              : `待压 seq ${压缩态.起}–${压缩态.止}（${压缩态.条数} 条，约 ${压缩态.token >= 1000 ? Math.round((压缩态.token || 0) / 1000) + 'k' : (压缩态.token || 0)} token）：摘要稿还没落笔，等主脑写。`}
+          </span>
+        </div>
+      )}
       {提醒 && (
         <div className="nudge">
           <span>表层估到 {(提醒.估 / 10000).toFixed(1)} 万 token，过了软线（{(提醒.软线 / 10000).toFixed(0)} 万）。硬线在 {(提醒.硬线 / 10000).toFixed(0)} 万。</span>
           <button
             className="nudgeb"
-            onClick={async () => {
-              try {
-                const r = await fetch(接口('/compact'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
-                const d = await r.json()
-                if (d.ok) { 清提醒(); await 刷新() }
-                else window.alert(d.错误 ?? '没收到')
-              } catch (e) { window.alert('收不动：' + e.message) }
-            }}
+            disabled={收着}
+            onClick={收一段}
           >
-            收一段
+            {收着 ? '收着…' : '收一段'}
           </button>
         </div>
       )}
@@ -407,8 +435,6 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
     </>
   )
 }
-
-
 
 
 

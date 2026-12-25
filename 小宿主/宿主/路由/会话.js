@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { 投影历史 } from '../历史投影.js'
 import { 最近说的 } from '../最近说的.js'
 import { 静默 } from '../../../程序/核心/日志.js'
+import { 取压缩态 } from '../../../程序/核心/压缩.js'
 
 export function 注册会话(表, 依赖) {
   const { SESSIONS, 取当前号, 读会话元, 写会话元, 取会话, dayStr, 开会话, readBody, 存账本, 取轮状态 } = 依赖
@@ -62,8 +63,10 @@ export function 注册会话(表, 依赖) {
   表.登记('/history', async (req, res) => {
     const 会话 = 取会话()
     const 果 = 投影历史(会话, dayStr)
+    let 压缩态 = null
+    try { 压缩态 = 取压缩态(会话) } catch (e) { 静默(e, '会话') }
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
-    res.end(JSON.stringify(果))
+    res.end(JSON.stringify({ ...果, 压缩态 }))
   })
   表.登记('/recent-sayings', async (req, res) => {
     // 右栏「最近说过」（2026-12-13）：真·对话记录，带时间戳，界面自己算「几分钟前」。

@@ -5,7 +5,7 @@
 // 现在改成：压缩那一刻，主脑带着自己的回合、工具轨迹和当时的思考，自己写这段摘要。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { 原生会话 } from '../核心/会话.js'
@@ -47,6 +47,32 @@ test('造片段请求：图只留路径，不读成 base64', () => {
   const 文本 = JSON.stringify(消息)
   assert.ok(文本.includes('一张图.png'), '留了路径')
   assert.ok(!文本.includes('base64'), '没读成 base64')
+})
+
+test('主脑写摘要：用完整正上下文，范围用系统标记圈出', async () => {
+  const 会 = 造会话()
+  let 收到 = null
+  const 主脑写摘要 = 造主脑写摘要({
+    调模型静: async (msgs, tools) => {
+      收到 = { msgs, tools }
+      return { content: '主脑那版\n\n' + '正文'.repeat(200) }
+    },
+    稳定: '稳定段',
+    archiveRoot: '',
+  })
+  const 文 = await 主脑写摘要(会, { start: 会.surface.nodes[1], end: 会.surface.nodes[3], startIdx: 1, endIdx: 3 }, {}, () => {})
+  assert.ok(文.includes('主脑那版'))
+  assert.ok(收到 !== null, '静默通道被叫了')
+  const 全 = JSON.stringify(收到.msgs)
+  assert.ok(全.includes('外外外'), '范围外的前文也带着（完整正上下文）')
+  assert.ok(全.includes('内内内'), '要摘的那段在')
+  assert.ok(全.includes('思考痕迹'), '当时的思考在')
+  assert.ok(全.includes('工具结果标记'), '工具结果在')
+  assert.ok(全.includes('【摘要范围开始'), '有范围起点标记')
+  assert.ok(全.includes('【摘要范围结束'), '有范围终点标记')
+  assert.deepEqual(收到.tools, [], '不给工具')
+  const 指令 = String(收到.msgs.at(-1).content)
+  assert.ok(指令.includes('你在给自己刚经历过的那段对话写'), '带的是主脑那版提示词')
 })
 
 test('写摘要：主脑在场就用主脑那份，摘要机不用叫', async () => {
@@ -113,46 +139,85 @@ test('写回上下文：主脑写的用普通抬头，转述的那份必须带�
   }
 })
 
-test('跑一轮：压缩那一刻把「主脑自己写摘要」这条路接上了', async () => {
+test('跑一轮：到线只挂账、主脑在完整正上下文写摘要稿，下一轮开头才过账', async () => {
   const 根 = mkdtempSync(join(tmpdir(), '一轮-主脑摘要-'))
   try {
     const 茅房 = join(根, '茅房')
     const 会 = new 原生会话('端到端')
-    const 记 = { 静默被叫: 0, 请求: null, 工具: null, 主脑回调: null }
-    const ctx = {
-      session: 会,
-      tools: null,
-      compaction: {
-        压对话: async (会话, 选项, log, 写摘要, 主脑写摘要) => {
-          记.主脑回调 = 主脑写摘要
-          return null
-        },
-      },
-    }
+    const 记 = { 静默们: [], 通知们: [], 请求们: [] }
+    const 胖 = '记'.repeat(140000)
+    const ctx = { session: 会, tools: null }
     const 调模型静 = async (msgs, tools) => {
-      记.静默被叫 += 1
-      记.请求 = msgs
-      记.工具 = tools
+      记.静默们.push({ msgs, tools })
       return { content: '主脑写的摘要\n\n' + '正文'.repeat(200) }
     }
-    await 跑一轮(ctx, {
-      你说: '你好',
-      调模型: async () => ({ content: '我在。' }),
+    const 选项 = {
+      archiveRoot: 茅房,
+      手动: true,
+      thresholdTokens: 0,
+      retainTokens: 1000,
+      minKeepTokens: 100,
+      maxSingleCutTokens: 120000,
+      keepRecentHours: 0,
+      minKeepRecentHours: 1,
+      summaryBlock: true,
+      snapshotEnabled: false,
+      personaHydrate: false,
+      天摘要: false,
+    }
+    const 跑 = async (说) => 跑一轮(ctx, {
+      你说: 说,
+      调模型: async (msgs) => { 记.请求们.push(msgs); return { content: '我在。' } },
       调模型静,
       判模型: async () => '',
-      选项: { archiveRoot: 茅房, personaHydrate: false, 水合宽限毫秒: 300, 天摘要: false },
+      选项,
       log: () => {},
+      通知: (事件) => 记.通知们.push(事件),
     })
-    assert.equal(typeof 记.主脑回调, 'function', '主脑写摘要的回调传到了压缩服务')
 
-    const 范围 = { startIdx: 0, endIdx: 会.surface.nodes.length - 1 }
-    const 文 = await 记.主脑回调(会, 范围, {}, () => {}, '')
-    assert.equal(记.静默被叫, 1, '走的是静默通道，没有往聊天流推')
-    assert.ok(文.includes('主脑写的摘要'), '拿的是主脑那版')
-    assert.deepEqual(记.工具, [], '不给工具，摘要不许调工具')
-    const 指令 = String(记.请求[记.请求.length - 1].content)
+    await 跑('第一段：' + 胖)
+    assert.equal(记.静默们.length, 0, '第一轮还没到能挑段的时候，不写摘要')
+    const 二 = await 跑('第二段：' + 胖)
+    assert.equal(二.压果?.待压, true, '第二轮到线只挂账：' + JSON.stringify(二.压果))
+    assert.equal(二.压果?.摘要稿, true, '主脑写好了摘要稿')
+    assert.equal(二.压果?.file, undefined, '这一轮还不写归档、不动表层')
+    assert.ok(JSON.stringify(会.surfaceEvents()).includes('第一段：记记'), '到线后表层原文还在')
+    assert.ok(!会.allEvents().some((e) => e.type === 'compaction/start'), '这一轮还没有开始替换表层')
+
+    assert.equal(记.静默们.length, 1, '主脑在静默通道写了一次摘要')
+    const 次 = 记.静默们[0]
+    assert.deepEqual(次.tools, [], '不给工具，摘要不许调工具')
+    const 文 = JSON.stringify(次.msgs)
+    assert.ok(文.includes('第一段：'), '被压的那段在完整上下文里')
+    assert.ok(文.includes('我在'), '本轮刚说完的话也在（正上下文）')
+    assert.ok(文.includes('第二段：'), '范围外的新话作背景也在')
+    assert.ok(文.includes('【摘要范围开始'), '圈出了摘要起点')
+    assert.ok(文.includes('【摘要范围结束'), '圈出了摘要终点')
+    const 指令 = String(次.msgs.at(-1).content)
+    assert.equal(次.msgs.at(-1).role, 'system')
     assert.ok(指令.includes('你在给自己刚经历过的那段对话写'), '带的是主脑那版提示词')
-    assert.ok(JSON.stringify(记.请求).includes('我在'), '片段里有主脑自己说过的话')
+    const 卡们 = 记.通知们.filter((e) => e.kind === 'tool' && e.名 === '写摘要')
+    assert.equal(卡们.length, 1, '正文里该出一张「写摘要」工具卡')
+
+    const 类们 = 会.allEvents().map((e) => e.type)
+    assert.ok(类们.includes('compaction/pending'), '待压记在账本')
+    assert.ok(类们.includes('compaction/summary-draft'), '摘要稿记在账本')
+    const 表文 = JSON.stringify(会.surfaceEvents())
+    assert.ok(!表文.includes('compaction/pending'), '待压不许进表层')
+    assert.ok(!表文.includes('compaction/summary-draft'), '摘要稿不许进表层')
+
+    const 三 = await 跑('第三段：' + 胖)
+    assert.ok(三.压果?.file, '第三轮开头才过账：' + JSON.stringify(三.压果))
+    assert.ok(existsSync(三.压果.path), '归档文件落盘了：' + 三.压果.path)
+    const 过账后 = JSON.stringify(会.surfaceEvents())
+    assert.ok(!过账后.includes('第一段：记记'), '过账后表层老原文被换掉')
+    assert.ok(过账后.includes('正文正文'), '表层里是主脑写的摘要正文')
+    assert.ok(过账后.includes(三.压果.compactionId + '.jsonl'), '表层里有归档指针')
+    assert.ok(!过账后.includes('事后转述'), '主脑写的那份不是转述')
+    assert.ok(JSON.stringify(会.allEvents()).includes('第一段：'), '账本原文一条不少')
+    const 主请求 = JSON.stringify(记.请求们.at(-1))
+    assert.ok(!主请求.includes('第一段：记记'), '过账后的主对话请求不再带那段老原文')
+    assert.ok(主请求.includes('正文正文'), '过账后的主对话请求带着主脑写的摘要')
   } finally {
     rmSync(根, { recursive: true, force: true })
   }

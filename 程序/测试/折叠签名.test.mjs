@@ -40,7 +40,8 @@ test('折叠合成把 system 和 user 当字符串传给判模型', async () => 
     assert.equal(calls.length, 1, '字数合格时不该重试')
     assert.equal(typeof calls[0][0], 'string', '第一参应是 system 字符串')
     assert.equal(typeof calls[0][1], 'string', '第二参应是 user 字符串')
-    assert.equal(calls[0][2], 1200)
+    // 2026-12-25：开思考的模型 1200 额度会被思考吃光，给 6000 留出正文余量
+    assert.equal(calls[0][2], 6000)
     assert.match(calls[0][0], /目标长度/)
     assert.match(calls[0][1], /第 1 段/)
   } finally {

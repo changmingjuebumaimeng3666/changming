@@ -11911,6 +11911,7 @@ function use发送({
   设用量,
   设框,
   设提醒,
+  设压缩态,
   条们,
   设条们,
   忙,
@@ -12211,13 +12212,20 @@ function use发送({
           } else if (obj.kind === 'nudge') {
             设提醒(obj);
           } else if (obj.kind === 'compact') {
-            改末条(它id, 条 => {
-              条.parts.push({
-                type: 'note',
-                级: 'cut',
-                text: `（压缩了一段：${obj.条} 条 → 归档 ${obj.归档}）`
-              });
-            });
+            if (obj.阶段 === '状态') {
+              if (设压缩态) 设压缩态(obj.压缩态 ?? null);
+            } else {
+              if (obj.归档) {
+                改末条(它id, 条 => {
+                  条.parts.push({
+                    type: 'note',
+                    级: 'cut',
+                    text: `（压缩了一段：${obj.条} 条 → 归档 ${obj.归档}）`
+                  });
+                });
+              }
+              if (obj.压缩态 !== undefined && 设压缩态) 设压缩态(obj.压缩态 ?? null);
+            }
           } else if (obj.kind === 'heartbeat') {
             改末条(它id, 条 => {
               条.parts.unshift({
@@ -12733,6 +12741,8 @@ function 对话({
   提醒,
   设提醒,
   清提醒,
+  压缩态,
+  设压缩态,
   刷新,
   设框,
   有框 = false,
@@ -13142,6 +13152,7 @@ function 对话({
     设用量,
     设框,
     设提醒,
+    设压缩态,
     干活档,
     目标档
   });
@@ -13154,32 +13165,68 @@ function 对话({
   const 重发 = reactExports.useCallback(文 => {
     发Ref.current(文);
   }, []);
+  // 手动收也走两拍（2026-12-25）：点了只挂账+让主脑写稿；这里盯到收手结束，再把待压状态刷出来。
+  const [收着, 设收着] = reactExports.useState(false);
+  const 收一段 = reactExports.useCallback(async () => {
+    if (收着) return;
+    设收着(true);
+    try {
+      const r = await fetch(接口('/compact'), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: '{}'
+      });
+      const d = await r.json();
+      if (!d.ok) {
+        window.alert(d.错误 ?? '没收到');
+        return;
+      }
+      if (d.开始 === false) {
+        window.alert(d.说明 ?? '现在收不了');
+        await 刷新();
+        return;
+      }
+      清提醒();
+      let 收完 = false;
+      for (let i = 0; i < 120; i += 1) {
+        await new Promise(ok => setTimeout(ok, i === 0 ? 200 : 500));
+        try {
+          const s = await fetch(接口('/compact/status'));
+          const st = await s.json();
+          if (设压缩态) 设压缩态(st?.压缩态 ?? null);
+          if (st?.在收 === false) {
+            收完 = true;
+            break;
+          }
+        } catch (e) {
+          静默(e, '对话');
+        }
+      }
+      await 刷新();
+      if (!收完) 通知状态?.('收段还在跑，稍后刷新看结果');
+    } catch (e) {
+      window.alert('收不动：' + e.message);
+    } finally {
+      设收着(false);
+    }
+  }, [收着, 清提醒, 刷新, 设压缩态, 通知状态]);
   return /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
-    children: [提醒 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    children: [压缩态 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "compactbar",
+      children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        children: 压缩态.摘要稿 ? `待压 seq ${压缩态.起}–${压缩态.止}：${压缩态.写者}已写好摘要稿（${压缩态.稿字} 字），下一轮开头过账替换。` : `待压 seq ${压缩态.起}–${压缩态.止}（${压缩态.条数} 条，约 ${压缩态.token >= 1000 ? Math.round((压缩态.token || 0) / 1000) + 'k' : 压缩态.token || 0} token）：摘要稿还没落笔，等主脑写。`
+      })
+    }), 提醒 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       className: "nudge",
       children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
         children: ["表层估到 ", (提醒.估 / 10000).toFixed(1), " 万 token，过了软线（", (提醒.软线 / 10000).toFixed(0), " 万）。硬线在 ", (提醒.硬线 / 10000).toFixed(0), " 万。"]
       }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
         className: "nudgeb",
-        onClick: async () => {
-          try {
-            const r = await fetch(接口('/compact'), {
-              method: 'POST',
-              headers: {
-                'content-type': 'application/json'
-              },
-              body: '{}'
-            });
-            const d = await r.json();
-            if (d.ok) {
-              清提醒();
-              await 刷新();
-            } else window.alert(d.错误 ?? '没收到');
-          } catch (e) {
-            window.alert('收不动：' + e.message);
-          }
-        },
-        children: "收一段"
+        disabled: 收着,
+        onClick: 收一段,
+        children: 收着 ? '收着…' : '收一段'
       })]
     }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       className: "workspace",
@@ -15711,6 +15758,8 @@ function App() {
     设字体
   } = use外观();
   const [提醒, 设提醒] = reactExports.useState(null);
+  // 两拍压缩的当前状态（2026-12-25）：待压区间、摘要稿写好了没有。刷新/回合结束/手动轮询同步。
+  const [压缩态, 设压缩态] = reactExports.useState(null);
 
   // 有轮在跑时不刷历史（2026-12-10 不发飘）：账本要整轮跑完才写，
   // 这时候刷历史会把正在跑的那一轮整份顶掉——发出去的话会从界面上消失，模型却还在跑。
@@ -15744,6 +15793,7 @@ function App() {
           流式: false
         })));
         if (d.用量) 设用量(d.用量);
+        设压缩态(d.压缩态 ?? null);
       } catch (e) {
         静默(e, 'App');
       }
@@ -15944,6 +15994,8 @@ function App() {
               提醒: 提醒,
               设提醒: 设提醒,
               清提醒: () => 设提醒(null),
+              压缩态: 压缩态,
+              设压缩态: 设压缩态,
               刷新: 刷新会话,
               设框: 设框,
               有框: 框 !== null,

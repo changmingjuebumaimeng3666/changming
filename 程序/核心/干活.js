@@ -7,6 +7,7 @@ import { 后置四件 } from './后置.js'
 import { 装提示词 } from './装配.js'
 import { 跑工具循环 } from './循环.js'
 import { 设修剪 } from './配平.js'
+import { 应用待压 } from './压缩.js'
 
 // 改文件 = 动过这些写文件的工具；验证 = 成功跑过命令（退出码 0）。
 const 改文件工具 = new Set(['edit_file', 'write_file'])
@@ -246,6 +247,9 @@ export async function 干活(ctx, { 你说, 附件们 = [], 来源 = '', 调模�
   log('info', '【干活档】这一轮走任务闭环（改文件必验证 + critic）')
   设修剪(选项.手动 === true
     || (Number(选项.实测提示) > 0 && Number(选项.实测提示) >= (Number(选项.thresholdTokens) || 550000)))
+  // 上一轮到线时只挂了账、主脑写好了摘要稿；这一轮开头先过账（同 一轮.js）。
+  let 过账 = null
+  try { 过账 = await 应用待压(会话, 选项, log, 判模型 ? (s, u) => 判模型(s, u, 20000) : null) } catch (e) { log('warn', '过账失败：' + (e?.message ?? e)) }
 
   // 一、收话
   const 用户块 = [{ type: 'text', text: 你说 }]
@@ -273,7 +277,7 @@ export async function 干活(ctx, { 你说, 附件们 = [], 来源 = '', 调模�
   // 拆计划 + 逐步骤循环 + 步骤摘要。主脑干活档不传 子目标，走下面的现状路径，一个字节都不受影响。
   if (选项.子目标 === true) {
     const 果 = await 子目标干活({ ctx, 会话, archiveRoot, 你说, 验收标准, 附件们, 来源, 调模型, 调模型静, 判模型, 选项, log, 通知, 该停 })
-    return { 回复: 果.回复, 判断块: null, 原文块: '', 尾巴长: 0, 圈数: 果.圈数, 压果: null, 掐果: null, 折果: null, 天果: null, 提示清单: [], 步骤数: 果.步骤数 }
+    return { 回复: 果.回复, 判断块: null, 原文块: '', 尾巴长: 0, 圈数: 果.圈数, 压果: 过账, 掐果: null, 折果: null, 天果: null, 提示清单: [], 步骤数: 果.步骤数 }
   }
 
   // 四、提示词装配（干活不水合：判断块/原文块都空；子代理走极简，不注人格）
@@ -285,12 +289,12 @@ export async function 干活(ctx, { 你说, 附件们 = [], 来源 = '', 调模�
   // 叫停后不再跑压缩/折叠/天摘要；锁要尽快松开
   if (typeof 该停 === 'function' && 该停()) {
     log('info', '用户叫停，跳过这一轮的后置压缩/折叠/天摘要')
-    return { 回复, 判断块: null, 原文块: '', 尾巴长: 带用法.length, 圈数, 压果: null, 掐果: null, 折果: null, 天果: null, 提示清单, 叫停: true }
+    return { 回复, 判断块: null, 原文块: '', 尾巴长: 带用法.length, 圈数, 压果: 过账, 掐果: null, 折果: null, 天果: null, 提示清单, 叫停: true }
   }
 
   // 六、后置
   const 后置 = await 后置四件({ 会话, 选项, ctx, 判模型, 调模型静, 稳定, archiveRoot, log, 通知, 该停 })
   const 掐果 = null
 
-  return { 回复, 判断块: null, 原文块: '', 尾巴长: 带用法.length, 圈数, 压果: 后置.压果, 掐果, 折果: 后置.折果, 天果: 后置.天果, 提示清单 }
+  return { 回复, 判断块: null, 原文块: '', 尾巴长: 带用法.length, 圈数, 压果: 过账 ?? 后置.压果, 掐果, 折果: 后置.折果, 天果: 后置.天果, 提示清单 }
 }

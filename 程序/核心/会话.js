@@ -51,6 +51,9 @@ export class 原生会话 {
       }
       // 新事件自己也不进表层，这一条只是留个痕
       nextNodes = 留
+    } else if (op.op === 'none') {
+      // 只进账本、不进表层（待压区间、摘要稿这类内部状态用；重启回放时也不会改表层）。
+      nextNodes = [...this.#nodes]
     } else {
       throw new Error(`surfaceOp: 不认识的 op「${op.op}」`)
     }

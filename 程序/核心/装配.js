@@ -6,6 +6,33 @@ import { 读画像两份, 位置段, 地盘与许可 } from './画像.js'
 import { 候选清单 } from '../dsh-study/lib/判断库.js'
 import { 静默 } from './日志.js'
 
+/** 只拼稳定段，不碰会话、不碰全局段落表。手动收段在闲时调用，拿到的就是这一轮会用的那份人格/工具/地盘。 */
+export function 造稳定段({ 选项, ctx, log = () => {}, 极简 = false, 任务头 = '' }) {
+  const archiveRoot = 选项?.archiveRoot
+  const 段们 = 极简
+    ? [
+        { 名: '子代理', 序: 5, 文本: '你是长命的子代理，主脑派你干一件活。只干这一件，干完把结果回报，别聊天、别扩范围、别注水。' },
+        ...(任务头 !== '' ? [{ 名: '任务头', 序: 6, 文本: 任务头 }] : []),
+        { 名: '工具用法', 序: 20, 文本: typeof ctx?.tools?.用法 === 'function' ? ctx.tools.用法() : 工具用法() },
+        { 名: '地盘与许可', 序: 30, 文本: 地盘与许可(选项) },
+        { 名: '我在哪', 序: 35, 文本: 位置段(选项) },
+      ]
+    : (() => {
+        const { 宪法 } = (ctx?.persona?.读画像 ? ctx.persona.读画像(log) : 读画像两份(archiveRoot, log))
+        return [
+          { 名: '宪法', 序: 10, 文本: 宪法 },
+          { 名: '工具用法', 序: 20, 文本: typeof ctx?.tools?.用法 === 'function' ? ctx.tools.用法() : 工具用法() },
+          { 名: '地盘与许可', 序: 30, 文本: 地盘与许可(选项) },
+          { 名: '我在哪', 序: 35, 文本: 位置段(选项) },
+        ]
+      })()
+  return 段们
+    .filter((x) => String(x.文本 ?? '').trim() !== '')
+    .sort((a, b) => a.序 - b.序 || String(a.名).localeCompare(String(b.名)))
+    .map((x) => String(x.文本).trim())
+    .join('\n\n')
+}
+
 /**
  * 装提示词。
  * @returns {{稳定:string, 带用法:string[], 提示清单:any[]}}

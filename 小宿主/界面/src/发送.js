@@ -25,7 +25,7 @@ export function 中断本轮() {
   }
 }
 
-export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
+export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒, 设压缩态,
   条们, 设条们, 忙, 设忙, 输入, 设输入, 图片们, 设图片们, 文件们, 设文件们, 通知状态, 刷新, 自动念, 排队念, 切句, 干活档, 目标档,
 }) {
 
@@ -243,7 +243,14 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
           } else if (obj.kind === 'nudge') {
             设提醒(obj)
           } else if (obj.kind === 'compact') {
-            改末条(它id, (条) => { 条.parts.push({ type: 'note', 级: 'cut', text: `（压缩了一段：${obj.条} 条 → 归档 ${obj.归档}）` }) })
+            if (obj.阶段 === '状态') {
+              if (设压缩态) 设压缩态(obj.压缩态 ?? null)
+            } else {
+              if (obj.归档) {
+                改末条(它id, (条) => { 条.parts.push({ type: 'note', 级: 'cut', text: `（压缩了一段：${obj.条} 条 → 归档 ${obj.归档}）` }) })
+              }
+              if (obj.压缩态 !== undefined && 设压缩态) 设压缩态(obj.压缩态 ?? null)
+            }
           } else if (obj.kind === 'heartbeat') {
             改末条(它id, (条) => { 条.parts.unshift({ type: 'heartbeat', ...obj }) })
           } else if (obj.kind === 'prompt') {
@@ -291,7 +298,6 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒,
 
   return 发
 }
-
 
 
 

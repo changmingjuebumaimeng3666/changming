@@ -211,8 +211,9 @@ export async function 合成一天(天, 块们, callModel) {
 
   let 回 = ''
   try {
-    // 额度给 6000：输出五百来字，思考会吃一点
-    回 = String(await callModel(系统词(), 问, 6000) ?? '')
+    // 额度给 10000：输出五百来字，开思考的模型（deepseek-flash）思考能吃到五千多，
+    // 6000 实盘里偶尔整笔被思考吃光、正文回空，天摘要就漏写了（2026-12-25）
+    回 = String(await callModel(系统词(), 问, 10000) ?? '')
   } catch (e) {
     静默(e, '天摘要')
     return null

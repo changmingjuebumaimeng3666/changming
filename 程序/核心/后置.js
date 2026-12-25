@@ -1,6 +1,8 @@
 // 一轮的后置（2026-12-23 从 一轮.js 抽出）：压缩 / 折叠 / 天摘要，每一步单独兜住。
 // 一轮和干活共用的收尾段——压对话、折窗口、补天摘要，跟「怎么收工」无关。
-import { 压一轮 } from './压缩.js'
+// 2026-12-25：自动压缩改成两拍——到线只挂账（表层不动），主脑在完整正上下文里写摘要稿，
+// 下一轮开头再由 应用待压 替换表层。手动 /compact 仍走 压一轮 立即式。
+import { 压一轮挂账, 写摘要, 存摘要稿 } from './压缩.js'
 import { 折叠一轮 } from './折叠.js'
 import { 补天摘要 } from './天摘要.js'
 import { 造主脑写摘要 } from './主脑摘要.js'
@@ -13,14 +15,25 @@ export async function 后置四件({ 会话, 选项, ctx, 判模型, 调模型�
   let 压果 = null
   try {
     // 摘要额度抬到 20000（2026-12-06）：判模型默认给 1200，思考一吃就空，摘要只能留指针
-    const 写摘要 = 判模型 ? (s, u) => 判模型(s, u, 20000) : null
-    // 压缩那一刻让主脑自己写这段摘要：它带着自己的回合、工具轨迹和当时的思考来写，
-    // 写出来的是「我经历过什么」，不是旁观者从文字里推出来的结论。
-    // 走静默通道——摘要不是回复，不能流到页面上去。
-    const 主脑写摘要 = 造主脑写摘要({ 调模型静, 稳定, archiveRoot, 通知, 该停 })
-    压果 = ctx?.compaction?.压对话
-      ? await ctx.compaction.压对话(会话, 选项, log, 写摘要, 主脑写摘要)
-      : await 压一轮(会话, 选项, log, 写摘要, 主脑写摘要)
+    const 摘要机 = 判模型 ? (s, u) => 判模型(s, u, 20000) : null
+    // 到线只挂账：挑好待压段记进账本，表层原文一个字不动、不写归档。
+    const 挂 = 压一轮挂账(会话, 选项, log)
+    if (挂 !== null) {
+      // 主脑在完整正上下文里写这段摘要（范围由系统标记圈出），不是只拿被压段另拼一个片段。
+      // 走静默通道——摘要不是回复，不能流到页面上去。
+      let 稿 = null
+      if (挂.摘要稿 !== true) {
+        const 主脑写摘要 = 造主脑写摘要({ 调模型静, 稳定, archiveRoot, 通知, 该停 })
+        const 范围 = { start: 挂.start, end: 挂.end, startIdx: 挂.startIdx, endIdx: 挂.endIdx, tokens: 挂.tokens }
+        const digest = await 写摘要(会话, 范围, 选项, log, 摘要机, 主脑写摘要)
+        if (digest !== null && typeof digest.long === 'string' && digest.long.trim() !== '') {
+          稿 = 存摘要稿(会话, 挂, digest, log)
+        } else {
+          log('warn', `摘要稿没写成（待压 seq ${挂.start}–${挂.end} 留着，下一轮再试）`)
+        }
+      }
+      压果 = { ...挂, 摘要稿: 挂.摘要稿 === true || 稿 !== null }
+    }
   } catch (error) {
     log('warn', `压缩挂了：${error?.message ?? error}`)
   }

@@ -506,10 +506,10 @@ export async function 写摘要(session, range, options, log, callModel, 主脑�
 }
 
 /**
- * 压一轮：量水位 → 挑段 → 写摘要 → 落盘。没到线、挑不出段都返回 null。
- * options: archiveRoot / thresholdTokens / retainTokens / summarySampleChars
+ * 挑待压段（内部）：量水位 → 到线 → 挑段 → 手动锁 / 配平挪界。
+ * 只读表层、不写摘要、不动表层；没到线或挑不出段返回 null。
  */
-export async function 压一轮(session, options, log = () => {}, callModel = null, 主脑写摘要 = null) {
+function 挑待压段(session, options, log) {
   // 挑段之前先把悬空的工具调用补上（2026-12-02）：
   // 不补的话配平数回不到零，pickRange 永远找不到安全切点，日志只写「挑不出能压的段」。
   补悬空(session, log)
@@ -518,7 +518,7 @@ export async function 压一轮(session, options, log = () => {}, callModel = nu
   // 2026-12-25：自动压缩只认接口真数。真数没回来（刚重启、或这一轮没报 usage）就别拿
   // 「估算 × 系数」去撞线——系数是压缩前的旧账（24.551 把 16 万估成 414 万），白烧一次压缩、
   // 还把缓存全打掉。手动收（你亲手点的那种）照旧能走估算。
-  if (options.手动 !== true && m.真数 <= 0) {
+  if (options?.手动 !== true && m.真数 <= 0) {
     log('info', '压一轮：这轮没拿到接口真数，自动压缩先等一轮')
     return null
   }
@@ -527,12 +527,12 @@ export async function 压一轮(session, options, log = () => {}, callModel = nu
   const total = m.真数 > 0 ? m.totalTokens : Math.round(Number(m.估合计 ?? m.totalTokens) * (Number(m.系数) || 1))
   if (total <= 0) return null
   log('info', `压一轮：水位 ${total}（${m.真数 > 0 ? '接口真数' : '估算'}，估算合计 ${m.估合计}，系数 ${m.系数}）`)
-  const threshold = options.手动 === true ? 0 : (Number(options.thresholdTokens) || 20000)
+  const threshold = options?.手动 === true ? 0 : (Number(options.thresholdTokens) || 20000)
   if (total < threshold) {
     log('info', `压一轮：${total} token，没到线（${threshold}）`)
     return null
   }
-  const retain = Number(options.retainTokens) || 8000
+  const retain = Number(options?.retainTokens) || 8000
   // 手动收走简单路：复杂挑段在小宿主上一直被拒（时间闸/配对/预算叠在一起），
   // 而手动收本来就是「我挑段、你点头」，给它一条直路（2026-12-01）。
   // 手动收也要守三道锁（照插件，2026-12-02）：时间闸、单次上限、保底。手动不是后门。
@@ -573,6 +573,32 @@ export async function 压一轮(session, options, log = () => {}, callModel = nu
       range = { start: 节点们[s], end: 节点们[e], startIdx: s, endIdx: e, tokens }
     }
   } catch (e) { 静默(e, '压缩') }
+  return { range, m, total, threshold }
+}
+
+/**
+ * 压一轮：量水位 → 挑段 → 写摘要 → 落盘。没到线、挑不出段都返回 null。
+ * 手动 /compact 路由与旧调用方仍走这条立即式；自动压缩走 压一轮挂账 → 应用待压 两拍。
+ * options: archiveRoot / thresholdTokens / retainTokens / summarySampleChars
+ */
+export async function 压一轮(session, options, log = () => {}, callModel = null, 主脑写摘要 = null) {
+  if (options?.两拍 === true) {
+    const 挂 = 压一轮挂账(session, options, log)
+    if (挂 === null) return null
+    if (挂.摘要稿 !== true) {
+      const digest = await 写摘要(session, { ...挂 }, options, log, callModel, 主脑写摘要)
+      if (digest !== null && typeof digest.long === 'string' && digest.long.trim() !== '') {
+        存摘要稿(session, 挂, digest, log)
+      } else {
+        log('warn', `手动收：摘要稿没写成（待压 seq ${挂.start}–${挂.end} 留着）`)
+        return { ...挂, 待压: true, 摘要稿: false }
+      }
+    }
+    return { ...挂, 待压: true, 摘要稿: true }
+  }
+  const 挑 = 挑待压段(session, options, log)
+  if (挑 === null) return null
+  const range = 挑.range
   const digest = await 写摘要(session, range, options, log, callModel, 主脑写摘要)
   const result = writeCompaction(session, range, options, digest, log)
   const 归档 = 写归档(session, range, result.shadowedSeqs ?? [], options, log, result.compactionId, result.day)
@@ -590,6 +616,154 @@ export async function 压一轮(session, options, log = () => {}, callModel = nu
       .catch((e) => log('warn', `归档打标挂了：${e?.message ?? e}`))
   }
   return { ...result, ...归档 }
+}
+
+// ---------- 自动压缩两拍（2026-12-25）：到线只挂账 → 主脑写摘要稿 → 下一轮开头过账 ----------
+
+/** 从账本翻待压：最新的、区间还在表层里、没作废的；再配它最新的摘要稿。 */
+export function 取待压(session) {
+  const 事 = typeof session?.allEvents === 'function' ? session.allEvents() : []
+  const 作废 = new Set()
+  for (const e of 事) {
+    if (e?.type === 'compaction/pending-dropped') {
+      const id = e.data?.id
+      if (typeof id === 'string') 作废.add(id)
+    }
+  }
+  const 节点们 = session?.surface?.nodes ?? []
+  let pending = null
+  for (let i = 事.length - 1; i >= 0; i -= 1) {
+    const e = 事[i]
+    if (e?.type !== 'compaction/pending') continue
+    const d = e.data ?? {}
+    if (typeof d.id !== 'string' || 作废.has(d.id)) continue
+    if (!节点们.includes(d.start) || !节点们.includes(d.end)) continue
+    pending = { ...d }
+    break
+  }
+  if (pending === null) return null
+  let draft = null
+  for (let i = 事.length - 1; i >= 0; i -= 1) {
+    const e = 事[i]
+    if (e?.type === 'compaction/summary-draft' && e.data?.id === pending.id) {
+      draft = { ...e.data }
+      break
+    }
+  }
+  return { pending, draft }
+}
+
+/** 给页面看的两拍状态：有待压就返回区间、条数、摘要稿写好没有；没有就是 null。 */
+export function 取压缩态(session) {
+  const 待 = 取待压(session)
+  if (待 === null) return null
+  const { pending, draft } = 待
+  const 节点们 = session?.surface?.nodes ?? []
+  const s = 节点们.indexOf(pending.start)
+  const e = 节点们.indexOf(pending.end)
+  return {
+    待压: true,
+    摘要稿: draft !== null,
+    起: pending.start,
+    止: pending.end,
+    条数: s >= 0 && e >= s ? e - s + 1 : 0,
+    token: Number(pending.tokens) || 0,
+    短: draft?.short ?? '',
+    稿字: draft ? String(draft.long ?? '').length : 0,
+    写者: draft ? (draft.转述 === true ? '摘要机' : '主脑') : '',
+  }
+}
+
+/**
+ * 到线只挂账：挑好段、写一条只进账本的 compaction/pending，表层原文一个字不动、不写归档。
+ * 已有没作废的待压就复用它，不另挂一段。
+ */
+export function 压一轮挂账(session, options, log = () => {}) {
+  const 已有 = 取待压(session)
+  if (已有 !== null) {
+    log('info', `压一轮：已有待压 seq ${已有.pending.start}–${已有.pending.end}，不另挂`)
+    return { ...已有.pending, 待压: true, 已有: true, 摘要稿: 已有.draft !== null }
+  }
+  const 挑 = 挑待压段(session, options, log)
+  if (挑 === null) return null
+  const { range, total, threshold } = 挑
+  const id = `待-${Date.now().toString(36)}-${randomUUID().slice(0, 4)}`
+  const pending = {
+    id,
+    start: range.start,
+    end: range.end,
+    startIdx: range.startIdx,
+    endIdx: range.endIdx,
+    tokens: range.tokens,
+    total,
+    threshold,
+    at: Date.now(),
+  }
+  session.append('compaction/pending', pending, { surfaceOp: { op: 'none' } })
+  log('info', `压一轮：到线挂账 seq ${range.start}–${range.end}，约 ${range.tokens} token，表层先不动`)
+  return { ...pending, 待压: true, 摘要稿: false }
+}
+
+/** 把主脑（或兜底摘要机）写好的摘要稿记进账本，和待压区间钉在一起。 */
+export function 存摘要稿(session, pending, digest, log = () => {}) {
+  if (typeof pending?.id !== 'string' || pending.id === '') return null
+  if (!digest || typeof digest.long !== 'string' || digest.long.trim() === '') return null
+  const 已有 = 取待压(session)
+  if (已有 !== null && 已有.pending.id === pending.id && 已有.draft !== null) return 已有.draft
+  const draft = {
+    id: pending.id,
+    short: digest.short ?? null,
+    long: digest.long.trim(),
+    转述: digest.转述 === true,
+    at: Date.now(),
+  }
+  session.append('compaction/summary-draft', draft, { surfaceOp: { op: 'none' } })
+  log('info', `摘要稿已存：待压 ${pending.id}，长 ${draft.long.length} 字${draft.转述 ? '（转述兜底）' : ''}`)
+  return draft
+}
+
+/**
+ * 下一轮开头过账：有待压 + 摘要稿 → 用摘要稿替换表层 seq 区间 → 写归档 → compaction/end。
+ * 缺稿、区间已失效或写失败都返回 null（失败时把它作废，别每轮反复撞同一段）。
+ */
+export async function 应用待压(session, options, log = () => {}, callModel = null) {
+  const 待 = 取待压(session)
+  if (待 === null) return null
+  const { pending, draft } = 待
+  const 作废 = (原因) => {
+    try { session.append('compaction/pending-dropped', { id: pending.id, 原因, at: Date.now() }, { surfaceOp: { op: 'none' } }) } catch (e) { 静默(e, '压缩') }
+    log('warn', `待压 seq ${pending.start}–${pending.end} 作废：${原因}`)
+    return null
+  }
+  if (draft === null || typeof draft.long !== 'string' || draft.long.trim() === '') {
+    log('info', `待压 seq ${pending.start}–${pending.end} 还没有摘要稿，这一轮先不过账`)
+    return null
+  }
+  const 节点们 = session.surface.nodes
+  const startIdx = 节点们.indexOf(pending.start)
+  const endIdx = 节点们.indexOf(pending.end)
+  if (startIdx < 0 || endIdx < startIdx) return 作废('区间已不在表层里')
+  const range = { start: pending.start, end: pending.end, startIdx, endIdx, tokens: Number(pending.tokens) || 0 }
+  try {
+    const result = writeCompaction(session, range, options, {
+      short: draft.short ?? null,
+      long: draft.long,
+      转述: draft.转述 === true,
+    }, log)
+    const 归档 = 写归档(session, range, result.shadowedSeqs ?? [], options, log, result.compactionId, result.day)
+    log('info', `过账：待压 seq ${range.start}–${range.end} 已换成摘要块，归档 ${归档.file}`)
+    if (归档.file !== `${result.compactionId}.jsonl` || !existsSync(归档.path)) {
+      log('error', `过账：指针和归档对不上！指针 ${result.compactionId}.jsonl，落盘 ${归档.file}`)
+    }
+    if (typeof callModel === 'function' && typeof 归档.path === 'string') {
+      打标归档(归档.path, options.archiveRoot, log, callModel)
+        .then((r) => log('info', `归档打标完成：${归档.file} 新增 ${r?.新增 ?? 0} 条，跳过 ${r?.跳过 ?? 0} 条`))
+        .catch((e) => log('warn', `归档打标挂了：${e?.message ?? e}`))
+    }
+    return { ...result, ...归档 }
+  } catch (error) {
+    return 作废('过账失败：' + String(error?.message ?? error))
+  }
 }
 
 export { writeCompaction }
@@ -649,4 +823,3 @@ export function 折叠一轮(session, options, log = () => {}) {
   // foldSummaries 只在签名里带 ctx，里面没用到，传 null 就行
   return foldSummaries(null, options, session, log)
 }
-

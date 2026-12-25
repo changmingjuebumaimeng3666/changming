@@ -1,10 +1,13 @@
 import { 静默 } from '../../../程序/核心/日志.js'
 import { 装配 } from '../../../程序/核心/提示词.js'
+import { 造稳定段 } from '../../../程序/核心/装配.js'
+import { 取压缩态 } from '../../../程序/核心/压缩.js'
 import { 造主脑写摘要 } from '../../../程序/核心/主脑摘要.js'
 // 宿主 · 路由 · 压缩（2026-12-04 从 server.js 抽出来）
 // 手动收一段：不等到阈值，按一次最多十二万从最老的收，保底八万。
 export function 注册压缩(表, 依赖) {
-  const { 取会话, 取选项, 判模型, 压一轮, 计量, 存账本, 取轮状态, 设轮在跑, 取上次提示, 发出去, 调模型稳 } = 依赖
+  const { 取会话, 取选项, 判模型, 压一轮, 计量, 存账本, 取轮状态, 设轮在跑, 取上次提示, 发出去, 调模型稳, 取根 } = 依赖
+  const 看压缩态 = (会话) => { try { return 取压缩态(会话) } catch (e) { 静默(e, '压缩'); return null } }
 
   // 手动收改成「点了就回、后台收」（2026-12-06）：
   // 以前同步等它收完，一次几十秒到几分钟，命令行那头等到超时，界面上就成了「工具中断」。
@@ -49,15 +52,24 @@ export function 注册压缩(表, 依赖) {
       const 会话 = 取会话()
       const 选项 = 取选项()
       const 真数 = Number(typeof 取上次提示 === 'function' ? 取上次提示() : 0) || 0
-      const 手动选项 = { ...选项, 手动: true, thresholdTokens: 0, 实测提示: 真数 > 0 ? 真数 : 选项.实测提示 }
+      const 手动选项 = { ...选项, 手动: true, 两拍: true, thresholdTokens: 0, 实测提示: 真数 > 0 ? 真数 : 选项.实测提示 }
       const 前的字数 = 会话.surfaceEvents().length
       // 摘要额度抬到 20000（2026-12-06）：思考会把额度吃光，6000 时模型回了两次空正文，只能留指针
       const 写摘要模型 = (s, u) => 判模型(s, u, 20000)
       // 手动收段也走主脑（2026-12-22）：它带着自己的回合和思考来写这段摘要。
       // 调模型静只是不把正文推进对话流——卡片照样出，你看得见它写了什么。
+      // 稳定段现拼现用：空闲手动收也要带最新的人格/工具/地盘，不能拿上一轮残留在全局里的。
+      let 最新稳定 = ''
+      try {
+        const 根 = typeof 取根 === 'function' ? 取根() : null
+        if (根) 最新稳定 = 造稳定段({ 选项, ctx: 根, log: (lv, m) => console.log('[手动收] ' + m) })
+      } catch (e) { 静默(e, '压缩') }
+      if (最新稳定 === '') {
+        try { 最新稳定 = 装配().稳定 } catch (e) { 静默(e, '压缩') }
+      }
       const 主脑写摘要 = 造主脑写摘要({
         调模型静: typeof 调模型稳 === 'function' ? (msgs, tools) => 调模型稳(msgs, tools, 8000, () => {}) : null,
-        稳定: 装配().稳定,
+        稳定: 最新稳定,
         archiveRoot: 选项.archiveRoot,
         通知: 发出去,
       })
@@ -66,6 +78,18 @@ export function 注册压缩(表, 依赖) {
       压一轮(会话, 手动选项, (lv, m) => console.log('[手动收] ' + m), 写摘要模型, 主脑写摘要)
         .then((r) => {
           存账本(会话)
+          // 手动收（2026-12-25）：也走两拍——点到线先挂账，主脑在完整正上下文里写稿，下一轮开头才替换表层。
+          if (r && r.待压 === true) {
+            const 态 = 看压缩态(会话)
+            if (r.摘要稿 === true) {
+              上次 = { 状态: '稿好', 起: r.start, 止: r.end, 稿字: 态?.稿字 ?? 0, 写者: 态?.写者 ?? '', 前: 前的字数, 止于: new Date().toISOString() }
+              try { if (typeof 发出去 === 'function') 发出去({ kind: 'compact', 阶段: '摘要稿', 压缩态: 态 }) } catch (e) { 静默(e, '压缩') }
+            } else {
+              上次 = { 状态: '稿没成', 说明: '待压已记下，但摘要稿没写成；下一轮会再试', 前: 前的字数, 止于: new Date().toISOString() }
+              try { if (typeof 发出去 === 'function') 发出去({ kind: 'compact', 阶段: '挂账', 压缩态: 态 }) } catch (e) { 静默(e, '压缩') }
+            }
+            return
+          }
           if (r && r.file) {
             上次 = { 状态: '成', 归档: r.file, 条: r.count, 前: 前的字数, 止于: new Date().toISOString() }
             // 收完广播一张卡（2026-12-06）：跟心跳走同一条全局通道，不绑在某条流上
@@ -105,7 +129,9 @@ export function 注册压缩(表, 依赖) {
   })
 
   表.登记('/compact/status', async (req, res) => {
+    let 态 = null
+    try { 态 = 取压缩态(取会话()) } catch (e) { 静默(e, '压缩') }
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
-    res.end(JSON.stringify({ ok: true, 在收, 上次 }))
+    res.end(JSON.stringify({ ok: true, 在收, 上次, 压缩态: 态 }))
   })
 }

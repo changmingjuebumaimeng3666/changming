@@ -2,8 +2,9 @@
 //
 // 用户的原话：「压缩这几条线有没有端到端？折叠链这些老机制没受影响吧？」
 // 答：以前没有。这条测试把整条链子真跑一遍——
-//   跑一轮 → 到线 → 挑段 → 主脑自己写摘要（正文里出「写摘要」工具卡）→ 归档落盘 →
-//   表层换成摘要块 → 折叠链把两块并成一层 → 账本原文一条不少 → 下一轮请求干净。
+//   跑一轮 → 到线只挂账 → 主脑在完整正上下文写摘要（正文里出「写摘要」工具卡）→
+//   下一轮开头过账：归档落盘 → 表层换成摘要块 → 主脑请求带着自己写的摘要且不带老原文 →
+//   折叠链把两块并成一层 → 账本原文一条不少。
 // 全程走内核的真函数（跑一轮 / 压一轮 / 折叠一轮），不是桩。
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -29,6 +30,7 @@ test('端到端：压一轮真收一段 —— 卡片可见、归档落盘、表
   try {
     const 会 = new 原生会话('压缩链')
     const 记 = []
+    const 模型请求们 = []
     const ctx = {
       session: 会,
       tools: null,
@@ -52,7 +54,7 @@ test('端到端：压一轮真收一段 —— 卡片可见、归档落盘、表
     }
     const 跑 = async (说) => 跑一轮(ctx, {
       你说: 说,
-      调模型: async () => ({ content: '我在。' }),
+      调模型: async (msgs) => { 模型请求们.push(msgs); return { content: '我在。' } },
       调模型静: async () => ({ content: '主脑写的摘要\n\n' + '正文'.repeat(200) }),
       判模型: async () => '',
       选项,
@@ -64,29 +66,38 @@ test('端到端：压一轮真收一段 —— 卡片可见、归档落盘、表
     assert.equal(第一.压果, null, '第一轮节点太少，挑不出段——这是对的')
 
     const 第二 = await 跑('第二段：' + 胖)
-    assert.ok(第二.压果, '第二轮该收成段：' + JSON.stringify(第二.压果))
-    assert.ok(existsSync(第二.压果.path), '归档文件真落盘了：' + 第二.压果.path)
+    assert.equal(第二.压果?.待压, true, '第二轮该到线挂账：' + JSON.stringify(第二.压果))
+    assert.equal(第二.压果?.摘要稿, true, '主脑在正上下文写好了摘要稿')
+    assert.equal(第二.压果?.file, undefined, '到线这一轮不许立即压、立即归档')
+    assert.ok(JSON.stringify(会.surfaceEvents()).includes('第一段：记记'), '到线这一轮表层原文一个字不动')
+    assert.ok(!会.allEvents().some((e) => e.type === 'compaction/start'), '到线这一轮还没开始替换表层')
 
-    // 1. 摘要这件事在流里看得见：一张「写摘要」工具卡 + 写了什么
+    // 1. 摘要这件事在流里看得见：一张「写摘要」工具卡 + 写了什么（第二轮写的）
     const 卡们 = 记.filter((e) => e.kind === 'tool' && e.名 === '写摘要')
     assert.equal(卡们.length, 1, '正文里该出一张「写摘要」工具卡：' + JSON.stringify(记.map((e) => e.kind)))
     const 卡上 = 记.filter((e) => e.kind === 'tool结果' && e.名 === '写摘要')
     assert.ok(卡上.length >= 1, '卡上该有结果')
     assert.ok(String(卡上[0].出 ?? '').includes('主脑写的摘要'), '卡上看得见写了什么：' + String(卡上[0].出 ?? '').slice(0, 200))
 
-    // 2. 归档里有老原文（原文永远在）
-    const 归档文 = readFileSync(第二.压果.path, 'utf8')
+    // 2. 下一轮开头过账：这时才归档落盘、表层换摘要
+    const 第三 = await 跑('第三段：' + 胖)
+    assert.ok(第三.压果?.file, '第三轮开头才过账：' + JSON.stringify(第三.压果))
+    assert.ok(existsSync(第三.压果.path), '归档文件真落盘了：' + 第三.压果.path)
+    const 归档文 = readFileSync(第三.压果.path, 'utf8')
     assert.ok(归档文.includes('第一段：'), '归档里没有老原文')
 
     // 3. 表层里老原文换成了摘要块；账本里原文一条不少
     const 表层文 = JSON.stringify(会.surfaceEvents())
     assert.ok(!表层文.includes('第一段：记记'), '表层里还留着老原文：压了个寂寞')
     assert.ok(表层文.includes('正文正文'), '表层里没有摘要块正文')
-    assert.ok(表层文.includes(第二.压果.compactionId + '.jsonl'), '表层里没有归档指针')
+    assert.ok(表层文.includes(第三.压果.compactionId + '.jsonl'), '表层里没有归档指针')
     assert.ok(!表层文.includes('事后转述'), '主脑写的那份不是转述，不该带免责抬头')
     assert.ok(JSON.stringify(会.allEvents()).includes('第一段：'), '账本里原文丢了——这是底线')
 
     // 4. 下一轮的请求干净：没有老原文，没有悬空的工具调用
+    const 主请求文 = JSON.stringify(模型请求们.at(-1))
+    assert.ok(!主请求文.includes('第一段：记记'), '第三轮主对话请求还在带已经被压的老原文')
+    assert.ok(主请求文.includes('正文正文'), '第三轮主对话请求没带上主脑上一轮写的摘要')
     const 请求 = 造请求(会, '', false, '')
     const 请求文 = JSON.stringify(请求)
     assert.ok(!请求文.includes('第一段：记记'), '下一轮还在带老原文')
@@ -129,7 +140,9 @@ test('端到端：折叠链在真压出来的摘要块上还能折一层', async
     await 跑('第一段：' + 胖)
     await 跑('第二段：' + 胖)
     const 第三 = await 跑('第三段：' + 胖)
-    assert.ok(第三.压果, '第三轮又压出一块')
+    assert.ok(第三.压果?.file, '第三轮开头过账第一块')
+    const 第四 = await 跑('第四段：' + 胖)
+    assert.ok(第四.压果?.file, '第四轮开头过账第二块')
 
     // 登记册里得有块，折叠才有东西可折
     const 登记册文件 = join(根, '代谢日志', '摘要块注册.json')
@@ -179,6 +192,52 @@ test('端到端：时间闸说关着就是真关着 —— 手动收段收得动
     const 果 = await 压一轮(会, 选项, () => {}, async () => '摘要机那版', null)
     assert.ok(果, '时间闸关着就该收得动：结果 ' + JSON.stringify(果))
     assert.ok(existsSync(果.path), '归档没落盘')
+  } finally {
+    rmSync(根, { recursive: true, force: true })
+  }
+})
+
+test('端到端：自动挂账认这一轮刚回来的真数，不拿压缩前的旧水位连挂两笔', async () => {
+  const 根 = mkdtempSync(join(tmpdir(), '端到端-水位-'))
+  const 茅房 = join(根, '茅房')
+  try {
+    const 会 = new 原生会话('水位')
+    // 起点得有两段以上才挑得出段（pickRange 要求切点至少过第一刀）。
+    会.append('user/message', { message: { content: [{ type: 'text', text: '旧事一。' }] } })
+    会.append('assistant/message', { message: { content: [{ type: 'text', text: '旧答一。' }] } })
+    let 真 = 0
+    let 主调用次 = 0
+    const ctx = {
+      session: 会, tools: null,
+      compaction: { 压对话: (会话2, 选项, log, 写摘要, 主脑写摘要) => 压一轮(会话2, 选项, log, 写摘要, 主脑写摘要) },
+    }
+    const 选项 = {
+      archiveRoot: 茅房, 手动: false, thresholdTokens: 1500, retainTokens: 1,
+      minKeepTokens: 100, maxSingleCutTokens: 120000,
+      keepRecentHours: 0, minKeepRecentHours: 1,
+      summaryBlock: true, snapshotEnabled: false, personaHydrate: false, 天摘要: false,
+      get 实测提示() { return 真 },
+    }
+    const 跑 = async (说) => 跑一轮(ctx, {
+      你说: 说,
+      调模型: async () => {
+        主调用次 += 1
+        真 = 主调用次 === 1 ? 3000 : 1200
+        return { content: '我在。' }
+      },
+      调模型静: async () => ({ content: '主脑写的摘要\n\n' + '正文'.repeat(200) }),
+      判模型: async () => '',
+      选项, log: () => {}, 通知: () => {},
+    })
+    const 第一 = await 跑('第一段：' + 胖)
+    assert.equal(第一.压果?.待压, true, '第一轮到线先挂账：' + JSON.stringify(第一.压果))
+
+    const 第二 = await 跑('第二段：' + 胖)
+    assert.ok(第二.压果?.file, '第二轮开头该过账：' + JSON.stringify(第二.压果))
+    assert.ok(JSON.stringify(会.surfaceEvents()).includes('正文正文'), '表层该带上主脑写的摘要')
+    const 挂账们 = 会.allEvents().filter((e) => e.type === 'compaction/pending')
+    assert.equal(挂账们.length, 1, '压完这一轮真数已降到线下，不该拿旧水位再挂一笔：' + 挂账们.length)
+    assert.ok(JSON.stringify(会.surfaceEvents()).includes('第二段：记记'), '第二段原文该留在表层，还没到线')
   } finally {
     rmSync(根, { recursive: true, force: true })
   }

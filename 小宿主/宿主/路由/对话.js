@@ -7,6 +7,7 @@ import { homedir } from 'node:os'
 import { 开一轮, 关一轮 } from '../../../程序/核心/请求.js'
 import { 在根内 } from '../../../程序/核心/路径范围.js'
 import { 静默 } from '../../../程序/核心/日志.js'
+import { 取压缩态 } from '../../../程序/核心/压缩.js'
 
 // 附件只收「自己的地盘」里的（2026-12-11，第三方审计）：以前只判"存在且是文件"，
 // 任何路径都能塞进上下文、绕过守门。桌面/下载/图片/文档保留，是给拖拽用的。
@@ -185,7 +186,16 @@ export function 注册对话(表, 依赖) {
       try { 取根()?.heartbeat?.让路() } catch (e) { 静默(e, '对话') }
       const 会话 = 取会话()
       落盘钟 = setInterval(() => { try { 存账本(会话) } catch (e) { 静默(e, '对话') } }, 1500)
-      const 选项这轮 = { ...取选项(), 实测提示: 取上次提示(), 存账本: () => 存账本(会话) }
+      // 实测提示得跟着这一轮走：开头用上次的真数决定修不修剪；主调用回来后
+      // 末次提示已经是这一轮的新数，后置挂账必须认新数，不能拿压缩前的旧水位连挂两笔。
+      const 取这轮实测 = () => {
+        const 这轮真 = Number(取用量().末次提示) || 0
+        return 这轮真 > 0 ? 这轮真 : Number(取上次提示()) || 0
+      }
+      const 选项这轮 = { ...取选项(), 存账本: () => 存账本(会话) }
+      Object.defineProperty(选项这轮, '实测提示', { enumerable: true, get: 取这轮实测 })
+      const 选项用 = 目标 ? { ...选项这轮, 子目标: true, 目标账本: true } : 选项这轮
+      if (选项用 !== 选项这轮) Object.defineProperty(选项用, '实测提示', { enumerable: true, get: 取这轮实测 })
       const 结果 = await (mode === 'work' || 目标 ? 干活 : 跑一轮)(取根(), {
         该停: () => 取轮状态().叫停了 === true,
         你说,
@@ -197,7 +207,7 @@ export function 注册对话(表, 依赖) {
         判模型,
         // 目标档：走子目标循环（拆计划 → 逐步打勾），并且把计划落进账本，刷新后还在。
         // 不传 目标账本 的话子目标模式照旧只给子代理用，主脑这条路不会开。
-        选项: 目标 ? { ...选项这轮, 子目标: true, 目标账本: true } : 选项这轮,
+        选项: 选项用,
         log: 日志,
         通知: 推事件,
       })
@@ -210,8 +220,11 @@ export function 注册对话(表, 依赖) {
       // 这一轮要是压了，推一张卡出来
       try {
         const 压 = 结果?.压果
+        const 态 = 取压缩态(会话)
         if (压 && typeof 压 === 'object' && 压.file) {
-          推事件({ kind: 'compact', 归档: String(压.file), 条: Number(压.count) || 0, token: Number(压.tokens) || 0 })
+          推事件({ kind: 'compact', 成: true, 归档: String(压.file), 条: Number(压.count) || 0, token: Number(压.tokens) || 0, 压缩态: 态 })
+        } else {
+          推事件({ kind: 'compact', 阶段: '状态', 压缩态: 态 })
         }
       } catch (e) { 静默(e, '对话') }
       // 软线提醒

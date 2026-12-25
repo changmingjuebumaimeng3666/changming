@@ -78,7 +78,9 @@ async function 合成(批, 目标层, callModel, log) {
     const 系统 = `${要求}\n\n目标长度 ${低}–${高} 字，超出或不足都不收。这是第 ${次 + 1} 次。`
     let 文 = ''
     try {
-      const 回 = await callModel(系统, 素材, 1200)
+      // 2026-12-25 实盘：deepseek-flash 开思考时，1200 额度会被思考吃光，正文回空，
+      // 三次都走兜底拼字。跟天摘要一样给 6000，让思考完还有正文的余量。
+      const 回 = await callModel(系统, 素材, 6000)
       文 = String(typeof 回 === 'string' ? 回 : (回?.content ?? '')).trim()
     } catch (e) {
       log?.('warn', `折叠合成模型挂了：${e?.message ?? e}`)

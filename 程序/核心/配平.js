@@ -72,8 +72,11 @@ function 图成块(图) {
   }
 }
 
-/** 从表层事件拼出要发给模型的消息数组。 */
-export function 造请求(会话, 稳定, 带用法, 补块 = '') {
+/**
+ * 从表层事件拼出要发给模型的消息数组。
+ * 范围（可选）：{start,end} 是 seq；给主脑写摘要时在整段正上下文里圈出要收成摘要的那一段。
+ */
+export function 造请求(会话, 稳定, 带用法, 补块 = '', 范围 = null) {
   const 消息 = []
   // 工具截图（2026-12-24）：tool 消息只能带文本，图要另起一条 user 消息。
   // 不能在 tool 结果中间插 user——那会把同一批 tool_calls 的结果隔开，接口整条拒收；
@@ -110,11 +113,26 @@ export function 造请求(会话, 稳定, 带用法, 补块 = '') {
     })
     天块们 = []
   }
+  const 收范围尾 = (e) => {
+    if (范围 === null || e?.seq !== Number(范围.end)) return
+    收图块()
+    收天块()
+    消息.push({ role: 'system', content: '【摘要范围结束。】' })
+  }
 
   for (const e of 会话.surfaceEvents()) {
+    if (范围 !== null && e.seq === Number(范围.start)) {
+      收图块()
+      收天块()
+      消息.push({
+        role: 'system',
+        content: `【摘要范围开始：下面一直到「摘要范围结束」为止，是这次要收成摘要的那一段（seq ${范围.start}–${范围.end}）。范围外的内容只当背景，不要摘进去。】`,
+      })
+    }
     if (e.type !== 'tool/result') 收图块()
     if (e.type === 'summary/块') {
       天块们.push(e.data ?? {})
+      收范围尾(e)
       continue
     }
     // 注入记录不打断天块分组（2026-12-03）：摘要必须连成一片，压缩才有干净切点
@@ -145,6 +163,7 @@ export function 造请求(会话, 稳定, 带用法, 补块 = '') {
           }
         }
         消息.push({ role: 'user', content: 内容 })
+        收范围尾(e)
         continue
       }
       消息.push({ role: 'user', content: 正文带文件 })
@@ -171,6 +190,7 @@ export function 造请求(会话, 稳定, 带用法, 补块 = '') {
       })
       for (const 图 of 图们) 待收图.push(图)
     }
+    收范围尾(e)
   }
   收图块()
   if (带用法 !== '') 消息.push({ role: 'system', content: 带用法 })
