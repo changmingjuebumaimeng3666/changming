@@ -154,7 +154,7 @@ export function 工作台({ 态, 设态, 宽, 设宽, 开预览, 交付们 = [],
             <button type="button" className="wb-browsebtn" onClick={() => 设抽屉开(true)}>浏览文件</button>
           </div>
         ) : (
-          <渲染器 页签={当前} />
+          <渲染器 key={当前.id} 页签={当前} />
         )}
         {抽屉开 && <浏览抽屉 开预览={开预览} 关={() => 设抽屉开(false)} />}
       </div>

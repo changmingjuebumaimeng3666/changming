@@ -237,3 +237,110 @@
 }
 .wb-browse-head .wb-btn { margin-left: auto; }
 .wb-browse .filelist { flex: 1; min-height: 0; overflow: auto; }
+
+/* M1（2026-12-25）：产物渲染 */
+.wb-pdfwrap { display: flex; flex-direction: column; gap: 8px; }
+.wb-pdf {
+  height: calc(100vh - 190px);
+  min-height: 460px;
+}
+.wb-pdfwrap .wb-note { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wb-docx { min-height: 80px; }
+.wb-docx-box { overflow-x: auto; color: var(--text); }
+.wb-docx-box .docx-wrapper { padding: 0; background: transparent; align-items: stretch; }
+.wb-docx-box .docx-wrapper > section.docx {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 0;
+  padding: 18px 22px;
+  box-shadow: none;
+  margin: 0 0 10px;
+}
+.wb-docx .wb-hint { padding: 4px 2px 8px; }
+.wb-note {
+  font-size: 12px;
+  color: var(--dim);
+  background: var(--bg-soft);
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  padding: 5px 9px;
+  margin-bottom: 8px;
+}
+.wb-pptx {
+  margin: 0 0 10px;
+  background: var(--panel);
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.wb-sheet { display: flex; flex-direction: column; gap: 8px; }
+.wb-sheettabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.wb-sheetab {
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--dim);
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.wb-sheetab.on {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.wb-sheet-scroll {
+  overflow: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.wb-table {
+  border-collapse: collapse;
+  font-size: 12px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.wb-table td {
+  border: 1px solid var(--line-soft);
+  padding: 3px 8px;
+  white-space: nowrap;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wb-table tr:first-child td {
+  background: var(--bg-soft);
+  font-weight: 600;
+}
+.wb-media { display: flex; flex-direction: column; gap: 8px; }
+.wb-media-t { color: var(--text); font-size: 13px; }
+.wb-media audio { width: 100%; }
+.wb-media video {
+  max-width: 100%;
+  max-height: 70vh;
+  border-radius: 8px;
+  background: var(--panel);
+}
+.wb-bin {
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  padding: 22px 16px;
+  text-align: center;
+}
+.wb-bin-t { color: var(--text); font-size: 13.5px; margin-bottom: 4px; }
+.wb-openwrap { display: inline-flex; align-items: center; gap: 6px; }
+.wb-openbtn {
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.wb-openbtn:hover { background: var(--bg-hover); }
+.wb-openbtn:disabled { opacity: .5; cursor: default; }
+.wb-shot { font-size: 12px; color: var(--ink-faint); }

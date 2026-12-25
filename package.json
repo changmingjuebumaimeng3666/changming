@@ -15,7 +15,7 @@
     "build:ui": "npm --prefix 小宿主/界面 run build",
     "test": "node --test \"程序/测试/*.test.mjs\"",
     "lint": "node \"小宿主/node_modules/eslint/bin/eslint.js\" --no-config-lookup -c eslint.config.mjs 程序 小宿主",
-    "ui": "node 小宿主/界面/验链路.mjs && node 小宿主/界面/验思考折叠.mjs && node 小宿主/界面/验折叠.mjs && node 小宿主/界面/验页签.mjs && node 小宿主/界面/验任务.mjs && node 小宿主/界面/验派活.mjs && node 小宿主/界面/验目标.mjs && node 小宿主/界面/验目标流.mjs && node 小宿主/界面/验分组.mjs && node 小宿主/界面/验面板.mjs && node 小宿主/界面/验交互.mjs && node 小宿主/界面/验交付.mjs && node 小宿主/界面/验工作台.mjs",
+    "ui": "node 小宿主/界面/验链路.mjs && node 小宿主/界面/验思考折叠.mjs && node 小宿主/界面/验折叠.mjs && node 小宿主/界面/验页签.mjs && node 小宿主/界面/验任务.mjs && node 小宿主/界面/验派活.mjs && node 小宿主/界面/验目标.mjs && node 小宿主/界面/验目标流.mjs && node 小宿主/界面/验分组.mjs && node 小宿主/界面/验面板.mjs && node 小宿主/界面/验交互.mjs && node 小宿主/界面/验交付.mjs && node 小宿主/界面/验工作台.mjs && node 小宿主/界面/验产物.mjs",
     "check": "npm run lint && npm test && npm run ui"
   },
   "type": "module"

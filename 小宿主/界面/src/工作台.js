@@ -107,11 +107,7 @@ export function 种文(页签) {
   if (类 === '浏览器') return '浏览器'
   if (类 === '审查') return '审查'
   const 种 = String(页签.种 ?? '')
-  if (种 === 'markdown') return 'Markdown'
-  if (种 === 'html') return 'HTML'
-  if (种 === 'svg') return 'SVG'
-  if (种 === 'image') return '图片'
-  if (种 === 'json') return 'JSON'
-  if (种 === 'text') return '文本'
+  const 名表 = { markdown: 'Markdown', html: 'HTML', svg: 'SVG', image: '图片', json: 'JSON', text: '文本', pdf: 'PDF', docx: 'Word', xlsx: '表格', pptx: '幻灯片', audio: '音频', video: '视频', binary: '文件' }
+  if (名表[种] !== undefined) return 名表[种]
   return 类 === '交付' ? '交付' : '文件'
 }

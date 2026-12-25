@@ -2,7 +2,7 @@
 // 它只干四件事：把内核拉起来、开一个窗口指向它、把拖进来的文件真实路径交给页面、看护朗读桥（7870）。
 // 路径全部从「本文件所在目录的上一级」推，不再写死 E:/长命、E:/cmhost、D:/...。
 // 要换根用环境变量 CM_ROOT；换端口用 CM_PORT（缺省读 小宿主/配置.json 的 端口）；换 node 用 CM_NODE。
-const { app, BrowserWindow, Tray, Menu, dialog } = require('electron')
+const { app, BrowserWindow, Tray, Menu, dialog, ipcMain, shell } = require('electron')
 const { spawn } = require('node:child_process')
 const fs = require('node:fs')
 const http = require('node:http')
@@ -31,6 +31,31 @@ try { fs.appendFileSync(path.join(日志目录, 'shell-boot.log'), new Date().to
 const 小宿主目录 = path.join(根, '小宿主')
 const 内核 = path.join(小宿主目录, 'server.js')
 const 配置路径 = path.join(小宿主目录, '配置.json')
+
+// 「用系统程序打开」（2026-12-25 · M1）：只认允许根内的资料文件，可执行类一律不碰。
+let 允许根 = 根
+try {
+  const 配 = JSON.parse(fs.readFileSync(配置路径, 'utf8').replace(/^\uFEFF/, ''))
+  if (typeof 配?.允许根 === 'string' && 配.允许根.trim() !== '') 允许根 = path.resolve(配.允许根.trim())
+} catch {}
+const 可打开后缀 = new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md', 'csv', 'json', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg', 'mp4', 'webm', 'mp3', 'wav', 'ogg'])
+ipcMain.handle('壳:打开文件', async (_e, 路径入参) => {
+  try {
+    const 要 = String(路径入参 ?? '')
+    if (要 === '') return { ok: false, 错误: '没给路径' }
+    const 全 = path.resolve(要)
+    const 范围 = (允许根.replace(/[\\/]+$/, '') + path.sep).toLowerCase()
+    const 归 = 全.toLowerCase()
+    if (!(归 === 允许根.toLowerCase() || 归.startsWith(范围))) return { ok: false, 错误: '这个路径不在允许范围里' }
+    if (!fs.existsSync(全) || fs.statSync(全).isDirectory()) return { ok: false, 错误: '找不到文件' }
+    const 尾 = (path.extname(全).slice(1) || '').toLowerCase()
+    if (!可打开后缀.has(尾)) return { ok: false, 错误: '这类文件不让用系统程序打开' }
+    const 错 = await shell.openPath(全)
+    return { ok: 错 === '', 错误: 错 === '' ? '' : String(错) }
+  } catch (e) {
+    return { ok: false, 错误: String(e?.message ?? e) }
+  }
+})
 
 /** 端口：环境变量 CM_PORT > 小宿主/配置.json > 8123 */
 function 读端口() {
@@ -201,6 +226,8 @@ function 开窗() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      // 2026-12-25（M1）：打开 Chromium 自带 PDF 阅读器，工作台里 pdf 页签用 iframe 直接看
+      plugins: true,
     },
   })
   窗.setMenuBarVisibility(false)

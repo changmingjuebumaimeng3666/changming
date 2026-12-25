@@ -9791,8 +9791,247 @@ function 输入区({
       })]
     })
   });
-}// 工作台渲染器（2026-12-25 · M0）：按页签的种分派——md/图/html/svg/文本先搬进来，
-// 浏览器（M2）、审查（M4）先占位。
+}// 工作台渲染器（2026-12-25 · M0 起步，M1 扩产物）：按页签的种分派。
+// md / html / svg / 图片 / 文本；M1 加 pdf / docx / xlsx / pptx（文字版）/ 音视频 / 二进制。
+// 重型库（JSZip、docx-preview、SheetJS）不打进主包：用到才从 /vendor 动态拉。
+const 脚本们 = new Map();
+
+/** 按需载一个 /vendor 下的脚本，返回它挂在 window 上的全局对象。 */
+function 载脚本(文件, 全局名) {
+  if (typeof window !== 'undefined' && window[全局名]) return Promise.resolve(window[全局名]);
+  if (脚本们.has(文件)) return 脚本们.get(文件);
+  const p = new Promise((好, 坏) => {
+    if (typeof document === 'undefined') {
+      坏(new Error('没有页面环境'));
+      return;
+    }
+    const 签 = document.createElement('script');
+    签.src = 接口('/vendor/' + 文件);
+    签.async = true;
+    签.onload = () => {
+      if (window[全局名]) 好(window[全局名]);else 坏(new Error('脚本载入了，但没找到 ' + 全局名));
+    };
+    签.onerror = () => {
+      脚本们.delete(文件);
+      坏(new Error('脚本载不起来：' + 文件));
+    };
+    document.head.appendChild(签);
+  });
+  脚本们.set(文件, p);
+  return p;
+}
+function 打开按钮({
+  路径,
+  标签 = '用系统程序打开'
+}) {
+  const 壳 = typeof window !== 'undefined' ? window.壳 : undefined;
+  const [错, 设错] = reactExports.useState('');
+  const [忙, 设忙] = reactExports.useState(false);
+  if (!壳 || typeof 壳.打开文件 !== 'function') {
+    return /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      className: "wb-shot",
+      children: "（要在桌面壳里才能用系统程序打开）"
+    });
+  }
+  const 点 = async () => {
+    设忙(true);
+    设错('');
+    try {
+      const r = await 壳.打开文件(路径 ?? '');
+      if (r && r.ok === false) 设错(r.错误 || '没打开');
+    } catch (e) {
+      设错(String(e?.message ?? e));
+    } finally {
+      设忙(false);
+    }
+  };
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+    className: "wb-openwrap",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
+      type: "button",
+      className: "wb-openbtn",
+      disabled: 忙,
+      onClick: 点,
+      children: 标签
+    }), 错 !== '' && /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+      className: "wb-err",
+      children: [" ", 错]
+    })]
+  });
+}
+function Pdf看({
+  页签
+}) {
+  const 帧 = reactExports.useRef(null);
+  const [空, 设空] = reactExports.useState(false);
+  const 路径 = 页签.路径 ?? '';
+  const 文件址 = 接口('/file?path=' + encodeURIComponent(路径));
+  reactExports.useEffect(() => {
+    设空(false);
+    // 有些环境（没开 PDF 插件的 Electron）iframe 会一片空白，2 秒后还是空的就明说
+    const 时 = setTimeout(() => {
+      try {
+        const 内 = 帧.current?.contentDocument;
+        if (内 && 内.body && 内.body.innerHTML.trim() === '' && !内.querySelector('embed, object')) 设空(true);
+      } catch (e) {/* 读不到说明阅读器起了，别乱报 */}
+    }, 1500);
+    return () => clearTimeout(时);
+  }, [路径]);
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "wb-pdfwrap",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx("iframe", {
+      ref: 帧,
+      className: "pvframe wb-pdf",
+      title: 页签.标题 ?? 'PDF',
+      src: 文件址
+    }), 空 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "wb-note",
+      children: ["这个环境没开 PDF 阅读器，这里看不了；", /*#__PURE__*/jsxRuntimeExports.jsx(打开按钮, {
+        路径: 路径
+      })]
+    })]
+  });
+}
+function Docx看({
+  页签
+}) {
+  const 盒 = reactExports.useRef(null);
+  const [错, 设错] = reactExports.useState('');
+  const [忙, 设忙] = reactExports.useState(true);
+  const 路径 = 页签.路径 ?? '';
+  reactExports.useEffect(() => {
+    let 活 = true;
+    设忙(true);
+    设错('');
+    (async () => {
+      try {
+        await 载脚本('jszip.min.js', 'JSZip');
+        const 印 = await 载脚本('docx-preview.min.js', 'docx');
+        const r = await fetch(接口('/file?path=' + encodeURIComponent(路径)));
+        if (!r || r.ok === false) throw new Error('取文件失败');
+        const 缓 = await r.arrayBuffer();
+        if (!活 || !盒.current) return;
+        盒.current.innerHTML = '';
+        if (typeof 印?.renderAsync !== 'function') throw new Error('docx 组件没载起来');
+        await 印.renderAsync(缓, 盒.current, undefined, {
+          className: 'docx',
+          inWrapper: true,
+          ignoreWidth: true,
+          ignoreHeight: true
+        });
+      } catch (e) {
+        if (活) 设错(String(e?.message ?? e));
+      } finally {
+        if (活) 设忙(false);
+      }
+    })();
+    return () => {
+      活 = false;
+    };
+  }, [路径]);
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "wb-docx",
+    children: [忙 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "wb-hint",
+      children: "正在排版……"
+    }), 错 !== '' && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "wb-err",
+      children: ["Word 排不出来：", 错, "\u3000", /*#__PURE__*/jsxRuntimeExports.jsx(打开按钮, {
+        路径: 路径
+      })]
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "wb-docx-box",
+      ref: 盒
+    })]
+  });
+}
+function Xlsx看({
+  页签
+}) {
+  const [表们, 设表们] = reactExports.useState(null);
+  const [当前, 设当前] = reactExports.useState(0);
+  const [错, 设错] = reactExports.useState('');
+  const 路径 = 页签.路径 ?? '';
+  reactExports.useEffect(() => {
+    let 活 = true;
+    设表们(null);
+    设错('');
+    设当前(0);
+    (async () => {
+      try {
+        const 库 = await 载脚本('xlsx.full.min.js', 'XLSX');
+        const r = await fetch(接口('/file?path=' + encodeURIComponent(路径)));
+        if (!r || r.ok === false) throw new Error('取文件失败');
+        const 缓 = await r.arrayBuffer();
+        const 书 = 库.read(缓, {
+          type: 'array'
+        });
+        const 名单 = Array.isArray(书?.SheetNames) ? 书.SheetNames : [];
+        const 得 = 名单.map(名 => {
+          const 全 = 库.utils.sheet_to_json(书.Sheets[名], {
+            header: 1,
+            defval: '',
+            blankrows: false
+          });
+          const 行们 = (Array.isArray(全) ? 全 : []).slice(0, 300).map(行 => Array.isArray(行) ? 行.slice(0, 60) : [行]);
+          return {
+            名,
+            行们,
+            截了: Array.isArray(全) && 全.length > 300
+          };
+        });
+        if (活) 设表们(得);
+      } catch (e) {
+        if (活) 设错(String(e?.message ?? e));
+      }
+    })();
+    return () => {
+      活 = false;
+    };
+  }, [路径]);
+  if (错 !== '') return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "wb-err",
+    children: ["表格读不出来：", 错, "\u3000", /*#__PURE__*/jsxRuntimeExports.jsx(打开按钮, {
+      路径: 路径
+    })]
+  });
+  if (表们 === null) return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "wb-hint",
+    children: "正在读表格……"
+  });
+  if (表们.length === 0) return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "wb-hint",
+    children: "这个表里没有工作表。"
+  });
+  const 当前表 = 表们[Math.min(当前, 表们.length - 1)];
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "wb-sheet",
+    children: [表们.length > 1 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "wb-sheettabs",
+      children: 表们.map((t, i) => /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+        type: "button",
+        className: 'wb-sheetab' + (i === 当前 ? ' on' : ''),
+        onClick: () => 设当前(i),
+        children: t.名
+      }, t.名))
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "wb-sheet-scroll",
+      children: /*#__PURE__*/jsxRuntimeExports.jsx("table", {
+        className: "wb-table",
+        children: /*#__PURE__*/jsxRuntimeExports.jsx("tbody", {
+          children: 当前表.行们.map((行, i) => /*#__PURE__*/jsxRuntimeExports.jsx("tr", {
+            children: 行.map((格, j) => /*#__PURE__*/jsxRuntimeExports.jsx("td", {
+              children: String(格 ?? '')
+            }, j))
+          }, i))
+        })
+      })
+    }), 当前表.截了 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "wb-hint",
+      children: "只显示前 300 行。"
+    })]
+  });
+}
 const 渲染器 = /*#__PURE__*/reactExports.memo(function 渲染器({
   页签
 }) {
@@ -9822,6 +10061,8 @@ const 渲染器 = /*#__PURE__*/reactExports.memo(function 渲染器({
     children: "代码审查页签在 M4 接入。"
   });
   const 种 = 页签.种;
+  const 路径 = 页签.路径 ?? '';
+  const 文件址 = 接口('/file?path=' + encodeURIComponent(路径));
   if (种 === 'markdown') return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
     className: "md",
     dangerouslySetInnerHTML: 渲染(页签.文本 ?? '')
@@ -9836,9 +10077,81 @@ const 渲染器 = /*#__PURE__*/reactExports.memo(function 渲染器({
   }
   if (种 === 'image') return /*#__PURE__*/jsxRuntimeExports.jsx("img", {
     className: "pvimg",
-    src: 接口('/file?path=' + encodeURIComponent(页签.路径 ?? '')),
+    src: 文件址,
     alt: 页签.标题 ?? '图'
   });
+  if (种 === 'pdf') return /*#__PURE__*/jsxRuntimeExports.jsx(Pdf看, {
+    页签: 页签
+  });
+  if (种 === 'docx') return /*#__PURE__*/jsxRuntimeExports.jsx(Docx看, {
+    页签: 页签
+  });
+  if (种 === 'xlsx') return /*#__PURE__*/jsxRuntimeExports.jsx(Xlsx看, {
+    页签: 页签
+  });
+  if (种 === 'pptx') {
+    const 文 = String(页签.文本 ?? '');
+    return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "wb-pptx-wrap",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "wb-note",
+        children: 页签.提示 || '文字版（版式不还原）'
+      }), 文 !== '' ? /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("pre", {
+          className: "pvpre wb-pptx",
+          children: 文
+        }), 页签.截了 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "wb-hint",
+          children: "太长，只显示前 20 万字。"
+        }) : null, /*#__PURE__*/jsxRuntimeExports.jsx(打开按钮, {
+          路径: 路径,
+          标签: "用系统程序打开原件（看版式）"
+        })]
+      }) : /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "wb-err",
+        children: ["转不出文字：", 页签.转换错误 || '可能是只有图片的幻灯片', "\u3000", /*#__PURE__*/jsxRuntimeExports.jsx(打开按钮, {
+          路径: 路径
+        })]
+      })]
+    });
+  }
+  if (种 === 'audio') {
+    return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "wb-media",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "wb-media-t",
+        children: 页签.标题 || '音频'
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("audio", {
+        controls: true,
+        preload: "metadata",
+        src: 文件址
+      })]
+    });
+  }
+  if (种 === 'video') {
+    return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "wb-media",
+      children: /*#__PURE__*/jsxRuntimeExports.jsx("video", {
+        controls: true,
+        preload: "metadata",
+        src: 文件址
+      })
+    });
+  }
+  if (种 === 'binary') {
+    return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "wb-bin",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "wb-bin-t",
+        children: 页签.标题 || '文件'
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "wb-hint",
+        children: 页签.提示 || '这种文件不能直接看。'
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(打开按钮, {
+        路径: 路径
+      })]
+    });
+  }
   return /*#__PURE__*/jsxRuntimeExports.jsx("pre", {
     className: "pvpre",
     children: 页签.文本 ?? ''
@@ -9999,12 +10312,22 @@ function 种文(页签) {
   if (类 === '浏览器') return '浏览器';
   if (类 === '审查') return '审查';
   const 种 = String(页签.种 ?? '');
-  if (种 === 'markdown') return 'Markdown';
-  if (种 === 'html') return 'HTML';
-  if (种 === 'svg') return 'SVG';
-  if (种 === 'image') return '图片';
-  if (种 === 'json') return 'JSON';
-  if (种 === 'text') return '文本';
+  const 名表 = {
+    markdown: 'Markdown',
+    html: 'HTML',
+    svg: 'SVG',
+    image: '图片',
+    json: 'JSON',
+    text: '文本',
+    pdf: 'PDF',
+    docx: 'Word',
+    xlsx: '表格',
+    pptx: '幻灯片',
+    audio: '音频',
+    video: '视频',
+    binary: '文件'
+  };
+  if (名表[种] !== undefined) return 名表[种];
   return 类 === '交付' ? '交付' : '文件';
 }// 右侧工作台（2026-12-25 · M0）：页签栏 + 头 + 渲染区 + 状态条 + 浏览抽屉。
 // 旧「预览面板」的升级：点开就是渲染好的内容（本轮交付优先），文件树收进「浏览」抽屉。
@@ -10240,7 +10563,7 @@ function 工作台({
         })]
       }) : /*#__PURE__*/jsxRuntimeExports.jsx(渲染器, {
         页签: 当前
-      }), 抽屉开 && /*#__PURE__*/jsxRuntimeExports.jsx(浏览抽屉, {
+      }, 当前.id), 抽屉开 && /*#__PURE__*/jsxRuntimeExports.jsx(浏览抽屉, {
         开预览: 开预览,
         关: () => 设抽屉开(false)
       })]
@@ -11155,7 +11478,7 @@ function use工作台(通知状态) {
   const 关工作台 = reactExports.useCallback(() => 设工作台开(false), []);
   const 开预览 = reactExports.useCallback(async (路径, 来源 = '我') => {
     try {
-      const r = await fetch(接口('/preview?path=') + encodeURIComponent(String(路径 ?? '')));
+      const r = await fetch(接口('/artifact?path=') + encodeURIComponent(String(路径 ?? '')));
       const d = await r.json();
       if (!d || !d.ok) {
         通知状态(d?.错误 ?? '打不开');
@@ -11169,6 +11492,9 @@ function use工作台(通知状态) {
         种: d.种,
         字节: d.字节,
         文本: d.文本 ?? '',
+        提示: d.提示 ?? '',
+        转换错误: d.转换错误 ?? '',
+        截了: !!d.截了,
         状态: '就绪'
       }));
       设工作台开(true);
@@ -11198,7 +11524,7 @@ function use工作台(通知状态) {
       状态: '载入中',
       错误: ''
     }));
-    fetch(接口('/preview?path=') + encodeURIComponent(String(路径 ?? ''))).then(r => r.json()).then(d => {
+    fetch(接口('/artifact?path=') + encodeURIComponent(String(路径 ?? ''))).then(r => r.json()).then(d => {
       if (!d || !d.ok) {
         设态(旧 => 更新页签(旧, 当前id, {
           状态: '失败',
@@ -11211,7 +11537,10 @@ function use工作台(通知状态) {
         标题: d.名 ?? 当前.标题,
         种: d.种,
         字节: d.字节,
-        文本: d.文本 ?? ''
+        文本: d.文本 ?? '',
+        提示: d.提示 ?? '',
+        转换错误: d.转换错误 ?? '',
+        截了: !!d.截了
       }));
     }).catch(e => {
       设态(旧 => 更新页签(旧, 当前id, {

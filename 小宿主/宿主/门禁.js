@@ -38,7 +38,8 @@ export function 查门禁(req, 端口) {
 export function 挂安全头(res) {
   try {
     res.setHeader('X-Content-Type-Options', 'nosniff')
-    res.setHeader('Content-Security-Policy', "frame-ancestors 'none'")
+    // 2026-12-25（M1）：工作台 pdf 页签用同源 iframe 看 /file，改成只许同源（跨源仍然禁止）
+    res.setHeader('Content-Security-Policy', "frame-ancestors 'self'")
   } catch {
     // 头已经发出去了就只能算了，不因此挡请求
   }

@@ -48,12 +48,12 @@ export function use工作台(通知状态) {
 
   const 开预览 = useCallback(async (路径, 来源 = '我') => {
     try {
-      const r = await fetch(接口('/preview?path=') + encodeURIComponent(String(路径 ?? '')))
+      const r = await fetch(接口('/artifact?path=') + encodeURIComponent(String(路径 ?? '')))
       const d = await r.json()
       if (!d || !d.ok) { 通知状态(d?.错误 ?? '打不开'); return }
       设态((旧) => 开页签模型(旧, {
         类: '文件', 标题: d.名 ?? '', 路径: d.路径 ?? String(路径 ?? ''), 来源,
-        种: d.种, 字节: d.字节, 文本: d.文本 ?? '', 状态: '就绪',
+        种: d.种, 字节: d.字节, 文本: d.文本 ?? '', 提示: d.提示 ?? '', 转换错误: d.转换错误 ?? '', 截了: !!d.截了, 状态: '就绪',
       }))
       设工作台开(true)
     } catch (e) { 通知状态('打不开：' + (e?.message ?? e)) }
@@ -79,11 +79,11 @@ export function use工作台(通知状态) {
     补过.current.add(当前id)
     const 路径 = 当前.路径
     设态((旧) => 更新页签(旧, 当前id, { 状态: '载入中', 错误: '' }))
-    fetch(接口('/preview?path=') + encodeURIComponent(String(路径 ?? '')))
+    fetch(接口('/artifact?path=') + encodeURIComponent(String(路径 ?? '')))
       .then((r) => r.json())
       .then((d) => {
         if (!d || !d.ok) { 设态((旧) => 更新页签(旧, 当前id, { 状态: '失败', 错误: d?.错误 ?? '打不开' })); return }
-        设态((旧) => 更新页签(旧, 当前id, { 状态: '就绪', 标题: d.名 ?? 当前.标题, 种: d.种, 字节: d.字节, 文本: d.文本 ?? '' }))
+        设态((旧) => 更新页签(旧, 当前id, { 状态: '就绪', 标题: d.名 ?? 当前.标题, 种: d.种, 字节: d.字节, 文本: d.文本 ?? '', 提示: d.提示 ?? '', 转换错误: d.转换错误 ?? '', 截了: !!d.截了 }))
       })
       .catch((e) => { 设态((旧) => 更新页签(旧, 当前id, { 状态: '失败', 错误: String(e?.message ?? e) })) })
   }, [工作台开, 当前要补, 当前id])

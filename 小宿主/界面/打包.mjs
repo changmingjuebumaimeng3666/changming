@@ -7,7 +7,7 @@ import nodeResolve from '@rollup/plugin-node-resolve'
 import commonjs from '@rollup/plugin-commonjs'
 import babel from '@rollup/plugin-babel'
 import replace from '@rollup/plugin-replace'
-import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 样式文件的排序跟界面类名守卫用同一个比较函数（2026-12-24）：
@@ -68,6 +68,21 @@ await 包.close()
   writeFileSync(join(出, 'styles.css'), 段.join('\n'), 'utf8')
   if (样式们.length > 0) console.log('样式拼了 ' + 样式们.length + ' 个：' + 样式们.join('、'))
 }
+// /vendor（2026-12-25 · M1）：docx/xlsx 这些重库不进主包，用到才动态载；打包时从 node_modules 抄过来。
+{
+  const 供应商目录 = join(出, 'vendor')
+  mkdirSync(供应商目录, { recursive: true })
+  const 清单 = [
+    ['jszip/dist/jszip.min.js', 'jszip.min.js'],
+    ['docx-preview/dist/docx-preview.min.js', 'docx-preview.min.js'],
+    ['xlsx/dist/xlsx.full.min.js', 'xlsx.full.min.js'],
+  ]
+  for (const [源, 名] of 清单) {
+    copyFileSync(join(这里, 'node_modules', 源), join(供应商目录, 名))
+  }
+  console.log('供应商脚本抄了 ' + 清单.length + ' 个：' + 清单.map(([, 名]) => 名).join('、'))
+}
+
 // 引导脚本单独出文件（2026-12-11）：CSP 不许内联脚本，所以它不能再写在 HTML 里。
 writeFileSync(join(出, 'boot.js'), readFileSync(join(这里, 'src', 'boot.js'), 'utf8'), 'utf8')
 

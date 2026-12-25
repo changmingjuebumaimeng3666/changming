@@ -48,7 +48,7 @@ const 取过 = []
       { type: 'text', text: '在下面。' },
     ] },
   ] }) }
-  if (a.includes('/preview')) {
+  if (a.includes('/artifact') || a.includes('/preview')) {
     const p = decodeURIComponent(a.split('path=')[1] ?? '')
     取过.push(p)
     const 名 = p.split('\\').pop()
