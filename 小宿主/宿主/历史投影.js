@@ -80,6 +80,10 @@ export function 投影历史(会话, dayStr) {
       continue
     }
     if (e.type === 'user/message') {
+      // 2026-12-25：目标模式每一步的提示（【现在只干第 N 步…】）不是用户说的话——
+      // 目标卡上打勾就够了，别在对话里画成一条消息。账本里还在，模型照常看得到。
+      // 只有目标账本（主脑目标档）的步才带这个记号；子代理那条不动。
+      if (e.data?.目标步 === true) continue
       const 块们 = e.data?.content ?? e.data?.message?.content ?? []
       const 图块们 = 块们.filter((b) => b?.type === 'image' && typeof b?.path === 'string')
       const 源类 = String(e.data?.source?.kind ?? '')

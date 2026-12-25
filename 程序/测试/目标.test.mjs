@@ -141,3 +141,21 @@ test('历史投影：这一轮没出任何回复，目标卡也不能凭空消�
   const 带卡 = 果.messages.find((m) => (m.parts ?? []).some((p) => p.type === 'goal'))
   assert.ok(带卡, '没有回复也要自己起一条把目标卡挂上')
 })
+
+test('历史投影：目标步的提示不画成消息——只在目标卡上打勾', () => {
+  // 2026-12-25：目标模式每一步都会 append 一条 user/message（【现在只干第 N 步…】），
+  // 以前那条就画成「用户」气泡了。现在带 目标步 记号，投影直接跳过它。
+  const 会 = new 原生会话('目标3')
+  会.append('user/message', { content: [{ type: 'text', text: '把这件事一步步干完' }] })
+  会.append('目标/开', { 目标: '把这件事一步步干完', 验收标准: '干完', 步骤们: ['甲', '乙'] })
+  会.append('user/message', { message: { content: [{ type: 'text', text: '【现在只干第 1 步，干完这一步就停】甲' }] }, 目标步: true })
+  会.append('目标/步', { 序: 1, 步: '甲', 状态: '完成', 摘要: '成了' })
+  会.append('assistant/message', { message: { content: [{ type: 'text', text: '干完了' }] } })
+
+  const 果 = 投影历史(会, () => '2026-12-25')
+  const 用户们 = 果.messages.filter((m) => m.role === 'user')
+  assert.equal(用户们.length, 1, '目标步那条提示不该画成用户消息')
+  assert.ok(!JSON.stringify(果.messages).includes('现在只干第 1 步'), '投影里不该出现这句提示')
+  const 带卡 = 果.messages.find((m) => (m.parts ?? []).some((p) => p.type === 'goal'))
+  assert.ok(带卡, '目标卡还在')
+})
