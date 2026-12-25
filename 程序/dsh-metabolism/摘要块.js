@@ -25,11 +25,17 @@ export function 去掉祈使句(text) {
 }
 
 /** 把一段摘要正文包成上下文里能读的块。 */
-export function renderSummaryBlock({ text, seqFrom, seqTo, archiveName, tokenCount }) {
+export function renderSummaryBlock({ text, seqFrom, seqTo, archiveName, tokenCount, dateFrom, dateTo }) {
   const clean = 去掉祈使句(text)
+  // 2026-12-25：带日期。以前只有 seq 区间——问「这件事什么时候发生的」，主脑看不见日期，
+  // 只能靠 seq 和文件名瞎推。日期从被压原文的时间取（dateFrom/dateTo），不靠摘要自己写。
+  const 日期 = dateFrom && dateTo
+    ? (dateFrom === dateTo ? String(dateFrom) : `${dateFrom}–${dateTo}`)
+    : String(dateFrom ?? dateTo ?? '')
   const lines = [
     `<summary-block seq="${seqFrom}–${seqTo}">`,
     摘要抬头,
+    ...(日期 !== '' ? [`〔${日期}〕`] : []),
     clean,
     `归档：${archiveName}（seq ${seqFrom}–${seqTo}，约 ${tokenCount} tokens）`,
     '</summary-block>',

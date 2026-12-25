@@ -37,6 +37,15 @@ test('renderSummaryBlock：带抬头、归档地址、seq 区间', () => {
   assert.ok(块.includes('</summary-block>'))
 })
 
+test('renderSummaryBlock：带日期（同一天写一个，跨天写起止，没给就不写）', () => {
+  const 同天 = renderSummaryBlock({ text: 'x', seqFrom: 10, seqTo: 20, archiveName: 'a.jsonl', tokenCount: 100, dateFrom: '2026-12-25', dateTo: '2026-12-25' })
+  assert.ok(同天.includes('〔2026-12-25〕'), '同一天就写一个日期')
+  const 跨天 = renderSummaryBlock({ text: 'x', seqFrom: 1, seqTo: 2, archiveName: 'a.jsonl', tokenCount: 1, dateFrom: '2026-12-24', dateTo: '2026-12-25' })
+  assert.ok(跨天.includes('〔2026-12-24–2026-12-25〕'), '跨天写起止')
+  const 没给 = renderSummaryBlock({ text: 'x', seqFrom: 1, seqTo: 2, archiveName: 'a.jsonl', tokenCount: 1 })
+  assert.ok(!没给.includes('〔'), '没给日期就别瞎写')
+})
+
 test('layerOf：7 天内是 a，30 天内是 b，更久是 c', () => {
   assert.equal(layerOf(3), 'a')
   assert.equal(layerOf(7), 'a')

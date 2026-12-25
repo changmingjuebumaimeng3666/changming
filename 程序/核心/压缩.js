@@ -108,8 +108,14 @@ function writeCompaction(session, range, options, digest, log) {
   const blockBody = wantBlock && typeof digest?.long === 'string' && digest.long.trim().length > 0
     ? digest.long.trim()
     : null
+  // 真实日期（2026-11-28）：从被压掉的原文事件里取 time，算出这段内容的真实起止日。
+  // 2026-12-25：同日也写进摘要块——主脑在请求里看得见这段是哪天的，不用靠 seq 瞎推。
+  const shadowTimes = shadowedSeqs.map((s) => Number(session.eventAt(s)?.time)).filter((n) => Number.isFinite(n) && n > 0)
+  const dayOf = (ms) => { const d = new Date(ms); const p = (v) => String(v).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` }
+  const dateFrom = shadowTimes.length ? dayOf(Math.min(...shadowTimes)) : null
+  const dateTo = shadowTimes.length ? dayOf(Math.max(...shadowTimes)) : null
   const shortLine = blockBody !== null
-    ? renderSummaryBlock({ text: blockBody, seqFrom: range.start, seqTo: range.end, archiveName: `${compactionId}.jsonl`, tokenCount: range.tokens })
+    ? renderSummaryBlock({ text: blockBody, seqFrom: range.start, seqTo: range.end, archiveName: `${compactionId}.jsonl`, tokenCount: range.tokens, dateFrom, dateTo })
     : (digest?.short === null || digest?.short === undefined
       ? pointer
       : `【已归档 seq ${range.start}–${range.end}，约 ${range.tokens} tokens：${digest.short}】`)
@@ -126,14 +132,10 @@ function writeCompaction(session, range, options, digest, log) {
   // 登记这一块，折叠时靠它算年龄和总量（2026-11-20）
   if (blockBody !== null) {
     const rows = readSummaryRegistry(options)
-    // 真实日期（2026-11-28）：从被压掉的原文事件里取 time，算出这段内容的真实起止日。
-    // 老块没有这个字段，回退用 at（压缩日）；以后新块都带真日期。
-    const shadowTimes = shadowedSeqs.map((s) => Number(session.eventAt(s)?.time)).filter((n) => Number.isFinite(n) && n > 0)
-    const dayOf = (ms) => { const d = new Date(ms); const p = (v) => String(v).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` }
     rows.push({
       compactionId, seqFrom: range.start, seqTo: range.end, at: Date.now(),
-      dateFrom: shadowTimes.length ? dayOf(Math.min(...shadowTimes)) : null,
-      dateTo: shadowTimes.length ? dayOf(Math.max(...shadowTimes)) : null,
+      dateFrom,
+      dateTo,
       tokens: estimateTokens(blockBody), layer: 1, body: blockBody, mode: digest?.mode ?? 'passive',
     })
     writeSummaryRegistry(rows, options)

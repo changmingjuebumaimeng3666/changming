@@ -10,6 +10,23 @@ import { 列技能, 读技能 } from '../../核心/技能.js'
 import { 用 as 用能力 } from '../../核心/插件表.js'
 import { 问用户 } from '../../核心/问答.js'
 import { 安全检查, 最大字数, 看自留地, 走目录, 模式转正则, 挡宪法, 取后台服务 } from '../../核心/工具.js'
+
+/**
+ * 搜内容的几道闸（2026-12-25）：工作篮底下有九万文件的老宅，
+ * 不封顶的话一次搜索能把宿主冻住两分钟。
+ */
+const 扫文件上限 = 2000
+const 单文件上限 = 256 * 1024
+const 总量上限 = 32 * 1024 * 1024
+/** 只读文本类文件：二进制、模型、音频、视频、压缩包一律不碰。 */
+const 文本扩展名 = new Set(['md', 'txt', 'js', 'mjs', 'cjs', 'jsx', 'ts', 'tsx', 'json', 'jsonl',
+  'css', 'scss', 'html', 'htm', 'xml', 'yml', 'yaml', 'toml', 'ini', 'cfg', 'conf',
+  'py', 'ps1', 'sh', 'bash', 'bat', 'cmd', 'sql', 'csv', 'tsv', 'log', 'env', 'gitignore', 'lock'])
+function 是文本文件(全) {
+  const 点 = 全.lastIndexOf('.')
+  if (点 < 0) return false
+  return 文本扩展名.has(全.slice(点 + 1).toLowerCase())
+}
 import { 默认环境 } from '../../核心/环境.js'
 
 export function 注册(服务) {
@@ -85,12 +102,19 @@ export function 注册(服务) {
     if (!existsSync(根)) return '没有这个目录：' + 根
     const 规 = 模式转正则(String(模式).replace(/\\/g, '/'))
     const 命中 = []
-    for (const 全 of 走目录(根)) {
+    const 找文件上限 = 5000
+    const 文件们 = 走目录(根, 找文件上限)
+    for (const 全 of 文件们) {
       const 相对 = 全.slice(根.length + 1).replace(/\\/g, '/')
       if (规.test(相对) || 规.test(basename(全))) 命中.push(相对)
       if (命中.length >= 200) break
     }
-    return 命中.length === 0 ? '没找到（工作区里没有这个名字的文件。别再换个目录找一遍，直接说没有就行。）' : 命中.join('\n')
+    const 尾 = 文件们.length >= 找文件上限
+      ? '\n（这次只扫了前 ' + 找文件上限 + ' 个文件，目录太大；要找准就把 path 指小一点。）'
+      : ''
+    return 命中.length === 0
+      ? '没找到（工作区里没有这个名字的文件。别再换个目录找一遍，直接说没有就行。）'
+      : 命中.join('\n') + 尾
   },
   { 用法: '按名字找文件用 find_files，不要用 run_command 去 dir / Get-ChildItem / where。', 超时: 15000 },
 )
@@ -109,35 +133,55 @@ export function 注册(服务) {
       required: ['pattern'],
     },
   },
-  ({ pattern: 模式, path: 起, include: 过滤 }, 上下文 = {}) => {
+  // 2026-12-25：改成异步 + 有上限 + 会让出主线程。
+  // 以前这个工具是同步的：把工作篮底下 14716 个文件逐个 readFileSync 读完（实测 2.27 GB），
+  // 主线程堵了一百多秒——宿主整个冻住，语音输入失效、停止也按不动，用户只能重启。
+  // 现在：只读文本类文件；单文件 256 KB 封顶；总量 32 MB 封顶；每 50 个文件让出一次主线程。
+  async ({ pattern: 模式, path: 起, include: 过滤 }, 上下文 = {}) => {
     const 环 = 上下文?.环境 ?? 默认环境
     const 根 = 安全检查(起 ?? 环.允许根, 环)
     let 规
     try { 规 = new RegExp(String(模式)) } catch (e) { return '正则写错了：' + e.message }
     const 文件规 = 过滤 ? 模式转正则(String(过滤).replace(/\\/g, '/')) : null
     const 命中 = []
-    for (const 全 of 走目录(根)) {
+    const 文件们 = 走目录(根, 扫文件上限)
+    let 读了几个 = 0
+    let 读了多少 = 0
+    let 非文本 = 0
+    for (let i = 0; i < 文件们.length; i += 1) {
+      // 每 50 个文件让出一次主线程：搜内容这件事不能把宿主冻住（停止、语音、心跳都得还能用）
+      if (i > 0 && i % 50 === 0) await new Promise((r) => setImmediate(r))
+      const 全 = 文件们[i]
       const 相对 = 全.slice(根.length + 1).replace(/\\/g, '/')
       if (文件规 !== null && !文件规.test(相对) && !文件规.test(basename(全))) continue
+      if (!是文本文件(全)) { 非文本 += 1; continue }
       let 文 = ''
       try {
-        if (statSync(全).size > 1024 * 1024) continue
+        const 大小 = statSync(全).size
+        if (大小 > 单文件上限) continue
+        if (读了多少 + 大小 > 总量上限) break
         文 = readFileSync(全, 'utf8')
+        读了几个 += 1
+        读了多少 += 大小
       } catch { continue }
       const 行们 = 文.split('\n')
-      for (let i = 0; i < 行们.length; i += 1) {
-        if (规.test(行们[i])) {
-          命中.push(相对 + ':' + (i + 1) + ': ' + 行们[i].trim().slice(0, 120))
+      for (let j = 0; j < 行们.length; j += 1) {
+        if (规.test(行们[j])) {
+          命中.push(相对 + ':' + (j + 1) + ': ' + 行们[j].trim().slice(0, 120))
           if (命中.length >= 80) break
         }
       }
       if (命中.length >= 80) break
     }
+    const 扫了 = '这次扫了 ' + 读了几个 + ' 个文本文件、约 ' + Math.round(读了多少 / 1024) + ' KB'
+    const 尾 = (读了几个 < 文件们.length || 命中.length >= 80)
+      ? '\n（只扫了一部分：' + 扫了 + '。想找得更准，就把 path 指到小一点的目录，或者加上 include 过滤。）'
+      : ''
     return 命中.length === 0
-      ? '没搜到（工作区文件里没有这段。这只是工作区，记忆库不在这——要找以前说过的话用 recall_memory；两边都没有，就直接说不知道。）'
-      : 命中.join('\n')
+      ? '没搜到（工作区文件里没有这段。这只是工作区，记忆库不在这——要找以前说过的话用 recall_memory；两边都没有，就直接说不知道。）\n' + 扫了
+      : 命中.join('\n') + 尾
   },
-  { 用法: '搜内容用 search_text，不要用 run_command 去 Select-String / findstr / rg。', 超时: 30000 },
+  { 用法: '搜内容用 search_text，不要用 run_command 去 Select-String / findstr / rg。path 指小一点更快。', 超时: 60000 },
 )
 
 注册工具(

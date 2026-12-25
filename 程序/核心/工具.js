@@ -123,7 +123,21 @@ function 同步额外根(环) {
 /** 单次读回来的字数上限：按行截断挡不住单行大文件，得再封一道。 */
 export const 最大字数 = 50000
 /** 找文件、搜内容时跳过的目录。 */
-const 跳过目录 = new Set(['node_modules', '.git', '日志', '回收', '.临时', '备份'])
+const 跳过目录 = new Set(['node_modules', '.git', '日志', '回收', '.临时', '备份',
+  '__pycache__', '.venv', 'venv', '.cache', '.pytest_cache', '.mypy_cache',
+  '.next', '.nuxt', 'dist', 'build', '.idea', '.vscode'])
+/**
+ * 有些重目录是按前缀成堆的（pip-install-xxxx、pip-unpack-xxx），
+ * 一个一个列进上面的表列不完——按前缀挡。
+ */
+const 跳过目录前缀 = ['pip-']
+/** 这个目录要不要跳过。 */
+export function 跳过目录名字(名) {
+  const 文 = String(名 ?? '')
+  if (跳过目录.has(文)) return true
+  for (const 前 of 跳过目录前缀) if (文.startsWith(前)) return true
+  return false
+}
 
 /** 家在哪：默认假家，立根时会指过来。 */
 export function 设家(路径, 环 = 默认环境) {
@@ -246,20 +260,37 @@ export function 模式转正则(模式) {
   return new RegExp('^' + s + '$')
 }
 
+/**
+ * 走一个目录树，把文件收回来。
+ *
+ * 2026-12-25 修：上限以前只在「取完一个目录」之后查一次——单个大目录
+ * （工作篮\老宅 有九万文件）一次性全塞进来，上限形同虚设：
+ * 实测取到 14716 个文件，接着 search_text 把它们逐个同步读完，
+ * 主线程堵了一百多秒，宿主整个冻住——语音、停止、界面全不响应，
+ * 用户只能重启宿主，而那一轮还没落盘，全丢了。
+ *
+ * 现在每收一个条目就查一次上限；再加每个目录的条目上限、目录总数上限、
+ * 重目录跳过（node_modules / pip-* / .git 这些）。
+ */
 export function 走目录(根, 上限 = 2000) {
   const 结果 = []
   const 栈 = [根]
   const 根真 = 真实路径(根)
-  while (栈.length > 0 && 结果.length < 上限) {
+  let 看过目录 = 0
+  while (栈.length > 0 && 结果.length < 上限 && 看过目录 < 4000) {
     const 当前 = 栈.pop()
+    看过目录 += 1
     let 条目 = []
     try { 条目 = readdirSync(当前, { withFileTypes: true }) } catch { continue }
+    let 这个目录里的 = 0
     for (const e of 条目) {
+      if (结果.length >= 上限 || 这个目录里的 >= 5000) break
+      这个目录里的 += 1
       const 全 = join(当前, e.name)
       let 真 = ''
       try { 真 = realpathSync.native ? realpathSync.native(全) : realpathSync(全) } catch { continue }
       if (!在根内(真, 根真)) continue
-      if (e.isDirectory()) { if (!跳过目录.has(e.name)) 栈.push(全) }
+      if (e.isDirectory()) { if (!跳过目录名字(e.name)) 栈.push(全) }
       else 结果.push(全)
     }
   }
