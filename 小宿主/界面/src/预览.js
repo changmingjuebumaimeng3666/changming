@@ -97,17 +97,22 @@ export function use工作台(通知状态) {
     }
   }, [态?.页签们])
 
-  const 开预览 = useCallback(async (路径, 来源 = '我') => {
+  // 开预览（2026-12-25 加第三参）：回 true/false，给「附件先试原路径、看不了再拷」用。
+  const 开预览 = useCallback(async (路径, 来源 = '我', 选项 = {}) => {
     try {
       const r = await fetch(接口('/artifact?path=') + encodeURIComponent(String(路径 ?? '')))
       const d = await r.json()
-      if (!d || !d.ok) { 通知状态(d?.错误 ?? '打不开'); return }
+      if (!d || !d.ok) { if (选项?.静默 !== true) 通知状态(d?.错误 ?? '打不开'); return false }
       设态((旧) => 开页签模型(旧, {
-        类: '文件', 标题: d.名 ?? '', 路径: d.路径 ?? String(路径 ?? ''), 来源,
+        类: '文件', 标题: String(选项?.标题 ?? d.名 ?? ''), 路径: d.路径 ?? String(路径 ?? ''), 来源,
         种: d.种, 字节: d.字节, 文本: d.文本 ?? '', 提示: d.提示 ?? '', 转换错误: d.转换错误 ?? '', 截了: !!d.截了, 状态: '就绪',
       }))
       设工作台开(true)
-    } catch (e) { 通知状态('打不开：' + (e?.message ?? e)) }
+      return true
+    } catch (e) {
+      if (选项?.静默 !== true) 通知状态('打不开：' + (e?.message ?? e))
+      return false
+    }
   }, [通知状态])
 
   const 开页签 = useCallback((项) => {

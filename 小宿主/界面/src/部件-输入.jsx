@@ -135,7 +135,7 @@ function 沙箱档位() {
 }
 
 export function 输入区({
-  文件们, 设文件们, 图片们, 设图片们, 输入, 设输入, 粘贴进来, 拖进来, 在听, 停下听, 开始听,
+  文件们, 设文件们, 图片们, 设图片们, 输入, 设输入, 粘贴进来, 拖进来, 预览附件, 在听, 停下听, 开始听,
   忙, 叫停, 发, 用量, 自动念, 设自动念, 专注 = 0, 改专注 = () => {}, 干活档 = false, 设干活档 = () => {},
   目标档 = false, 设目标档 = () => {},
 }) {
@@ -157,10 +157,18 @@ export function 输入区({
         {文件们.length > 0 && (
           <div className="pending">
             {文件们.map((x, i) => (
-              <div key={i} className="pendfile">
+              <div
+                key={i}
+                className="pendfile"
+                role="button"
+                tabIndex={0}
+                title={'点开在右侧工作台预览：' + x.路径}
+                onClick={() => void 预览附件?.(x)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void 预览附件?.(x) } }}
+              >
                 <span title={x.路径}>{x.名}</span>
                 <span className="p">{x.路径}</span>
-                <button onClick={() => 设文件们((旧) => 旧.filter((_, j) => j !== i))}>×</button>
+                <button title="移除" onClick={(e) => { e.stopPropagation(); 设文件们((旧) => 旧.filter((_, j) => j !== i)) }}>×</button>
               </div>
             ))}
           </div>
@@ -169,8 +177,8 @@ export function 输入区({
           <div className="pending">
             {图片们.map((x, i) => (
               <div key={i} className="pend">
-                <img src={接口('/file?path=' + encodeURIComponent(x.路径))} alt={x.名} />
-                <button onClick={() => 设图片们((旧) => 旧.filter((_, j) => j !== i))}>×</button>
+                <img src={接口('/file?path=' + encodeURIComponent(x.路径))} alt={x.名} title={'点开在右侧工作台预览：' + x.名} onClick={() => void 预览附件?.(x)} />
+                <button title="移除" onClick={(e) => { e.stopPropagation(); 设图片们((旧) => 旧.filter((_, j) => j !== i)) }}>×</button>
               </div>
             ))}
           </div>

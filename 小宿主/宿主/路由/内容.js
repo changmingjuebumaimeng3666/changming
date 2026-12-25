@@ -260,8 +260,14 @@ export function 注册内容(表, 依赖) {
       const 上限 = 是图 ? 12 * 1024 * 1024 : 256 * 1024 * 1024
       let 已收 = 0
       let 超了 = false
+      // 2026-12-25：等文件真落盘才回响应。
+      // 为什么：以前在 req 'end' 里就回了「收好了」，可写流还在缓冲里没 flush。
+      // 拖进来的文件紧接着就被 /artifact 读（点一下预览），读到的是空文件——
+      // 页签打开一片空白，还以为功能坏了。这里等写流的 finish，落盘了才回。
       await new Promise((好, 坏) => {
         const 写 = createWriteStream(全)
+        let 完了 = false
+        const 收口 = () => { if (!完了) { 完了 = true; 好() } }
         req.on('data', (b) => {
           if (超了) return
           已收 += b.length
@@ -269,14 +275,15 @@ export function 注册内容(表, 依赖) {
             超了 = true
             try { 写.destroy() } catch (e) { 静默(e, '内容') }
             try { req.destroy() } catch (e) { 静默(e, '内容') }
-            好()
+            收口()
             return
           }
           写.write(b)
         })
-        req.on('end', () => { try { 写.end() } catch (e) { 静默(e, '内容') } ; 好() })
+        req.on('end', () => { try { 写.end() } catch (e) { 静默(e, '内容') } })
         req.on('error', 坏)
         写.on('error', 坏)
+        写.on('finish', 收口)
       })
       if (超了) {
         try { unlinkSync(全) } catch (e) { 静默(e, '内容') }

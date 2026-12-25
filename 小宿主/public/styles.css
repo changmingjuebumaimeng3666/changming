@@ -745,7 +745,8 @@ body, textarea { font-family: var(--font-chat); }
 .menuitems button.mrow:hover { background: var(--panel2); color: var(--text); }
 .pending { display: flex; gap: 8px; flex-wrap: wrap; max-width: 760px; margin: 0 auto 7px; }
 .pend { position: relative; }
-.pend img { width: 68px; height: 68px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line2); display: block; }
+.pend img { width: 68px; height: 68px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line2); display: block; cursor: pointer; }
+.pend img:hover { border-color: var(--accent); }
 .pend button {
   position: absolute; top: -6px; right: -6px; width: 20px; height: 20px;
   border-radius: 50%; border: 1px solid var(--line2); background: var(--panel);
@@ -755,7 +756,9 @@ body, textarea { font-family: var(--font-chat); }
 .pendfile {
   display: flex; align-items: center; gap: 8px; padding: 5px 9px; border-radius: 7px;
   border: 1px solid var(--line2); background: var(--panel2); font-size: 13px; color: var(--text);
+  cursor: pointer;
 }
+.pendfile:hover { border-color: var(--accent); background: var(--panel); }
 .pendfile .p { color: var(--dim2); font-size: 12px; font-family: var(--font-code); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pendfile button { border: 0; background: transparent; color: var(--dim2); cursor: pointer; font-size: 14px; line-height: 1; padding: 0 2px; }
 .pendfile button:hover { color: var(--err); }

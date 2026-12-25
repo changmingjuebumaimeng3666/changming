@@ -9688,6 +9688,7 @@ function 输入区({
   设输入,
   粘贴进来,
   拖进来,
+  预览附件,
   在听,
   停下听,
   开始听,
@@ -9723,6 +9724,16 @@ function 输入区({
         className: "pending",
         children: 文件们.map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
           className: "pendfile",
+          role: "button",
+          tabIndex: 0,
+          title: '点开在右侧工作台预览：' + x.路径,
+          onClick: () => void 预览附件?.(x),
+          onKeyDown: e => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              void 预览附件?.(x);
+            }
+          },
           children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
             title: x.路径,
             children: x.名
@@ -9730,7 +9741,11 @@ function 输入区({
             className: "p",
             children: x.路径
           }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-            onClick: () => 设文件们(旧 => 旧.filter((_, j) => j !== i)),
+            title: "移除",
+            onClick: e => {
+              e.stopPropagation();
+              设文件们(旧 => 旧.filter((_, j) => j !== i));
+            },
             children: "×"
           })]
         }, i))
@@ -9740,9 +9755,15 @@ function 输入区({
           className: "pend",
           children: [/*#__PURE__*/jsxRuntimeExports.jsx("img", {
             src: 接口('/file?path=' + encodeURIComponent(x.路径)),
-            alt: x.名
+            alt: x.名,
+            title: '点开在右侧工作台预览：' + x.名,
+            onClick: () => void 预览附件?.(x)
           }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
-            onClick: () => 设图片们(旧 => 旧.filter((_, j) => j !== i)),
+            title: "移除",
+            onClick: e => {
+              e.stopPropagation();
+              设图片们(旧 => 旧.filter((_, j) => j !== i));
+            },
             children: "×"
           })]
         }, i))
@@ -12394,17 +12415,19 @@ function use工作台(通知状态) {
       }
     }
   }, [态?.页签们]);
-  const 开预览 = reactExports.useCallback(async (路径, 来源 = '我') => {
+
+  // 开预览（2026-12-25 加第三参）：回 true/false，给「附件先试原路径、看不了再拷」用。
+  const 开预览 = reactExports.useCallback(async (路径, 来源 = '我', 选项 = {}) => {
     try {
       const r = await fetch(接口('/artifact?path=') + encodeURIComponent(String(路径 ?? '')));
       const d = await r.json();
       if (!d || !d.ok) {
-        通知状态(d?.错误 ?? '打不开');
-        return;
+        if (选项?.静默 !== true) 通知状态(d?.错误 ?? '打不开');
+        return false;
       }
       设态(旧 => 开页签(旧, {
         类: '文件',
-        标题: d.名 ?? '',
+        标题: String(选项?.标题 ?? d.名 ?? ''),
         路径: d.路径 ?? String(路径 ?? ''),
         来源,
         种: d.种,
@@ -12416,8 +12439,10 @@ function use工作台(通知状态) {
         状态: '就绪'
       }));
       设工作台开(true);
+      return true;
     } catch (e) {
-      通知状态('打不开：' + (e?.message ?? e));
+      if (选项?.静默 !== true) 通知状态('打不开：' + (e?.message ?? e));
+      return false;
     }
   }, [通知状态]);
   const 开页签$1 = reactExports.useCallback(项 => {
@@ -12512,60 +12537,102 @@ function use工作台(通知状态) {
     关页签: 关页签$1,
     切页签: 切页签$1
   };
-}// 收件（2026-12-05 从 部件-对话 抽出来的钩子）
+}// 收件（2026-12-05 从 部件-对话 抽出来的钩子；2026-12-25 加「点附件预览」）
 // 拖和粘贴共用一条路：壳里能拿到真实路径就直接引用，拿不到就上传到地盘换路径。
 // 图最多留四张，其他文件最多六个——多了会把账本和上下文撑爆。
-function use收件(通知状态) {
+// 点附件卡片预览时：原路径直接能看就看；看不了（如桌面文件在允许根外）才懒拷一份到 工作篮\附件。
+function use收件(通知状态, 开预览) {
   const [图片们, 设图片们] = reactExports.useState([]);
   const [文件们, 设文件们] = reactExports.useState([]);
+
+  /** 把 File 传一份到 工作篮\附件，回 { 路径, 名 }；失败回 null。 */
+  const 传一份 = async f1 => {
+    const 是图 = String(f1?.type || '').startsWith('image/');
+    const 名 = f1?.name && f1.name !== 'image.png' ? f1.name : '粘贴-' + Date.now() + (是图 ? '.png' : '.bin');
+    try {
+      const 缓冲 = await f1.arrayBuffer();
+      const r = await fetch(接口('/upload'), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/octet-stream',
+          'x-file-name': encodeURIComponent(名)
+        },
+        body: 缓冲
+      });
+      const d = await r.json();
+      if (!d || !d.ok) {
+        通知状态('附件传不上去：' + (d?.错误 ?? ''));
+        return null;
+      }
+      return {
+        路径: d.路径,
+        名: d.名 ?? 名
+      };
+    } catch (err) {
+      通知状态('附件传不上去：' + (err?.message ?? err));
+      return null;
+    }
+  };
   const 收件 = async 件们 => {
     if (件们.length === 0) return;
     for (const f1 of 件们) {
       const 是图 = String(f1.type || '').startsWith('image/');
-      // 在桌面壳里能拿到真实路径：有就不拷、直接引用原文件
+      // 在桌面壳里能拿到真实路径：有就先引用原文件（聊天照旧用原路径；预览时再看要不要拷）
+      let 真路 = '';
       try {
-        const 真路 = window?.壳?.本机路径?.(f1) ?? '';
-        if (真路 !== '') {
-          const 名0 = f1.name || 真路.split(/[\\/]/).pop() || '文件';
-          if (是图) 设图片们(旧 => [...旧, {
-            路径: 真路,
-            名: 名0
-          }].slice(0, 4));else 设文件们(旧 => [...旧, {
-            路径: 真路,
-            名: 名0
-          }].slice(0, 6));
-          continue;
-        }
+        真路 = window?.壳?.本机路径?.(f1) ?? '';
       } catch (e) {
         静默(e, '收件');
       }
-      const 名 = f1.name && f1.name !== 'image.png' ? f1.name : '粘贴-' + Date.now() + (是图 ? '.png' : '.bin');
-      try {
-        const 缓冲 = await f1.arrayBuffer();
-        const r = await fetch(接口('/upload'), {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/octet-stream',
-            'x-file-name': encodeURIComponent(名)
-          },
-          body: 缓冲
-        });
-        const d = await r.json();
-        if (!d.ok) {
-          通知状态('粘贴传不上去：' + (d.错误 ?? ''));
-          continue;
-        }
-        if (是图) 设图片们(旧 => [...旧, {
-          路径: d.路径,
-          名: d.名
-        }].slice(0, 4));else 设文件们(旧 => [...旧, {
-          路径: d.路径,
-          名: d.名
-        }].slice(0, 6));
-      } catch (err) {
-        通知状态('粘贴失败：' + err.message);
+      if (真路 !== '') {
+        const 名0 = f1.name || 真路.split(/[\\/]/).pop() || '文件';
+        const 项 = {
+          路径: 真路,
+          名: 名0,
+          文件: f1
+        };
+        if (是图) 设图片们(旧 => [...旧, 项].slice(0, 4));else 设文件们(旧 => [...旧, 项].slice(0, 6));
+        continue;
       }
+      const 上 = await 传一份(f1);
+      if (上 === null) continue;
+      const 项 = {
+        路径: 上.路径,
+        名: 上.名
+      };
+      if (是图) 设图片们(旧 => [...旧, 项].slice(0, 4));else 设文件们(旧 => [...旧, 项].slice(0, 6));
     }
+  };
+
+  /** 点附件卡片：在工作台开预览。原路径看不了就懒拷一份到附件目录（只拷一次）。 */
+  const 预览附件 = async 项 => {
+    if (!项 || typeof 开预览 !== 'function') return;
+    const 名 = 项.名 || '';
+    if (项.预览路径) {
+      await 开预览(项.预览路径, '我', {
+        标题: 名
+      });
+      return;
+    }
+    if (项.路径) {
+      const 好 = await 开预览(项.路径, '我', {
+        静默: true,
+        标题: 名
+      });
+      if (好) return;
+    }
+    if (!项.文件) return;
+    const 上 = await 传一份(项.文件);
+    if (上 === null) return;
+    const 补 = 旧 => 旧.map(x => x === 项 ? {
+      ...x,
+      预览路径: 上.路径
+    } : x);
+    设文件们(补);
+    设图片们(补);
+    await 开预览(上.路径, '我', {
+      标题: 名
+    });
   };
   const 粘贴进来 = e => {
     const 件们 = [...(e.clipboardData?.files ?? [])].filter(Boolean);
@@ -12588,7 +12655,8 @@ function use收件(通知状态) {
     设文件们,
     收件,
     粘贴进来,
-    拖进来
+    拖进来,
+    预览附件
   };
 }// 对话（2026-12-01 从 App.jsx 整块搬出来）：消息流 + 预览 + 输入区。
 // 它自己管自己的状态；壳只递进来「消息、忙不忙、用量、提醒」这几样。
@@ -12666,8 +12734,9 @@ function 对话({
     设文件们,
     收件,
     粘贴进来,
-    拖进来
-  } = use收件(通知状态);
+    拖进来,
+    预览附件
+  } = use收件(通知状态, 开预览);
   // 自动念：说完就念，不用点（2026-11-30 用户要的）；默认开，记在浏览器里
   const [自动念, 设自动念] = reactExports.useState(() => localStorage.getItem('自动念') !== '关');
   // 干活档位（2026-12-23）：'work' 走任务闭环（改文件必验证），'chat' 走对话轮。默认关。
@@ -13158,6 +13227,7 @@ function 对话({
         设输入: 设输入,
         粘贴进来: 粘贴进来,
         拖进来: 拖进来,
+        预览附件: 预览附件,
         专注: 专注,
         改专注: 改专注,
         在听: 在听,
