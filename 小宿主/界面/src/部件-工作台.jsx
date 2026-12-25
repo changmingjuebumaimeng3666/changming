@@ -115,7 +115,7 @@ export function 工作台({ 态, 设态, 宽, 设宽, 开预览, 交付们 = [],
                 title={t.路径 ?? t.地址 ?? t.标题 ?? ''}
               >
                 <span className="wb-tab-name">{t.标题 || t.地址 || '未命名'}</span>
-                {t.来源 === '长命' && <span className="wb-tab-src">长命</span>}
+                {t.操作中 === true ? <span className="wb-tab-src">长命操作中</span> : (t.来源 === '长命' && <span className="wb-tab-src">长命</span>)}
               </button>
               <button type="button" className="wb-tab-x" onClick={(e) => 关一个(e, t.id)} title="关这个页签">×</button>
             </div>

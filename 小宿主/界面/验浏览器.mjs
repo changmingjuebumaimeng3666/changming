@@ -27,7 +27,8 @@ const 听者 = []
 窗.壳 = {
   是壳: true,
   浏览器: {
-    开: async (id, 址) => { 调用.push(['开', id, 址]); return { ok: true } },
+    开: async (id, 址, 可) => { 调用.push(['开', id, 址, 可]); return { ok: true, 可操作: 可 === true } },
+    设可操作: async (id, 可) => { 调用.push(['设可操作', id, 可]); return { ok: true, 可操作: 可 === true } },
     设可见: async (id, 示) => { 调用.push(['设可见', id, 示]); return { ok: true } },
     设框: async (id, 框) => { 调用.push(['设框', id, 框]); return { ok: true } },
     导航: async (id, 动作, 址) => { 调用.push(['导航', id, 动作, 址]); return { ok: true } },
@@ -116,5 +117,53 @@ await 等到(() => 文档.querySelector('.wb-tab.on .wb-tab-name')?.textContent 
 await 待(60)
 查(失败们, 调过('关', 't2'), '关网页页签要通知壳关视图')
 查(失败们, 文档.querySelector('.wb-tab.on .wb-tab-name')?.textContent === 'Example', '关掉后回到前一个页签')
+
+// ── M3：接管开关 / 长命操作中 / 我来 / 锁焦点 / 长命开页签与关页签 ──
+查(失败们, 文档.querySelector('.wb-perm-t') === null, '默认「只给我看」：没有「长命可操作」标记')
+查(失败们, 文档.querySelector('.wb-perm-btn')?.textContent === '让长命操作', '默认显示「让长命操作」按钮')
+点(文档.querySelector('.wb-perm-btn'))
+await 待(40)
+查(失败们, 调过('设可操作', 't1', true), '点「让长命操作」通知壳放开权限')
+发事件({ id: 't1', 类型: '可操作', 可操作: true })
+await 待(60)
+查(失败们, 文档.querySelector('.wb-perm.on') !== null, '放开后开关区带 on 标记')
+查(失败们, 文档.querySelector('.wb-perm-t')?.textContent === '长命可操作', '放开后显示「长命可操作」')
+查(失败们, 文档.querySelector('.wb-perm-btn')?.textContent === '我来', '放开后按钮变「我来」接管')
+发事件({ id: 't1', 类型: '操作中', 开: true })
+await 待(60)
+查(失败们, 文档.querySelector('.wb-perm-t')?.textContent === '长命操作中', '长命操作时显示「长命操作中」')
+查(失败们, 文档.querySelector('.wb-tab.on .wb-tab-src')?.textContent === '长命操作中', '页签条上显示「长命操作中」')
+点(文档.querySelector('.wb-perm-btn'))
+await 待(40)
+查(失败们, 调过('设可操作', 't1', false), '点「我来」收回权限')
+发事件({ id: 't1', 类型: '操作中', 开: false })
+发事件({ id: 't1', 类型: '可操作', 可操作: false })
+await 待(60)
+查(失败们, 文档.querySelector('.wb-perm-t') === null && 文档.querySelector('.wb-perm-btn')?.textContent === '让长命操作', '收回后回到「只给我看」')
+
+// 锁住当前页签：长命开新页签不抢焦点
+点(文档.querySelector('.wb-lockbtn'))
+await 待(50)
+查(失败们, 文档.querySelector('.wb-lockbtn.on') !== null, '点锁按钮后页签锁住')
+发事件({ id: 'm1', 类型: '开页签', 地址: 'https://example.org/', 标题: '长命开的', 来源: '长命', 可操作: true, 状态: '载入中' })
+await 待(100)
+查(失败们, 文档.querySelector('.wb-tab.on .wb-tab-name')?.textContent === 'Example', '锁住当前页签时，长命开的页签不抢当前')
+查(失败们, [...文档.querySelectorAll('.wb-tab-name')].some((x) => x.textContent === '长命开的'), '长命开的页签还是加进页签条')
+// 解锁后聚焦页签事件能切过去，并以「可操作」挂载视图
+点(文档.querySelector('.wb-lockbtn.on'))
+await 待(50)
+发事件({ id: 'm1', 类型: '聚焦页签' })
+await 等到(() => 文档.querySelector('.wb-tab.on .wb-tab-name')?.textContent === '长命开的', 1500)
+查(失败们, 文档.querySelector('.wb-tab.on .wb-tab-name')?.textContent === '长命开的', '解锁后长命调工具会切到它的页签')
+查(失败们, 调过('开', 'm1', 'https://example.org/', true), '长命页签挂载时把「可操作」同步给壳')
+查(失败们, 文档.querySelector('.wb-perm-t')?.textContent === '长命可操作', '长命页签默认带「长命可操作」')
+发事件({ id: 'm1', 类型: '操作中', 开: true })
+await 待(60)
+查(失败们, 文档.querySelector('.wb-perm-t')?.textContent === '长命操作中', '长命操作 m1 时显示操作中')
+// 长命关页签：界面页签消失，壳视图也收掉
+发事件({ id: 'm1', 类型: '关页签' })
+await 待(120)
+查(失败们, 文档.querySelector('.wb-tab.on .wb-tab-name')?.textContent === 'Example', '长命关页签后回到前一个页签')
+查(失败们, 调过('关', 'm1'), '页签没了要通知壳关视图')
 
 收尾(失败们, '浏览器页签')

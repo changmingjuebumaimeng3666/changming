@@ -1,7 +1,7 @@
 // 浏览器页签（2026-12-25 · M2）：地址栏 + 前进后退刷新 + 占位框上报给壳。
 // 默认「只给我看」：长命能操作页签的接管开关在 M3 接；没有桌面壳就降级成系统浏览器打开。
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { ArrowLeft, ArrowRight, RotateCw, ExternalLink } from 'lucide-react'
+import { ArrowLeft, ArrowRight, RotateCw, ExternalLink, Lock, LockOpen } from 'lucide-react'
 import { 更新页签 } from './工作台.js'
 
 function 系统打开(址) {
@@ -16,6 +16,10 @@ export function 浏览器页签({ 页签, 遮挡 = false, 设态 }) {
   const 桥 = typeof window !== 'undefined' ? window.壳?.浏览器 : undefined
   const 框 = useRef(null)
   const 初址 = useRef(页签?.地址 || 'about:blank')
+  const 初可 = useRef(页签?.可操作 === true)
+  const 可操作 = 页签?.可操作 === true
+  const 操作中 = 页签?.操作中 === true
+  const 锁着 = 页签?.锁 === true
   const [地址栏, 设地址栏] = useState(页签?.地址 && 页签.地址 !== 'about:blank' ? 页签.地址 : '')
   const [可后退, 设可后退] = useState(false)
   const [可前进, 设可前进] = useState(false)
@@ -35,7 +39,7 @@ export function 浏览器页签({ 页签, 遮挡 = false, 设态 }) {
     }
     ;(async () => {
       try {
-        const r = await 桥.开(id, 初址.current)
+        const r = await 桥.开(id, 初址.current, 初可.current)
         if (!活) return
         if (r && r.ok === false) { 更新({ 状态: '失败', 错误: r.错误 || '打不开' }); return }
         报框()
@@ -92,6 +96,15 @@ export function 浏览器页签({ 页签, 遮挡 = false, 设态 }) {
     if (址 === '') return
     void 走('go', 址)
   }
+  // 接管开关（M3）：默认「只给我看」；点「让长命操作」才放开，点「我来」收回
+  const 设可 = async (开) => {
+    if (!桥 || typeof 桥.设可操作 !== 'function') return
+    try {
+      const r = await 桥.设可操作(id, 开)
+      if (r && r.ok === false) 设提错(r.错误 || '改不了权限')
+    } catch (e) { 设提错(String(e?.message ?? e)) }
+  }
+  const 切锁 = () => 更新({ 锁: !锁着 })
 
   if (!桥) {
     return (
@@ -115,6 +128,25 @@ export function 浏览器页签({ 页签, 遮挡 = false, 设态 }) {
         <button type="button" className="wb-webbtn" onClick={() => 走('forward')} disabled={!可前进} title="前进"><ArrowRight size={15} /></button>
         <button type="button" className="wb-webbtn" onClick={() => 走(载入 ? 'stop' : 'reload')} title={载入 ? '停止' : '刷新'}><RotateCw size={14} /></button>
         <input className="wb-addr" value={地址栏} placeholder="输入网址，比如 example.com" onChange={(e) => 设地址栏(e.target.value)} spellCheck={false} aria-label="网址" />
+        <span className={'wb-perm' + (可操作 ? ' on' : '')}>
+          {可操作 ? (
+            <>
+              <span className="wb-perm-t">{操作中 ? '长命操作中' : '长命可操作'}</span>
+              <button type="button" className="wb-perm-btn" onClick={() => { void 设可(false) }} title="收回权限，我来接管这一页">我来</button>
+            </>
+          ) : (
+            <button type="button" className="wb-perm-btn" onClick={() => { void 设可(true) }} title="默认只给我看；点一下放开，长命可以读、点、输入这一页">让长命操作</button>
+          )}
+          <button
+            type="button"
+            className={'wb-lockbtn' + (锁着 ? ' on' : '')}
+            onClick={切锁}
+            title={锁着 ? '解锁：长命操作别的页签时可以切走画面' : '锁住：长命操作别的页签时不抢走当前画面'}
+            aria-label={锁着 ? '解锁当前页签' : '锁住当前页签'}
+          >
+            {锁着 ? <Lock size={13} /> : <LockOpen size={13} />}
+          </button>
+        </span>
       </form>
       {(提错 !== '' || 下载条 !== '') && (
         <div className={'wb-webnote' + (提错 !== '' ? ' wb-webnote-err' : '')}>

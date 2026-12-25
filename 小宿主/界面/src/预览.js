@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { 接口 } from './接口.js'
 import { 静默 } from './静默.js'
-import { 空态, 开页签 as 开页签模型, 关页签 as 关页签模型, 切页签 as 切页签模型, 更新页签, 存页签, 读页签 } from './工作台.js'
+import { 空态, 开页签 as 开页签模型, 关页签 as 关页签模型, 切页签 as 切页签模型, 更新页签, 存页签, 读页签, 收长命页签 } from './工作台.js'
 
 const 存键 = '工作台页签'
 const 宽键 = '工作台宽'
@@ -45,6 +45,57 @@ export function use工作台(通知状态) {
 
   const 开工作台 = useCallback(() => 设工作台开(true), [])
   const 关工作台 = useCallback(() => 设工作台开(false), [])
+
+  // 长命操作浏览器（2026-12-25 · M3）：壳推过来的事件——开/聚焦/关页签、可操作、操作中。
+  // 用户把当前页签「锁」住了，长命开/切别的页签就不抢画面（只加页签，不切当前）。
+  useEffect(() => {
+    const 听 = typeof window !== 'undefined' ? window.壳?.浏览器?.监听 : undefined
+    if (typeof 听 !== 'function') return undefined
+    const 当前锁着 = (旧) => {
+      const 现 = (旧?.页签们 ?? []).find((x) => x.id === 旧?.当前)
+      return !!(现 && 现.类 === '浏览器' && 现.锁 === true)
+    }
+    let 止 = null
+    try {
+      止 = 听((事) => {
+        if (!事 || typeof 事 !== 'object') return
+        const id = String(事.id ?? '')
+        if (id === '') return
+        if (事.类型 === '开页签') {
+          const 项 = {
+            类: '浏览器', id, 标题: 事.标题 || 事.地址 || '新网页', 地址: 事.地址 || 'about:blank',
+            来源: 事.来源 === '我' ? '我' : '长命', 状态: 事.状态 === '载入中' ? '载入中' : '就绪',
+            可操作: 事.可操作 === true, 操作中: false,
+          }
+          设工作台开(true)
+          设态((旧) => 收长命页签(旧, 项, { 不抢: 当前锁着(旧) }))
+        } else if (事.类型 === '聚焦页签') {
+          设工作台开(true)
+          设态((旧) => (当前锁着(旧) && 旧.当前 !== id ? 旧 : 切页签模型(旧, id)))
+        } else if (事.类型 === '关页签') {
+          设态((旧) => 关页签模型(旧, id))
+        } else if (事.类型 === '可操作') {
+          设态((旧) => 更新页签(旧, id, { 可操作: 事.可操作 === true }))
+        } else if (事.类型 === '操作中') {
+          设态((旧) => 更新页签(旧, id, { 操作中: 事.开 === true }))
+        }
+      })
+    } catch { 止 = null }
+    return () => { if (typeof 止 === 'function') { try { 止() } catch { /* 已经没了 */ } } }
+  }, [])
+
+  // 页签没了（关掉或超上限被淘汰）就把壳里的浏览器视图也收掉，别留看不见的页面占内存。
+  const 浏览器id们 = useRef(null)
+  useEffect(() => {
+    const 现 = new Set((态?.页签们 ?? []).filter((x) => x?.类 === '浏览器').map((x) => x.id))
+    const 上 = 浏览器id们.current
+    浏览器id们.current = 现
+    if (上 === null) return
+    for (const id of 上) {
+      if (现.has(id)) continue
+      try { window.壳?.浏览器?.关?.(id)?.catch?.(() => {}) } catch (e) { 静默(e, '工作台') }
+    }
+  }, [态?.页签们])
 
   const 开预览 = useCallback(async (路径, 来源 = '我') => {
     try {

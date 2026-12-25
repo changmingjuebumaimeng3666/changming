@@ -46,6 +46,31 @@ export function 开页签(态, 项) {
   return { 页签们: 们, 当前: id, 序: 用 }
 }
 
+/** 长命开的页签（id 由壳给，方便壳那边的视图和界面页签对上）。不抢焦点时保留原来的当前页签（用户把当前页签锁住了）。 */
+export function 收长命页签(态, 项, 选项 = {}) {
+  const 旧 = 规整(态)
+  const 来 = 项 !== null && typeof 项 === 'object' ? 项 : {}
+  const 给id = typeof 来.id === 'string' && 来.id !== '' ? 来.id : ''
+  if (给id === '') return 开页签(态, { 来源: '长命', ...来 })
+  const 用 = 旧.序 + 1
+  const 已有 = 旧.页签们.find((x) => x.id === 给id)
+  const 不抢 = 选项?.不抢 === true
+  const 当前还在 = 旧.页签们.some((x) => x.id === 旧.当前)
+  if (已有 !== undefined) {
+    const 们 = 旧.页签们.map((x) => (x.id === 给id ? { ...x, ...来, id: 给id, 用 } : x))
+    return { 页签们: 们, 当前: 不抢 && 当前还在 ? 旧.当前 : 给id, 序: 用 }
+  }
+  const 新 = { 来源: '长命', 状态: '就绪', ...来, id: 给id, 用 }
+  let 们 = [...旧.页签们, 新]
+  if (们.length > 页签上限) {
+    const 候选 = 们.filter((x) => x.id !== 给id).sort((a, b) => (Number(a.用) || 0) - (Number(b.用) || 0))
+    const 去 = 候选[0]
+    if (去 !== undefined) 们 = 们.filter((x) => x.id !== 去.id)
+  }
+  const 留旧 = 不抢 && 当前还在 && 们.some((x) => x.id === 旧.当前)
+  return { 页签们: 们, 当前: 留旧 ? 旧.当前 : 给id, 序: 用 }
+}
+
 export function 切页签(态, id) {
   const 旧 = 规整(态)
   if (!旧.页签们.some((x) => x.id === id)) return 旧

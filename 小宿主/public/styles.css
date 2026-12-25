@@ -2700,6 +2700,41 @@ body.zen .side { display: none; }
 }
 .wb-webview.wb-webph { border-radius: 8px; padding: 28px 18px; }
 
+/* M3（2026-12-25）：长命操作浏览器——接管开关 / 锁焦点 */
+.wb-perm { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+.wb-perm-t { font-size: 11.5px; color: var(--accent); white-space: nowrap; }
+.wb-perm-btn {
+  flex: none;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--text);
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 12px;
+  font-family: inherit;
+  white-space: nowrap;
+}
+.wb-perm-btn:hover { background: var(--bg-hover); }
+.wb-perm.on .wb-perm-btn { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.wb-lockbtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--dim);
+  border-radius: 7px;
+  cursor: pointer;
+  padding: 0;
+}
+.wb-lockbtn:hover { background: var(--bg-hover); color: var(--text); }
+.wb-lockbtn.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+
 
 /* ---- 样式-折叠.css ---- */
 

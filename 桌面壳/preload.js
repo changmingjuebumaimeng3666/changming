@@ -18,8 +18,11 @@ contextBridge.exposeInMainWorld('壳', {
   },
   /** 内嵌浏览器（M2）：一个页签对应一个 WebContentsView，界面只负责报框、显隐和地址栏 */
   浏览器: {
-    开(id, 地址) {
-      return ipcRenderer.invoke('壳:浏览器打开', { id: String(id ?? ''), 地址: String(地址 ?? '') })
+    开(id, 地址, 可操作) {
+      return ipcRenderer.invoke('壳:浏览器打开', { id: String(id ?? ''), 地址: String(地址 ?? ''), 可操作: 可操作 === true })
+    },
+    设可操作(id, 可操作) {
+      return ipcRenderer.invoke('壳:浏览器可操作', { id: String(id ?? ''), 可操作: 可操作 === true })
     },
     设可见(id, 示) {
       return ipcRenderer.invoke('壳:浏览器显示', { id: String(id ?? ''), 示: !!示 })

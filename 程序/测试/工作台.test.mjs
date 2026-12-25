@@ -1,7 +1,7 @@
 // 工作台页签模型测试（2026-12-25 · M0）
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { 空态, 开页签, 关页签, 切页签, 更新页签, 存页签, 读页签, 种文, 页签上限 } from '../../小宿主/界面/src/工作台.js'
+import { 空态, 开页签, 收长命页签, 关页签, 切页签, 更新页签, 存页签, 读页签, 种文, 页签上限 } from '../../小宿主/界面/src/工作台.js'
 
 const 文 = (路径, 补 = {}) => ({ 类: '文件', 标题: 路径.split('/').pop(), 路径, 种: 'markdown', 文本: '# hi', 状态: '就绪', ...补 })
 
@@ -79,4 +79,31 @@ test('更新页签：只改指定那个；种文 给头里徽标用', () => {
   assert.equal(种文({ 类: '浏览器', 地址: 'https://x' }), '浏览器')
   assert.equal(种文({ 类: '审查' }), '审查')
   assert.equal(种文(null), '')
+})
+
+test('收长命页签：用壳给的 id，默认聚焦；锁住当前页签时不抢焦点；同 id 更新不重复', () => {
+  let 态 = 空态()
+  态 = 开页签(态, 文('E:/a.md'))
+  const 原当前 = 态.当前
+  态 = 收长命页签(态, { id: 'm1', 类: '浏览器', 标题: '搜索', 地址: 'https://example.com', 来源: '长命' })
+  assert.equal(态.页签们.length, 2)
+  assert.equal(态.当前, 'm1', '默认聚焦长命开的页签')
+  assert.equal(态.页签们.find((x) => x.id === 'm1')?.来源, '长命')
+  assert.equal(态.页签们.find((x) => x.id === 'm1')?.类, '浏览器')
+
+  态 = 更新页签(态, 'm1', { 锁: true })
+  态 = 收长命页签(态, { id: 'm2', 类: '浏览器', 标题: '第二个', 地址: 'https://example.org', 来源: '长命' }, { 不抢: true })
+  assert.equal(态.当前, 'm1', '锁住时当前页签不被抢走')
+  assert.ok(态.页签们.some((x) => x.id === 'm2'), '页签还是要加进去')
+
+  态 = 收长命页签(态, { id: 'm2', 类: '浏览器', 标题: '变了', 地址: 'https://example.org/x', 来源: '长命' }, { 不抢: true })
+  assert.equal(态.页签们.filter((x) => x.id === 'm2').length, 1, '同 id 不重复')
+  assert.equal(态.页签们.find((x) => x.id === 'm2')?.标题, '变了')
+
+  for (let i = 0; i < 10; i += 1) {
+    态 = 收长命页签(态, { id: 'n' + i, 类: '浏览器', 标题: 'n' + i, 地址: 'https://n' + i + '.test', 来源: '长命' })
+  }
+  assert.equal(态.页签们.length, 页签上限)
+  assert.ok(态.页签们.some((x) => x.id === 'n9'))
+  assert.ok(!态.页签们.some((x) => x.id === 原当前), '最久没用的被淘汰')
 })

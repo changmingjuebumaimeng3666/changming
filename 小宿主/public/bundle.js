@@ -2824,6 +2824,28 @@ const Image = createLucideIcon("Image", [
  */
 
 
+const LockOpen = createLucideIcon("LockOpen", [
+  ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
+  ["path", { d: "M7 11V7a5 5 0 0 1 9.9-1", key: "1mm8w8" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const Lock = createLucideIcon("Lock", [
+  ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
+  ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
 const Maximize2 = createLucideIcon("Maximize2", [
   ["polyline", { points: "15 3 21 3 21 9", key: "mznyad" }],
   ["polyline", { points: "9 21 3 21 3 15", key: "1avn1i" }],
@@ -10285,6 +10307,53 @@ function 开页签(态, 项) {
     序: 用
   };
 }
+
+/** 长命开的页签（id 由壳给，方便壳那边的视图和界面页签对上）。不抢焦点时保留原来的当前页签（用户把当前页签锁住了）。 */
+function 收长命页签(态, 项, 选项 = {}) {
+  const 旧 = 规整(态);
+  const 来 = 项 !== null && typeof 项 === 'object' ? 项 : {};
+  const 给id = typeof 来.id === 'string' && 来.id !== '' ? 来.id : '';
+  if (给id === '') return 开页签(态, {
+    来源: '长命',
+    ...来
+  });
+  const 用 = 旧.序 + 1;
+  const 已有 = 旧.页签们.find(x => x.id === 给id);
+  const 不抢 = 选项?.不抢 === true;
+  const 当前还在 = 旧.页签们.some(x => x.id === 旧.当前);
+  if (已有 !== undefined) {
+    const 们 = 旧.页签们.map(x => x.id === 给id ? {
+      ...x,
+      ...来,
+      id: 给id,
+      用
+    } : x);
+    return {
+      页签们: 们,
+      当前: 不抢 && 当前还在 ? 旧.当前 : 给id,
+      序: 用
+    };
+  }
+  const 新 = {
+    来源: '长命',
+    状态: '就绪',
+    ...来,
+    id: 给id,
+    用
+  };
+  let 们 = [...旧.页签们, 新];
+  if (们.length > 页签上限) {
+    const 候选 = 们.filter(x => x.id !== 给id).sort((a, b) => (Number(a.用) || 0) - (Number(b.用) || 0));
+    const 去 = 候选[0];
+    if (去 !== undefined) 们 = 们.filter(x => x.id !== 去.id);
+  }
+  const 留旧 = 不抢 && 当前还在 && 们.some(x => x.id === 旧.当前);
+  return {
+    页签们: 们,
+    当前: 留旧 ? 旧.当前 : 给id,
+    序: 用
+  };
+}
 function 切页签(态, id) {
   const 旧 = 规整(态);
   if (!旧.页签们.some(x => x.id === id)) return 旧;
@@ -10405,6 +10474,10 @@ function 浏览器页签({
   const 桥 = typeof window !== 'undefined' ? window.壳?.浏览器 : undefined;
   const 框 = reactExports.useRef(null);
   const 初址 = reactExports.useRef(页签?.地址 || 'about:blank');
+  const 初可 = reactExports.useRef(页签?.可操作 === true);
+  const 可操作 = 页签?.可操作 === true;
+  const 操作中 = 页签?.操作中 === true;
+  const 锁着 = 页签?.锁 === true;
   const [地址栏, 设地址栏] = reactExports.useState(页签?.地址 && 页签.地址 !== 'about:blank' ? 页签.地址 : '');
   const [可后退, 设可后退] = reactExports.useState(false);
   const [可前进, 设可前进] = reactExports.useState(false);
@@ -10434,7 +10507,7 @@ function 浏览器页签({
     };
     (async () => {
       try {
-        const r = await 桥.开(id, 初址.current);
+        const r = await 桥.开(id, 初址.current, 初可.current);
         if (!活) return;
         if (r && r.ok === false) {
           更新({
@@ -10527,6 +10600,19 @@ function 浏览器页签({
     if (址 === '') return;
     void 走('go', 址);
   };
+  // 接管开关（M3）：默认「只给我看」；点「让长命操作」才放开，点「我来」收回
+  const 设可 = async 开 => {
+    if (!桥 || typeof 桥.设可操作 !== 'function') return;
+    try {
+      const r = await 桥.设可操作(id, 开);
+      if (r && r.ok === false) 设提错(r.错误 || '改不了权限');
+    } catch (e) {
+      设提错(String(e?.message ?? e));
+    }
+  };
+  const 切锁 = () => 更新({
+    锁: !锁着
+  });
   if (!桥) {
     return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       className: "wb-web",
@@ -10597,6 +10683,41 @@ function 浏览器页签({
         onChange: e => 设地址栏(e.target.value),
         spellCheck: false,
         "aria-label": "网址"
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        className: 'wb-perm' + (可操作 ? ' on' : ''),
+        children: [可操作 ? /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "wb-perm-t",
+            children: 操作中 ? '长命操作中' : '长命可操作'
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            type: "button",
+            className: "wb-perm-btn",
+            onClick: () => {
+              void 设可(false);
+            },
+            title: "收回权限，我来接管这一页",
+            children: "我来"
+          })]
+        }) : /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          type: "button",
+          className: "wb-perm-btn",
+          onClick: () => {
+            void 设可(true);
+          },
+          title: "默认只给我看；点一下放开，长命可以读、点、输入这一页",
+          children: "让长命操作"
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          type: "button",
+          className: 'wb-lockbtn' + (锁着 ? ' on' : ''),
+          onClick: 切锁,
+          title: 锁着 ? '解锁：长命操作别的页签时可以切走画面' : '锁住：长命操作别的页签时不抢走当前画面',
+          "aria-label": 锁着 ? '解锁当前页签' : '锁住当前页签',
+          children: 锁着 ? /*#__PURE__*/jsxRuntimeExports.jsx(Lock, {
+            size: 13
+          }) : /*#__PURE__*/jsxRuntimeExports.jsx(LockOpen, {
+            size: 13
+          })
+        })]
       })]
     }), (提错 !== '' || 下载条 !== '') && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       className: 'wb-webnote' + (提错 !== '' ? ' wb-webnote-err' : ''),
@@ -10789,7 +10910,10 @@ function 工作台({
             children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
               className: "wb-tab-name",
               children: t.标题 || t.地址 || '未命名'
-            }), t.来源 === '长命' && /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            }), t.操作中 === true ? /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "wb-tab-src",
+              children: "长命操作中"
+            }) : t.来源 === '长命' && /*#__PURE__*/jsxRuntimeExports.jsx("span", {
               className: "wb-tab-src",
               children: "长命"
             })]
@@ -11790,6 +11914,80 @@ function use工作台(通知状态) {
   }, [工作台开, 宽度]);
   const 开工作台 = reactExports.useCallback(() => 设工作台开(true), []);
   const 关工作台 = reactExports.useCallback(() => 设工作台开(false), []);
+
+  // 长命操作浏览器（2026-12-25 · M3）：壳推过来的事件——开/聚焦/关页签、可操作、操作中。
+  // 用户把当前页签「锁」住了，长命开/切别的页签就不抢画面（只加页签，不切当前）。
+  reactExports.useEffect(() => {
+    const 听 = typeof window !== 'undefined' ? window.壳?.浏览器?.监听 : undefined;
+    if (typeof 听 !== 'function') return undefined;
+    const 当前锁着 = 旧 => {
+      const 现 = (旧?.页签们 ?? []).find(x => x.id === 旧?.当前);
+      return !!(现 && 现.类 === '浏览器' && 现.锁 === true);
+    };
+    let 止 = null;
+    try {
+      止 = 听(事 => {
+        if (!事 || typeof 事 !== 'object') return;
+        const id = String(事.id ?? '');
+        if (id === '') return;
+        if (事.类型 === '开页签') {
+          const 项 = {
+            类: '浏览器',
+            id,
+            标题: 事.标题 || 事.地址 || '新网页',
+            地址: 事.地址 || 'about:blank',
+            来源: 事.来源 === '我' ? '我' : '长命',
+            状态: 事.状态 === '载入中' ? '载入中' : '就绪',
+            可操作: 事.可操作 === true,
+            操作中: false
+          };
+          设工作台开(true);
+          设态(旧 => 收长命页签(旧, 项, {
+            不抢: 当前锁着(旧)
+          }));
+        } else if (事.类型 === '聚焦页签') {
+          设工作台开(true);
+          设态(旧 => 当前锁着(旧) && 旧.当前 !== id ? 旧 : 切页签(旧, id));
+        } else if (事.类型 === '关页签') {
+          设态(旧 => 关页签(旧, id));
+        } else if (事.类型 === '可操作') {
+          设态(旧 => 更新页签(旧, id, {
+            可操作: 事.可操作 === true
+          }));
+        } else if (事.类型 === '操作中') {
+          设态(旧 => 更新页签(旧, id, {
+            操作中: 事.开 === true
+          }));
+        }
+      });
+    } catch {
+      止 = null;
+    }
+    return () => {
+      if (typeof 止 === 'function') {
+        try {
+          止();
+        } catch {/* 已经没了 */}
+      }
+    };
+  }, []);
+
+  // 页签没了（关掉或超上限被淘汰）就把壳里的浏览器视图也收掉，别留看不见的页面占内存。
+  const 浏览器id们 = reactExports.useRef(null);
+  reactExports.useEffect(() => {
+    const 现 = new Set((态?.页签们 ?? []).filter(x => x?.类 === '浏览器').map(x => x.id));
+    const 上 = 浏览器id们.current;
+    浏览器id们.current = 现;
+    if (上 === null) return;
+    for (const id of 上) {
+      if (现.has(id)) continue;
+      try {
+        window.壳?.浏览器?.关?.(id)?.catch?.(() => {});
+      } catch (e) {
+        静默(e, '工作台');
+      }
+    }
+  }, [态?.页签们]);
   const 开预览 = reactExports.useCallback(async (路径, 来源 = '我') => {
     try {
       const r = await fetch(接口('/artifact?path=') + encodeURIComponent(String(路径 ?? '')));
