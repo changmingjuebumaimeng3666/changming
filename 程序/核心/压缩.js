@@ -515,6 +515,13 @@ export async function 压一轮(session, options, log = () => {}, callModel = nu
   补悬空(session, log)
   // 计量一次，水位和挑段共用这一套数（2026-12-02 对齐 DSH）
   const m = 计量(session, options)
+  // 2026-12-25：自动压缩只认接口真数。真数没回来（刚重启、或这一轮没报 usage）就别拿
+  // 「估算 × 系数」去撞线——系数是压缩前的旧账（24.551 把 16 万估成 414 万），白烧一次压缩、
+  // 还把缓存全打掉。手动收（你亲手点的那种）照旧能走估算。
+  if (options.手动 !== true && m.真数 <= 0) {
+    log('info', '压一轮：这轮没拿到接口真数，自动压缩先等一轮')
+    return null
+  }
   // 2026-12-08 修：真数拿不到时，用「估算 × 系数」当水位。
   // 以前直接拿估算值比硬线，估算偏小两倍半，于是永远“没到线”，压不动。
   const total = m.真数 > 0 ? m.totalTokens : Math.round(Number(m.估合计 ?? m.totalTokens) * (Number(m.系数) || 1))
