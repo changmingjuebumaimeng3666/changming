@@ -23,12 +23,12 @@ function 头(文) { 说('', '── ' + 文 + ' ──') }
 
 头('一 · 环境')
 const 大版本 = Number(process.versions.node.split('.')[0])
-if (!Number.isFinite(大版本) || 大版本 < 22) {
-  说('[停] 这套代码要 Node 22 或更新，你这台是 ' + process.versions.node + '。')
+if (!Number.isFinite(大版本) || 大版本 < 24) {
+  说('[停] 这套代码要 Node 24 或更新，你这台是 ' + process.versions.node + '。')
   说('     去 https://nodejs.org 装一个新版本，再跑一次。')
   process.exit(1)
 }
-说('· Node ' + process.versions.node + '（要 22 或更新）✓')
+说('· Node ' + process.versions.node + '（要 24 或更新）✓')
 if (process.platform !== 'win32') {
   说('[停] 目前只支持 Windows 10/11：沙箱走 App Container，执行器是 Windows 程序。')
   process.exit(1)

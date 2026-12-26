@@ -4,7 +4,7 @@
   "private": true,
   "description": "长命：本地运行的人格宿主（Node 服务 + 浏览器界面 + App Container 沙箱）",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "setup": "npm --prefix 小宿主 install --omit=optional",

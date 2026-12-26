@@ -18,11 +18,11 @@ A local AI host: a Node service plus a browser UI, with a sandbox, approval gate
 
 ## Run it in five minutes
 
-> **Windows installer in progress.** This is the source build: you need Node 22 and three commands.
+> **Windows installer in progress.** This is the source build: you need Node 24 and three commands.
 > When the one-click installer is ready, this becomes "download → double-click → paste your API key → done".
 Full source-build steps below.
 
-Prerequisites: **Windows 10/11** and **Node 22 or newer** (the sandbox executor is a Windows binary; this is a hard requirement).
+Prerequisites: **Windows 10/11** and **Node 24 or newer** (the sandbox executor is a Windows binary; this is a hard requirement).
 
 ```powershell
 git clone <repo-url>
