@@ -11,10 +11,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { 分档, 量级, 预览行 } from '../../小宿主/界面/src/折叠.js'
 
-const 界面根 = 'E:/长命/小宿主/界面/src'
+// 从测试文件自身位置推界面源码目录——不写死 E:/长命，换盘 / CI 都能跑
+const 界面根 = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '小宿主', '界面', 'src')
 
 test('长文本只给前 15 行，明写还剩多少', () => {
   const 四十行 = Array.from({ length: 40 }, (_, i) => '第' + (i + 1) + '行').join('\n')

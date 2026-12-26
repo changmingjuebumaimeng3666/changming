@@ -7,10 +7,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, existsSync, readFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
-const 程序根 = 'E:/长命'
+// 从测试文件自身位置推仓库根——不写死 E:/长命，换盘 / CI 都能跑
+const 程序根 = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 test('后台人格蒸馏默认关：只有开关显式打开才跑', () => {
   // 直接读源码断言那处调用的闸——它埋在 dsh-study 的压缩事件里，

@@ -1,6 +1,6 @@
 // 宿主 · 路由 · 内容（2026-12-04）
 // 列目录、看文件、收拖进来的东西、把文档转成文字。只碰文件与插件服务，不碰对话。
-import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync, unlinkSync, createWriteStream, createReadStream } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync, unlinkSync, createWriteStream, createReadStream, realpathSync } from 'node:fs'
 import { resolve, join, sep, dirname, relative, basename } from 'node:path'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -366,7 +366,9 @@ export function 注册内容(表, 依赖) {
       const 起目录 = 全 !== '' ? 最近存在目录(dirname(全)) : 根
       const 顶 = await 跑git(['rev-parse', '--show-toplevel'], 起目录)
       if (顶.码 !== 0 || 顶.出.trim() === '') throw new Error('这里不是 git 仓库，看不了改动')
-      const 仓 = 顶.出.trim()
+      let 仓 = 顶.出.trim()
+      // 2026-12-26：临时目录可能是 8.3 短名（RUNNER~1），git 回的是长名——先归一到真路径再算 relative
+      try { 仓 = realpathSync.native(仓) } catch { /* 拿不到真路径就用原样 */ }
       let 引用们 = []
       if (基准 === '工作区') 引用们 = []
       else if (基准 === '暂存') 引用们 = ['--cached']
@@ -378,7 +380,12 @@ export function 注册内容(表, 依赖) {
       const 参 = ['-c', 'core.quotepath=false', 'diff', '--no-color', '-U8', ...引用们]
       let 相对 = ''
       if (全 !== '') {
-        相对 = relative(仓, 全).replace(/\\/g, '/')
+        let 全比 = 全
+        try { 全比 = realpathSync.native(全) } catch {
+          // 文件不在（被删 / 还没落盘）时退一步只把所在目录归一
+          try { 全比 = join(realpathSync.native(dirname(全)), basename(全)) } catch { /* 用原样 */ }
+        }
+        相对 = relative(仓, 全比).replace(/\\/g, '/')
         if (相对 === '' || 相对.startsWith('..')) throw new Error('这个文件不在这个 git 仓库里')
         参.push('--', 相对)
       }

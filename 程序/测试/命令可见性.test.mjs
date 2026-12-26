@@ -6,10 +6,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
-const 程序根 = 'E:/长命'
+// 从测试文件自身位置推仓库根——不写死 E:/长命，换盘 / CI 都能跑
+const 程序根 = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 /** Windows 上动态 import 要 file:// URL，直接给盘符路径会 ERR_UNSUPPORTED_ESM_URL_SCHEME。 */
 const 导 = async (相对) => import(pathToFileURL(join(程序根, 相对)).href)
@@ -119,4 +120,3 @@ test('宿主挂在根上的工具服务要把上下文透传给内核（真机�
   assert.equal(收到.该停, 该停, '该停得穿过宿主这层到工具里')
   assert.equal(收到.进度, 进度, '进度得穿过宿主这层到工具里')
 })
-

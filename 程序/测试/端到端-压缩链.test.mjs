@@ -10,10 +10,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
-const 导 = async (相对) => import(pathToFileURL(join('E:/长命', 相对)).href)
+// 从测试文件自身位置推仓库根——不写死 E:/长命，换盘 / CI 都能跑
+const 长命根 = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const 导 = async (相对) => import(pathToFileURL(join(长命根, 相对)).href)
 
 const { 原生会话 } = await 导('程序/核心/会话.js')
 const { 跑一轮 } = await 导('程序/核心/一轮.js')
