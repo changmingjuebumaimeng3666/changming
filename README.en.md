@@ -10,7 +10,7 @@ A local AI host: a Node service with an Electron desktop shell / browser UI — 
 
 ---
 
-![Chat page: streaming reply, tool cards, three sandbox tiers](docs/screenshots/01-chat.png)
+![Current Changming UI: chat and deliverables on the left, the embedded browser in the right-hand workbench showing docs](docs/screenshots/01-chat.png)
 
 ## In three lines
 
@@ -199,7 +199,7 @@ English is limited to this README for now. The full documentation is in Chinese 
 |---|---|
 | [docs/安装与使用.md](docs/安装与使用.md) | From zero to working: keys, bootstrap, backup/restore, common fixes |
 | [docs/架构.md](docs/架构.md) | How it's put together: processes, data flow, gates, memory chain |
-| [docs/架构全景.md](docs/架构全景.md) | Full picture: UI layers, approval gates, concurrency layers, permission inheritance, workbench / review, known gaps |
+| [docs/架构全景.md](docs/架构全景.md) | Full technical picture: processes and components, context and permissions, security model, workbench and embedded browser, subagents, known boundaries |
 | [docs/提示词.md](docs/提示词.md) | What the distillation prompts are, where to edit them, how to add one |
 | [docs/杀软说明.md](docs/杀软说明.md) | What to do if Defender blocks the launchers |
 | [SECURITY.md](SECURITY.md) | How to report a vulnerability |
