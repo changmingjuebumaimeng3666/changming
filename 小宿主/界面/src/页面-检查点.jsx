@@ -1,12 +1,13 @@
 // 检查点页（2026-12-27）：看宿主给工作篮留下的文件前像，确认后才往回退。
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  AlertTriangle, ChevronDown, ChevronRight, FileText, Loader2, Plus, RotateCcw,
+  AlertTriangle, ChevronDown, ChevronRight, Loader2, Plus, RotateCcw,
   ShieldCheck, Trash2,
 } from 'lucide-react'
 import { 页 } from './页壳.jsx'
 import { 检查点确认框, 打点框 } from './部件-检查点框.jsx'
-import { 调检查点, 订检查点, 类名表, 时字, 字节字, 文件名, 跳因 } from './检查点数据.js'
+import { 检查点明细内容 } from './部件-检查点明细.jsx'
+import { 调检查点, 订检查点, 类名表, 时字, 字节字 } from './检查点数据.js'
 
 const 类表 = ['auto', 'manual', 'safety']
 
@@ -62,10 +63,6 @@ function 点卡({ p, 开着, 明细, 忙, 展开, 预览退 }) {
             <div className="cp-error">{明细.error}</div>
           ) : (() => {
             const 点 = 明细.point || {}
-            const 项们 = Array.isArray(点.entries) ? 点.entries : []
-            const 跳们 = Array.isArray(点.skipped) ? 点.skipped : []
-            const 旧 = (x) => x?.present ? 字节字(x.size) : '不存在'
-            const 前后 = (e) => e.after ? `${旧(e.before)} → ${旧(e.after)}` : `当时：${旧(e.before)}`
             return (
               <>
                 <div className="cp-detail-meta">
@@ -75,34 +72,7 @@ function 点卡({ p, 开着, 明细, 忙, 展开, 预览退 }) {
                   {p.session ? <span>会话 {p.session}</span> : null}
                   {p.complete === false && <span className="cp-incomplete">这个点没存全（被规则跳过或超过上限）</span>}
                 </div>
-                {项们.length === 0 && 跳们.length === 0 ? (
-                  <div className="cp-muted">这个点里没有文件明细。</div>
-                ) : (
-                  <>
-                    {项们.length > 0 && (
-                      <div className="cp-entrylist">
-                        {项们.map((e, i) => (
-                          <div className="cp-entry" key={i} title={String(e.path ?? '')}>
-                            <div className="cp-entry-top">
-                              <FileText size={13} />
-                              <span className="cp-entry-name">{文件名(e.path)}</span>
-                              <span className="cp-entry-size">{前后(e)}</span>
-                            </div>
-                            <div className="cp-entry-path">{String(e.path ?? '')}</div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {跳们.length > 0 && (
-                      <div className="cp-skipped">
-                        <div className="cp-muted">当时跳过的 {跳们.length} 项（只列前 12 条）：</div>
-                        {跳们.slice(0, 12).map((x, i) => (
-                          <div className="cp-skip-row" key={i}><code>{文件名(x.path)}</code>：{跳因(x.reason)}</div>
-                        ))}
-                      </div>
-                    )}
-                  </>
-                )}
+                <检查点明细内容 点={点} />
               </>
             )
           })()}

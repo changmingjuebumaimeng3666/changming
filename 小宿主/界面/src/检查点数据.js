@@ -43,6 +43,16 @@ export function 时字(t) {
   return `${d.getMonth() + 1}-${两(d.getDate())} ${两(d.getHours())}:${两(d.getMinutes())}`
 }
 
+export function 近字(t) {
+  const n = new Date(t).getTime()
+  if (!Number.isFinite(n)) return ''
+  const 秒 = Math.max(0, Math.floor((Date.now() - n) / 1000))
+  if (秒 < 60) return '刚刚'
+  if (秒 < 3600) return Math.floor(秒 / 60) + ' 分钟前'
+  if (秒 < 86400) return Math.floor(秒 / 3600) + ' 小时前'
+  return 时字(t)
+}
+
 export function 字节字(n) {
   const v = Number(n) || 0
   if (v < 1024) return v + ' B'

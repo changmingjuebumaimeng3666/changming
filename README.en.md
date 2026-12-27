@@ -71,7 +71,7 @@ It does three things: prepares a plugin-only node copy, adds a firewall rule blo
 | Custom alarm | Background heartbeat | Wakes itself on schedule and keeps working |
 | Background jobs | Command tool | Long commands run in the background with a jobs panel; commands are visible and cancellable |
 | Backup/restore | CLI | One-command backup and restore; a snapshot is taken before restoring |
-| Checkpoints | Checkpoints page / chat bar | Auto-saves file before-images once per file per round (`edit_file` / `write_file` and workbench write/remove); manual snapshots, preview-then-confirm restore, and a pre-restore safety snapshot. Reversible for file contents only: not a Git replacement, backup, or rollback of command side effects |
+| Checkpoints | Checkpoints page / top capsule / message tag | Auto-saves file before-images once per file per round (`edit_file` / `write_file` and workbench write/remove); the capsule or a per-message tag opens nearby to show recent points, expand inline details, take a snapshot, or preview-then-confirm a restore; the Checkpoints page keeps all records. A pre-restore safety snapshot makes it reversible for file contents only: not a Git replacement, backup, or rollback of command side effects |
 | Plugins | Plugins page | UI plugins, voice, background jobs, containers; external plugins go through the isolation chain |
 | MCP | Tools | External MCP server tools; every call needs approval, the passport does not exempt it (off by default; configure yourself) |
 | Prompts | Prompts page | Distillation / judgment / rapport prompts editable in the UI; neutral defaults |
@@ -180,7 +180,7 @@ Code conventions: `.js` is ESM (root `package.json` has `"type": "module"`); use
 npm run setup:dev # install deps (host + UI dev deps)
 npm run lint      # static checks (eslint)
 npm test          # regression: 576 node:test tests
-npm run ui        # 19 UI checks
+npm run ui        # 20 UI checks
 npm run check     # all of the above in one command
 ```
 

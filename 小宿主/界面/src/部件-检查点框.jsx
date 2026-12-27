@@ -175,7 +175,7 @@ export function 检查点确认框({ 初件, 关, 通知 }) {
 }
 
 /** 手动打点框：名称可留空；路径至少写一个，免得不知不觉扫了整个工作篮。 */
-export function 打点框({ 会话号 = '', 关, 成了 }) {
+export function 打点框({ 会话号 = '', 锚seq = null, 关, 成了 }) {
   const [名, 设名] = useState('')
   const [路们, 设路们] = useState('')
   const [忙, 设忙] = useState(false)
@@ -192,7 +192,10 @@ export function 打点框({ 会话号 = '', 关, 成了 }) {
     try {
       const paths = String(路们 ?? '').split(/[\r\n,，;；]+/).map((x) => x.trim()).filter(Boolean)
       if (paths.length === 0) throw new Error('至少要写一个要保护的文件或目录路径')
-      const d = await 调检查点('/checkpoints/create', { name: 名.trim(), paths, session: 会话号 })
+      const d = await 调检查点('/checkpoints/create', {
+        name: 名.trim(), paths, session: 会话号,
+        ...(锚seq === null || 锚seq === undefined ? {} : { anchorSeq: 锚seq }),
+      })
       发检查点事件({ 类型: '刷新' })
       成了?.(d)
       关?.()
