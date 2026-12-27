@@ -126,6 +126,8 @@
   --hl-str: #7bd88f;
   --hl-cmt: #7f8896;
   --hl-num: #ffb26b;
+  --hl-fn: #82aaff;
+  --hl-type: #f2c98a;
 
   /* —— 点（状态小圆点）—— */
   --dot-on: #ff8a4c;

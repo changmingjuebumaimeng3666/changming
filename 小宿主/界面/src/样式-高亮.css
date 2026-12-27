@@ -1,0 +1,46 @@
+/* 代码高亮主题（2026-12-27）：只改颜色，字号/行高/字重/斜体一律继承。
+   只罩住工作台纯文预览与 Markdown 的显式语言围栏；工具区旧四色不动。 */
+.高亮代码 {
+  white-space: pre;
+  overflow-x: auto;
+}
+.高亮代码 code.hljs,
+.md pre code.hljs {
+  background: transparent;
+  color: var(--ink-code);
+  font: inherit;
+}
+
+:is(.高亮代码 .hljs, .md pre code.hljs) :is(
+  .hljs-keyword, .hljs-selector-tag, .hljs-doctag, .hljs-meta, .hljs-name
+) {
+  color: var(--hl-kw);
+}
+
+:is(.高亮代码 .hljs, .md pre code.hljs) :is(
+  .hljs-string, .hljs-regexp, .hljs-template-tag, .hljs-template-variable, .hljs-addition
+) {
+  color: var(--hl-str);
+}
+
+:is(.高亮代码 .hljs, .md pre code.hljs) :is(.hljs-comment, .hljs-quote) {
+  color: var(--hl-cmt);
+}
+
+:is(.高亮代码 .hljs, .md pre code.hljs) :is(
+  .hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet, .hljs-variable.constant_
+) {
+  color: var(--hl-num);
+}
+
+:is(.高亮代码 .hljs, .md pre code.hljs) :is(
+  .hljs-title, .hljs-section, .hljs-selector-class, .hljs-selector-id, .hljs-selector-pseudo
+) {
+  color: var(--hl-fn);
+}
+
+:is(.高亮代码 .hljs, .md pre code.hljs) :is(
+  .hljs-type, .hljs-built_in, .hljs-title.class_, .hljs-attr, .hljs-attribute
+) {
+  color: var(--hl-type);
+}

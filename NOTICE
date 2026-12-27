@@ -4,6 +4,7 @@ Copyright 2026 长命（Changming）贡献者
 本项目依赖以下第三方软件，它们各自按自己的许可发布：
 
 - @deepseek-ai/cordis — MIT License
+- highlight.js — BSD-3-Clause License（界面代码高亮）
 - sherpa-onnx — Apache-2.0 License（可选依赖，用于本地语音识别与合成）
 - eslint（开发依赖）— MIT License
 

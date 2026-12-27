@@ -1,6 +1,7 @@
 // 渲染 markdown（2026-12-01 抽出来，谁都能用，不用再从壳里拿）
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
+import { 着色源码, 按标注认语言, 高亮限额 } from './高亮.js'
 
 marked.setOptions({ breaks: true, gfm: true })
 
@@ -12,10 +13,9 @@ const 上限 = 400
 const 洗干净 = (html) => DOMPurify.sanitize(html, { USE_PROFILES: { html: true } })
 
 /**
- * 代码高亮（2026-12-24）。
- *
- * 为什么自己写而不引 highlight.js：那是几十 KB 的依赖，还得等它加载完才不闪。
- * 这里只要四类记号——注释、字符串、关键字、数字——一个正则扫一遍就够。
+ * 工具参数/结果的轻量四色（2026-12-24；2026-12-27 起不再用于 Markdown 围栏）。
+ * 工具自由 stdout 不猜语言，这里仍只要注释、字符串、关键字、数字四类；
+ * Markdown 明确标注的围栏与工作台源码预览改走 ./高亮.js 的真文法。
  *
  * 安全：所有文本先转义再包 span，转义之前不碰任何标签；
  * 再经 DOMPurify 洗一遍，html 白名单放行 span 和 class。
@@ -67,18 +67,45 @@ export const 高亮代码 = (原文) => {
   return 出
 }
 
-/** markdown 里的代码块：把内容换成高亮版。 */
-const 高亮代码块 = (html) => String(html).replace(
-  /<pre><code([^>]*)>([\s\S]*?)<\/code><\/pre>/g,
-  (全, 属性, 正文) => {
-    // marked 已经转义过一轮，这里先还原再高亮
-    const 文 = String(正文)
-      .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-      .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
-      .replace(/&amp;/g, '&')
-    return '<pre><code' + 属性 + '>' + 高亮代码(文) + '</code></pre>'
+/** marked 转义过的代码正文 → 原文。单次替换，不会把 &amp;lt; 解码两次。 */
+const 解代码实体 = (文) => String(文).replace(
+  /&(#x[\da-f]+|#\d+|amp|lt|gt|quot|#39);/gi,
+  (全, 码) => {
+    const 小 = 码.toLowerCase()
+    if (小 === 'amp') return '&'
+    if (小 === 'lt') return '<'
+    if (小 === 'gt') return '>'
+    if (小 === 'quot') return '"'
+    if (小 === '#39' || 小 === '#x27') return "'"
+    if (小.startsWith('#x')) return String.fromCodePoint(parseInt(小.slice(2), 16))
+    if (小.startsWith('#')) return String.fromCodePoint(Number(小.slice(1)))
+    return 全
   }
 )
+
+/**
+ * Markdown 围栏代码块（2026-12-27）：只亮 marked 明确给出 language-xxx 的白名单语言。
+ * 未标、未知、超单块/单行/每轮累计上限都原样保留 marked 的转义 HTML，绝不猜语言。
+ */
+const 高亮代码块 = (html) => {
+  const 额度 = { 已用: 0 }
+  return String(html).replace(
+    /<pre><code([^>]*)>([\s\S]*?)<\/code><\/pre>/g,
+    (全, 属性, 正文) => {
+      const 类 = /class="([^"]*)"/.exec(属性)?.[1] ?? ''
+      const 标 = 类.split(/\s+/).find((x) => /^language-/i.test(x))
+      if (!标) return 全
+      const 语 = 按标注认语言(标)
+      if (!语) return 全
+      const 原 = 解代码实体(正文)
+      if (原.length > 高亮限额.单块 || 原.length > 高亮限额.每轮总量 - 额度.已用) return 全
+      const 得 = 着色源码(原, 语)
+      if (!得.已着色) return 全
+      额度.已用 += 原.length
+      return '<pre><code class="hljs language-' + 语 + '">' + 得.html + '</code></pre>'
+    }
+  )
+}
 
 export const 渲染 = (文本) => {
   const 键 = String(文本 ?? '')

@@ -6,6 +6,8 @@ import { 接口 } from './接口.js'
 import { 渲染 } from './渲染.js'
 import { 包svg文档 } from './效果图.js'
 import { 审查看 } from './部件-审查.jsx'
+import { 高亮代码 } from './部件-高亮代码.jsx'
+import { 按路径认语言 } from './高亮.js'
 
 const 脚本们 = new Map()
 
@@ -234,5 +236,7 @@ export const 渲染器 = memo(function 渲染器({ 页签 }) {
       </div>
     )
   }
+  const 语言 = 按路径认语言(路径 || 页签.标题 || '')
+  if (语言) return <高亮代码 代码={页签.文本 ?? ''} 语言={语言} />
   return <pre className="pvpre">{页签.文本 ?? ''}</pre>
 })
