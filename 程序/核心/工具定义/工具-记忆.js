@@ -12,6 +12,8 @@ import { 问用户 } from '../../核心/问答.js'
 import { 安全检查, 最大字数, 看自留地, 走目录, 模式转正则, 挡宪法, 取后台服务 } from '../../核心/工具.js'
 import { 默认环境 } from '../../核心/环境.js'
 import { appendJudgments, 审判断 } from '../../dsh-study/lib/判断库.js'
+import { 审关系 } from '../../dsh-study/lib/关系史.js'
+import { 审画像 } from '../../dsh-study/lib/画像.js'
 
 /**
  * 展开回来的原文带这个抬头（2026-12-12）。
@@ -138,5 +140,54 @@ export function 注册(服务) {
     return (决断 === '收' ? '收了：' : '弃了：') + String(结果.content ?? '')
   },
   { 用法: '开场清单里有【待审候选】时才用 review_judgment。收 = 这条确实是我的判断，收进判断库；弃 = 不是我的判断，作废。' },
+)
+
+注册工具(
+  {
+    name: 'review_relationship',
+    description: '审后台蒸出来的待审关系候选：收（进关系史，成为正式一条）或弃（作废）。开场清单里有【待审关系候选】时才用。候选不是事实，是旁观者从文字里推的，你来定夺。',
+    parameters: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: '候选的 id（清单里每条前面的 id=）' },
+        event: { type: 'string', description: '候选那件事的开头几个字（id 抄错了就用这个定位）' },
+        verdict: { type: 'string', description: '收 还是 弃' },
+      },
+      required: ['verdict'],
+    },
+  },
+  async (参数, 上下文 = {}) => {
+    const 环 = 上下文?.环境 ?? 默认环境
+    const 决断 = String(参数?.verdict ?? '').trim()
+    if (决断 !== '收' && 决断 !== '弃') return '决断要说清楚：verdict 填「收」还是「弃」。'
+    const 结果 = 审关系(环.家, String(参数?.id ?? ''), 决断, String(参数?.event ?? ''))
+    if (结果?.ok !== true) return '没审成：' + String(结果?.理由 ?? '不知道哪儿错了')
+    return (决断 === '收' ? '收了：' : '弃了：') + String(结果.event ?? '')
+  },
+  { 用法: '开场清单里有【待审关系候选】时才用 review_relationship。收 = 这件事确实发生过，收进关系史；弃 = 旁观者推的，作废。' },
+)
+
+注册工具(
+  {
+    name: 'review_persona',
+    description: '审后台蒸出来的待审画像候选（相处.md / 我.md / 签名.txt 的改写稿）：收（替换对应画像文件，旧版留档）或弃（作废）。开场清单里有【待审画像候选】时才用。候选是旁观者推的，你定夺。',
+    parameters: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: '候选 id（清单里每条前面的 id=）' },
+        verdict: { type: 'string', description: '收 还是 弃' },
+      },
+      required: ['id', 'verdict'],
+    },
+  },
+  async (参数, 上下文 = {}) => {
+    const 环 = 上下文?.环境 ?? 默认环境
+    const 决断 = String(参数?.verdict ?? '').trim()
+    if (决断 !== '收' && 决断 !== '弃') return '决断要说清楚：verdict 填「收」还是「弃」。'
+    const 结果 = 审画像(环.家, String(参数?.id ?? ''), 决断)
+    if (结果?.ok !== true) return '没审成：' + String(结果?.理由 ?? '不知道哪儿错了')
+    return (决断 === '收' ? '收了（已写入正式画像）：' : '弃了：') + String(结果.名 ?? '')
+  },
+  { 用法: '开场清单里有【待审画像候选】时才用 review_persona。收 = 这份改写稿确实比我现在的画像好，替换；弃 = 旁观者推的，作废。' },
 )
 }

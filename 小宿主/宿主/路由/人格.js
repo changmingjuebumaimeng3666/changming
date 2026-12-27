@@ -4,6 +4,11 @@ import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { 静默 } from '../../../程序/核心/日志.js'
 
+function 生效关系(j) {
+  return j !== null && typeof j === 'object' && typeof j.event === 'string' && j.event !== ''
+    && (j.status === undefined || j.status === null || j.status === '' || j.status === 'active')
+}
+
 export function 注册人格(表, 依赖) {
   const { 取人格目录, readBody } = 依赖
   const 白名单 = ['宪法.md', '我.md', '相处.md', '签名.txt']
@@ -27,7 +32,8 @@ export function 注册人格(表, 依赖) {
       } catch (e) { 静默(e, '人格') }
       let 关系条数 = 0
       try {
-        关系条数 = readFileSync(join(目, '关系史.jsonl'), 'utf8').split('\n').filter((x) => x.trim() !== '').length
+        关系条数 = readFileSync(join(目, '关系史.jsonl'), 'utf8').split('\n').filter((x) => x.trim() !== '')
+          .map((x) => { try { return JSON.parse(x) } catch { return null } }).filter(生效关系).length
       } catch (e) { 静默(e, '人格') }
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify({
@@ -122,7 +128,7 @@ export function 注册人格(表, 依赖) {
     try {
       const 目 = 取人格目录()
       const 行 = readFileSync(join(目, '关系史.jsonl'), 'utf8').split('\n').filter((x) => x.trim() !== '')
-      const 条 = 行.map((x) => { try { return JSON.parse(x) } catch { return null } }).filter(Boolean).reverse()
+      const 条 = 行.map((x) => { try { return JSON.parse(x) } catch { return null } }).filter(生效关系).reverse()
       const n = Math.max(1, Math.min(200, Number(url?.searchParams?.get('n')) || 50))
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify({ ok: true, 总数: 条.length, 条: 条.slice(0, n) }))

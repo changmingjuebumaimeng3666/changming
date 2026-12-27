@@ -80,6 +80,9 @@ export function 判断库文件(archiveRoot) {
 export function 关系史文件(archiveRoot) {
   return join(人格目录(archiveRoot), '关系史.jsonl')
 }
+export function 画像候选文件(archiveRoot) {
+  return join(人格目录(archiveRoot), '画像候选.jsonl')
+}
 export function 判断向量文件(archiveRoot) {
   return join(人格目录(archiveRoot), '判断向量.json')
 }

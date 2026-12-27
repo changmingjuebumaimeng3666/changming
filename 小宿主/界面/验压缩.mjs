@@ -1,7 +1,7 @@
-// 手动收两拍的前端那条路（2026-12-25）：
+// 手动收的前端那条路（2026-12-25；2026-12-27 改为摘要机候选、主脑审）：
 //   历史里有待压 → 页面一开就看见状态条；
 //   流里的 compact 状态事件 → 状态条跟着变；
-//   软线提醒点「收一段」→ POST /compact，盯着 /compact/status 到收手，状态条换成「主脑已写好摘要稿」。
+//   软线提醒点「收一段」→ POST /compact，盯着 /compact/status 到收手，状态条换成「摘要机写稿、主脑已收」。
 import { JSDOM } from 'jsdom'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
@@ -16,9 +16,9 @@ const 窗 = 家.window
 窗.requestAnimationFrame = (f) => setTimeout(f, 0)
 窗.TextDecoder = TextDecoder
 
-const 开始时 = { 待压: true, 摘要稿: false, 起: 41, 止: 60, 条数: 3, token: 50000, 短: '', 稿字: 0, 写者: '' }
-const 流里态 = { 待压: true, 摘要稿: false, 起: 42, 止: 70, 条数: 4, token: 60000, 短: '', 稿字: 0, 写者: '' }
-const 写好态 = { 待压: true, 摘要稿: true, 起: 42, 止: 70, 条数: 4, token: 60000, 短: '主脑手动版', 稿字: 620, 写者: '主脑' }
+const 开始时 = { 待压: true, 摘要稿: false, 阶段: '待写候选', 起: 41, 止: 60, 条数: 3, token: 50000, 短: '', 稿字: 0, 写者: '' }
+const 流里态 = { 待压: true, 摘要稿: false, 阶段: '待主脑审', 起: 42, 止: 70, 条数: 4, token: 60000, 短: '', 稿字: 520, 写者: '摘要机' }
+const 写好态 = { 待压: true, 摘要稿: true, 阶段: '已定稿', 起: 42, 止: 70, 条数: 4, token: 60000, 短: '摘要机候选版', 稿字: 620, 写者: '摘要机', 审者: '主脑' }
 let 历史态 = 开始时
 let compact次 = 0
 let 状态次 = 0
@@ -83,7 +83,7 @@ const 失败们 = []
 const 文档 = 窗.document
 const 条0 = 文档.querySelector('.compactbar')?.textContent ?? ''
 查(失败们, 条0.includes('待压 seq 41–60'), '页面一开就从历史画出压缩态（实际：' + 条0 + '）')
-查(失败们, 条0.includes('摘要稿还没落笔，等主脑写'), '历史里还是没落笔的状态')
+查(失败们, 条0.includes('等着摘要机写候选'), '历史里是待写候选的状态')
 查(失败们, 文档.querySelector('.nudgeb') === null, '没有软线提醒时不画收段按钮')
 
 // 发一轮，流里带 compact 状态 + nudge
@@ -97,11 +97,11 @@ await new Promise((r) => setTimeout(r, 100))
 按钮.dispatchEvent(new 窗.MouseEvent('click', { bubbles: true }))
 await new Promise((r) => setTimeout(r, 800))
 const 条1 = 文档.querySelector('.compactbar')?.textContent ?? ''
-查(失败们, 条1.includes('待压 seq 42–70') && 条1.includes('4 条') && 条1.includes('60k token'), '流里的 compact 状态事件把状态条刷新了（实际：' + 条1 + '）')
+查(失败们, 条1.includes('待压 seq 42–70') && 条1.includes('4 条') && 条1.includes('60k token') && 条1.includes('摘要机候选已写（520 字），等主脑审'), '流里的 compact 状态事件把状态条刷新了（实际：' + 条1 + '）')
 const 收钮 = 文档.querySelector('.nudgeb')
 查(失败们, 收钮 !== null && 收钮.textContent === '收一段' && !收钮.disabled, '软线提醒上有能点的「收一段」')
 
-// 点「收一段」：POST /compact → 轮询状态 → 状态条换成主脑稿好，提醒收掉，按钮恢复
+// 点「收一段」：POST /compact → 轮询状态 → 状态条换成定稿，提醒收掉，按钮恢复
 收钮?.dispatchEvent(new 窗.MouseEvent('click', { bubbles: true }))
 await new Promise((r) => setTimeout(r, 350))
 查(失败们, compact次 === 1, '点了会 POST /compact 一次（实际 ' + compact次 + ' 次）')
@@ -109,7 +109,7 @@ await new Promise((r) => setTimeout(r, 350))
 查(失败们, 状态次 >= 1, '点了会盯 /compact/status（实际 ' + 状态次 + ' 次）')
 await new Promise((r) => setTimeout(r, 1300))
 const 条2 = 文档.querySelector('.compactbar')?.textContent ?? ''
-查(失败们, 条2.includes('主脑已写好摘要稿（620 字）') && 条2.includes('下一轮开头过账替换'), '收手后状态条换成主脑稿好（实际：' + 条2 + '）')
+查(失败们, 条2.includes('摘要机写稿、主脑已收（620 字）') && 条2.includes('下一轮开头过账替换'), '收手后状态条换成定稿（实际：' + 条2 + '）')
 查(失败们, 状态次 >= 2, '轮询到在收 false 才收手（实际 ' + 状态次 + ' 次）')
 查(失败们, 文档.querySelector('.nudge') === null, '点完提醒收掉了')
 查(失败们, 文档.querySelector('.nudgeb') === null, '提醒上的按钮没了')

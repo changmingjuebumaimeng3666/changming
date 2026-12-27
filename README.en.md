@@ -15,7 +15,7 @@ A local AI host: a Node service with an Electron desktop shell / browser UI — 
 ## In three lines
 
 - **Runs on your machine**: the server listens on `127.0.0.1` only; memories and the ledger live in local folders.
-- **Remembers**: conversations are compressed into recoverable summaries; memories are archived by day and can be browsed, searched, and edited.
+- **Remembers**: conversations are compressed into reviewed, recoverable summaries; relationship notes and persona updates wait as candidates until the main brain reviews them; memories are archived by day and can be browsed, searched, and edited.
 - **Asks before acting**: out-of-bounds writes, deletes, and commands raise an approval card — you approve that one action.
 
 ## Run it in five minutes
@@ -97,7 +97,7 @@ The old preview panel is now a multi-tab workbench: up to 8 tabs, deduplicated b
 
 ```
 source text (ledger, append-only, never deleted)
-  ↓ compaction (the main brain writes summaries; two beats: draft now, settle at the start of the next round)
+  ↓ compaction (a summary model drafts the range → the main brain reviews that same span: accept / rewrite / reject → settle at the start of the next round)
 L1 summary blocks (event-level, with real timestamps)
   ↓ folding (as summaries pile up → L2 / L3)
   ↓ daily digest (only completed days, one per day → 家\记忆\时间线.jsonl)
@@ -105,7 +105,10 @@ Memory page (timeline / relationship history / judgments)
 ```
 
 - Auto-compaction only trusts real token counts returned by the API (if missing, wait for the next round); hard line around 550k tokens.
-- Judgments: the main brain records them on the spot + a background pass downgrades to candidates + the main brain reviews; writing a summary is a tool card in the conversation.
+- **Summary candidates**: a summary model reads only the span being compacted and drafts a candidate; the main brain sees only that same original span plus the draft and chooses **accept**, **rewrite** (the main brain writes the final text itself), or **reject** (stating what is wrong). A first rejection sends the draft back to the summary model with the reason for one rewrite; a second rejection keeps the original text untouched and ends compaction for that span. If main-brain review fails twice, the system falls back to a third-person retelling by the summary model, marked as "post-hoc retelling" when written back.
+- **Candidates are recorded**: candidates and review verdicts are appended to the ledger without touching the surface; the review appears as a "审摘要" tool card in the conversation, and the status bar above the chat shows the current stage.
+- **Relationship & persona candidates**: background distillation writes relationship and persona candidates to a pending queue without changing live data; only after the main brain reviews them with `review_relationship` / `review_persona` (optionally editing) do they take effect. Pending candidates are injected with context.
+- Judgments: the main brain records them on the spot + a background pass downgrades to candidates + the main brain reviews.
 - Conversations have two layers: the **surface** (what is actually sent to the model this round) and the **ledger** (append-only originals). Deleting or editing only touches the surface; the ledger stays put and everything is replayable.
 - Dual hydration runs every round: persona hydration + source-text hydration (12-second grace); only triggered by past/relationship/emotion words.
 
@@ -173,7 +176,7 @@ Code conventions: `.js` is ESM (root `package.json` has `"type": "module"`); use
 ```powershell
 npm run setup:dev # install deps (host + UI dev deps)
 npm run lint      # static checks (eslint)
-npm test          # regression: 563 node:test tests
+npm test          # regression: 567 node:test tests
 npm run ui        # 18 UI checks
 npm run check     # all of the above in one command
 ```

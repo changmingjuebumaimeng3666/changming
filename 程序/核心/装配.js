@@ -4,6 +4,8 @@ import { 清空 as 清空提示词, 加段落, 加注入, 装配 } from './提�
 import { 工具用法 } from './工具.js'
 import { 读画像两份, 位置段, 地盘与许可 } from './画像.js'
 import { 候选清单 } from '../dsh-study/lib/判断库.js'
+import { 关系候选清单 } from '../dsh-study/lib/关系史.js'
+import { 画像候选清单 } from '../dsh-study/lib/画像.js'
 import { 静默 } from './日志.js'
 
 /** 只拼稳定段，不碰会话、不碰全局段落表。手动收段在闲时调用，拿到的就是这一轮会用的那份人格/工具/地盘。 */
@@ -101,7 +103,7 @@ export function 装提示词({ 会话, 选项, ctx, 判断块, 原文块, log, �
   // 待审候选（2026-12-22）：后台蒸出来的还没生效，主脑得看见它、亲自定夺。
   // 挂在水合上不行——水合后面有「该不该翻旧账」那道闸，闸一关候选就送不到眼前，
   // 候选永远没人审，判断库就再也不长了。所以这里无条件注。
-  const 待审块 = 候选清单(archiveRoot)
+  const 待审块 = [候选清单(archiveRoot), 关系候选清单(archiveRoot), 画像候选清单(archiveRoot)].filter((x) => x !== '').join('\n\n')
   if (待审块 !== '') {
     加注入({ 名: '待审候选', 序: 11, 文本: 待审块 })
     try { 会话.append('注入/记录', { 名: '待审候选', 文本: 待审块, 回合: 回合起 }) } catch (e) { 静默(e, '一轮') }

@@ -120,7 +120,7 @@ async function 蒸一份(件, 调模型) {
   if (判断.length > 0) appendJudgments(茅房根, 判断, '书房候选 ' + 件.名, 'candidate')
   记一行('判断 +' + 判断.length)
   const 关系 = await extractRelationship(句子们, 调模型, (lv, m) => 记一行('[关系] ' + m), 茅房根)
-  if (关系.length > 0) appendRelationship(茅房根, 关系)
+  if (关系.length > 0) appendRelationship(茅房根, 关系, '书房候选 ' + 件.名, 'candidate')
   记一行('关系史 +' + 关系.length)
   return '蒸完：判断 +' + 判断.length + '，关系史 +' + 关系.length + '（' + 件.名 + '）'
 }

@@ -345,7 +345,7 @@ export function apply(ctx, config) {
           void checkAndRePersona(options.archiveRoot, picker, log, { every: m.personaEvery }).catch(() => {})
         }
         void extractRelationship(texts, picker, log, options.archiveRoot)
-          .then((rels) => { if (rels.length > 0) appendRelationship(options.archiveRoot, rels.map((r) => ({ ...r, date: batchDate }))) })
+          .then((rels) => { if (rels.length > 0) appendRelationship(options.archiveRoot, rels.map((r) => ({ ...r, date: batchDate })), source, 'candidate') })
           .catch(() => {})
         // 关系卡（M状态 + 关系）改用摘要那档 flash（2026-11-29 改：原来用会话 pro，太烧钱）
         const cardPicker = async (system, user) => {

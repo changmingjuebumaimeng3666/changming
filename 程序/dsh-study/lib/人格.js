@@ -13,6 +13,7 @@ import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, writ
 import { join } from 'node:path'
 import { 人格目录, 判断库文件, 关系史文件, 索引文件, 时间线文件, 判断向量文件, 工作区 } from '../../核心/路径.js'
 import { 取提示词 } from '../../核心/提示词库.js'
+import { readRelationships } from './关系史.js'
 import { dirOf, archiveOld, calibrationFactor, atomicWrite, readJudgments, TOP_K, hotWindowText, similarity, keywordHit, loadVectorModule, vecKey, ensureVectors, cosineOf, HOT_WINDOW_TURNS, HOT_WINDOW_MAX_CHARS } from './判断库.js'
 export { checkAndRePersona } from './画像.js'
 
@@ -183,13 +184,7 @@ async function judgeAndApplyFeedback(hot, prevIds, byId, judge, root, log) {
 /** 五路之「人」：从关系史里捞跟热窗沾边的最近事件，取 top limit 条。 */
 function relationHits(hot, root, limit = 2) {
   try {
-    const file = 关系史文件(root)
-    if (!existsSync(file)) return []
-    const rows = readFileSync(file, 'utf8')
-      .split('\n')
-      .filter((line) => line.trim() !== '')
-      .map((line) => { try { return JSON.parse(line) } catch { return null } })
-      .filter((r) => r !== null && typeof r.event === 'string' && r.event !== '')
+    const rows = readRelationships(root, { status: 'active' })
     const scored = []
     for (const r of rows) {
       const text = `${r.event ?? ''} ${r.quote ?? ''}`
@@ -448,4 +443,3 @@ export async function hydratePersona(session, options, log = () => {}, judge = n
     return null
   }
 }
-

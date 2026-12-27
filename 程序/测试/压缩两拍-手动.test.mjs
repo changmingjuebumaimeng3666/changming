@@ -1,4 +1,5 @@
-// 手动收也走两拍（2026-12-25）：点了先挂账，主脑带完整稳定段写稿，下一轮开头才过账。
+// 手动收也走两拍（2026-12-25，2026-12-27 改分层）：
+// 点了先挂账，摘要机只读原段写候选，主脑带最新稳定段只审原段和候选，下一轮开头才过账。
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -31,7 +32,7 @@ function 造会话() {
 }
 const 等 = (ms) => new Promise((r) => setTimeout(r, ms))
 
-test('手动 /compact：主脑带最新稳定段写稿，状态可查，下一轮开头才替换表层', async () => {
+test('手动 /compact：摘要机写候选、主脑带最新稳定段审稿，状态可查，下一轮开头才替换表层', async () => {
   const 临时 = mkdtempSync(join(tmpdir(), '长命-手动两拍-'))
   try {
     const archiveRoot = join(临时, '家', '记忆', '茅房')
@@ -46,18 +47,23 @@ test('手动 /compact：主脑带最新稳定段写稿，状态可查，下一�
     let 判次数 = 0
     let 抓到选项 = null
     const 表 = 桩表()
+    let 摘要机次数 = 0
+    let 摘要机文 = ''
     const 依赖 = {
       取会话: () => 会,
       取选项: () => 选项,
-      判模型: () => { 判次数 += 1; return '摘要机那版\n\n' + '机'.repeat(400) },
-      压一轮: (s, o, log, callModel, 主脑写摘要) => { 抓到选项 = o; return 压一轮(s, o, log, callModel, 主脑写摘要) },
+      判模型: (系统, 用户文) => { 判次数 += 1; 摘要机次数 += 1; 摘要机文 = 用户文; return '摘要机候选\n\n' + '机'.repeat(800) },
+      压一轮: (s, o, log, callModel, 审稿) => { 抓到选项 = o; return 压一轮(s, o, log, callModel, 审稿) },
       计量: () => ({}),
       存账本: () => {},
       取轮状态: () => ({ 有轮在跑: false, 开始于: 0 }),
       设轮在跑: () => {},
       取上次提示: () => 0,
       发出去: (e) => 事件们.push(e),
-      调模型稳: async (msgs, tools) => { 收到 = { msgs, tools }; return { content: '主脑手动版\n\n' + '正文'.repeat(200) } },
+      调模型稳: async (msgs, tools) => {
+        收到 = { msgs, tools }
+        return { content: '【决断】改\n【短句】主脑手动版\n【正文】' + '正文'.repeat(400) + '\n【理由】把主脑自己的口吻留下来' }
+      },
       取根: () => ({ persona: { 读画像: () => ({ 宪法: '宪法正文不能丢', 其余: '' }) }, tools: { 用法: () => '工具用法正文' } }),
     }
     注册压缩(表, 依赖)
@@ -74,22 +80,33 @@ test('手动 /compact：主脑带最新稳定段写稿，状态可查，下一�
     await 表.找('/compact/status')({ url: '/compact/status' }, 态应)
     const 状态 = JSON.parse(态应.体)
     assert.equal(抓到选项?.两拍, true, '手动路由也要两拍')
-    assert.equal(判次数, 0, '主脑写成了，不该落到摘要机')
-    assert.ok(收到 !== null, '主脑静默通道被叫了')
+    assert.equal(判次数, 1, '摘要机只写了一次候选')
+    assert.ok(摘要机文.includes('老老老'), '候选样本来自被压原段')
+    assert.ok(!摘要机文.includes('新新新'), '候选样本不含当前新话')
+    assert.ok(收到 !== null, '主脑审稿静默通道被叫了')
     const 请求文 = JSON.stringify(收到.msgs)
     assert.ok(请求文.includes('宪法正文不能丢'), '主脑带上了最新宪法稳定段（不是空的/上一轮残留）')
     assert.ok(请求文.includes('工具用法正文'), '主脑带上了最新工具用法')
-    assert.ok(请求文.includes('新新新'), '完整正上下文在')
+    assert.ok(请求文.includes('老老老'), '审稿看见被压原段')
+    assert.ok(请求文.includes('机'.repeat(100)), '审稿看见摘要机候选')
+    assert.ok(!请求文.includes('新新新'), '审稿没看见当前新话')
+    assert.ok(!请求文.includes('【摘要范围开始'), '不再靠系统标记圈范围')
     assert.ok(!会.allEvents().some((e) => e.type === 'compaction/start'), '这一轮只挂账，还没替换表层')
     const 待 = 取待压(会)
-    assert.ok(待 !== null && 待.draft !== null, '账本里有待压和摘要稿')
-    assert.equal(待.draft.转述, false, '是主脑自己写的，不是转述')
-    assert.ok(待.draft.short.includes('主脑手动版'))
+    assert.ok(待 !== null && 待.candidate !== null && 待.review !== null, '账本里有待压、候选和审稿')
+    assert.equal(待.定稿, true, '已定稿')
+    assert.equal(待.review.决断, '改', '主脑改了稿')
+    assert.equal(待.review.转述, false, '不是转述')
+    assert.equal(待.review.定稿短, '主脑手动版')
+    assert.equal(待.review.写者, '主脑')
+    assert.equal(待.review.审者, '主脑')
     assert.ok(JSON.stringify(会.surfaceEvents()).includes('老老老'), '表层原文还在')
     assert.equal(状态.在收, false)
     assert.equal(状态.上次.状态, '稿好')
+    assert.equal(状态.压缩态?.阶段, '已定稿')
     assert.equal(状态.压缩态?.摘要稿, true)
     assert.equal(状态.压缩态?.写者, '主脑')
+    assert.equal(状态.压缩态?.审者, '主脑')
     assert.ok(事件们.some((e) => e.kind === 'compact' && e.阶段 === '摘要稿' && e.压缩态?.摘要稿 === true), '广播了摘要稿状态')
     // /history 也要带压缩态，刷新页面看得见
     const 会话表 = 桩表()

@@ -59,7 +59,7 @@ function 补悬空(session, log) {
   return 补了
 }
 
-function writeCompaction(session, range, options, digest, log) {
+function writeCompaction(session, range, options, digest, log, 预期快照 = null) {
   // 末端悬着调用时，先补一条「被中断」的结果，别整轮拒绝（2026-12-02 改）
   if (!tailBalanced(session)) 补悬空(session, log)
   if (!tailBalanced(session)) {
@@ -90,6 +90,9 @@ function writeCompaction(session, range, options, digest, log) {
     }
   }
   const shadowedSeqs = session.surface.nodes.slice(range.startIdx, range.endIdx + 1)
+  if (Array.isArray(预期快照) && (预期快照.length !== shadowedSeqs.length || 预期快照.some((seq, i) => seq !== shadowedSeqs[i]))) {
+    throw new Error('压缩区间的内容已经变了，这张定稿不能套到新内容上')
+  }
   const now = Date.now()
   const stamp = new Date(now)
   const pad = (value) => String(value).padStart(2, '0')
@@ -410,35 +413,56 @@ function 拆摘要(text) {
 }
 
 /**
- * 写摘要。主脑优先，摘要机兜底。
- * 主脑写的那份是它自己的回忆（转述: false）；摘要机写的是旁观者转述（转述: true）。
- * 转述那份写回上下文时必须带免责抬头——不然主脑会把第三者的口吻当成自己的原话。
+ * 写候选稿（摘要机）：只读被压那一段的样本，看不见当前对话，也看不见段外的话。
+ * 候选稿不直接生效，要主脑审成定稿之后才过账。
  */
-export async function 写摘要(session, range, options, log, callModel, 主脑写摘要 = null) {
-  // 一、主脑在场：它带着自己的回合、工具轨迹和当时的思考来写这一段。
-  if (typeof 主脑写摘要 === 'function') {
+export async function 写摘要候选(session, range, options, log, callModel, 反馈 = '') {
+  if (typeof callModel !== 'function') return null
+  const sample = buildSample(session, range, options.summarySampleChars)
+  if (sample.length < 80) {
+    log?.('info', `这段没有可摘的文字（样本只有 ${sample.length} 字），写不了候选`)
+    return null
+  }
+  const 系统 = 取提示词(options.archiveRoot ?? '', '蒸摘要候选')
+  const 用户文 = (String(反馈 ?? '').trim() === '' ? '' : `【主脑弃稿意见】\n${String(反馈).trim()}\n\n`) + sample
+  let text = ''
+  try {
+    text = String(await callModel(系统, 用户文) ?? '').trim()
+  } catch (error) {
+    log?.('warn', `摘要机候选失败：${error?.message ?? error}`)
+    return null
+  }
+  if (text === '') {
+    log?.('warn', `摘要机回了空正文（样本 ${sample.length} 字），写不出候选`)
+    return null
+  }
+  let 拆 = 拆摘要(text)
+  if (拆.long !== null && (拆.long.length < 700 || 拆.long.length > 1200)) {
+    const 字数 = 拆.long.length
+    const 话 = 字数 > 1200
+      ? '上一版太长。请压到七百到一千二百字之间：保留那句原话和当时的味道，删掉次要的过程细节，仍然是连贯的一段叙述，仍然不要写「下一步」。'
+      : '上一版太短。请写够七百到九百字：把这段里真发生的事补全，用「你说」「我说」，保留那句原话和当时的味道，仍然是连贯的一段叙述，不要分点，不要写「下一步」。'
+    log?.('info', `摘要机候选 ${字数} 字，超出范围，打回一次`)
     try {
-      let 文本 = await 主脑写摘要(session, range, options, log, '')
-      if (typeof 文本 === 'string' && 文本.trim() !== '') {
-        let 拆 = 拆摘要(文本)
-        // 字数不对就打回一次（跟摘要机同一套口径），打不回就用主脑这版。
-        if (拆.long !== null && (拆.long.length > 1400 || 拆.long.length < 400)) {
-          const 话 = 拆.long.length > 1400
-            ? '上一版太长。请压到七百到一千二百字之间：保留那句原话和当时的味道，删掉次要的过程细节，仍然是连贯的一段叙述，仍然不要写「下一步」。'
-            : '上一版太短。请写够七百到九百字：把这段里真发生的事补全，用「你说」「我说」，保留那句原话和当时的味道，仍然是连贯的一段叙述，不要分点，不要写「下一步」。'
-          const 再 = await 主脑写摘要(session, range, options, log, 话 + '\n\n【上一版】\n' + 文本)
-          if (typeof 再 === 'string' && 再.trim() !== '') { 文本 = 再; 拆 = 拆摘要(文本) }
-        }
-        if (拆.long !== null && 拆.long.length >= 300) {
-          log?.('info', '摘要由主脑写：长 ' + 拆.long.length + ' 字，短 ' + (拆.short === null ? 0 : 拆.short.length) + ' 字')
-          return { short: 拆.short, long: 拆.long, 转述: false }
-        }
-        log?.('info', '主脑写的摘要不合格，降级给摘要机')
-      }
+      const 再 = String(await callModel(系统, 话 + '\n\n【上一版】\n' + text) ?? '').trim()
+      if (再 !== '') { text = 再; 拆 = 拆摘要(text) }
     } catch (error) {
-      log?.('warn', '主脑写摘要失败，降级给摘要机：' + (error?.message ?? error))
+      log?.('warn', `摘要机打回失败，用原稿：${error?.message ?? error}`)
     }
   }
+  if (拆.long === null || 拆.long.length < 300) {
+    log?.('warn', `摘要机候选不合格（长 ${拆.long === null ? 0 : 拆.long.length} 字）`)
+    return null
+  }
+  log?.('info', `摘要机候选：样本 ${sample.length} 字，长 ${拆.long.length} 字，短 ${拆.short === null ? 0 : 拆.short.length} 字`)
+  return { short: 拆.short, long: 拆.long, 转述: false }
+}
+
+/**
+ * 摘要机转述兜底（主脑审稿两次无效时才用）。
+ * 转述写回上下文必须带免责抬头——不然主脑会把第三者的口吻当成自己的原话。
+ */
+export async function 写摘要(session, range, options, log, callModel) {
   if (typeof callModel !== 'function') return null
   const sample = buildSample(session, range, options.summarySampleChars)
   if (sample.length < 80) {
@@ -452,8 +476,6 @@ export async function 写摘要(session, range, options, log, callModel, 主脑�
     log?.('warn', `摘要模型失败，退回只有指针：${error?.message ?? error}`)
     return null
   }
-  // 空正文以前是无声返回 null，日志里什么都看不到（2026-12-02 修）：
-  // 现在记一笔，并换更短的样本再试一次——多半是样本太长，模型思考把额度吃光了。
   if (text === '') {
     log?.('warn', `摘要模型回了空正文（样本 ${sample.length} 字），换短样本再试一次`)
     try {
@@ -496,13 +518,9 @@ export async function 写摘要(session, range, options, log, callModel, 主脑�
 
   // 叙述式（2026-12-06）：提示词改成「第一行短句 + 空行 + 一段叙述」，
   // 不再是【短】【在干什么】那种条目卡，所以解析也照新格式来。
-  const 行们 = String(text).split('\n')
-  const 首行 = (行们.shift() ?? '').trim()
-  const short = 首行 === '' ? null : 首行.replace(/^[【\[].*?[】\]]\s*/, '').slice(0, 40)
-  const 正文 = 行们.join('\n').trim()
-  const 长块 = 正文 === '' ? null : 正文
-  log?.('info', `写摘要：样本 ${sample.length} 字，短 ${short === null ? 0 : short.length} 字，长 ${长块 === null ? 0 : 长块.length} 字`)
-  return { short: short === null ? null : short.slice(0, 60), long: 长块, 转述: true }
+  const 拆 = 拆摘要(text)
+  log?.('info', `写摘要：样本 ${sample.length} 字，短 ${拆.short === null ? 0 : 拆.short.length} 字，长 ${拆.long === null ? 0 : 拆.long.length} 字`)
+  return { short: 拆.short, long: 拆.long, 转述: true }
 }
 
 /**
@@ -577,50 +595,37 @@ function 挑待压段(session, options, log) {
 }
 
 /**
- * 压一轮：量水位 → 挑段 → 写摘要 → 落盘。没到线、挑不出段都返回 null。
- * 手动 /compact 路由与旧调用方仍走这条立即式；自动压缩走 压一轮挂账 → 应用待压 两拍。
- * options: archiveRoot / thresholdTokens / retainTokens / summarySampleChars
+ * 压一轮：挂账 → 摘要机候选 → 主脑审稿 → 定稿。自动 / 手动共用这一条。
+ * 只把候选与审稿记进账本，不动表层；下一轮开头由 应用待压 过账。
  */
-export async function 压一轮(session, options, log = () => {}, callModel = null, 主脑写摘要 = null) {
-  if (options?.两拍 === true) {
-    const 挂 = 压一轮挂账(session, options, log)
-    if (挂 === null) return null
-    if (挂.摘要稿 !== true) {
-      const digest = await 写摘要(session, { ...挂 }, options, log, callModel, 主脑写摘要)
-      if (digest !== null && typeof digest.long === 'string' && digest.long.trim() !== '') {
-        存摘要稿(session, 挂, digest, log)
-      } else {
-        log('warn', `手动收：摘要稿没写成（待压 seq ${挂.start}–${挂.end} 留着）`)
-        return { ...挂, 待压: true, 摘要稿: false }
-      }
-    }
-    return { ...挂, 待压: true, 摘要稿: true }
-  }
-  const 挑 = 挑待压段(session, options, log)
-  if (挑 === null) return null
-  const range = 挑.range
-  const digest = await 写摘要(session, range, options, log, callModel, 主脑写摘要)
-  const result = writeCompaction(session, range, options, digest, log)
-  const 归档 = 写归档(session, range, result.shadowedSeqs ?? [], options, log, result.compactionId, result.day)
-  log('info', `压一轮：写成，归档 ${归档.file}`)
-  // 自查（2026-12-12）：指针里写的文件名必须就是落盘的那个，对不上要当场喊出来。
-  if (归档.file !== `${result.compactionId}.jsonl` || !existsSync(归档.path)) {
-    log('error', `压一轮：指针和归档对不上！指针 ${result.compactionId}.jsonl，落盘 ${归档.file}`)
-  }
-  // 归档打标：新落进来的句子判「经历/技术/闲聊/其他」
-  // 2026-12-06 改：不再用 void 甩出去——那样跑没跑完、成没成都看不见。
-  // 现在跑完报数、失败报错；不 await，仍不拖这一轮。
-  if (typeof callModel === 'function' && typeof 归档.path === 'string') {
-    打标归档(归档.path, options.archiveRoot, log, callModel)
-      .then((r) => log('info', `归档打标完成：${归档.file} 新增 ${r?.新增 ?? 0} 条，跳过 ${r?.跳过 ?? 0} 条`))
-      .catch((e) => log('warn', `归档打标挂了：${e?.message ?? e}`))
-  }
-  return { ...result, ...归档 }
+export async function 压一轮(session, options, log = () => {}, callModel = null, 审稿 = null) {
+  return await 推进摘要候选(session, options, log, callModel, 审稿)
 }
 
-// ---------- 自动压缩两拍（2026-12-25）：到线只挂账 → 主脑写摘要稿 → 下一轮开头过账 ----------
+// ---------- 压缩两拍（2026-12-27）：摘要机候选 → 主脑审 → 定稿 → 下一轮开头过账 ----------
 
-/** 从账本翻待压：最新的、区间还在表层里、没作废的；再配它最新的摘要稿。 */
+function 作废待压(session, pending, 原因, log = () => {}) {
+  try { session.append('compaction/pending-dropped', { id: pending.id, 原因, at: Date.now() }, { surfaceOp: { op: 'none' } }) } catch (e) { 静默(e, '压缩') }
+  log('warn', `待压 seq ${pending.start}–${pending.end} 作废：${原因}`)
+  return null
+}
+
+/** 核对旧待压的区间快照还在不在：内容被改过/换过，就不能拿旧稿去套。 */
+export function 核对待压(session, pending) {
+  const 节点们 = session?.surface?.nodes ?? []
+  const s = 节点们.indexOf(pending?.start)
+  const e = 节点们.indexOf(pending?.end)
+  if (s < 0 || e < s) return { ok: false, 原因: '区间已不在表层里' }
+  if (!Array.isArray(pending?.shadowedSeqs)) return { ok: false, 原因: '旧待压没有区间快照' }
+  const 现在 = 节点们.slice(s, e + 1)
+  const 原 = pending.shadowedSeqs
+  if (现在.length !== 原.length || 现在.some((seq, i) => seq !== 原[i])) {
+    return { ok: false, 原因: '区间内容已变' }
+  }
+  return { ok: true, startIdx: s, endIdx: e, shadowedSeqs: 现在 }
+}
+
+/** 从账本翻待压：最新的、区间还在表层里、没作废的；配它最新的候选稿与审稿记录。 */
 export function 取待压(session) {
   const 事 = typeof session?.allEvents === 'function' ? session.allEvents() : []
   const 作废 = new Set()
@@ -642,51 +647,210 @@ export function 取待压(session) {
     break
   }
   if (pending === null) return null
-  let draft = null
+  let candidate = null
+  let review = null
   for (let i = 事.length - 1; i >= 0; i -= 1) {
     const e = 事[i]
-    if (e?.type === 'compaction/summary-draft' && e.data?.id === pending.id) {
-      draft = { ...e.data }
-      break
-    }
+    if (e?.data?.id !== pending.id) continue
+    if (candidate === null && e?.type === 'compaction/summary-candidate') candidate = { ...e.data }
+    if (review === null && e?.type === 'compaction/summary-review') review = { ...e.data }
+    if (candidate !== null && review !== null) break
   }
-  return { pending, draft }
+  const 配上了 = candidate !== null && review !== null && review.轮次 === candidate.轮次
+  const 定稿 = Boolean(配上了 && ['收', '改', '兜底'].includes(review.决断)
+    && typeof review.定稿长 === 'string' && review.定稿长.trim() !== '')
+  const 终态弃稿 = Boolean(review !== null && review.决断 === '弃' && Number(review.轮次) >= 2)
+  return {
+    pending,
+    candidate,
+    review,
+    定稿,
+    终态弃稿,
+    候选数: 事.filter((e) => e?.type === 'compaction/summary-candidate' && e.data?.id === pending.id).length,
+    审稿数: 事.filter((e) => e?.type === 'compaction/summary-review' && e.data?.id === pending.id).length,
+    attempts: Math.max(Number(candidate?.轮次) || 0, Number(review?.轮次) || 0),
+  }
 }
 
-/** 给页面看的两拍状态：有待压就返回区间、条数、摘要稿写好没有；没有就是 null。 */
+/** 给页面看的压缩状态：待写候选 / 待主脑审 / 已定稿 / 弃稿终态。 */
 export function 取压缩态(session) {
   const 待 = 取待压(session)
   if (待 === null) return null
-  const { pending, draft } = 待
+  const { pending, candidate, review } = 待
   const 节点们 = session?.surface?.nodes ?? []
   const s = 节点们.indexOf(pending.start)
   const e = 节点们.indexOf(pending.end)
+  const 已审 = candidate !== null && review !== null && review.轮次 === candidate.轮次
+  const 待审 = candidate !== null && !已审
+  const 阶段 = 待.终态弃稿 ? '弃稿终态' : (待.定稿 ? '已定稿' : (待审 ? '待主脑审' : '待写候选'))
+  const 定稿短 = 待.定稿 ? String(review.定稿短 ?? '') : ''
+  const 定稿长 = 待.定稿 ? String(review.定稿长 ?? '') : ''
   return {
     待压: true,
-    摘要稿: draft !== null,
+    阶段,
+    摘要稿: 待.定稿,
     起: pending.start,
     止: pending.end,
     条数: s >= 0 && e >= s ? e - s + 1 : 0,
     token: Number(pending.tokens) || 0,
-    短: draft?.short ?? '',
-    稿字: draft ? String(draft.long ?? '').length : 0,
-    写者: draft ? (draft.转述 === true ? '摘要机' : '主脑') : '',
+    短: 待.定稿 ? 定稿短 : (candidate?.short ?? ''),
+    稿字: 待.定稿 ? 定稿长.length : String(candidate?.long ?? '').length,
+    写者: 待.定稿 ? String(review.写者 ?? '') : '',
+    审者: 待.定稿 ? String(review.审者 ?? '') : '',
+    转述: 待.定稿 ? review.转述 === true : false,
   }
+}
+
+/** 写候选稿，失败再试一次；两次都不成返回 null。 */
+async function 写候选两次(session, range, options, log, callModel, 反馈) {
+  for (let 试 = 0; 试 < 2; 试 += 1) {
+    const 果 = await 写摘要候选(session, range, options, log, callModel, 反馈)
+    if (果 !== null && typeof 果.long === 'string' && 果.long.trim() !== '') return 果
+    log('warn', `摘要机没写出候选（第 ${试 + 1} 次）`)
+  }
+  return null
+}
+
+/**
+ * 推进候选摘要：待压 → 摘要机写候选 → 主脑审（收/改/弃）→ 定稿。
+ * 审稿两次无效才降级摘要机转述兜底；弃稿重写一次；两次弃稿进终态，原文保留等人工处理。
+ */
+export async function 推进摘要候选(session, options, log = () => {}, callModel = null, 审稿 = null) {
+  const 挂 = 压一轮挂账(session, options, log)
+  if (挂 === null) return null
+  const 成态 = (待, 核) => ({
+    ...待.pending,
+    startIdx: 核.startIdx,
+    endIdx: 核.endIdx,
+    待压: true,
+    已有: true,
+    摘要稿: 待.定稿,
+    终态: 待.终态弃稿 ? '弃稿' : null,
+    写者: 待.定稿 ? String(待.review.写者 ?? '') : '',
+    审者: 待.定稿 ? String(待.review.审者 ?? '') : '',
+    转述: 待.定稿 ? 待.review.转述 === true : false,
+    定稿短: 待.定稿 ? String(待.review.定稿短 ?? '') : '',
+    定稿长: 待.定稿 ? String(待.review.定稿长 ?? '') : '',
+  })
+  for (let 步 = 0; 步 < 12; 步 += 1) {
+    const 待 = 取待压(session)
+    if (待 === null) return null
+    const { pending, candidate, review } = 待
+    const 核 = 核对待压(session, pending)
+    if (!核.ok) return 作废待压(session, pending, 核.原因, log)
+    if (待.终态弃稿) {
+      log('warn', `待压 seq ${pending.start}–${pending.end} 已两次弃稿，原文保留等人工处理`)
+      return 成态(待, 核)
+    }
+    if (待.定稿) return 成态(待, 核)
+    const range = { start: pending.start, end: pending.end, startIdx: 核.startIdx, endIdx: 核.endIdx, tokens: Number(pending.tokens) || 0 }
+    const 已审 = candidate !== null && review !== null && review.轮次 === candidate.轮次
+    if (已审 && review.决断 === '弃') {
+      // 第一次弃稿：带着主脑的理由让摘要机重写一轮；第二次弃稿下一圈进终态。
+      const 新轮 = Number(review.轮次) + 1
+      const 新稿 = await 写候选两次(session, range, options, log, callModel, String(review.理由 ?? ''))
+      if (新稿 === null) return 作废待压(session, pending, '主脑弃稿后，摘要机两次都没写出新候选', log)
+      const 候选记录 = { id: pending.id, 轮次: 新轮, short: 新稿.short ?? null, long: 新稿.long.trim(), 写者: '摘要机', at: Date.now() }
+      session.append('compaction/summary-candidate', 候选记录, { surfaceOp: { op: 'none' } })
+      log('info', `摘要机候选已存：待压 ${pending.id} 第 ${新轮} 轮，长 ${候选记录.long.length} 字（按主脑弃稿意见重写）`)
+      continue
+    }
+    if (candidate === null) {
+      const 新轮 = (review?.决断 === '弃' ? Number(review.轮次) + 1 : 1)
+      const 反馈 = review?.决断 === '弃' ? String(review.理由 ?? '') : ''
+      const 新稿 = await 写候选两次(session, range, options, log, callModel, 反馈)
+      if (新稿 === null) return 作废待压(session, pending, '摘要机两次都没写出候选', log)
+      const 候选记录 = { id: pending.id, 轮次: 新轮, short: 新稿.short ?? null, long: 新稿.long.trim(), 写者: '摘要机', at: Date.now() }
+      session.append('compaction/summary-candidate', 候选记录, { surfaceOp: { op: 'none' } })
+      log('info', `摘要机候选已存：待压 ${pending.id} 第 ${新轮} 轮，长 ${候选记录.long.length} 字`)
+      continue
+    }
+    if (!已审) {
+      let 审果 = null
+      for (let 试 = 0; 试 < 2; 试 += 1) {
+        if (typeof 审稿 !== 'function') break
+        const 追问 = 试 === 0 ? '' : '上一版格式不对或改稿太短。请只按【决断】【短句】【正文】【理由】四栏输出，【正文】写够七百到九百字。'
+        let 回 = null
+        try {
+          回 = await 审稿(session, range, { ...candidate }, options, log, 追问)
+        } catch (error) {
+          log('warn', `主脑审稿调用失败（第 ${试 + 1} 次）：${error?.message ?? error}`)
+        }
+        if (回 === null || typeof 回 !== 'object' || !['收', '改', '弃'].includes(回.决断)) {
+          log('warn', `主脑审稿无效（第 ${试 + 1} 次），还没给出可解析的决断`)
+          continue
+        }
+        if (回.决断 === '改' && String(回.正文 ?? '').trim().length < 400) {
+          log('warn', `主脑改稿太短（${String(回.正文 ?? '').trim().length} 字），打回`)
+          continue
+        }
+        if (回.决断 === '改' && String(回.短句 ?? '').trim() === '') {
+          log('warn', '主脑改稿缺短句，打回')
+          continue
+        }
+        if (回.决断 === '弃' && String(回.理由 ?? '').trim() === '') {
+          log('warn', '主脑弃稿没写理由，打回')
+          continue
+        }
+        审果 = 回
+        break
+      }
+      if (审果 === null) {
+        const 兜底 = await 写摘要(session, range, options, log, callModel)
+        if (兜底 === null || typeof 兜底.long !== 'string' || 兜底.long.trim() === '') {
+          return 作废待压(session, pending, '主脑审稿两次无效，摘要机兜底也写不出', log)
+        }
+        const 记录 = {
+          id: pending.id, 轮次: candidate.轮次, 决断: '兜底',
+          定稿短: 兜底.short ?? null, 定稿长: 兜底.long.trim(),
+          理由: '主脑审稿两次无效，摘要机转述兜底',
+          写者: '摘要机', 审者: '兜底', 转述: true, at: Date.now(),
+        }
+        session.append('compaction/summary-review', 记录, { surfaceOp: { op: 'none' } })
+        log('warn', `摘要定稿：待压 ${pending.id} 主脑审稿两次无效，摘要机转述兜底 ${记录.定稿长.length} 字`)
+        continue
+      }
+      let 记录
+      if (审果.决断 === '收') {
+        记录 = { id: pending.id, 轮次: candidate.轮次, 决断: '收', 定稿短: candidate.short ?? null, 定稿长: String(candidate.long).trim(), 理由: '', 写者: '摘要机', 审者: '主脑', 转述: false, at: Date.now() }
+      } else if (审果.决断 === '改') {
+        记录 = { id: pending.id, 轮次: candidate.轮次, 决断: '改', 定稿短: String(审果.短句).trim(), 定稿长: String(审果.正文).trim(), 理由: '', 写者: '主脑', 审者: '主脑', 转述: false, at: Date.now() }
+      } else {
+        记录 = { id: pending.id, 轮次: candidate.轮次, 决断: '弃', 定稿短: '', 定稿长: '', 理由: String(审果.理由).trim(), 写者: '', 审者: '主脑', 转述: false, at: Date.now() }
+      }
+      session.append('compaction/summary-review', 记录, { surfaceOp: { op: 'none' } })
+      log('info', `主脑审稿：待压 ${pending.id} 第 ${candidate.轮次} 轮 -> ${记录.决断}${记录.决断 === '弃' ? '（' + 记录.理由 + '）' : '，定稿 ' + 记录.定稿长.length + ' 字'}`)
+      continue
+    }
+  }
+  log('warn', '摘要推进超过最大步数，先停在这里等下一轮')
+  return null
 }
 
 /**
  * 到线只挂账：挑好段、写一条只进账本的 compaction/pending，表层原文一个字不动、不写归档。
- * 已有没作废的待压就复用它，不另挂一段。
+ * 已有没作废的待压就复用它，不另挂一段；快照对不上则作废重挑。
  */
 export function 压一轮挂账(session, options, log = () => {}) {
   const 已有 = 取待压(session)
   if (已有 !== null) {
-    log('info', `压一轮：已有待压 seq ${已有.pending.start}–${已有.pending.end}，不另挂`)
-    return { ...已有.pending, 待压: true, 已有: true, 摘要稿: 已有.draft !== null }
+    const 核 = 核对待压(session, 已有.pending)
+    if (!核.ok) {
+      作废待压(session, 已有.pending, 核.原因, log)
+    } else if (已有.终态弃稿 && options?.手动 !== true) {
+      return { ...已有.pending, startIdx: 核.startIdx, endIdx: 核.endIdx, 待压: true, 已有: true, 摘要稿: false, 终态: '弃稿' }
+    } else if (已有.终态弃稿 && options?.手动 === true) {
+      session.append('compaction/pending-dropped', { id: 已有.pending.id, 原因: '手动重来，清掉弃稿终态', at: Date.now() }, { surfaceOp: { op: 'none' } })
+      log('info', `手动收：清掉 seq ${已有.pending.start}–${已有.pending.end} 的弃稿终态，重挑一段`)
+    } else {
+      log('info', `压一轮：已有待压 seq ${已有.pending.start}–${已有.pending.end}，不另挂`)
+      return { ...已有.pending, startIdx: 核.startIdx, endIdx: 核.endIdx, 待压: true, 已有: true, 摘要稿: 已有.定稿 }
+    }
   }
   const 挑 = 挑待压段(session, options, log)
   if (挑 === null) return null
   const { range, total, threshold } = 挑
+  const shadowedSeqs = session.surface.nodes.slice(range.startIdx, range.endIdx + 1)
   const id = `待-${Date.now().toString(36)}-${randomUUID().slice(0, 4)}`
   const pending = {
     id,
@@ -698,58 +862,38 @@ export function 压一轮挂账(session, options, log = () => {}) {
     total,
     threshold,
     at: Date.now(),
+    shadowedSeqs,
   }
   session.append('compaction/pending', pending, { surfaceOp: { op: 'none' } })
   log('info', `压一轮：到线挂账 seq ${range.start}–${range.end}，约 ${range.tokens} token，表层先不动`)
   return { ...pending, 待压: true, 摘要稿: false }
 }
 
-/** 把主脑（或兜底摘要机）写好的摘要稿记进账本，和待压区间钉在一起。 */
-export function 存摘要稿(session, pending, digest, log = () => {}) {
-  if (typeof pending?.id !== 'string' || pending.id === '') return null
-  if (!digest || typeof digest.long !== 'string' || digest.long.trim() === '') return null
-  const 已有 = 取待压(session)
-  if (已有 !== null && 已有.pending.id === pending.id && 已有.draft !== null) return 已有.draft
-  const draft = {
-    id: pending.id,
-    short: digest.short ?? null,
-    long: digest.long.trim(),
-    转述: digest.转述 === true,
-    at: Date.now(),
-  }
-  session.append('compaction/summary-draft', draft, { surfaceOp: { op: 'none' } })
-  log('info', `摘要稿已存：待压 ${pending.id}，长 ${draft.long.length} 字${draft.转述 ? '（转述兜底）' : ''}`)
-  return draft
-}
-
 /**
- * 下一轮开头过账：有待压 + 摘要稿 → 用摘要稿替换表层 seq 区间 → 写归档 → compaction/end。
- * 缺稿、区间已失效或写失败都返回 null（失败时把它作废，别每轮反复撞同一段）。
+ * 下一轮开头过账：有待压 + 主脑定稿 → 核对区间快照 → 替换表层 seq 区间 → 写归档。
+ * 快照对不上、过账失败都作废返回 null；终态弃稿保留待压不动，等人工处理。
  */
 export async function 应用待压(session, options, log = () => {}, callModel = null) {
   const 待 = 取待压(session)
   if (待 === null) return null
-  const { pending, draft } = 待
-  const 作废 = (原因) => {
-    try { session.append('compaction/pending-dropped', { id: pending.id, 原因, at: Date.now() }, { surfaceOp: { op: 'none' } }) } catch (e) { 静默(e, '压缩') }
-    log('warn', `待压 seq ${pending.start}–${pending.end} 作废：${原因}`)
+  const { pending, review } = 待
+  const 核 = 核对待压(session, pending)
+  if (!核.ok) return 作废待压(session, pending, 核.原因, log)
+  if (待.终态弃稿) {
+    log('warn', `待压 seq ${pending.start}–${pending.end} 已两次弃稿，原文保留，这一轮不过账`)
     return null
   }
-  if (draft === null || typeof draft.long !== 'string' || draft.long.trim() === '') {
-    log('info', `待压 seq ${pending.start}–${pending.end} 还没有摘要稿，这一轮先不过账`)
+  if (!待.定稿 || review === null || typeof review.定稿长 !== 'string' || review.定稿长.trim() === '') {
+    log('info', `待压 seq ${pending.start}–${pending.end} 还没有定稿摘要，这一轮先不过账`)
     return null
   }
-  const 节点们 = session.surface.nodes
-  const startIdx = 节点们.indexOf(pending.start)
-  const endIdx = 节点们.indexOf(pending.end)
-  if (startIdx < 0 || endIdx < startIdx) return 作废('区间已不在表层里')
-  const range = { start: pending.start, end: pending.end, startIdx, endIdx, tokens: Number(pending.tokens) || 0 }
+  const range = { start: pending.start, end: pending.end, startIdx: 核.startIdx, endIdx: 核.endIdx, tokens: Number(pending.tokens) || 0 }
   try {
     const result = writeCompaction(session, range, options, {
-      short: draft.short ?? null,
-      long: draft.long,
-      转述: draft.转述 === true,
-    }, log)
+      short: review.定稿短 ?? null,
+      long: review.定稿长.trim(),
+      转述: review.转述 === true,
+    }, log, 核.shadowedSeqs)
     const 归档 = 写归档(session, range, result.shadowedSeqs ?? [], options, log, result.compactionId, result.day)
     log('info', `过账：待压 seq ${range.start}–${range.end} 已换成摘要块，归档 ${归档.file}`)
     if (归档.file !== `${result.compactionId}.jsonl` || !existsSync(归档.path)) {
@@ -762,7 +906,7 @@ export async function 应用待压(session, options, log = () => {}, callModel =
     }
     return { ...result, ...归档 }
   } catch (error) {
-    return 作废('过账失败：' + String(error?.message ?? error))
+    return 作废待压(session, pending, '过账失败：' + String(error?.message ?? error), log)
   }
 }
 

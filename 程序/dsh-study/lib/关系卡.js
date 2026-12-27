@@ -11,8 +11,9 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { 人格目录, 关系史文件, 关系卡状态文件, 关系卡文件, 关系卡游标文件 } from '../../核心/路径.js'
+import { 人格目录, 关系卡状态文件, 关系卡文件, 关系卡游标文件 } from '../../核心/路径.js'
 import { 取提示词 } from '../../核心/提示词库.js'
+import { readRelationships } from './关系史.js'
 
 const DAY = 86400000
 /** 关系史每涨这么多条，重蒸一次两张卡（跟相处卡游标一个思路，别每次压缩都蒸）。 */
@@ -25,15 +26,7 @@ function dirOf(root) {
 }
 
 function readRel(root) {
-  const file = 关系史文件(root)
-  if (!existsSync(file)) return []
-  return readFileSync(file, 'utf8')
-    .split('\n')
-    .filter((line) => line.trim() !== '')
-    .map((line) => {
-      try { return JSON.parse(line) } catch { return null }
-    })
-    .filter((entry) => entry !== null && typeof entry.event === 'string' && entry.event !== '')
+  return readRelationships(root, { status: 'active' }).filter((entry) => Number.isFinite(Number(entry.at)))
 }
 
 function cursorFile(root) {

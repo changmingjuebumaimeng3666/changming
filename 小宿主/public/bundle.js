@@ -13165,7 +13165,7 @@ function 对话({
   const 重发 = reactExports.useCallback(文 => {
     发Ref.current(文);
   }, []);
-  // 手动收也走两拍（2026-12-25）：点了只挂账+让主脑写稿；这里盯到收手结束，再把待压状态刷出来。
+  // 手动收也走两拍（2026-12-27）：挂账 → 摘要机候选 → 主脑审稿 → 定稿；盯到收手结束再刷待压状态。
   const [收着, 设收着] = reactExports.useState(false);
   const 收一段 = reactExports.useCallback(async () => {
     if (收着) return;
@@ -13216,7 +13216,16 @@ function 对话({
     children: [压缩态 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
       className: "compactbar",
       children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
-        children: 压缩态.摘要稿 ? `待压 seq ${压缩态.起}–${压缩态.止}：${压缩态.写者}已写好摘要稿（${压缩态.稿字} 字），下一轮开头过账替换。` : `待压 seq ${压缩态.起}–${压缩态.止}（${压缩态.条数} 条，约 ${压缩态.token >= 1000 ? Math.round((压缩态.token || 0) / 1000) + 'k' : 压缩态.token || 0} token）：摘要稿还没落笔，等主脑写。`
+        children: (() => {
+          const 段 = `seq ${压缩态.起}–${压缩态.止}（${压缩态.条数} 条，约 ${压缩态.token >= 1000 ? Math.round((压缩态.token || 0) / 1000) + 'k' : 压缩态.token || 0} token）`;
+          if (压缩态.阶段 === '弃稿终态') return `待压 ${段}：主脑两次弃稿，原文保留，需要人工处理。`;
+          if (压缩态.阶段 === '已定稿' || 压缩态.摘要稿) {
+            const 定稿谁 = 压缩态.写者 === '主脑' ? '主脑改稿' : 压缩态.审者 === '兜底' ? '主脑审稿无效，摘要机转述兜底' : '摘要机写稿、主脑已收';
+            return `待压 ${段}：${定稿谁}（${压缩态.稿字} 字），下一轮开头过账替换。`;
+          }
+          if (压缩态.阶段 === '待主脑审') return `待压 ${段}：摘要机候选已写（${压缩态.稿字} 字），等主脑审。`;
+          return `待压 ${段}：等着摘要机写候选。`;
+        })()
       })
     }), 提醒 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
       className: "nudge",

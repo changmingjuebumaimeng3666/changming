@@ -1,10 +1,11 @@
 // 画像（2026-11-29 从 人格.js 拆出来）
 // 相处、我.md、签名这三件怎么蒸出来、什么时候重蒸、政策闸怎么过。
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync, appendFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { dirOf, archiveOld, readJudgments } from './判断库.js'
 import { 取提示词 } from '../../核心/提示词库.js'
 import { 静默 } from '../../核心/日志.js'
+import { 画像候选文件 } from '../../核心/路径.js'
 
 // ---------- 相处卡自动重蒸（2026-11-25）：攒够就动，不要定时任务 ----------
 
@@ -18,6 +19,117 @@ function readPersonaCursor(root) {
 /** 写游标。 */
 function writePersonaCursor(root, n) {
   try { writeFileSync(join(dirOf(root), '.相处游标'), String(n), 'utf8') } catch (e) { 静默(e, '画像') }
+}
+
+/** 画像候选 id：名+正文+at 的 FNV-1a 32 位。 */
+function 候选id(名, 文本, at) {
+  const s = `${名} ${文本} ${at}`
+  let h = 0x811c9dc5
+  for (let i = 0; i < s.length; i += 1) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 0x01000193) >>> 0
+  }
+  return `${h.toString(36)}-${Number(at).toString(36)}`
+}
+
+/** 把一张自己蒸出来的画像稿存成候选，不碰现在生效的三份文件。 */
+function 存画像候选(root, 名, 文本, 依据 = '') {
+  const 姓 = ['相处.md', '我.md', '签名.txt']
+  const 正名 = 姓.includes(名) ? 名 : ''
+  const 正文 = String(文本 ?? '').trim()
+  if (正名 === '' || 正文 === '') return null
+  try { mkdirSync(dirOf(root), { recursive: true }) } catch { /* 目录已存在 */ }
+  const rows = readPersonaCandidates(root, { status: 'all' })
+  if (rows.some((r) => r.名 === 正名 && r.status === 'candidate')) return null
+  const at = Date.now()
+  const row = { id: 候选id(正名, 正文, at), 名: 正名, 文本: 正文, 依据: String(依据 ?? '').slice(0, 200), at, status: 'candidate', source: '后台自蒸' }
+  appendFileSync(画像候选文件(root), JSON.stringify(row) + '\n', 'utf8')
+  return row
+}
+
+/** 读画像候选。status 传 'all' 读全部，'active'/'candidate'/'rejected' 按状态筛。 */
+export function readPersonaCandidates(root, { status = 'all', limit = 0 } = {}) {
+  const file = 画像候选文件(root)
+  if (!existsSync(file)) return []
+  const rows = []
+  for (const line of readFileSync(file, 'utf8').split('\n')) {
+    if (line.trim() === '') continue
+    try {
+      const row = JSON.parse(line)
+      if (row === null || typeof row !== 'object') continue
+      if (status !== 'all' && row.status !== status) continue
+      rows.push(row)
+    } catch { /* 坏行跳过 */ }
+  }
+  return limit > 0 ? rows.slice(-limit) : rows
+}
+
+/** 待主脑审的画像候选。 */
+export function 待审画像(root, limit = 5) {
+  return readPersonaCandidates(root, { status: 'candidate', limit: Math.max(1, Number(limit) || 5) })
+}
+
+/** 给主脑看的画像候选清单。 */
+export function 画像候选清单(root, limit = 5) {
+  const 们 = 待审画像(root, limit)
+  if (们.length === 0) return ''
+  const 行们 = 们.map((c, i) => [
+    `${i + 1}. id=${String(c.id ?? '')} · ${String(c.名 ?? '')}` + (String(c.依据 ?? '') !== '' ? ` · 依据：${String(c.依据)}` : ''),
+    `   正文：${String(c.文本 ?? '')}`,
+  ].join('\n'))
+  return [
+    '【待审画像候选】下面是后台自己蒸出来的画像改写稿，还没生效，现在用的仍是旧版。那是旁观者从文字里推的，你定夺：',
+    ...行们,
+    '要收就调 review_persona（id 填上面的 id，verdict 填「收」）；要弃就把 verdict 填「弃」。',
+    '收了才会替换对应文件，旧版先留档；弃了作废。',
+  ].join('\n')
+}
+
+/** 把一份收下的画像落到正式文件（先留旧档）。 */
+function 落画像(root, 名, 文本) {
+  const dir = dirOf(root)
+  mkdirSync(dir, { recursive: true })
+  if (名 === '相处.md') {
+    archiveOld(root, '相处.md', '相处卡重蒸前')
+    writeFileSync(join(dir, '相处.md'), `# 相处\n\n${文本}\n`, 'utf8')
+  } else if (名 === '我.md') {
+    const meFile = join(dir, '我.md')
+    archiveOld(root, '我.md', '我.md 重蒸前')
+    try { if (existsSync(meFile)) writeFileSync(`${meFile}.bak-自动`, readFileSync(meFile, 'utf8'), 'utf8') } catch { /* 备份失败不挡写 */ }
+    writeFileSync(meFile, `${文本}\n`, 'utf8')
+  } else if (名 === '签名.txt') {
+    archiveOld(root, '签名.txt', '签名派生前')
+    writeFileSync(join(dir, '签名.txt'), `${文本}\n`, 'utf8')
+  } else {
+    throw new Error('不认识的画像文件：' + 名)
+  }
+}
+
+/** 审一条画像候选：收（落成正式文件，旧版留档）或弃（作废）。只审 candidate。 */
+export function 审画像(root, id, 决断) {
+  const file = 画像候选文件(root)
+  if (!existsSync(file)) return { ok: false, 理由: '画像候选库还没有文件' }
+  const rows = []
+  for (const line of readFileSync(file, 'utf8').split('\n')) {
+    if (line.trim() === '') continue
+    try { rows.push(JSON.parse(line)) } catch { /* 坏行跳过 */ }
+  }
+  const 目标 = String(id ?? '').trim()
+  const 命中 = 目标 === '' ? undefined : rows.find((row) => String(row.id ?? '') === 目标)
+  if (命中 === undefined) return { ok: false, 理由: '没找到这条画像候选' }
+  if (命中.status !== 'candidate') return { ok: false, 理由: '这条已经不是候选了（现在是 ' + String(命中.status) + '）' }
+  if (决断 === '弃') {
+    命中.status = 'rejected'
+  } else {
+    try { 落画像(root, String(命中.名 ?? ''), String(命中.文本 ?? '').trim()) } catch (e) { return { ok: false, 理由: '落盘失败：' + String(e?.message ?? e) } }
+    命中.status = 'active'
+  }
+  命中.审于 = Date.now()
+  命中.审者 = '主脑'
+  const 临时 = `${file}.tmp-${process.pid}-${Date.now()}`
+  writeFileSync(临时, rows.map((row) => JSON.stringify(row)).join('\n') + '\n', 'utf8')
+  renameSync(临时, file)
+  return { ok: true, id: String(命中.id), status: 命中.status, 名: String(命中.名 ?? '') }
 }
 
 /** 把判断库里「常驻类」蒸成一张相处卡（调一次模型）。 */
@@ -50,13 +162,13 @@ export async function checkAndRePersona(root, callModel, log = () => {}, options
       log('warn', `画像：模型只回了 ${text.length} 字，不够 100，这次不蒸`)
       return false
     }
-    archiveOld(root, '相处.md', '相处卡重蒸前')
-    writeFileSync(join(dirOf(root), '相处.md'), `# 相处\n\n${text}\n`, 'utf8')
-    // 同一个触发点：重蒸叙述层 我.md（过政策闸），再从它派生签名
-    const meOk = await distillMe(root, callModel, log)
-    if (meOk) await deriveSignature(root, callModel, log)
+    // 后台蒸的画像只当候选，主脑点头才落成正式文件（2026-12-27）。
+    const 相处候选 = 存画像候选(root, '相处.md', text, `判断库 ${all.length} 条`)
+    // 同一个触发点：蒸叙述层 我.md（过政策闸），再从它派生签名；都只存候选
+    const meText = await distillMe(root, callModel, log)
+    if (meText !== '') await deriveSignature(root, callModel, log, meText)
     writePersonaCursor(root, all.length)
-    log('info', `相处卡重蒸：判断库 ${all.length} 条 → 新卡 ${text.length} 字`)
+    log('info', `相处卡候选：判断库 ${all.length} 条 → ${相处候选 === null ? '已有待审或未变化，不重复存' : '新候选 ' + text.length + ' 字，等主脑审'}`)
     return true
   } catch (error) {
     log('warn', `相处卡重蒸失败：${error?.message ?? String(error)}`)
@@ -86,45 +198,46 @@ function policyHits(text) {
   return hits
 }
 
-/** 重蒸 我.md：从判断库蒸一份自述，过政策闸，过了才写；写前留一份 .bak-自动。 */
+/** 重蒸 我.md：从判断库蒸一份自述，过政策闸，过了只存候选等主脑审；返回候选正文（失败返回空串）。 */
 async function distillMe(root, callModel, log) {
   const all = readJudgments(root, { status: 'active' })
   const sorted = [...all].sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0)).slice(0, 80)
   const input = sorted.map((j) => `- ${j.content}`).join('\n')
-  if (input.length < 100) {
-    log('info', `我.md：输入只 ${input.length} 字，太短，这次不蒸`)
-    return false
+    if (input.length < 100) {
+      log('info', `我.md：输入只 ${input.length} 字，太短，这次不蒸`)
+      return ''
   }
   try {
     const raw = await callModel(取提示词(root, '蒸我'), input)
     const text = String(raw ?? '').trim()
     if (text.length < 100) {
       log('warn', `我.md：模型只回了 ${text.length} 字「${text.slice(0, 60).replace(/\n/g, ' ')}」，这次不蒸`)
-      return false
+      return ''
     }
     const hits = policyHits(text)
     if (hits.length > 0) {
       log('warn', `我.md 蒸馏被政策闸拦住：${hits.join('、')}`)
-      return false
+      return ''
     }
-    const meFile = join(dirOf(root), '我.md')
-    archiveOld(root, '我.md', '我.md 重蒸前')
-    try {
-      if (existsSync(meFile)) writeFileSync(`${meFile}.bak-自动`, readFileSync(meFile, 'utf8'), 'utf8')
-    } catch { /* 备份失败不挡写 */ }
-    writeFileSync(meFile, `${text}\n`, 'utf8')
-    log('info', `我.md 已重蒸（${text.length} 字，备份在 我.md.bak-自动）`)
-    return true
+    const 候选 = 存画像候选(root, '我.md', text, '判断库 top80')
+    if (候选 === null) {
+      const 已有 = 待审画像(root).find((c) => c.名 === '我.md')
+      if (已有 !== undefined) return String(已有.文本 ?? '')
+      log('info', '我.md：已有待审候选，不重复存')
+      return ''
+    }
+    log('info', `我.md 候选已存（${text.length} 字，等主脑审）`)
+    return text
   } catch (error) {
     log('warn', `我.md 蒸馏失败：${error?.message ?? String(error)}`)
-    return false
+    return ''
   }
 }
 
 /** 从 我.md 派生签名.txt（~300 字）。 */
-async function deriveSignature(root, callModel, log) {
-  let me = ''
-  try { me = readFileSync(join(dirOf(root), '我.md'), 'utf8').trim() } catch {
+async function deriveSignature(root, callModel, log, 我稿 = '') {
+  let me = String(我稿 ?? '').trim()
+  try { if (me === '') me = readFileSync(join(dirOf(root), '我.md'), 'utf8').trim() } catch {
     log('warn', '签名：读不到 我.md，这次不派生')
     return false
   }
@@ -139,9 +252,12 @@ async function deriveSignature(root, callModel, log) {
       log('warn', `签名：模型只回了 ${text.length} 字「${text.slice(0, 60).replace(/\n/g, ' ')}」，这次不派生`)
       return false
     }
-    archiveOld(root, '签名.txt', '签名派生前')
-    writeFileSync(join(dirOf(root), '签名.txt'), `${text}\n`, 'utf8')
-    log('info', `签名已派生（${text.length} 字）`)
+    const 候选 = 存画像候选(root, '签名.txt', text, '从我.md 派生')
+    if (候选 === null) {
+      log('info', '签名：已有待审候选，不重复派生')
+      return false
+    }
+    log('info', `签名候选已存（${text.length} 字，等主脑审）`)
     return true
   } catch (error) {
     log('warn', `签名派生失败：${error?.message ?? String(error)}`)
