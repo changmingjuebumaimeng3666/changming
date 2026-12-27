@@ -10,6 +10,11 @@ export function 设推送(fn) {
   当前推送 = typeof fn === 'function' ? fn : null
 }
 
+/** 页面上现在有没有人连着（检查点要用：没人连就别假装在等确认）。 */
+export function 有听众() {
+  return 当前推送 !== null
+}
+
 /** 往页面发一条（没人在线就丢掉，别报错）。 */
 export function 发出去(obj) {
   try { 当前推送?.(obj) } catch (e) { 静默(e, '推送') }

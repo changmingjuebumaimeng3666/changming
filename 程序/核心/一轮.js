@@ -39,7 +39,7 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
     const 像图 = /\.(png|jpe?g|webp|gif)$/i.test(p)
     用户块.push(像图 ? { type: 'image', path: p } : { type: 'file', path: p })
   }
-  会话.append('user/message', { message: { content: 用户块 }, ...(来源 !== '' ? { 来源 } : {}), ...(当前轮() !== null ? { 轮: 当前轮() } : {}) })
+  const 收话 = 会话.append('user/message', { message: { content: 用户块 }, ...(来源 !== '' ? { 来源 } : {}), ...(当前轮() !== null ? { 轮: 当前轮() } : {}) })
   // 2026-12-25：用户这句话先落盘。以前账本一轮结束才写一次——
   // 中间宿主被重启或崩了，这句话和已经跑出来的回复全丢，重开只剩空气。
   try { 选项?.存账本?.() } catch (e) { log('warn', '用户消息落盘失败：' + (e?.message ?? e)) }
@@ -51,7 +51,7 @@ export async function 跑一轮(ctx, { 你说, 附件们 = [], 来源 = '', 调�
   const { 稳定, 带用法, 提示清单 } = 装提示词({ 会话, 选项, ctx, 判断块, 原文块, log })
 
   // 四、调模型（带工具循环）：抽到 循环.js（2026-12-23），一轮只拿回复
-  const { 回复, 圈数 } = await 跑工具循环({ 会话, 稳定, 带用法, 选项, ctx, 你说, archiveRoot, 调模型, 通知, 该停, log })
+  const { 回复, 圈数 } = await 跑工具循环({ 会话, 稳定, 带用法, 选项, ctx, 你说, archiveRoot, 调模型, 通知, 该停, log, 检查点轮: 收话.seq })
 
   // 叫停后不再跑压缩/折叠/天摘要；锁要尽快松开，剩下的下一轮再算。
   if (typeof 该停 === 'function' && 该停()) {

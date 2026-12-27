@@ -6,6 +6,7 @@ import { 流 } from './流缓冲.js'
 import { 建装配器 } from './流装配.js'
 import { 流块类, 换流块 } from './消息块.js'
 import { 记派活, 记子事件, 读过程 } from './派活过程.js'
+import { 发检查点事件 } from './检查点数据.js'
 import { 静默 } from './静默.js'
 
 /** 这一轮念到第几个字了（边写边念用）。只在这条流程里用。 */
@@ -26,7 +27,7 @@ export function 中断本轮() {
 }
 
 export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒, 设压缩态,
-  条们, 设条们, 忙, 设忙, 输入, 设输入, 图片们, 设图片们, 文件们, 设文件们, 通知状态, 刷新, 自动念, 排队念, 切句, 干活档, 目标档,
+  条们, 设条们, 忙, 设忙, 输入, 设输入, 图片们, 设图片们, 文件们, 设文件们, 通知状态, 刷新, 自动念, 排队念, 切句, 干活档, 目标档, 设检查点询问,
 }) {
 
   const 发 = useCallback(async (覆盖文) => {
@@ -251,6 +252,18 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒, 
               }
               if (obj.压缩态 !== undefined && 设压缩态) 设压缩态(obj.压缩态 ?? null)
             }
+          } else if (obj.kind === 'checkpoint') {
+            // 自动点/手动点/退回完成：刷新检查点页和对话条，不进消息。
+            发检查点事件(obj)
+          } else if (obj.kind === 'checkpoint询问') {
+            // 主脑调 checkpoint_restore：挂在壳根的确认框。超时只让已弹出的那张失效。
+            if (设检查点询问) {
+              if (obj.过期) {
+                设检查点询问((旧) => (旧 && String(旧.令牌 ?? 旧.token ?? '') === String(obj.令牌 ?? '') ? { ...旧, 过期: true } : 旧))
+              } else {
+                设检查点询问({ ...obj })
+              }
+            }
           } else if (obj.kind === 'heartbeat') {
             改末条(它id, (条) => { 条.parts.unshift({ type: 'heartbeat', ...obj }) })
           } else if (obj.kind === 'prompt') {
@@ -294,10 +307,9 @@ export function use发送({ 改末条, 滚到底, 设用量, 设框, 设提醒, 
         if (剩 !== '') { 排队念(剩); 念到哪个字 = 本轮正文.length }
       }
     }
-    }, [输入, 忙, 图片们, 文件们, 条们, 设条们, 设忙, 通知状态, 刷新, 自动念, 排队念, 切句, 改末条, 滚到底])
+    }, [输入, 忙, 图片们, 文件们, 条们, 设条们, 设忙, 通知状态, 刷新, 自动念, 排队念, 切句, 改末条, 滚到底, 设检查点询问])
 
   return 发
 }
-
 
 

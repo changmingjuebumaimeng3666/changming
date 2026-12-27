@@ -2738,6 +2738,16 @@ const ArrowUp = createLucideIcon("ArrowUp", [
  */
 
 
+const Bookmark = createLucideIcon("Bookmark", [
+  ["path", { d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z", key: "1fy3hk" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
 const ChevronDown = createLucideIcon("ChevronDown", [
   ["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]
 ]);/**
@@ -2750,6 +2760,17 @@ const ChevronDown = createLucideIcon("ChevronDown", [
 
 const ChevronRight = createLucideIcon("ChevronRight", [
   ["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const CircleCheck = createLucideIcon("CircleCheck", [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
 ]);/**
  * @license lucide-react v0.469.0 - ISC
  *
@@ -2837,6 +2858,16 @@ const Image = createLucideIcon("Image", [
  */
 
 
+const LoaderCircle = createLucideIcon("LoaderCircle", [
+  ["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
 const LockOpen = createLucideIcon("LockOpen", [
   ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
   ["path", { d: "M7 11V7a5 5 0 0 1 9.9-1", key: "1mm8w8" }]
@@ -2914,11 +2945,33 @@ const Pencil = createLucideIcon("Pencil", [
  */
 
 
+const Plus = createLucideIcon("Plus", [
+  ["path", { d: "M5 12h14", key: "1ays0h" }],
+  ["path", { d: "M12 5v14", key: "s699le" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
 const RefreshCw = createLucideIcon("RefreshCw", [
   ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
   ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
   ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
   ["path", { d: "M8 16H3v5", key: "1cv678" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const RotateCcw = createLucideIcon("RotateCcw", [
+  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
+  ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
 ]);/**
  * @license lucide-react v0.469.0 - ISC
  *
@@ -2949,6 +3002,23 @@ const Search = createLucideIcon("Search", [
  */
 
 
+const ShieldCheck = createLucideIcon("ShieldCheck", [
+  [
+    "path",
+    {
+      d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+      key: "oel41y"
+    }
+  ],
+  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
 const Square = createLucideIcon("Square", [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]
 ]);/**
@@ -2965,6 +3035,24 @@ const Trash2 = createLucideIcon("Trash2", [
   ["path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2", key: "v07s0e" }],
   ["line", { x1: "10", x2: "10", y1: "11", y2: "17", key: "1uufr5" }],
   ["line", { x1: "14", x2: "14", y1: "11", y2: "17", key: "xtxkd" }]
+]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const TriangleAlert = createLucideIcon("TriangleAlert", [
+  [
+    "path",
+    {
+      d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3",
+      key: "wmoenq"
+    }
+  ],
+  ["path", { d: "M12 9v4", key: "juzpu7" }],
+  ["path", { d: "M12 17h.01", key: "p32p05" }]
 ]);/**
  * @license lucide-react v0.469.0 - ISC
  *
@@ -6857,6 +6945,10 @@ function 侧栏({
         在: 页 === 'prompts',
         点: () => 设页('prompts')
       }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
+        名: "检查点",
+        在: 页 === 'checkpoints',
+        点: () => 设页('checkpoints')
+      }), /*#__PURE__*/jsxRuntimeExports.jsx(一行, {
         名: "设置",
         在: 页 === 'settings',
         点: () => 设页('settings')
@@ -9251,6 +9343,174 @@ function 提问卡({
         children: "回答"
       })]
     })]
+  });
+}// 检查点（2026-12-27）：页面、对话条、确认框共用的小工具。
+// 检查点是宿主级文件安全网：自动前像、手动打点、确认后往回退；不是 Git，也不替用户做决定。
+const 订户们 = new Set();
+
+/** 宿主通过当前 SSE 推来的检查点事件（建档/更新/退回/工具要确认）。 */
+function 发检查点事件(事件) {
+  for (const 订 of [...订户们]) {
+    try {
+      订(事件);
+    } catch {/* 一个组件挂不能影响别的 */}
+  }
+}
+
+/** 订阅检查点事件；返回退订函数。 */
+function 订检查点(回) {
+  订户们.add(回);
+  return () => {
+    订户们.delete(回);
+  };
+}
+
+/** 调检查点接口：非 2xx 或 ok:false 都抛成带人话的 Error。 */
+async function 调检查点(路径, 体) {
+  let r;
+  try {
+    r = await fetch(接口(路径), 体 === undefined ? undefined : {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json'
+      },
+      body: JSON.stringify(体)
+    });
+  } catch (e) {
+    throw new Error('连不上宿主的检查点接口：' + String(e?.message ?? e));
+  }
+  let d;
+  try {
+    d = await r.json();
+  } catch {
+    throw new Error('宿主的检查点接口回了一份看不懂的东西');
+  }
+  if (!r?.ok || d?.ok === false) throw new Error(String(d?.error ?? d?.错误 ?? '检查点接口失败（' + (r?.status ?? '?') + '）'));
+  return d;
+}
+const 类名表 = {
+  auto: '自动',
+  manual: '手动',
+  safety: '退前保护'
+};
+const 动作表 = {
+  restore: '恢复',
+  delete: '删除',
+  noop: '不变'
+};
+function 时字(t) {
+  const d = new Date(t);
+  if (Number.isNaN(d.getTime())) return '';
+  const 两 = n => String(n).padStart(2, '0');
+  return `${d.getMonth() + 1}-${两(d.getDate())} ${两(d.getHours())}:${两(d.getMinutes())}`;
+}
+function 字节字(n) {
+  const v = Number(n) || 0;
+  if (v < 1024) return v + ' B';
+  if (v < 1024 * 1024) return (v / 1024).toFixed(1) + ' KB';
+  if (v < 1024 * 1024 * 1024) return (v / 1024 / 1024).toFixed(1) + ' MB';
+  return (v / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+}
+function 文件名(p) {
+  const s = String(p ?? '');
+  return s.split(/[\\/]/).filter(Boolean).pop() || s;
+}
+function 跳因(r) {
+  const s = String(r ?? '');
+  if (s === 'external_changed') return '预览后又被外部改动';
+  if (s === '敏感文件') return '敏感文件不保存';
+  if (s.includes('太大')) return s;
+  if (s.includes('太多')) return s;
+  if (s.includes('排除')) return '按规则排除';
+  return s || '跳过';
+}// 对话里的检查点条（2026-12-27）：一份轮询喂顶部汇总和每条用户话下面的锚点小条。
+function 用检查点列表(会话号 = '', 忙 = false) {
+  const [表, 设表] = reactExports.useState(null);
+  const 拉 = reactExports.useCallback(async () => {
+    try {
+      const d = await 调检查点('/checkpoints/list?limit=200&session=' + encodeURIComponent(String(会话号 || '')));
+      设表(d);
+    } catch {/* 宿主没起或老接口：安静收起，不耽误聊天 */}
+  }, [会话号]);
+  reactExports.useEffect(() => {
+    拉();
+  }, [拉]);
+  reactExports.useEffect(() => {
+    const 钟 = setInterval(拉, 8000);
+    const 退 = 订检查点(ev => {
+      if (ev?.类型 === '刷新' || ev?.kind === 'checkpoint') 拉();
+    });
+    return () => {
+      clearInterval(钟);
+      退();
+    };
+  }, [拉]);
+  reactExports.useEffect(() => {
+    if (!忙) 拉();
+  }, [忙, 拉]);
+  return 表;
+}
+function 去页(去检查点) {
+  try {
+    去检查点?.();
+  } catch {/* 老壳没有这个页签也能聊天 */}
+}
+function 检查点条({
+  表 = null,
+  去检查点 = null
+}) {
+  if (!表) return null;
+  const 点们 = Array.isArray(表.points) ? 表.points : [];
+  const 总 = Number(表.total ?? 点们.length);
+  const 最新 = 点们[0];
+  const 自动数 = 点们.filter(p => p.kind === 'auto').length;
+  const 开 = 表.enabled === true;
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: "cpbar",
+    title: "检查点是宿主保存的文件前像，不是 Git 或整机备份",
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx(Bookmark, {
+      size: 13
+    }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+      className: "cpbar-t",
+      children: !开 ? `自动检查点已关 · 已存 ${总} 个，仍可手动打点或退回已有检查点` : 总 === 0 ? '检查点 · 还没有；这轮改文件时自动留前像' : `检查点 · ${总} 个${自动数 > 0 ? '（自动 ' + 自动数 + '）' : ''}${最新 ? ' · 最近：' + 时字(最新.createdAt) : ''}`
+    }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+      type: "button",
+      className: "cpbar-btn",
+      onClick: () => 去页(去检查点),
+      children: ["查看 ", /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
+        size: 13
+      })]
+    })]
+  });
+}
+
+/** 挂在产生它的那条用户话下面；只看本会话、本锚点。 */
+function 消息检查点条({
+  表 = null,
+  锚seq = null,
+  去检查点 = null
+}) {
+  if (!表 || 锚seq === null || 锚seq === undefined) return null;
+  const 点们 = (Array.isArray(表.points) ? 表.points : []).filter(p => p && p.anchorSeq !== null && p.anchorSeq !== undefined && Number(p.anchorSeq) === Number(锚seq));
+  if (点们.length === 0) return null;
+  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "msgcol",
+    children: 点们.map(p => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "cpmsg",
+      title: "这一轮动文件前留下的检查点；点开可看/退回",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx(Bookmark, {
+        size: 12
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        children: ["检查点 · ", 类名表[p.kind] ?? p.kind, p.title ? ' · ' + p.title : '', " · ", 时字(p.createdAt), " · ", Number(p.fileCount ?? 0), " 个文件"]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+        type: "button",
+        className: "cpbar-btn",
+        onClick: () => 去页(去检查点),
+        children: ["查看 ", /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
+          size: 13
+        })]
+      })]
+    }, p.id))
   });
 }// 上下文占用气泡（2026-12-02 照 DSH 做的）：
 // 点底部那个「上下文 xx k」弹出来——已用多少 / 窗口多少、一条分段进度条，
@@ -11928,7 +12188,8 @@ function use发送({
   排队念,
   切句,
   干活档,
-  目标档
+  目标档,
+  设检查点询问
 }) {
   const 发 = reactExports.useCallback(async 覆盖文 => {
     const 文 = String(覆盖文 ?? 输入 ?? '').trim();
@@ -12226,6 +12487,23 @@ function use发送({
               }
               if (obj.压缩态 !== undefined && 设压缩态) 设压缩态(obj.压缩态 ?? null);
             }
+          } else if (obj.kind === 'checkpoint') {
+            // 自动点/手动点/退回完成：刷新检查点页和对话条，不进消息。
+            发检查点事件(obj);
+          } else if (obj.kind === 'checkpoint询问') {
+            // 主脑调 checkpoint_restore：挂在壳根的确认框。超时只让已弹出的那张失效。
+            if (设检查点询问) {
+              if (obj.过期) {
+                设检查点询问(旧 => 旧 && String(旧.令牌 ?? 旧.token ?? '') === String(obj.令牌 ?? '') ? {
+                  ...旧,
+                  过期: true
+                } : 旧);
+              } else {
+                设检查点询问({
+                  ...obj
+                });
+              }
+            }
           } else if (obj.kind === 'heartbeat') {
             改末条(它id, 条 => {
               条.parts.unshift({
@@ -12308,7 +12586,7 @@ function use发送({
         }
       }
     }
-  }, [输入, 忙, 图片们, 文件们, 条们, 设条们, 设忙, 通知状态, 刷新, 自动念, 排队念, 切句, 改末条, 滚到底]);
+  }, [输入, 忙, 图片们, 文件们, 条们, 设条们, 设忙, 通知状态, 刷新, 自动念, 排队念, 切句, 改末条, 滚到底, 设检查点询问]);
   return 发;
 }// 专注模式（2026-12-05 从 部件-对话 抽出来的钩子）
 // 0 正常，1 收右栏，2 右栏和侧栏都收。记在 localStorage，重开还是上次那样。
@@ -12746,8 +13024,12 @@ function 对话({
   刷新,
   设框,
   有框 = false,
-  可见 = true
+  可见 = true,
+  当前号 = '',
+  开检查点 = null,
+  设检查点询问 = null
 }) {
+  const 检查点表 = 用检查点列表(当前号, 忙);
   // 一次只画这么多条，多的收在上面：三百多条全画一遍，打字会卡（2026-12-01）
   const [显示条数, 设显示条数] = reactExports.useState(40);
   reactExports.useEffect(() => {
@@ -13154,7 +13436,8 @@ function 对话({
     设提醒,
     设压缩态,
     干活档,
-    目标档
+    目标档,
+    设检查点询问
   });
   // 重发（2026-12-13 M5）：错误卡、起手句要「原样再发一次」，走一个稳定壳指向最新的 发，
   // 否则把会变的 发 直接传下去，消息列表的 memo 就废了。
@@ -13213,7 +13496,10 @@ function 对话({
     }
   }, [收着, 清提醒, 刷新, 设压缩态, 通知状态]);
   return /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
-    children: [压缩态 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    children: [/*#__PURE__*/jsxRuntimeExports.jsx(检查点条, {
+      表: 检查点表,
+      去检查点: 开检查点
+    }), 压缩态 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
       className: "compactbar",
       children: /*#__PURE__*/jsxRuntimeExports.jsx("span", {
         children: (() => {
@@ -13291,20 +13577,26 @@ function 对话({
             // 最近六条永远展开；再往前的长条折成一行，点开才渲染（2026-12-02 照 DSH）
             const 旧 = i < 列.length - 6;
             const 长 = (条.parts ?? []).length >= 4 || (条.parts ?? []).some(p => p.type === 'text' && String(p.text ?? '').length > 400);
-            return 旧 && 长 ? /*#__PURE__*/jsxRuntimeExports.jsx(折叠条, {
-              条: 条,
-              删: 删条,
-              改: 改条,
-              开预览: 开预览,
-              开审查: 开审查,
-              重发: 重发
-            }, 条.id) : /*#__PURE__*/jsxRuntimeExports.jsx(一条, {
-              条: 条,
-              删: 删条,
-              改: 改条,
-              开预览: 开预览,
-              开审查: 开审查,
-              重发: 重发
+            return /*#__PURE__*/jsxRuntimeExports.jsxs(reactExports.Fragment, {
+              children: [旧 && 长 ? /*#__PURE__*/jsxRuntimeExports.jsx(折叠条, {
+                条: 条,
+                删: 删条,
+                改: 改条,
+                开预览: 开预览,
+                开审查: 开审查,
+                重发: 重发
+              }) : /*#__PURE__*/jsxRuntimeExports.jsx(一条, {
+                条: 条,
+                删: 删条,
+                改: 改条,
+                开预览: 开预览,
+                开审查: 开审查,
+                重发: 重发
+              }), 条.role === 'me' && 条.seq !== undefined && /*#__PURE__*/jsxRuntimeExports.jsx(消息检查点条, {
+                表: 检查点表,
+                锚seq: 条.seq,
+                去检查点: 开检查点
+              })]
             }, 条.id);
           }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
             ref: 底
@@ -13366,6 +13658,426 @@ function 对话({
         设目标档: 设目标档
       })]
     })]
+  });
+}// 检查点确认框（2026-12-27）：退回文件前，把要动哪些文件摊开让人点头。
+// 两种来源共用：主脑调 restore 工具时的 checkpoint询问；页面点「退回」后的预览令牌。
+function 数动作(actions) {
+  const c = {
+    restore: 0,
+    delete: 0,
+    noop: 0
+  };
+  for (const a of actions) if (c[a.action] !== undefined) c[a.action] += 1;
+  return c;
+}
+function 检查点确认框({
+  初件,
+  关,
+  通知
+}) {
+  const [件, 设件] = reactExports.useState(初件);
+  const [忙, 设忙] = reactExports.useState(false);
+  const [错, 设错] = reactExports.useState('');
+  const [结果, 设结果] = reactExports.useState(null);
+  reactExports.useEffect(() => {
+    设件(初件);
+    设结果(null);
+    设错('');
+  }, [初件]);
+  reactExports.useEffect(() => {
+    const 按 = e => {
+      if (e.key === 'Escape' && !忙) {
+        try {
+          关?.();
+        } catch (e2) {
+          静默(e2, '检查点框');
+        }
+      }
+    };
+    window.addEventListener('keydown', 按);
+    return () => window.removeEventListener('keydown', 按);
+  }, [忙, 关]);
+  const 是工具 = 件?.来源 === 'tool';
+  const 令牌 = String(件?.令牌 ?? 件?.token ?? '');
+  const 过期 = 件?.过期 === true || 令牌 === '';
+  const 动作们 = reactExports.useMemo(() => Array.isArray(件?.actions) ? 件.actions : [], [件]);
+  const 计数 = 件?.counts && typeof 件.counts === 'object' ? 件.counts : 数动作(动作们);
+  const 跳过们 = Array.isArray(件?.skipped) ? 件.skipped : [];
+  const 被外改 = 件?.externalChanged === true || 件?.强制外部覆盖 === true;
+  const 还能强制 = 跳过们.some(x => x?.reason === 'external_changed');
+  const 已强制 = 件?.强制外部覆盖 === true;
+  const 有改 = Number(计数?.restore || 0) + Number(计数?.delete || 0) > 0;
+  const 点类 = 件?.点类 ?? 件?.kind;
+  const 名 = 件?.point?.title || (点类 ? (类名表[点类] || 点类) + '检查点' : '检查点');
+  const 同意 = async () => {
+    if (忙 || 过期 || 结果) return;
+    设忙(true);
+    设错('');
+    try {
+      if (是工具) {
+        await 调检查点('/checkpoints/decide', {
+          token: 令牌,
+          agree: true
+        });
+        发检查点事件({
+          类型: '刷新'
+        });
+        通知?.('已同意退回，长命正在处理');
+        关?.();
+      } else {
+        const d = await 调检查点('/checkpoints/restore', {
+          token: 令牌,
+          forceExternal: 已强制
+        });
+        设结果(d.result ?? {
+          ok: true
+        });
+        发检查点事件({
+          类型: '刷新'
+        });
+        通知?.(d.result?.message ?? '检查点已退回');
+      }
+    } catch (e) {
+      设错(String(e?.message ?? e));
+    } finally {
+      设忙(false);
+    }
+  };
+  const 拒绝 = async () => {
+    if (忙) return;
+    设错('');
+    if (是工具 && !过期 && !结果) {
+      设忙(true);
+      try {
+        await 调检查点('/checkpoints/decide', {
+          token: 令牌,
+          agree: false
+        });
+      } catch (e) {
+        静默(e, '检查点框');
+      } finally {
+        设忙(false);
+      }
+    }
+    关?.();
+  };
+  const 强制重看 = async () => {
+    if (忙 || 是工具) return;
+    设忙(true);
+    设错('');
+    try {
+      const 预 = await 调检查点('/checkpoints/preview', {
+        id: 件?.pointId ?? 件?.point?.id,
+        forceExternal: true
+      });
+      if (预?.token) 设件({
+        来源: 'ui',
+        ...预,
+        强制外部覆盖: true
+      });else 设错(预?.message ?? '没有需要退回的改动');
+    } catch (e) {
+      设错(String(e?.message ?? e));
+    } finally {
+      设忙(false);
+    }
+  };
+  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "cp-mask",
+    role: "presentation",
+    children: /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "cp-dialog",
+      role: "dialog",
+      "aria-modal": "true",
+      "aria-label": "检查点退回确认",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "cp-dialog-head",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          className: "cp-dialog-k",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx(RotateCcw, {
+            size: 15
+          }), 是工具 ? '长命想退回检查点' : '确认退回检查点']
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          type: "button",
+          className: "cp-x",
+          onClick: 拒绝,
+          disabled: 忙,
+          "aria-label": "关闭",
+          children: /*#__PURE__*/jsxRuntimeExports.jsx(X, {
+            size: 16
+          })
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "cp-dialog-title",
+        children: 名
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "cp-sem",
+        children: 件?.semantics || (点类 === 'auto' ? '撤销这一轮及之后由文件工具产生的改动' : 点类 === 'safety' ? '回到退回前保护时的内容' : '把下面这些文件恢复为打点时的内容；当时不存在、后来新建的也会删掉')
+      }), 件?.过期 ? /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "cp-expired",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx(TriangleAlert, {
+          size: 16
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          children: "这次确认已经过期，或者主脑那边不等了。文件一点没动；需要退回请重新预览。"
+        })]
+      }) : 结果 ? /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: 'cp-result ' + (结果.ok ? 'ok' : 'err'),
+        children: [结果.ok ? /*#__PURE__*/jsxRuntimeExports.jsx(CircleCheck, {
+          size: 19
+        }) : /*#__PURE__*/jsxRuntimeExports.jsx(TriangleAlert, {
+          size: 19
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            children: 结果.message || (结果.ok ? '文件已退回' : '退回没有全部完成')
+          }), 结果.ok && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "cp-meta",
+            children: ["恢复 ", 结果.restored ?? 0, " 个 · 删除 ", 结果.deleted ?? 0, " 个 · 未变 ", 结果.unchanged ?? 结果.noop ?? 0, " 个"]
+          }), 结果.safetyId && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "cp-meta",
+            children: ["退前自保点 ", /*#__PURE__*/jsxRuntimeExports.jsx("code", {
+              children: 结果.safetyId
+            }), " — 反悔时可以退回它。"]
+          }), Array.isArray(结果.failures) && 结果.failures.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsx("ul", {
+            className: "cp-ul cp-fail",
+            children: 结果.failures.map((f, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("li", {
+              children: [/*#__PURE__*/jsxRuntimeExports.jsx("code", {
+                children: 文件名(f.path)
+              }), "：", f.error]
+            }, i))
+          }), Array.isArray(结果.warnings) && 结果.warnings.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsx("ul", {
+            className: "cp-ul cp-warn",
+            children: 结果.warnings.map((w, i) => /*#__PURE__*/jsxRuntimeExports.jsx("li", {
+              children: w
+            }, i))
+          })]
+        })]
+      }) : /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "cp-counts",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "cp-pill restore",
+            children: ["恢复 ", 计数.restore ?? 0]
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "cp-pill delete",
+            children: ["删除 ", 计数.delete ?? 0]
+          }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+            className: "cp-pill noop",
+            children: ["不变 ", 计数.noop ?? 0]
+          }), 件?.强制外部覆盖 === true && /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "cp-pill danger",
+            children: "强制覆盖外部改动"
+          })]
+        }), 被外改 && !已强制 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "cp-warnbox",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx(TriangleAlert, {
+            size: 16
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "有文件在检查点之后又被外部改过。默认不覆盖，先看下面的跳过项。"
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+          className: "cp-files",
+          children: 动作们.length === 0 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "cp-muted",
+            children: "没有可列出的文件动作。"
+          }) : 动作们.map((a, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "cp-file",
+            title: String(a.path ?? ''),
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx(FileText, {
+              size: 14
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "cp-file-name",
+              children: 文件名(a.path)
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "cp-file-dir",
+              children: String(a.path ?? '')
+            }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: 'cp-act ' + String(a.action),
+              children: 动作表[a.action] ?? a.action
+            }), a.externalChanged === true && /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "cp-flag",
+              children: "外部有改动"
+            })]
+          }, String(a.path ?? i)))
+        }), 跳过们.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "cp-skipped",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "cp-muted",
+            children: ["没放进这次退回的 ", 跳过们.length, " 项："]
+          }), 跳过们.slice(0, 8).map((s, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "cp-skip-row",
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("code", {
+              children: 文件名(s.path)
+            }), "：", 跳因(s.reason)]
+          }, i)), 跳过们.length > 8 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "cp-muted",
+            children: ["……另有 ", 跳过们.length - 8, " 项，详见宿主审计。"]
+          })]
+        }), !是工具 && 还能强制 && !已强制 && /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          type: "button",
+          className: "cp-forcebtn",
+          onClick: 强制重看,
+          disabled: 忙,
+          children: "仍要覆盖外部改动并重新预览"
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "cp-note",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx(ShieldCheck, {
+            size: 14
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "退回前会先留一个退前保护点。这里只恢复或删除文件内容，不撤销命令的外部副作用，也不替代 Git 或备份。"
+          })]
+        })]
+      }), 错 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "cp-error",
+        role: "alert",
+        children: 错
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "cp-actions",
+        children: 结果 ? /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          type: "button",
+          className: "cp-btn primary",
+          onClick: () => {
+            关?.();
+          },
+          children: "关闭"
+        }) : /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            type: "button",
+            className: "cp-btn",
+            onClick: 拒绝,
+            disabled: 忙,
+            children: 是工具 ? '不同意' : '取消'
+          }), !过期 && /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+            type: "button",
+            className: "cp-btn primary",
+            onClick: 同意,
+            disabled: 忙 || !有改,
+            children: 忙 ? '正在处理…' : 是工具 ? '同意退回' : 被外改 && 已强制 ? '强制退回' : '确认退回'
+          })]
+        })
+      })]
+    })
+  });
+}
+
+/** 手动打点框：名称可留空；路径至少写一个，免得不知不觉扫了整个工作篮。 */
+function 打点框({
+  会话号 = '',
+  关,
+  成了
+}) {
+  const [名, 设名] = reactExports.useState('');
+  const [路们, 设路们] = reactExports.useState('');
+  const [忙, 设忙] = reactExports.useState(false);
+  const [错, 设错] = reactExports.useState('');
+  reactExports.useEffect(() => {
+    const 按 = e => {
+      if (e.key === 'Escape' && !忙) 关?.();
+    };
+    window.addEventListener('keydown', 按);
+    return () => window.removeEventListener('keydown', 按);
+  }, [忙, 关]);
+  const 交 = async e => {
+    e?.preventDefault?.();
+    if (忙) return;
+    设忙(true);
+    设错('');
+    try {
+      const paths = String(路们 ?? '').split(/[\r\n,，;；]+/).map(x => x.trim()).filter(Boolean);
+      if (paths.length === 0) throw new Error('至少要写一个要保护的文件或目录路径');
+      const d = await 调检查点('/checkpoints/create', {
+        name: 名.trim(),
+        paths,
+        session: 会话号
+      });
+      发检查点事件({
+        类型: '刷新'
+      });
+      成了?.(d);
+      关?.();
+    } catch (err) {
+      设错(String(err?.message ?? err));
+    } finally {
+      设忙(false);
+    }
+  };
+  return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+    className: "cp-mask",
+    role: "presentation",
+    children: /*#__PURE__*/jsxRuntimeExports.jsxs("form", {
+      className: "cp-dialog cp-create",
+      onSubmit: 交,
+      role: "dialog",
+      "aria-modal": "true",
+      "aria-label": "手动打检查点",
+      children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "cp-dialog-head",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          className: "cp-dialog-k",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx(ShieldCheck, {
+            size: 15
+          }), "手动打一个检查点"]
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          type: "button",
+          className: "cp-x",
+          onClick: () => {
+            if (!忙) 关?.();
+          },
+          "aria-label": "关闭",
+          children: /*#__PURE__*/jsxRuntimeExports.jsx(X, {
+            size: 16
+          })
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("label", {
+        className: "cp-label",
+        htmlFor: "cp-create-name",
+        children: "名字（可不填）"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("input", {
+        id: "cp-create-name",
+        className: "cp-input",
+        autoFocus: true,
+        value: 名,
+        onChange: e => 设名(e.target.value),
+        placeholder: "比如：改文档之前",
+        maxLength: 120
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("label", {
+        className: "cp-label",
+        htmlFor: "cp-create-paths",
+        children: "要保护哪些路径（至少一个）"
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("textarea", {
+        id: "cp-create-paths",
+        className: "cp-textarea",
+        value: 路们,
+        onChange: e => 设路们(e.target.value),
+        placeholder: '每行一个文件或目录，比如：\nE:\\长命\\工作篮\\某目录',
+        rows: 4
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "cp-note",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx(ShieldCheck, {
+          size: 14
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          children: "只存普通文件的内容前像；敏感文件、排除目录、过大或过多的内容会跳过并列出来。不管 Git、不动别处。"
+        })]
+      }), 错 !== '' && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "cp-error",
+        role: "alert",
+        children: 错
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "cp-actions",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          type: "button",
+          className: "cp-btn",
+          onClick: () => {
+            if (!忙) 关?.();
+          },
+          disabled: 忙,
+          children: "取消"
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("button", {
+          type: "submit",
+          className: "cp-btn primary",
+          disabled: 忙,
+          children: 忙 ? '正在存…' : '打点'
+        })]
+      })]
+    })
   });
 }function 内核页() {
   const {
@@ -15496,6 +16208,454 @@ function 技能页() {
       }, 项.名);
     })
   });
+}// 检查点页（2026-12-27）：看宿主给工作篮留下的文件前像，确认后才往回退。
+const 类表 = ['auto', 'manual', 'safety'];
+function 显示值(v) {
+  return typeof v === 'boolean' ? v ? '开' : '关' : String(v ?? '—');
+}
+function 配置行们(c) {
+  if (!c || typeof c !== 'object') return [];
+  return [['单文件上限', c.单文件上限MB + ' MB'], ['总量上限', c.总上限MB + ' MB'], ['保留份数', c.保留份数 + ' 份'], ['保留天数', c.保留天数 + ' 天'], ['确认等待', c.确认等待秒 + ' 秒'], ['默认覆盖外部改动', 显示值(c.强制覆盖外部改动默认)]];
+}
+
+/** 一条检查点：点开才读明细，不把几百个路径一次性堆进页面。 */
+function 点卡({
+  p,
+  开着,
+  明细,
+  忙,
+  展开,
+  预览退
+}) {
+  const 名 = p.title || (类名表[p.kind] || p.kind) + '检查点';
+  return /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+    className: 'cp-row-wrap' + (开着 ? ' open' : ''),
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+      className: "cp-row",
+      onClick: () => {
+        展开(p);
+      },
+      role: "button",
+      tabIndex: 0,
+      onKeyDown: e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          展开(p);
+        }
+      },
+      children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: "cp-chev",
+        children: 开着 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
+          size: 15
+        }) : /*#__PURE__*/jsxRuntimeExports.jsx(ChevronRight, {
+          size: 15
+        })
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+        className: 'cp-kind ' + p.kind,
+        children: 类名表[p.kind] ?? p.kind
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+        className: "cp-row-main",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          className: "cp-row-title",
+          children: [名, p.complete === false ? /*#__PURE__*/jsxRuntimeExports.jsx("em", {
+            className: "cp-incomplete",
+            children: "不完整"
+          }) : null]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          className: "cp-row-meta",
+          children: [时字(p.createdAt), ' · ', p.fileCount ?? 0, " 个文件", p.newCount ? `（新建 ${p.newCount}）` : '', ' · ', 字节字(p.totalBytes), p.skippedCount ? ` · 跳过 ${p.skippedCount}` : '', p.trigger ? ` · ${p.trigger}` : '']
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+        type: "button",
+        className: "cp-btn cp-prevbtn",
+        disabled: 忙,
+        onClick: e => {
+          e.stopPropagation();
+          预览退(p);
+        },
+        children: [忙 === 'preview:' + p.id ? /*#__PURE__*/jsxRuntimeExports.jsx(LoaderCircle, {
+          size: 14,
+          className: "cp-spin"
+        }) : /*#__PURE__*/jsxRuntimeExports.jsx(RotateCcw, {
+          size: 14
+        }), "预览退回"]
+      })]
+    }), 开着 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+      className: "cp-detail",
+      children: !明细 || 明细.loading ? /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "cp-muted",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx(LoaderCircle, {
+          size: 13,
+          className: "cp-spin"
+        }), " 在读这个检查点的明细…"]
+      }) : 明细.error ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "cp-error",
+        children: 明细.error
+      }) : (() => {
+        const 点 = 明细.point || {};
+        const 项们 = Array.isArray(点.entries) ? 点.entries : [];
+        const 跳们 = Array.isArray(点.skipped) ? 点.skipped : [];
+        const 旧 = x => x?.present ? 字节字(x.size) : '不存在';
+        const 前后 = e => e.after ? `${旧(e.before)} → ${旧(e.after)}` : `当时：${旧(e.before)}`;
+        return /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+          children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+            className: "cp-detail-meta",
+            children: [/*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              children: /*#__PURE__*/jsxRuntimeExports.jsx("code", {
+                children: p.id
+              })
+            }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              children: ["seq ", p.seq ?? '—']
+            }), p.anchorSeq !== null && p.anchorSeq !== undefined ? /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              children: ["锚 seq ", p.anchorSeq]
+            }) : null, p.session ? /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+              children: ["会话 ", p.session]
+            }) : null, p.complete === false && /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+              className: "cp-incomplete",
+              children: "这个点没存全（被规则跳过或超过上限）"
+            })]
+          }), 项们.length === 0 && 跳们.length === 0 ? /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+            className: "cp-muted",
+            children: "这个点里没有文件明细。"
+          }) : /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+            children: [项们.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+              className: "cp-entrylist",
+              children: 项们.map((e, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+                className: "cp-entry",
+                title: String(e.path ?? ''),
+                children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+                  className: "cp-entry-top",
+                  children: [/*#__PURE__*/jsxRuntimeExports.jsx(FileText, {
+                    size: 13
+                  }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                    className: "cp-entry-name",
+                    children: 文件名(e.path)
+                  }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+                    className: "cp-entry-size",
+                    children: 前后(e)
+                  })]
+                }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+                  className: "cp-entry-path",
+                  children: String(e.path ?? '')
+                })]
+              }, i))
+            }), 跳们.length > 0 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+              className: "cp-skipped",
+              children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+                className: "cp-muted",
+                children: ["当时跳过的 ", 跳们.length, " 项（只列前 12 条）："]
+              }), 跳们.slice(0, 12).map((x, i) => /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+                className: "cp-skip-row",
+                children: [/*#__PURE__*/jsxRuntimeExports.jsx("code", {
+                  children: 文件名(x.path)
+                }), "：", 跳因(x.reason)]
+              }, i))]
+            })]
+          })]
+        });
+      })()
+    })]
+  });
+}
+function 检查点页({
+  会话号 = '',
+  通知 = null
+}) {
+  const [状, 设状] = reactExports.useState(null);
+  const [列, 设列] = reactExports.useState(null);
+  const [错, 设错] = reactExports.useState('');
+  const [滤, 设滤] = reactExports.useState('全部');
+  const [开着表, 设开着表] = reactExports.useState({});
+  const [忙, 设忙] = reactExports.useState('');
+  const [确认, 设确认] = reactExports.useState(null);
+  const [要打点, 设要打点] = reactExports.useState(false);
+  const 读 = reactExports.useCallback(async (轻声 = false) => {
+    try {
+      const [s, l] = await Promise.all([调检查点('/checkpoints/status?session=' + encodeURIComponent(String(会话号 || ''))), 调检查点('/checkpoints/list?limit=200&session=' + encodeURIComponent(String(会话号 || '')))]);
+      设状(s);
+      设列(l);
+      设错('');
+    } catch (e) {
+      if (!轻声) {
+        设错(String(e?.message ?? e));
+        设列(旧 => 旧 ?? {
+          ok: true,
+          points: [],
+          total: 0,
+          bytes: 0,
+          enabled: false
+        });
+      }
+    }
+  }, [会话号]);
+  reactExports.useEffect(() => {
+    读();
+  }, [读]);
+  reactExports.useEffect(() => {
+    const 钟 = setInterval(() => {
+      读(true);
+    }, 15000);
+    const 退 = 订检查点(ev => {
+      if (ev?.类型 === '刷新' || ev?.kind === 'checkpoint') 读(true);
+    });
+    return () => {
+      clearInterval(钟);
+      退();
+    };
+  }, [读]);
+  const 展开 = reactExports.useCallback(async p => {
+    if (开着表[p.id]?.open) {
+      设开着表(旧 => ({
+        ...旧,
+        [p.id]: {
+          ...旧[p.id],
+          open: false
+        }
+      }));
+      return;
+    }
+    设开着表(旧 => ({
+      ...旧,
+      [p.id]: {
+        open: true,
+        loading: true,
+        point: 旧[p.id]?.point ?? null
+      }
+    }));
+    try {
+      const d = await 调检查点('/checkpoints/item?id=' + encodeURIComponent(p.id));
+      设开着表(旧 => ({
+        ...旧,
+        [p.id]: {
+          open: true,
+          loading: false,
+          point: d.point
+        }
+      }));
+    } catch (e) {
+      设开着表(旧 => ({
+        ...旧,
+        [p.id]: {
+          open: true,
+          loading: false,
+          error: String(e?.message ?? e)
+        }
+      }));
+    }
+  }, [开着表]);
+  const 预览退 = reactExports.useCallback(async p => {
+    if (忙) return;
+    设忙('preview:' + p.id);
+    try {
+      const 预 = await 调检查点('/checkpoints/preview', {
+        id: p.id
+      });
+      if (!预.token) {
+        通知?.(预.message ?? '没有需要退回的改动');
+        return;
+      }
+      设确认({
+        来源: 'ui',
+        ...预
+      });
+    } catch (e) {
+      通知?.(String(e?.message ?? e));
+    } finally {
+      设忙('');
+    }
+  }, [忙, 通知]);
+  const 手动成 = reactExports.useCallback(d => {
+    const 数 = Array.isArray(d?.skipped) ? d.skipped.length : 0;
+    通知?.('打好了检查点' + (数 ? `，跳过 ${数} 项（敏感文件/排除目录/过大过多）` : ''));
+    读(true);
+  }, [通知, 读]);
+  const 清理 = reactExports.useCallback(async () => {
+    if (忙) return;
+    const 行吗 = typeof window !== 'undefined' && typeof window.confirm === 'function' ? window.confirm('清理超过份数或天数的旧检查点？最早自动点和最新退前保护点会保留。') : true;
+    if (!行吗) return;
+    设忙('clean');
+    try {
+      const d = await 调检查点('/checkpoints/cleanup', {});
+      通知?.('清理完成：删了 ' + Number(d.removed ?? d.删除 ?? 0) + ' 个旧点');
+      await 读(true);
+    } catch (e) {
+      通知?.(String(e?.message ?? e));
+    } finally {
+      设忙('');
+    }
+  }, [忙, 读, 通知]);
+  const 点们 = Array.isArray(列?.points) ? 列.points : [];
+  const 分类数 = reactExports.useMemo(() => {
+    const 数 = {
+      全部: 点们.length,
+      auto: 0,
+      manual: 0,
+      safety: 0
+    };
+    for (const p of 点们) if (数[p.kind] !== undefined) 数[p.kind] += 1;
+    return 数;
+  }, [点们]);
+  const 显示们 = 滤 === '全部' ? 点们 : 点们.filter(p => p.kind === 滤);
+  const 配 = 状?.配置 || 列?.limits || {};
+  const 是开 = 状 ? 状.开 !== false : 列?.enabled === true;
+  const 点总 = 列?.total ?? 点们.length;
+  const 字节总 = 状?.对象字节 ?? 列?.bytes ?? 0;
+  return /*#__PURE__*/jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, {
+    children: [/*#__PURE__*/jsxRuntimeExports.jsxs(页, {
+      名: "检查点",
+      说明: "宿主给工作篮里的普通文件留的前像。自动点由写文件前自动生成；要退回先预览，点确认后才动文件。",
+      重取: () => {
+        if (!忙) 读();
+      },
+      错: 错,
+      表: 列,
+      children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "cp-headline",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          className: 'cp-live' + (是开 ? '' : ' off'),
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("i", {}), 是开 ? '自动检查点已开' : '自动检查点已关 · 仍可手动打点']
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          className: "cp-meta",
+          children: ["保留近 ", 显示值(配.保留份数 ?? 配.保留点数 ?? '—'), " 份 / ", 显示值(配.保留天数 ?? '—'), " 天；单文件到 ", 显示值(配.单文件上限MB ?? 配.单文件MB ?? '—'), " MB 为止"]
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "cp-sp"
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+          type: "button",
+          className: "cp-btn cp-addbtn",
+          onClick: () => 设要打点(true),
+          disabled: 忙 !== '',
+          title: "现在给工作篮或指定路径手动存一份前像（关了自动也能手动）",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx(Plus, {
+            size: 15
+          }), " 手动打点"]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+          type: "button",
+          className: "cp-btn cp-clearbtn",
+          onClick: 清理,
+          disabled: 忙 !== '',
+          title: "按保留份数/天数清掉旧点，最早自动点和最新退前保护点不动",
+          children: [忙 === 'clean' ? /*#__PURE__*/jsxRuntimeExports.jsx(LoaderCircle, {
+            size: 14,
+            className: "cp-spin"
+          }) : /*#__PURE__*/jsxRuntimeExports.jsx(Trash2, {
+            size: 14
+          }), "清理旧点"]
+        })]
+      }), !是开 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "cp-warnbox cp-offbox",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx(TriangleAlert, {
+          size: 16
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          children: "自动检查点现在关着：宿主写文件前不会自动留前像；仍可手动打点，也可预览/退回已经存下的点。要自动安全网，把配置里的「检查点.开」设回 true 并重启宿主。"
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "cp-overview",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "cp-ov",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("b", {
+            className: "num",
+            children: 点总
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "个检查点"
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "cp-ov",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("b", {
+            className: "num",
+            children: 字节字(字节总)
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "对象库占用"
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "cp-ov",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("b", {
+            className: "num",
+            children: 分类数.auto ?? 0
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "自动前像"
+          })]
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+          className: "cp-ov",
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("b", {
+            className: "num",
+            children: 分类数.safety ?? 0
+          }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            children: "退前保护"
+          })]
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "cp-cfg",
+        children: 配置行们(配).map(([k, v]) => /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          children: [/*#__PURE__*/jsxRuntimeExports.jsx("i", {
+            children: k
+          }), v]
+        }, k))
+      }), 状?.库目录 && /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "cp-where",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx(ShieldCheck, {
+          size: 13
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          children: ["对象库在 ", /*#__PURE__*/jsxRuntimeExports.jsx("code", {
+            children: 状.库目录
+          }), "；只收普通文件，敏感名 / 排除目录 / 符号链接不进库。"]
+        })]
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "cp-tabs",
+        role: "tablist",
+        "aria-label": "按类型筛检查点",
+        children: [['全部', ...类表].map(k => /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
+          type: "button",
+          role: "tab",
+          "aria-selected": 滤 === k,
+          className: 'cp-tab' + (滤 === k ? ' on' : ''),
+          onClick: () => 设滤(k),
+          children: [k === '全部' ? '全部' : 类名表[k], " ", /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+            className: "num",
+            children: 分类数[k] ?? 0
+          })]
+        }, k)), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          className: "cp-sp"
+        }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
+          className: "cp-muted",
+          children: ["会话内可见的保留点", 列?.total !== undefined ? ` · 共 ${列.total}` : '']
+        })]
+      }), 显示们.length === 0 ? /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "cp-empty",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx(ShieldCheck, {
+          size: 22
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("b", {
+          children: 点们.length === 0 ? '还没有检查点' : '这一类里是空的'
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          children: 点们.length === 0 ? '宿主下次写文件前会自动留前像；也可以点上面的「手动打点」先存一份。' : '换个筛选项看看。'
+        })]
+      }) : /*#__PURE__*/jsxRuntimeExports.jsx("div", {
+        className: "cp-list",
+        children: 显示们.map(p => /*#__PURE__*/jsxRuntimeExports.jsx(点卡, {
+          p: p,
+          开着: 开着表[p.id]?.open === true,
+          明细: 开着表[p.id],
+          忙: 忙,
+          展开: 展开,
+          预览退: 预览退
+        }, p.id))
+      }), /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
+        className: "cp-footnote",
+        children: [/*#__PURE__*/jsxRuntimeExports.jsx(TriangleAlert, {
+          size: 14
+        }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
+          children: "边界：这里只保存和恢复文件内容，不管命令的外部副作用（网络、进程、已发出的消息），也不是整机备份或 Git 替代。退回前会自动留一个退前保护点；默认不覆盖外部改过的文件，跳过项会列在预览里。手动「清理旧点」只清超过保留份数和保留天数的旧点，最早自动点和最新退前保护点不动。"
+        })]
+      })]
+    }), 确认 && /*#__PURE__*/jsxRuntimeExports.jsx(检查点确认框, {
+      初件: 确认,
+      关: () => 设确认(null),
+      通知: 通知
+    }, String(确认.token || 确认.pointId || 'cp')), 要打点 && /*#__PURE__*/jsxRuntimeExports.jsx(打点框, {
+      会话号: 会话号,
+      关: () => 设要打点(false),
+      成了: 手动成
+    })]
+  });
 }// 插件 SDK（2026-12-01）：插件不自己引 React，从这儿拿，保证跟壳共用一份。
 function 建SDK() {
   const sdk = {
@@ -15756,6 +16916,8 @@ function App() {
   const [会话们, 设会话们] = reactExports.useState([]);
   const [当前号, 设当前号] = reactExports.useState('');
   const [框, 设框] = reactExports.useState(null);
+  // 主脑调 checkpoint_restore 时由 SSE 推醒，弹在壳根上：不在对话页也能确认。
+  const [检查点询问, 设检查点询问] = reactExports.useState(null);
   // 状态右栏（2026-12-24）：改成抽屉，按需打开。面板页一律不开。
   const [开状态栏, 设开状态栏] = reactExports.useState(false);
   // 外观三样（侧宽、字号、字体）抽成钩子了（2026-12-05）：逻辑在 外观.js。
@@ -16008,13 +17170,19 @@ function App() {
               刷新: 刷新会话,
               设框: 设框,
               有框: 框 !== null,
-              可见: 页 === 'chat'
+              可见: 页 === 'chat',
+              当前号: 当前号,
+              开检查点: () => 设页('checkpoints'),
+              设检查点询问: 设检查点询问
             })
           }), 页 !== 'chat' && (页 === 'persona' ? /*#__PURE__*/jsxRuntimeExports.jsx(人格页, {
             设框: 设框
           }) : 页 === 'plugins' ? /*#__PURE__*/jsxRuntimeExports.jsx(插件页, {
             设框: 设框
-          }) : 页 === 'kernel' ? /*#__PURE__*/jsxRuntimeExports.jsx(内核页, {}) : 页 === 'prompts' ? /*#__PURE__*/jsxRuntimeExports.jsx(提示词页, {}) : 页 === 'memory' ? /*#__PURE__*/jsxRuntimeExports.jsx(记忆, {}) : 页 === 'agents' ? /*#__PURE__*/jsxRuntimeExports.jsx(团队页, {}) : 页 === 'projects' ? /*#__PURE__*/jsxRuntimeExports.jsx(项目页, {}) : 页 === 'skills' ? /*#__PURE__*/jsxRuntimeExports.jsx(技能页, {}) : /*#__PURE__*/jsxRuntimeExports.jsx(设置, {
+          }) : 页 === 'kernel' ? /*#__PURE__*/jsxRuntimeExports.jsx(内核页, {}) : 页 === 'prompts' ? /*#__PURE__*/jsxRuntimeExports.jsx(提示词页, {}) : 页 === 'memory' ? /*#__PURE__*/jsxRuntimeExports.jsx(记忆, {}) : 页 === 'agents' ? /*#__PURE__*/jsxRuntimeExports.jsx(团队页, {}) : 页 === 'projects' ? /*#__PURE__*/jsxRuntimeExports.jsx(项目页, {}) : 页 === 'skills' ? /*#__PURE__*/jsxRuntimeExports.jsx(技能页, {}) : 页 === 'checkpoints' ? /*#__PURE__*/jsxRuntimeExports.jsx(检查点页, {
+            会话号: 当前号,
+            通知: 设状态
+          }) : /*#__PURE__*/jsxRuntimeExports.jsx(设置, {
             模型们: 模型们,
             当前模型: 当前模型,
             换模型: 换模型,
@@ -16039,6 +17207,10 @@ function App() {
     }), 框 && /*#__PURE__*/jsxRuntimeExports.jsx(弹框, {
       配置: 框,
       关: () => 设框(null)
+    }), 检查点询问 && /*#__PURE__*/jsxRuntimeExports.jsx(检查点确认框, {
+      初件: 检查点询问,
+      关: () => 设检查点询问(null),
+      通知: 设状态
     })]
   });
 }// 关掉浏览器的滚动恢复（2026-12-02）：强刷时它会跟「先到底」打架

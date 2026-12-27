@@ -11,7 +11,7 @@ import { 注册全部 } from './装配.js'
 import { readBody } from './宿主/请求.js'
 import { 查门禁, 挂安全头 } from './宿主/门禁.js'
 import { 账本库, 读会话元, 写会话元 } from './宿主/账本.js'
-import { 设推送, 发出去, 问页面, 问页面一句, 答审批, 答问题 } from './宿主/推送.js'
+import { 设推送, 发出去, 问页面, 问页面一句, 答审批, 答问题, 有听众 } from './宿主/推送.js'
 import { 建根, 服务说明, 看体检, 放根 } from './应用.js'
 import { 跑一轮 } from '../程序/核心/一轮.js'
 import { 干活 } from '../程序/核心/干活.js'
@@ -37,6 +37,7 @@ import { 取角色管理器 } from './宿主/角色.js'
 import { 取项目管理器 } from './宿主/项目.js'
 import { 取mcp管理器 } from './宿主/mcp.js'
 import { 在根内 } from '../程序/核心/路径范围.js'
+import { 设检查点依赖, 清旧 as 清旧检查点 } from '../程序/核心/检查点.js'
 
 
 /** 叫停：用户按停，这一轮就松手（2026-12-01）。一次一轮，进来就复位。 */
@@ -239,6 +240,22 @@ const 选项 = {
     return 这轮真 > 0 ? 这轮真 : Number(上次提示) || 0
   },
 }
+
+// 检查点（2026-12-27）：只接文件工具的自动前像 + 手动/退回。
+// 配置的「检查点」节点缺省按默认值跑；它就算失败也只敢在内存里报错，不拦宿主起。
+设检查点依赖({
+  工作篮,
+  允许根: 位置.允许根,
+  允许根们: Array.isArray(位置.允许根) ? 位置.允许根 : (typeof 位置.允许根 === 'string' ? [位置.允许根] : []),
+  可写根们,
+  配置: () => {
+    try { const c = 读配置(); return (c && typeof c === 'object' && c.检查点 && typeof c.检查点 === 'object') ? c.检查点 : {} } catch (e) { return {} }
+  },
+  日志: { info, warn, error: 日志错 },
+  发事件: (obj) => { try { 发出去(obj) } catch (e) { 静默(e, '检查点') } },
+  有听众,
+})
+try { void 清旧检查点().catch((e) => 静默(e, '检查点')) } catch (e) { 静默(e, '检查点') }
 
 // 先把崩溃兜住：从这一行往后，任何没接住的异常都会留栈
 兜住崩溃('小宿主')
@@ -738,7 +755,6 @@ process.on('SIGINT', () => { void 收摊().finally(() => process.exit(0)) })
 process.on('SIGTERM', () => { void 收摊().finally(() => process.exit(0)) })
 // exit 里没法 await，只能同步按 pid 杀（异步做不完，进程就退了）。
 process.on('exit', () => { try { 取mcp管理器().立刻关?.() } catch (e) { 静默(e, 'server') } })
-
 
 
 

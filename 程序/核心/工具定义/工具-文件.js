@@ -10,6 +10,7 @@ import { 列技能, 读技能 } from '../../核心/技能.js'
 import { 用 as 用能力 } from '../../核心/插件表.js'
 import { 问用户 } from '../../核心/问答.js'
 import { 安全检查, 最大字数, 看自留地, 走目录, 模式转正则, 挡宪法, 取后台服务 } from '../../核心/工具.js'
+import { 自动前像, 自动记后 } from '../../核心/检查点.js'
 
 /**
  * 搜内容的几道闸（2026-12-25）：工作篮底下有九万文件的老宅，
@@ -199,8 +200,8 @@ export function 注册(服务) {
     },
   },
   ({ path: 路径, old_string: 旧, new_string: 新 }, 上下文 = {}) => {
-    const 环 = 上下文?.环境 ?? 默认环境
-    挡宪法(路径)
+     const 环 = 上下文?.环境 ?? 默认环境
+     挡宪法(路径)
     const 全 = 安全检查(路径, 环)
     if (!existsSync(全)) return '没有这个文件：' + 路径
     const 文 = readFileSync(全, 'utf8')
@@ -208,11 +209,27 @@ export function 注册(服务) {
     const 次数 = 文.split(旧文).length - 1
     if (次数 === 0) return '文件里找不到这段原文'
     if (次数 > 1) return `这段原文出现了 ${次数} 次，不唯一，改法不安全——多写几个字定位`
+    return (async () => {
+    let 检查凭 = null
+    try {
+      检查凭 = await 自动前像({ 会话号: 上下文?.会话号 ?? '', 锚seq: 上下文?.检查点轮 ?? null, 路径: 全, 操作: 'edit_file' })
+    } catch (e) {
+      return '被拦住了：检查点没存上（' + (e?.message ?? e) + '）；文件未改动。'
+    }
     const 回收 = join(环.允许根, '_回收')
     mkdirSync(回收, { recursive: true })
     try { writeFileSync(join(回收, basename(全) + '.' + Date.now() + '.bak'), 文, 'utf8') } catch (e) { 静默(e, '工具-文件') }
-    writeFileSync(全, 文.replace(旧文, String(新)), 'utf8')
-    return '改好了：' + 路径
+    try {
+      writeFileSync(全, 文.replace(旧文, String(新)), 'utf8')
+    } catch (e) {
+      try { await 自动记后(检查凭, { 成功: false, 操作: 'edit_file' }) } catch (e2) { 静默(e2, '工具-文件') }
+      throw e
+    }
+    let 记果 = null
+    try { 记果 = await 自动记后(检查凭, { 成功: true, 操作: 'edit_file' }) } catch (e) { 静默(e, '工具-文件'); return '改好了：' + 路径 + '\n检查点没记上：' + (e?.message ?? e) + '（文件已经改了）' }
+    const 警 = 检查凭?.跳过 ? '\n（检查点没存：' + (检查凭.原因 || '敏感文件不自动存') + '）' : ''
+    return '改好了：' + 路径 + 警
+    })()
   },
   { 用法: '改一处用 edit_file（原文必须唯一，改前自动备份）。', 超时: 5000 },
 )
@@ -232,8 +249,9 @@ export function 注册(服务) {
   },
   async ({ path: 路径, content: 内容 }, 上下文 = {}) => {
     挡宪法(路径)
-    const r = await 干活({ 做: 'write', 路径, 内容, 已批准: 上下文?.已批准 ?? [] }, { 环境: 上下文?.环境 })
-    return r.错误 ? `写失败：${r.错误}` : r.结果
+    const r = await 干活({ 做: 'write', 路径, 内容, 已批准: 上下文?.已批准 ?? [] }, { 环境: 上下文?.环境, 会话号: 上下文?.会话号 ?? '', 检查点轮: 上下文?.检查点轮 ?? null })
+    if (r.错误) return String(r.错误).includes('检查点没存上') ? String(r.错误) : `写失败：${r.错误}`
+    return r.结果
   },
   { 用法: '整份重写用 write_file。路径可以写绝对路径：可写根里面的目录（工作篮、记忆、记忆\\人格）都能写，不用问；地盘外的地方要点头。', 超时: 15000 },
 )

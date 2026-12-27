@@ -71,6 +71,7 @@ It does three things: prepares a plugin-only node copy, adds a firewall rule blo
 | Custom alarm | Background heartbeat | Wakes itself on schedule and keeps working |
 | Background jobs | Command tool | Long commands run in the background with a jobs panel; commands are visible and cancellable |
 | Backup/restore | CLI | One-command backup and restore; a snapshot is taken before restoring |
+| Checkpoints | Checkpoints page / chat bar | Auto-saves file before-images once per file per round (`edit_file` / `write_file` and workbench write/remove); manual snapshots, preview-then-confirm restore, and a pre-restore safety snapshot. Reversible for file contents only: not a Git replacement, backup, or rollback of command side effects |
 | Plugins | Plugins page | UI plugins, voice, background jobs, containers; external plugins go through the isolation chain |
 | MCP | Tools | External MCP server tools; every call needs approval, the passport does not exempt it (off by default; configure yourself) |
 | Prompts | Prompts page | Distillation / judgment / rapport prompts editable in the UI; neutral defaults |
@@ -124,6 +125,7 @@ Two path filters, one approval gate, and one executor wall:
 Command sandbox: model commands run through `启动器-沙箱.exe` — a write-restricted token, capability SID, and low integrity label; writes only to the workspace and allowlist. If the executor is missing, the tier degrades visibly, never silently. The persona directory is not in the command sandbox's writable roots, so commands cannot write `宪法.md`; in degraded mode only the command-text check remains, which is weaker than the real sandbox.
 
 - **Environment is derived per root**: allowed roots, writable roots, the approval passbook, sandbox config, and approval channel each have their own copy; role roots can only narrow; sub-roots don't register swarm / role tools, preventing cross-domain tool access.
+- **Checkpoints are file-scoped**: sensitive names, symlinks, non-regular or oversized files are skipped/rejected; the content-addressed store lives under `工作篮\.检查点`, and container temp material gets a low-integrity label. Restore only touches the checkpoint's scope, refuses externally changed files unless explicitly forced, and does not undo command side effects. Turning `检查点.开` off stops automatic before-images only; manual snapshots and restoring existing points still work.
 - **Integrity self-check**: low-integrity label drift is reported in the health check; code directories are hard-rejected from sandbox extra roots; container child processes get only a whitelisted environment (no keys).
 - **External MCP servers**: separate process + scrubbed environment (no home, memory, or keys) + **every call goes through approval, the passport does not exempt**. MCP doesn't use the local executor sandbox — most servers need the network, which a container would block; isolation relies on "separate process + no keys + ask every time".
 - **External plugins**: App Container (zero capabilities, network denied by default) with a downgrade chain: container → restricted token → allow; the "allow" tier is never an automatic fallback, and the UI says which tier and why.
@@ -176,8 +178,8 @@ Code conventions: `.js` is ESM (root `package.json` has `"type": "module"`); use
 ```powershell
 npm run setup:dev # install deps (host + UI dev deps)
 npm run lint      # static checks (eslint)
-npm test          # regression: 567 node:test tests
-npm run ui        # 18 UI checks
+npm test          # regression: 576 node:test tests
+npm run ui        # 19 UI checks
 npm run check     # all of the above in one command
 ```
 

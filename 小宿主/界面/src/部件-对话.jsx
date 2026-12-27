@@ -1,6 +1,6 @@
 // 对话（2026-12-01 从 App.jsx 整块搬出来）：消息流 + 预览 + 输入区。
 // 它自己管自己的状态；壳只递进来「消息、忙不忙、用量、提醒」这几样。
-import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react'
+import { Fragment, useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react'
 import { Mic, Send, Square, ChevronRight, FileText, Wrench, Brain, Check, X, Loader2, Pencil, Archive, Undo2, RefreshCw, Trash2, Cpu, Database, Settings2, User, Circle, Plus, MessageSquare, ScrollText } from 'lucide-react'
 import { 接口 } from './接口.js'
 import { 渲染 } from './渲染.js'
@@ -10,6 +10,7 @@ import { 用滚动跟随 } from './滚动跟随.js'
 import { 思考块, 工具块, 注入块, 心跳块, 摘要块卡 } from './部件.jsx'
 import { 一条, 折叠条 } from './部件-消息.jsx'
 import { 审批卡, 提问卡 } from './部件-审批.jsx'
+import { 检查点条, 消息检查点条, 用检查点列表 } from './部件-检查点条.jsx'
 import { 输入区 } from './部件-输入.jsx'
 import { 工作台 } from './部件-工作台.jsx'
 import { 排队念, 切句, 设报语音错, 停播放 } from './语音门面.js'
@@ -20,7 +21,8 @@ import { use工作台 } from './预览.js'
 import { use收件 } from './收件.js'
 import { 静默 } from './静默.js'
 
-export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, 设用量, 提醒, 设提醒, 清提醒, 压缩态, 设压缩态, 刷新, 设框, 有框 = false, 可见 = true }) {
+export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, 设用量, 提醒, 设提醒, 清提醒, 压缩态, 设压缩态, 刷新, 设框, 有框 = false, 可见 = true, 当前号 = '', 开检查点 = null, 设检查点询问 = null }) {
+  const 检查点表 = 用检查点列表(当前号, 忙)
   // 一次只画这么多条，多的收在上面：三百多条全画一遍，打字会卡（2026-12-01）
   const [显示条数, 设显示条数] = useState(40)
   useEffect(() => { 设报语音错((m) => 通知状态(m + "（点一下页面再试）")) }, [通知状态])
@@ -304,7 +306,7 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
   const 发 = use发送({
     改末条, 滚到底,
     条们, 设条们, 忙, 设忙, 输入, 设输入, 图片们, 设图片们, 文件们, 设文件们,
-    通知状态, 刷新, 自动念, 排队念, 切句, 设用量, 设框, 设提醒, 设压缩态, 干活档, 目标档,
+    通知状态, 刷新, 自动念, 排队念, 切句, 设用量, 设框, 设提醒, 设压缩态, 干活档, 目标档, 设检查点询问,
   })
   // 重发（2026-12-13 M5）：错误卡、起手句要「原样再发一次」，走一个稳定壳指向最新的 发，
   // 否则把会变的 发 直接传下去，消息列表的 memo 就废了。
@@ -339,6 +341,7 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
 
   return (
     <>
+      <检查点条 表={检查点表} 去检查点={开检查点} />
       {压缩态 && (
         <div className="compactbar">
           <span>
@@ -406,9 +409,14 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
             // 最近六条永远展开；再往前的长条折成一行，点开才渲染（2026-12-02 照 DSH）
             const 旧 = i < 列.length - 6
             const 长 = (条.parts ?? []).length >= 4 || (条.parts ?? []).some((p) => p.type === 'text' && String(p.text ?? '').length > 400)
-            return 旧 && 长
-              ? <折叠条 key={条.id} 条={条} 删={删条} 改={改条} 开预览={开预览} 开审查={开审查} 重发={重发} />
-              : <一条 key={条.id} 条={条} 删={删条} 改={改条} 开预览={开预览} 开审查={开审查} 重发={重发} />
+            return (
+              <Fragment key={条.id}>
+                {旧 && 长
+                  ? <折叠条 条={条} 删={删条} 改={改条} 开预览={开预览} 开审查={开审查} 重发={重发} />
+                  : <一条 条={条} 删={删条} 改={改条} 开预览={开预览} 开审查={开审查} 重发={重发} />}
+                {条.role === 'me' && 条.seq !== undefined && <消息检查点条 表={检查点表} 锚seq={条.seq} 去检查点={开检查点} />}
+              </Fragment>
+            )
           })}
           <div ref={底} />
         </div>
@@ -444,8 +452,6 @@ export function 对话({ 条们, 设条们, 忙, 设忙, 通知状态, 用量, �
     </>
   )
 }
-
-
 
 
 

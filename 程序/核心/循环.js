@@ -8,6 +8,7 @@ import { 展开标记 } from './工具定义/工具-记忆.js'
 import { 判该补 } from './触发.js'
 import { 造请求, 补这一圈的悬空 } from './配平.js'
 import { 静默 } from './日志.js'
+import { 收尾轮 } from './检查点.js'
 
 /**
  * 干活拐了弯，补捞两条 (2026-11-30)。
@@ -55,7 +56,15 @@ export function 判失败(结果) {
  * 跑工具循环。
  * @returns {Promise<{回复:string, 圈数:number}>}
  */
-export async function 跑工具循环({ 会话, 稳定, 带用法, 选项, ctx, 你说, archiveRoot, 调模型, 通知, 该停, log, 收工判定 = 闭嘴收工 }) {
+export async function 跑工具循环({ 会话, 稳定, 带用法, 选项, ctx, 你说, archiveRoot, 调模型, 通知, 该停, log, 收工判定 = 闭嘴收工, 检查点轮 = null }) {
+  const 会话号 = String(ctx?.会话号 ?? ctx?.session?.id ?? 会话?.id ?? '')
+  let 锚seq = 检查点轮
+  if (锚seq === null || 锚seq === undefined) {
+    try {
+      const 全 = 会话.allEvents?.() ?? []
+      for (let i = 全.length - 1; i >= 0; i -= 1) if (全[i]?.type === 'user/message') { 锚seq = 全[i].seq; break }
+    } catch (e) { 静默(e, '检查点') }
+  }
   // 工具优先从根上拿（ctx.tools）；没有根的场景（影子、脚本）退回模块默认实例
   const 工具服务 = ctx?.tools ?? null
   const 声明 = 工具服务 ? 工具服务.声明() : 工具声明()
@@ -193,6 +202,8 @@ export async function 跑工具循环({ 会话, 稳定, 带用法, 选项, ctx, 
         const 图们 = []
         const 工具上下文 = {
           该停,
+          会话号,
+          检查点轮: 锚seq,
           进度: (事件) => { try { 通知?.({ ...事件, id: c?.id ?? '' }) } catch (e) { 静默(e, '一轮') } },
           收图: (们) => { if (Array.isArray(们)) 图们.push(...们) },
         }
@@ -280,6 +291,8 @@ export async function 跑工具循环({ 会话, 稳定, 带用法, 选项, ctx, 
       回复 = '（这一轮没接上模型：' + String(error && error.message ? error.message : error).slice(0, 140) + '）'
       会话.append('assistant/message', { message: { content: [{ type: 'text', text: 回复 }] }, reasoning: 思考全文 })
     }
+  } finally {
+    try { await 收尾轮({ 会话号, 锚seq }) } catch (e) { 静默(e, '检查点') }
   }
 
   return { 回复, 圈数 }

@@ -17,6 +17,7 @@ import { 已放行 } from './守门.js'
 import { 有可写根, 在可写根内 } from './可写根.js'
 import { 静默 } from './日志.js'
 import { 默认环境 } from './环境.js'
+import { 自动前像, 自动记后 } from './检查点.js'
 
 const 本目录 = dirname(fileURLToPath(import.meta.url))
 const 执行进程 = join(本目录, '工作台-进程.mjs')
@@ -217,7 +218,30 @@ export async function 干活(请求, 选项 = {}) {
   // 自检在独立进程里跑（核心/命令行档.js），不会把宿主堵死。
   const 档 = await 探命令行档({ 沙: 环.沙箱 })
   const 这次选项 = { ...选项, 命令行档: 档, 环境: 环 }
-  const 一次 = await 干活一次(请求, 这次选项)
+  // 检查点（2026-12-27）：write_file 真正落盘前存前像，落盘成功后记账。
+  // 越界重试也走这里：失败的尝试不留点，批准后的那一趟才记。
+  const 带检查一次 = async (本次请求, 本次选项) => {
+    if (String(本次请求?.做 ?? '') !== 'write') return await 干活一次(本次请求, 本次选项)
+    const 本次环 = 本次选项.环境 ?? 默认环境
+    const 全 = resolve(本次环.地盘根, String(本次请求?.路径 ?? ''))
+    let 凭 = null
+    try {
+       凭 = await 自动前像({ 会话号: 本次选项.会话号 ?? '', 锚seq: 本次选项.检查点轮 ?? null, 路径: 全, 操作: 'write_file' })
+    } catch (e) {
+      return { 错误: '被拦住了：检查点没存上（' + (e?.message ?? e) + '）；文件未改动。' }
+    }
+    const 回 = await 干活一次(本次请求, 本次选项)
+    const 成 = !回?.错误
+    try {
+      await 自动记后(凭, { 成功: 成, 操作: 'write_file' })
+    } catch (e) {
+      if (成) 回.结果 = String(回?.结果 ?? '') + '\n检查点没记上：' + (e?.message ?? e)
+      静默(e, '工作台')
+    }
+    if (成 && 凭?.跳过) 回.结果 = String(回?.结果 ?? '') + '\n（检查点没存：' + (凭.原因 || '敏感文件不自动存') + '）'
+    return 回
+  }
+  const 一次 = await 带检查一次(请求, 这次选项)
   const 错 = String(一次?.错误 ?? '')
   if (!错.startsWith('越界：')) return 一次
 
@@ -236,7 +260,7 @@ export async function 干活(请求, 选项 = {}) {
   // 没设可写根 = 写闸没开（这时 在可写根内 一律返回 true）——那不算「可写根放行」，不能算数。
   const 可写根放行 = 有可写根(环) && 在可写根内(越界全, 环)
   if (已批准含(请求?.已批准, 越界路径) || 已放行(越界全, 环) || 可写根放行) {
-    return await 干活一次({
+    return await 带检查一次({
       ...请求,
       放宽: true, // 这一趟是放行的：不许动标签、不许递归改子项
       额外根: [...(Array.isArray(请求.额外根) ? 请求.额外根 : (环.额外根们 ?? [])), 目录],
