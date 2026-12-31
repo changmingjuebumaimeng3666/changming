@@ -219,6 +219,7 @@ export function 检查点入口({
                           <span className="cppop-meta">
                             {时字(p.createdAt)} · {Number(p.fileCount ?? 0)} 个文件 · {字节字(p.totalBytes)}
                             {p.trigger === 'before_restore' ? ' · 退回前自动留' : ''}
+                            {p.session ? ` · ${p.session}` : ''}
                           </span>
                         </span>
                         {细.开 ? <ChevronDown size={14} /> : <ChevronRight size={14} />}

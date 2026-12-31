@@ -16,6 +16,7 @@ import { 查命令行档 } from './命令行档.js'
 import { 已放行 } from './守门.js'
 import { 有可写根, 在可写根内 } from './可写根.js'
 import { 静默 } from './日志.js'
+import { 看管理端口 } from './管理口.js'
 import { 默认环境 } from './环境.js'
 import { 自动前像, 自动记后 } from './检查点.js'
 
@@ -162,7 +163,7 @@ function 干活一次(请求, 选项 = {}) {
       const 策略 = 解析策略({ 根: 环.地盘根, 额外根: 沙箱额外, 会话: 选项.会话 ?? 'kernel' })
       // 档位（2026-12-13，M4）：子进程看不到父进程的模块状态，结论得带过去。
       const 档 = 选项.命令行档 ?? 看命令行档()
-      writeFileSync(请求文件, JSON.stringify({ ...请求, 地盘: 环.地盘根, 额外根: 这次额外, 命令行程序: 环.命令行程序, 沙箱: 环.沙箱, 策略, 审计路: 环.审计路, 命令行档: 档 }), 'utf8')
+      writeFileSync(请求文件, JSON.stringify({ ...请求, 地盘: 环.地盘根, 额外根: 这次额外, 命令行程序: 环.命令行程序, 沙箱: 环.沙箱, 策略, 审计路: 环.审计路, 命令行档: 档, 管理端口: 看管理端口() }), 'utf8')
 
       const 超时 = Math.min(Math.max(Number(选项.超时) || 60000, 1000), 300000)
       const 子 = spawn(process.execPath, [执行进程, 请求文件, 结果文件], {

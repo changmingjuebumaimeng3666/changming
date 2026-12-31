@@ -8,7 +8,9 @@ export function 用检查点列表(会话号 = '', 忙 = false) {
   const [表, 设表] = useState(null)
   const 拉 = useCallback(async () => {
     try {
-      const d = await 调检查点('/checkpoints/list?limit=200&session=' + encodeURIComponent(String(会话号 || '')))
+      // 2026-12-31：拉全部会话的点。会话号按天变，按会话筛会让昨天的检查点第二天看不见；
+      // 会话只在下面消息小签那一层筛。
+      const d = await 调检查点('/checkpoints/list?limit=200')
       设表(d)
     } catch { /* 宿主没起或老接口：安静收起，不耽误聊天 */ }
   }, [会话号])
@@ -37,7 +39,8 @@ export function 检查点条({ 表 = null, 去检查点 = null, 会话号 = '', 
 /** 挂在产生它的那条用户话下面；只看本会话、本锚点。 */
 export function 消息检查点条({ 表 = null, 锚seq = null, 去检查点 = null, 会话号 = '', 通知 = null }) {
   if (!表 || 锚seq === null || 锚seq === undefined) return null
-  const 点们 = (Array.isArray(表.points) ? 表.points : []).filter((p) => p && p.anchorSeq !== null && p.anchorSeq !== undefined && Number(p.anchorSeq) === Number(锚seq))
+  const 本会话 = String(会话号 ?? '')
+  const 点们 = (Array.isArray(表.points) ? 表.points : []).filter((p) => p && p.anchorSeq !== null && p.anchorSeq !== undefined && Number(p.anchorSeq) === Number(锚seq) && (String(p.session ?? '') === '' || String(p.session) === 本会话))
   if (点们.length === 0) return null
   return (
     <div className="cpmsgs">

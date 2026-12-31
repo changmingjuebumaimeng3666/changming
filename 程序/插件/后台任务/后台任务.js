@@ -11,6 +11,7 @@ import { 解析策略, 策略转参数 } from '../../核心/沙箱策略.js'
 import { 读自检, 跑自检进程 } from '../../核心/命令行档.js'
 import { openSync, closeSync, mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync } from 'node:fs'
 import { 静默 } from '../../核心/日志.js'
+import { 碰管理口 } from '../../核心/管理口.js'
 
 let 地盘根 = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '工作篮')
 const 内存表 = new Map()
@@ -124,6 +125,10 @@ function 记审计(项) {
 }
 
 export function 起(命令, 选项 = {}) {
+  // 管理口（2026-12-31）：run_command 和 run_background 都从这儿走，闸放这里一条就够——
+  // 以前只有 run_command 有，run_background 直接能打宿主自己的管理接口。
+  const 碰口 = 碰管理口(命令)
+  if (碰口) return { 错误: '被拦住了：' + 碰口 }
   if (选项.地盘) 地盘根 = 选项.地盘
   const 环 = 选项?.环境 ?? 默认环境
   const 输出目录 = 目录()

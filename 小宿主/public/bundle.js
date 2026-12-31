@@ -18933,7 +18933,7 @@ function 检查点入口({
                       })]
                     }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
                       className: "cppop-meta",
-                      children: [时字(p.createdAt), " · ", Number(p.fileCount ?? 0), " 个文件 · ", 字节字(p.totalBytes), p.trigger === 'before_restore' ? ' · 退回前自动留' : '']
+                      children: [时字(p.createdAt), " · ", Number(p.fileCount ?? 0), " 个文件 · ", 字节字(p.totalBytes), p.trigger === 'before_restore' ? ' · 退回前自动留' : '', p.session ? ` · ${p.session}` : '']
                     })]
                   }), 细.开 ? /*#__PURE__*/jsxRuntimeExports.jsx(ChevronDown, {
                     size: 14
@@ -19024,7 +19024,9 @@ function 用检查点列表(会话号 = '', 忙 = false) {
   const [表, 设表] = reactExports.useState(null);
   const 拉 = reactExports.useCallback(async () => {
     try {
-      const d = await 调检查点('/checkpoints/list?limit=200&session=' + encodeURIComponent(String(会话号 || '')));
+      // 2026-12-31：拉全部会话的点。会话号按天变，按会话筛会让昨天的检查点第二天看不见；
+      // 会话只在下面消息小签那一层筛。
+      const d = await 调检查点('/checkpoints/list?limit=200');
       设表(d);
     } catch {/* 宿主没起或老接口：安静收起，不耽误聊天 */}
   }, [会话号]);
@@ -19074,7 +19076,8 @@ function 消息检查点条({
   通知 = null
 }) {
   if (!表 || 锚seq === null || 锚seq === undefined) return null;
-  const 点们 = (Array.isArray(表.points) ? 表.points : []).filter(p => p && p.anchorSeq !== null && p.anchorSeq !== undefined && Number(p.anchorSeq) === Number(锚seq));
+  const 本会话 = String(会话号 ?? '');
+  const 点们 = (Array.isArray(表.points) ? 表.points : []).filter(p => p && p.anchorSeq !== null && p.anchorSeq !== undefined && Number(p.anchorSeq) === Number(锚seq) && (String(p.session ?? '') === '' || String(p.session) === 本会话));
   if (点们.length === 0) return null;
   return /*#__PURE__*/jsxRuntimeExports.jsx("div", {
     className: "cpmsgs",
@@ -23709,7 +23712,7 @@ function 余额条() {
             children: "外来代码档位"
           }), /*#__PURE__*/jsxRuntimeExports.jsx("span", {
             className: "shead-n",
-            children: "退档链：容器 → 受限令牌 → 放行，起不来退下一档"
+            children: "自动退档链：容器 → 受限令牌；放行档要人工指定，两档都不行就不加载"
           })]
         }), /*#__PURE__*/jsxRuntimeExports.jsx("div", {
           className: "shead",
@@ -25460,7 +25463,7 @@ function 点卡({
           }) : null]
         }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
           className: "cp-row-meta",
-          children: [时字(p.createdAt), ' · ', p.fileCount ?? 0, " 个文件", p.newCount ? `（新建 ${p.newCount}）` : '', ' · ', 字节字(p.totalBytes), p.skippedCount ? ` · 跳过 ${p.skippedCount}` : '', p.trigger ? ` · ${p.trigger}` : '']
+          children: [时字(p.createdAt), ' · ', p.fileCount ?? 0, " 个文件", p.newCount ? `（新建 ${p.newCount}）` : '', ' · ', 字节字(p.totalBytes), p.skippedCount ? ` · 跳过 ${p.skippedCount}` : '', p.trigger ? ` · ${p.trigger}` : '', p.session ? ` · ${p.session}` : '']
         })]
       }), /*#__PURE__*/jsxRuntimeExports.jsxs("button", {
         type: "button",
@@ -25529,7 +25532,9 @@ function 检查点页({
   const [要打点, 设要打点] = reactExports.useState(false);
   const 读 = reactExports.useCallback(async (轻声 = false) => {
     try {
-      const [s, l] = await Promise.all([调检查点('/checkpoints/status?session=' + encodeURIComponent(String(会话号 || ''))), 调检查点('/checkpoints/list?limit=200&session=' + encodeURIComponent(String(会话号 || '')))]);
+      const [s, l] = await Promise.all([调检查点('/checkpoints/status'),
+      // 2026-12-31：全部记录页要看到所有会话的检查点（会话号按天变，筛了就只剩今天的）。
+      调检查点('/checkpoints/list?limit=200')]);
       设状(s);
       设列(l);
       设错('');
@@ -25775,7 +25780,7 @@ function 检查点页({
           className: "cp-sp"
         }), /*#__PURE__*/jsxRuntimeExports.jsxs("span", {
           className: "cp-muted",
-          children: ["会话内可见的保留点", 列?.total !== undefined ? ` · 共 ${列.total}` : '']
+          children: ["全部会话的保留点", 列?.total !== undefined ? ` · 共 ${列.total}` : '']
         })]
       }), 显示们.length === 0 ? /*#__PURE__*/jsxRuntimeExports.jsxs("div", {
         className: "cp-empty",

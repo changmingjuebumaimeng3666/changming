@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { 报一次 } from '../../程序/核心/日志.js'
 
 export const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
@@ -19,13 +20,21 @@ export function 读位置() {
     端口: 8123,
   }
   let 位置 = 默认
+  let 配置坏了 = false
   try {
     const 原文 = readFileSync(join(ROOT, '配置.json'), 'utf8').replace(/^\uFEFF/, '')
     const 原始 = JSON.parse(原文)
     位置 = { ...默认, ...原始, 端口: Number(原始.端口) || 默认.端口 }
-  } catch {
+  } catch (e) {
     位置 = 默认
+    // 文件不存在是首启的正常情况；存在却读不懂 = 配置坏了（2026-12-31）。
+    // 默认里沙箱是关的、允许根是整个项目根——悄悄回退等于把安全档位悄悄降了，必须留信号。
+    if (e?.code !== 'ENOENT') {
+      配置坏了 = String(e?.message ?? e)
+      报一次(e, '位置-配置.json')
+    }
   }
+  位置.__配置坏了 = 配置坏了
   return 加环境覆盖(位置)
 }
 

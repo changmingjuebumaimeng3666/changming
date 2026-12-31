@@ -111,7 +111,7 @@ export function 插件页({ 设框 }) {
         <div className="sblock">
           <div className="shead">
             <span className="shead-t">外来代码档位</span>
-            <span className="shead-n">退档链：容器 → 受限令牌 → 放行，起不来退下一档</span>
+            <span className="shead-n">自动退档链：容器 → 受限令牌；放行档要人工指定，两档都不行就不加载</span>
           </div>
           <div className="shead" style={{ marginBottom: 'var(--sp-2)' }}>
             <span className="sdesc">这三档在这台机器上能不能用</span>

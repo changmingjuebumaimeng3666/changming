@@ -14,6 +14,7 @@ import { 在任一根内 } from './路径范围.js'
 import { 找盘符路径, 找上跳 } from './命令路径.js'
 import { 静默 } from './日志.js'
 import { 记审计 } from './审计.js'
+import { 碰管理口 } from './管理口.js'
 
 const 请求文件 = process.argv[2]
 const 结果文件 = process.argv[3]
@@ -73,6 +74,9 @@ function 守住(路径) {
 
 /** 命令里不许出现地盘外的绝对路径。 */
 function 查命令(命令) {
+  // 管理口（2026-12-31）：工作台 run 这条路也拦，跟 run_command / run_background 同一个判据。
+  const 碰口 = 碰管理口(命令, 请求?.管理端口)
+  if (碰口) throw new Error('被拦住了：' + 碰口)
   const 禁止 = [/\bformat\s+[a-z]:/i, /\bdel\s+\/[sq]/i, /\brmdir\s+\/s/i, /Remove-Item[^\n]*-Recurse[^\n]*[A-Z]:\\/i]
   for (const 规 of 禁止) if (规.test(命令)) throw new Error('这条命令被规则挡了：' + 规)
   // 抓所有盘符绝对路径，看是不是都在地盘里

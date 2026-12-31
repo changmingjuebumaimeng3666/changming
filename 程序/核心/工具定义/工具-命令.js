@@ -12,6 +12,7 @@ import { 安全检查, 最大字数, 看自留地, 走目录, 模式转正则, �
 import { 默认环境 } from '../../核心/环境.js'
 import { 看沙箱 } from '../工作台.js'
 import { 在任一根内 } from '../路径范围.js'
+import { 碰管理口 } from '../管理口.js'
 
 export function 注册(服务) {
   if (服务 === undefined || typeof 服务.注册 !== 'function') throw new Error('工具-命令：得给一个工具服务')
@@ -55,11 +56,11 @@ export function 注册(服务) {
       .replace(/%LOCALAPPDATA%/gi, process.env.LOCALAPPDATA ?? '')
       .replace(/\$env:TEMP/gi, process.env.TEMP ?? '')
       .replace(/%TEMP%/gi, process.env.TEMP ?? '')
-    // 管理端口不许工具碰（2026-12-07）：模型能自己发 HTTP，就能把沙箱开关拨了。
+    // 管理端口不许工具碰（2026-12-07，2026-12-31 统一判据）：模型能自己发 HTTP，就能把沙箱开关拨了。
     // 这条是文字闸，挡的是它自己直连本机管理口；真要更狠，得在执行器层断网。
-    if (/(127\.0\.0\.1|localhost|0\.0\.0\.0)[:：\s]*(8123)/i.test(展开) || /:8123\b/.test(展开)) {
-      return '被拦住了：本机管理端口（8123）不许工具自己访问，要改设置请在界面上点。'
-    }
+    // 判据在 核心/管理口.js：端口跟配置走，变量拼接、子表达式、相邻串拼接、前导零端口都认得出来。
+    const 碰口 = 碰管理口(展开)
+    if (碰口) return '被拦住了：' + 碰口
     const 盘符路径 = 展开.match(/[A-Za-z]:\\[^\s"']*/g) ?? []
     const 根们 = [看地盘(环), ...((看沙箱(环).额外根) ?? [])]
     const 外面 = 盘符路径.filter((p) => {

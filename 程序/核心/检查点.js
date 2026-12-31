@@ -352,6 +352,10 @@ export function 造检查点(依赖 = {}) {
     if (!仍有效(会话号, 锚seq)) return null
     if (typeof 路径 !== 'string' || 路径.trim() === '') return null
     const 全 = resolve(路径)
+    // 2026-12-31：自动前像也走跟手动打点一样的根校验。写工具已经被守门和挡宪法拦过一遍，
+    // 这里再核一次是纵深防御——自动前像 是导出的，插件直接调也能把允许范围外的文件存进库。
+    if (!根们.some((r) => 在根内(全, r))) throw new Error('路径不在允许范围内：' + 路径)
+    if (basename(全).toLowerCase() === '宪法.md') throw new Error('宪法不进检查点')
     return await 串行器(async () => {
       准备()
       const s = 自动态取(会话号, 锚seq)

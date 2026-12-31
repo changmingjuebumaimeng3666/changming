@@ -40,10 +40,14 @@ export function 注册检查点(表, 依赖) {
     try {
       const url = url0 ?? new URL(req.url ?? '/', 'http://127.0.0.1')
       const 会话 = String(url.searchParams.get('session') ?? '').trim()
+      const 仅本会话 = url.searchParams.get('仅本会话') === '1'
       const 类 = String(url.searchParams.get('kind') ?? '').trim()
       const 限 = Math.max(1, Math.min(200, Number(url.searchParams.get('limit')) || 50))
       let 全 = await 列点()
-      if (会话 !== '') 全 = 全.filter((p) => p.session === 会话 || p.session === '')
+      // 检查点是宿主级文件安全网：留多久由「保留份数 / 保留天数」说了算，不绑会话。
+      // 2026-12-31：宿主会话号按天生成（kernel-YYYY-MM-DD），默认按会话筛会让昨天的点第二天「消失」。
+      // 所以只有显式要求（仅本会话=1）才筛；页面和顶部浮层都拿全部，消息小签自己在前端按会话筛。
+      if (仅本会话 && 会话 !== '') 全 = 全.filter((p) => p.session === 会话 || p.session === '')
       if (['auto', 'manual', 'safety'].includes(类)) 全 = 全.filter((p) => p.kind === 类)
       const 态 = await 看状态()
       回(res, 200, { ok: true, points: 全.slice(0, 限).map(摘要点), total: 全.length, bytes: 态.对象字节, limits: 态.配置, enabled: 态.开 })

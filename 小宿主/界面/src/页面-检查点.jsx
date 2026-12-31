@@ -43,6 +43,7 @@ function 点卡({ p, 开着, 明细, 忙, 展开, 预览退 }) {
             {' · '}{字节字(p.totalBytes)}
             {p.skippedCount ? ` · 跳过 ${p.skippedCount}` : ''}
             {p.trigger ? ` · ${p.trigger}` : ''}
+            {p.session ? ` · ${p.session}` : ''}
           </span>
         </span>
         <button
@@ -95,8 +96,9 @@ export function 检查点页({ 会话号 = '', 通知 = null }) {
   const 读 = useCallback(async (轻声 = false) => {
     try {
       const [s, l] = await Promise.all([
-        调检查点('/checkpoints/status?session=' + encodeURIComponent(String(会话号 || ''))),
-        调检查点('/checkpoints/list?limit=200&session=' + encodeURIComponent(String(会话号 || ''))),
+        调检查点('/checkpoints/status'),
+        // 2026-12-31：全部记录页要看到所有会话的检查点（会话号按天变，筛了就只剩今天的）。
+        调检查点('/checkpoints/list?limit=200'),
       ])
       设状(s); 设列(l); 设错('')
     } catch (e) {
@@ -221,7 +223,7 @@ export function 检查点页({ 会话号 = '', 通知 = null }) {
             </button>
           ))}
           <span className="cp-sp" />
-          <span className="cp-muted">会话内可见的保留点{列?.total !== undefined ? ` · 共 ${列.total}` : ''}</span>
+          <span className="cp-muted">全部会话的保留点{列?.total !== undefined ? ` · 共 ${列.total}` : ''}</span>
         </div>
 
         {显示们.length === 0 ? (

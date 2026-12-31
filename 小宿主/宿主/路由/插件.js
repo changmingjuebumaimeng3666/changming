@@ -30,7 +30,14 @@ export function 注册插件(表, 依赖) {
         表们[名] = 开
         配.能力开关 = 表们
         writeFileSync(路, JSON.stringify(配, null, 2), 'utf8')
-      } catch (e) { 静默(e, '插件') }
+      } catch (e) {
+        // 2026-12-31：写不进 配置.json 就别报成功——以前这里吞掉错误还回 ok:true，
+        // 界面说「切好了」，重启以后开关其实没落盘。
+        静默(e, '插件')
+        res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({ ok: false, 错误: '开关没存进 配置.json：' + String(e?.message ?? e) + '。这次没切成，重启后还是原来的样子。' }))
+        return
+      }
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify({ ok: true }))
     } catch (e) {

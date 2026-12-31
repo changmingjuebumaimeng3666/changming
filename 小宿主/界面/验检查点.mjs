@@ -32,6 +32,11 @@ let 点们 = [
     id: 'cp-old-3', kind: 'auto', title: '第 1 轮 · 自动', anchorSeq: 1, createdAt: Date.now() - 86400000,
     fileCount: 1, totalBytes: 7, trigger: 'write_file', complete: true,
   },
+  // 昨天的会话留下的点（会话号按天生成）：顶部浮层和全部记录页要看得见，消息小签不能混进来。
+  {
+    id: 'cp-other-4', kind: 'auto', title: '昨天的会话留的点', anchorSeq: 3, createdAt: Date.now() - 172800000,
+    fileCount: 1, totalBytes: 9, trigger: 'write_file', complete: true, session: 'kernel-2026-12-30',
+  },
 ]
 const 调用们 = []
 let 预览次 = 0
@@ -132,7 +137,7 @@ const 签们 = () => [...文档.querySelectorAll('.cpmsg')]
 
 // 1. 顶部收成胶囊；每条有检查点的用户话下面各有小签
 const 胶囊 = () => 文档.querySelector('.cpcapsule')
-查(失败们, !!胶囊() && 胶囊().textContent.includes('已开') && 胶囊().textContent.includes('3 个'), '对话顶部胶囊显示自动已开和本会话点数（实际：' + (胶囊()?.textContent ?? '无') + '）')
+查(失败们, !!胶囊() && 胶囊().textContent.includes('已开') && 胶囊().textContent.includes('4 个'), '对话顶部胶囊显示自动已开和全部会话点数（实际：' + (胶囊()?.textContent ?? '无') + '）')
 查(失败们, !文档.querySelector('.cpbar'), '旧的整宽状态条已收起')
 const 签文 = 签们().map((x) => x.textContent.trim())
 查(失败们, 签们().length === 2 && 签文.includes('1 个文件') && 签文.includes('2 个点'), '只在有检查点的两条用户话下面各挂一个小签（实际：' + JSON.stringify(签文) + '）')
@@ -141,7 +146,8 @@ const 签文 = 签们().map((x) => x.textContent.trim())
 击(胶囊())
 await 等(200)
 查(失败们, !!浮层() && 浮层().getAttribute('role') === 'dialog' && 胶囊().getAttribute('aria-expanded') === 'true', '点胶囊弹出检查点浮层，触发按钮 aria-expanded 为真')
-查(失败们, 浮层()?.textContent.includes('自动已开') && 浮层()?.textContent.includes('最近 3') && 行们().length === 3, '全局浮层显示最近 3 个点与自动开关状态')
+查(失败们, 浮层()?.textContent.includes('自动已开') && 浮层()?.textContent.includes('最近 4') && 行们().length === 4, '全局浮层显示最近 4 个点与自动开关状态')
+查(失败们, 浮层()?.textContent.includes('昨天的会话留的点') && 浮层()?.textContent.includes('kernel-2026-12-30'), '别的会话（昨天）留下的点在顶部浮层里看得见，不因会话号按天变而消失')
 查(失败们, !文档.querySelector('.cp-overview') && !!文档.querySelector('.stream'), '开浮层没有跳到管理页，对话仍在')
 const 首行 = 行们()[0]
 查(失败们, 首行?.textContent.includes('第 3 轮 · 自动') && !!首行?.querySelector('.cp-kind.auto'), '最新一行先列自动点并标类型')
@@ -160,6 +166,7 @@ const 三签 = 签们().find((x) => x.textContent.includes('2 个点'))
 await 等(200)
 查(失败们, !!浮层() && 行们().length === 2 && 浮层().textContent.includes('这一轮的 2 个检查点'), '消息小签只列这一轮的 2 个点')
 查(失败们, 行们().every((x) => !x.textContent.includes('第 1 轮 · 自动')), '消息浮层不混入别的锚点下的点')
+查(失败们, 行们().every((x) => !x.textContent.includes('昨天的会话留的点')), '消息浮层也不混入别的会话同锚点的点')
 击(文档.body, 'mousedown')
 await 等(150)
 查(失败们, !浮层(), '点浮层外面关闭')
@@ -200,7 +207,8 @@ await 等(350)
 const 侧栏入口 = [...文档.querySelectorAll('.navitem')].find((x) => x.textContent.includes('检查点'))
 查(失败们, !!侧栏入口 && 侧栏入口.className.includes('on'), '管理页仍是侧栏那个检查点入口')
 查(失败们, 文().includes('自动检查点已开') && 文().includes('2 个文件') && 文().includes('改稿前留档'), '检查点页列出状态与文件数')
-查(失败们, 文档.querySelector('.cp-overview')?.textContent.startsWith('3个检查点') && !文档.querySelector('.cp-overview')?.textContent.includes('99'), '页面概览跟当前会话列表同口径（不被状态里的全会话总数带偏）')
+查(失败们, 文档.querySelector('.cp-overview')?.textContent.startsWith('4个检查点') && !文档.querySelector('.cp-overview')?.textContent.includes('99'), '页面概览跟列表同口径（不被状态里的另一个总数带偏）')
+查(失败们, 文().includes('昨天的会话留的点') && 文().includes('全部会话的保留点'), '全部记录页列出别的会话的检查点，并说清这是全部会话')
 击(文档.querySelector('.cp-row'))
 await 等(250)
 查(失败们, 文档.querySelector('.cp-detail')?.textContent.includes('工作篮/a.md'), '管理页点开一行能读检查点明细')
@@ -217,7 +225,7 @@ await 等(350)
 查(失败们, 退回次 === 1 && 退体?.token === 'tok-ui' && 退体?.forceExternal === false, '点确认才 POST /restore，带一次性令牌（实际：' + JSON.stringify(退体) + '）')
 查(失败们, 文档.querySelector('.cp-result.ok')?.textContent.includes('已退回 1 个文件'), '结果框显示退回数量与退前保护点')
 查(失败们, 文档.querySelector('.cp-result.ok')?.textContent.includes('cp-safety-1'), '结果框显示退前保护点 id')
-查(失败们, 文档.querySelector('.cp-overview')?.textContent.startsWith('4个检查点') && 文档.querySelector('.cp-row')?.textContent.includes('退前保护') && 文档.querySelector('.cp-row')?.textContent.includes('退回前保护'), '退回后列表立即刷新，退前保护点排最前')
+查(失败们, 文档.querySelector('.cp-overview')?.textContent.startsWith('5个检查点') && 文档.querySelector('.cp-row')?.textContent.includes('退前保护') && 文档.querySelector('.cp-row')?.textContent.includes('退回前保护'), '退回后列表立即刷新，退前保护点排最前')
 框()?.querySelector('.cp-btn.primary')?.dispatchEvent(new 窗.MouseEvent('click', { bubbles: true }))
 await 等(150)
 查(失败们, !框(), '结果出来后点关闭能收掉弹框')
@@ -226,7 +234,7 @@ await 等(150)
 const 对话入口 = [...文档.querySelectorAll('.navitem')].find((x) => x.textContent.includes('对话'))
 击(对话入口)
 await 等(350)
-查(失败们, 胶囊()?.textContent.includes('4 个') && 胶囊()?.textContent.includes('刚刚'), '回到对话，胶囊已显示 4 个且最新是刚刚（实际：' + (胶囊()?.textContent ?? '无') + '）')
+查(失败们, 胶囊()?.textContent.includes('5 个') && 胶囊()?.textContent.includes('刚刚'), '回到对话，胶囊已显示 5 个且最新是刚刚（实际：' + (胶囊()?.textContent ?? '无') + '）')
 击(胶囊())
 await 等(200)
 查(失败们, 行们()[0]?.textContent.includes('退前保护') && 行们()[0]?.textContent.includes('退回前保护'), '浮层最新一条是退前保护点，可再退回')

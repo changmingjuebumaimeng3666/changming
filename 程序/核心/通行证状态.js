@@ -7,6 +7,8 @@
 // 规矩：通行证期间越界不弹卡、不拦，但每一笔都留痕。放行不等于没记录。
 // 宪法是另一道硬闸（挡宪法），通行证管不着它。
 
+import { 静默 } from './日志.js'
+
 let 当前 = null
 
 /** 留痕的钩子们：谁关心谁挂（通行证插件把写审计挂进来）。 */
@@ -27,7 +29,7 @@ export function 通行证留痕(行) {
   const 整行 = { 时: new Date().toISOString(), ...(行 ?? {}) }
   let 写成了 = 0
   for (const fn of 留痕们) {
-    try { fn(整行); 写成了 += 1 } catch { /* 留痕失败不拦放行 */ }
+    try { fn(整行); 写成了 += 1 } catch (e) { 静默(e, '通行证-留痕') }
   }
   return 写成了
 }
@@ -47,7 +49,7 @@ export function 开通行证(信息 = {}, 记一行) {
     到: Date.now() + 分钟 * 60000,
   }
   if (typeof 记一行 === 'function') {
-    try { 记一行({ 动作: '开通行证', 原因: 当前.原因, 分钟 }) } catch { /* 记不上不影响开 */ }
+    try { 记一行({ 动作: '开通行证', 原因: 当前.原因, 分钟 }) } catch (e) { 静默(e, '通行证-开') }
   }
   return { ...当前 }
 }
@@ -59,7 +61,7 @@ export function 关通行证(记一行) {
   if (旧 !== null && typeof 记一行 === 'function') {
     try {
       记一行({ 动作: '关通行证', 原因: 旧.原因, 挂了多久分钟: Math.round((Date.now() - 旧.开于) / 60000) })
-    } catch { /* 同上 */ }
+    } catch (e) { 静默(e, '通行证-关') }
   }
   return 旧 === null ? null : { ...旧 }
 }

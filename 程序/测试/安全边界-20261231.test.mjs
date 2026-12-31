@@ -1,6 +1,7 @@
 // 安全边界回归（2026-12-31 · 独立审查后修的那几条）
 // 覆盖：写工具相对路径进写闸、宪法硬闸的文件名变体、派生环境收窄自留地/可写根、
-//       角色权限文件损坏按失败关闭、内嵌浏览器不许导航到长命自己的管理端口。
+//       角色权限文件损坏按失败关闭、内嵌浏览器不许导航到长命自己的管理端口、
+//       工具命令不许直连本机管理端口（run_command / run_background / 工作台 run 同一个判据）。
 // 沙箱自检失败关闭那条改在工作台-进程.mjs / 后台任务.js（子进程里跑），这里测不到——见报告。
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -15,6 +16,9 @@ import { 设可写根 } from '../核心/可写根.js'
 import { 挡宪法, 设允许根, 设自留地 } from '../核心/工具.js'
 import { 归一写路径, 在根内 } from '../核心/路径范围.js'
 import { 取角色管理器, 重置角色管理器 } from '../../小宿主/宿主/角色.js'
+import { 碰管理口, 设管理端口 } from '../核心/管理口.js'
+import { 起 as 起后台 } from '../插件/后台任务/后台任务.js'
+import { 读位置 } from '../../小宿主/宿主/位置.js'
 
 const 要 = createRequire(import.meta.url)
 const { 规整地址, 允许地址, 是本机管理口, 设禁端口 } = 要('../../桌面壳/浏览器规则.cjs')
@@ -125,5 +129,47 @@ test('内嵌浏览器：不许导航到长命自己的管理端口（不加审�
     assert.equal(允许地址('https://example.com/'), true)
   } finally {
     设禁端口(0)
+  }
+})
+
+test('配置.json 好的时候不带「坏了」标记（坏了宿主拒绝启动，行为在 server.js 启动处，这里测不到）', () => {
+  // 拒绝启动那条要起真宿主才会验到，会动真配置，所以这里只钉「好配置不受影响」。
+  assert.equal(读位置().__配置坏了, false)
+})
+
+test('管理口：run_command / run_background / 工作台 run 都不许打长命自己的管理端口', () => {
+  设管理端口(8123)
+  try {
+    // 直连
+    assert.match(碰管理口('Invoke-WebRequest http://127.0.0.1:8123/config') ?? '', /管理端口/)
+    assert.match(碰管理口('iwr http://localhost:8123/sandbox/token') ?? '', /管理端口/)
+    assert.match(碰管理口('curl http://[::1]:8123/approve -X POST') ?? '', /管理端口/)
+    // 前导零端口
+    assert.match(碰管理口('iwr http://127.0.0.1:08123/config') ?? '', /管理端口/)
+    // 变量拼接、子表达式、相邻串拼接、格式化
+    assert.match(碰管理口('$p=8123; iwr "http://127.0.0.1:$p/config"') ?? '', /管理端口/)
+    assert.match(碰管理口('iwr "http://127.0.0.1:$(8123)/config"') ?? '', /管理端口/)
+    assert.match(碰管理口('iwr "http://127.0.0.1:81""23/config"') ?? '', /管理端口/)
+    assert.match(碰管理口('iwr ("http://127.0.0.1:{0}/config" -f 8123)') ?? '', /管理端口/)
+    // 不该拦的
+    assert.equal(碰管理口('iwr http://127.0.0.1:3000/x'), null, '别的本机端口照旧')
+    assert.equal(碰管理口('iwr https://example.com:8123/x'), null, '外网同名端口不算')
+    assert.equal(碰管理口('Get-Content E:\\长命\\工作篮\\8123.txt'), null, '文件名里有 8123 不算')
+    assert.equal(碰管理口('iwr http://127.0.0.1:81234/x'), null, '端口不是 8123')
+    // 端口跟配置走，不写死
+    设管理端口(9000)
+    assert.match(碰管理口('iwr http://127.0.0.1:9000/config') ?? '', /管理端口/)
+    assert.equal(碰管理口('iwr http://127.0.0.1:8123/config'), null, '换了口以后旧口不再拦')
+  } finally {
+    设管理端口(8123)
+  }
+  // run_background 这条路以前完全没有闸：现在起() 第一步就拦，不建文件、不起进程。
+  const 根 = mkdtempSync(join(tmpdir(), '管理口-'))
+  try {
+    const 回 = 起后台('Invoke-WebRequest http://127.0.0.1:8123/sandbox/token', { 地盘: 根 })
+    assert.match(String(回?.错误 ?? ''), /管理端口/)
+    assert.equal(回?.编号, undefined, '被拦的命令不该拿到编号（进程没起）')
+  } finally {
+    rmSync(根, { recursive: true, force: true })
   }
 })
