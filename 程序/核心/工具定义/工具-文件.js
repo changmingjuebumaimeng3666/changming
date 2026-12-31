@@ -10,6 +10,7 @@ import { 列技能, 读技能 } from '../../核心/技能.js'
 import { 用 as 用能力 } from '../../核心/插件表.js'
 import { 问用户 } from '../../核心/问答.js'
 import { 安全检查, 最大字数, 看自留地, 走目录, 模式转正则, 挡宪法, 取后台服务 } from '../../核心/工具.js'
+import { 归一写路径 } from '../../核心/路径范围.js'
 import { 自动前像, 自动记后 } from '../../核心/检查点.js'
 
 /**
@@ -201,8 +202,11 @@ export function 注册(服务) {
   },
   ({ path: 路径, old_string: 旧, new_string: 新 }, 上下文 = {}) => {
      const 环 = 上下文?.环境 ?? 默认环境
-     挡宪法(路径)
-    const 全 = 安全检查(路径, 环)
+     // 相对路径按地盘归一（2026-12-31）：以前这里靠 安全检查 里的 resolve()，那是按进程 cwd 解析，
+     // 跟 write_file（工作台按地盘解析）不是同一个口径——相对路径能落到源码目录上，写闸还认不出来。
+     const 目标 = 归一写路径(路径, 环.地盘根)
+     挡宪法(目标)
+    const 全 = 安全检查(目标, 环)
     if (!existsSync(全)) return '没有这个文件：' + 路径
     const 文 = readFileSync(全, 'utf8')
     const 旧文 = String(旧)

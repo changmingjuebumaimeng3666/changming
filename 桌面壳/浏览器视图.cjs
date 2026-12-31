@@ -4,7 +4,7 @@
 const { WebContentsView, session, ipcMain } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
-const { 规整地址, 允许地址, 安全下载名 } = require('./浏览器规则.cjs')
+const { 规整地址, 允许地址, 安全下载名, 设禁端口 } = require('./浏览器规则.cjs')
 
 const 分区名 = 'persist:长命内嵌'
 const 等小段 = (毫秒) => new Promise((r) => setTimeout(r, 毫秒))
@@ -60,7 +60,10 @@ function 读表达式(上限) {
   })()`
 }
 
-function 装浏览器({ 根, 取窗口, 记 = () => {} }) {
+function 装浏览器({ 根, 取窗口, 记 = () => {}, 端口 = 0 }) {
+  // 内嵌浏览器不许导航到长命自己的管理端口（2026-12-31）：壳层规则一道拦住，
+  // 打开 / 导航 / 页面自己跳 / 弹窗都过同一套规则。
+  设禁端口(端口)
   const 池 = new Map() // id → { 视图, 已显, 框, 地址, 可操作, 操作中, 载入中 }
   const 会话 = session.fromPartition(分区名)
   const 下载目录 = path.join(根, '工作篮', '下载')

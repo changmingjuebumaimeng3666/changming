@@ -13,6 +13,8 @@
 
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+// 路径范围.js 是叶子（只 import node:path），不回头 import 任何核心模块，所以这里引它不成环。
+import { 在任一根内 } from './路径范围.js'
 
 const 本目录 = dirname(fileURLToPath(import.meta.url))
 
@@ -55,6 +57,14 @@ export class 环境 {
     // 放行簿各自一份：放行是「这一会儿」的授权，不该跨根共享
     出.放行簿 = new Map()
     Object.assign(出, 覆盖 ?? {})
+    // 收窄允许根时，自留地跟可写根也得跟着收（2026-12-31）：
+    // 派生是「权限只能收窄」的地方——主脑的自留地/可写根原样带过来，
+    // 角色就能借主脑的自留地绕开自己的允许根（守门那边只有通行证或放行簿命中时才不问）。
+    const 新根们 = Array.isArray(出.允许根们) ? 出.允许根们.filter((x) => typeof x === 'string' && x !== '') : []
+    if (新根们.length > 0) {
+      if (typeof 出.自留地根 === 'string' && 出.自留地根 !== '' && !在任一根内(出.自留地根, 新根们)) 出.自留地根 = ''
+      出.可写根们 = (Array.isArray(出.可写根们) ? 出.可写根们 : []).filter((p) => 在任一根内(p, 新根们))
+    }
     return 出
   }
 }

@@ -11,7 +11,7 @@
 // 问谁、怎么问，交给 审批.js——那儿才是服务。这样聊天之外（定时、自主）也能问同一套。
 
 import { resolve } from 'node:path'
-import { 在根内, 在任一根内 } from './路径范围.js'
+import { 在根内, 在任一根内, 归一写路径 } from './路径范围.js'
 import { 审批服务, 结果 } from './审批.js'
 import { 静默 } from './日志.js'
 import { 有通行证, 通行证留痕 } from './通行证状态.js'
@@ -138,13 +138,30 @@ function 展开环境(文) {
     .replace(/%TEMP%/gi, process.env.TEMP ?? '')
 }
 
+/**
+ * 写工具这次要动哪儿（2026-12-31）。
+ * 认路径 只认盘符绝对路径和 ..\ 片段：写工具的 path 参数要是个不带 .. 的相对路径，
+ * 以前整条认不出来，写闸等于没开——实测 edit_file 用相对路径能不经审批改到源码目录。
+ * 现在把 path/路径/file/文件 这几个参数按地盘归一（跟 工作台/write_file 同一口径），一起进写闸。
+ */
+function 挑写工具路径(参数, { 地盘 }) {
+  const 出 = 挑全部路径(参数, { 地盘 })
+  for (const 键 of ['path', '路径', 'file', '文件']) {
+    const 值 = 参数?.[键]
+    if (typeof 值 !== 'string') continue
+    const 全 = 归一写路径(值, 地盘)
+    if (全 !== '') 出.push(全)
+  }
+  return [...new Set(出)]
+}
+
 /** 这个工具这次要写的地方，哪些落在可写根外面。没开写闸就是空。 */
 function 挑写越界(工具名, 参数, { 地盘 }, 环) {
   if (!有可写根(环)) return []
   const 名 = String(工具名)
   let 路径们 = []
   if (写工具.has(名)) {
-    路径们 = 挑全部路径(参数, { 地盘 })
+    路径们 = 挑写工具路径(参数, { 地盘 })
   } else if (命令工具.has(名)) {
     const 命令 = String(参数?.command ?? 参数?.命令 ?? '')
     if (!像在写(命令)) return []
