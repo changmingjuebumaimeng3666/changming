@@ -64,9 +64,17 @@ function 还挂着() {
   }
   return null
 }
+/** 本机时区的「今天」（YYYY-MM-DD）。审计里的 时 是 UTC 的 ISO 串，
+ *  直接 slice(0,10) 会在北京时间早上八点前把「今天」算成昨天（2026-12-31）。 */
+function 本地日(时) {
+  const d = 时 === undefined ? new Date() : new Date(时)
+  if (Number.isNaN(d.getTime())) return ''
+  const p = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
 function 今天开了几次() {
-  const 日 = new Date().toISOString().slice(0, 10)
-  return 读审计().filter((x) => x.动作 === '开' && String(x.时).slice(0, 10) === 日).length
+  const 日 = 本地日()
+  return 读审计().filter((x) => x.动作 === '开' && 本地日(x.时) === 日).length
 }
 
 export default {
