@@ -41,9 +41,15 @@ let 点们 = [
 const 调用们 = []
 let 预览次 = 0
 let 退回次 = 0
+let 下次半成 = false
 let 退体 = null
 let 决体 = null
 let 打点体 = null
+let 白名单体 = null
+const 关键清单 = ['家/记忆/人格/*.md', '家/自留地/*.md']
+function 试算表(们) {
+  return 们.map((p) => ({ 图样: p, 命中数: p.includes('人格') ? 6 : 0, 样例: [], 解到: 'E:\\长命\\' + p, 有解: true }))
+}
 const 盘里 = []
 窗.alert = (话) => 盘里.push('alert:' + 话)
 
@@ -87,7 +93,18 @@ function 流回(事件们) {
     }),
   }
   // 状态是全宿主家底，列表按当前会话筛；页面概览要跟列表口径一致，不能被别会话的点数带偏。
-  if (a.includes('/checkpoints/status')) return { ok: true, json: async () => ({ ok: true, 开: true, 工作篮: 'E:\\长命\\工作篮', 库目录: 'E:\\长命\\工作篮\\.检查点', 点数: 99, 对象字节: 137, 点数明细: { auto: 99, manual: 0, safety: 99 }, 配置: { 单文件上限MB: 20, 总上限MB: 300, 保留份数: 60, 保留天数: 14, 确认等待秒: 120, 强制覆盖外部改动默认: false } }) }
+  if (a.includes('/checkpoints/status')) return { ok: true, json: async () => ({ ok: true, 开: true, 工作篮: 'E:\\长命\\工作篮', 库目录: 'E:\\长命\\工作篮\\.检查点', 点数: 99, 对象字节: 137, 点数明细: { auto: 99, manual: 0, safety: 99 }, 关键文件: 关键清单, 配置: { 单文件上限MB: 20, 总上限MB: 300, 保留份数: 60, 保留天数: 14, 确认等待秒: 120, 强制覆盖外部改动默认: false, 命令覆盖: true, 关键文件: 关键清单 } }) }
+  // 关键文件清单（2026-12-31）：一条只试算，一条真改写。
+  if (a.includes('/checkpoints/whitelist/check') && 方 === 'POST') {
+    const 体 = JSON.parse(String(o?.body ?? '{}'))
+    const 们 = Array.isArray(体.关键文件) ? 体.关键文件 : []
+    return { ok: true, json: async () => ({ ok: true, 试算: 试算表(们) }) }
+  }
+  if (a.includes('/checkpoints/whitelist') && 方 === 'POST') {
+    白名单体 = JSON.parse(String(o?.body ?? '{}'))
+    const 们 = Array.isArray(白名单体.关键文件) ? 白名单体.关键文件 : []
+    return { ok: true, json: async () => ({ ok: true, 清单: 们, 试算: 试算表(们), 跳过: [] }) }
+  }
   if (a.includes('/checkpoints/item?')) return { ok: true, json: async () => ({ ok: true, point: { id: 首自动点.id, entries: [{ path: '工作篮/a.md', before: { present: true, size: 10 }, after: { present: true, size: 12 } }, { path: '工作篮/b.md', before: { present: true, size: 5 }, ops: 0 }], skipped: [] } }) }
   if (a.includes('/checkpoints/preview') && 方 === 'POST') {
     预览次 += 1
@@ -98,6 +115,20 @@ function 流回(事件们) {
   if (a.includes('/checkpoints/restore') && 方 === 'POST') {
     退回次 += 1
     退体 = JSON.parse(String(o?.body ?? '{}'))
+    // 2026-12-31：只退成一部分——HTTP 仍是 200，但顶层 ok:false，带 error 人话和 result 明细。
+    // 界面必须红着把失败项逐条列出来，不能当成功，也不能被 调检查点 抛成一句「接口失败」丢掉明细。
+    if (下次半成) {
+      下次半成 = false
+      return { ok: true, json: async () => ({
+        ok: false,
+        error: '退回未全部完成：恢复 0 个、删除 0 个、失败 1 个（a.md：EPERM: operation not permitted）',
+        result: {
+          ok: false, restored: 0, deleted: 0, unchanged: 0, safetyId: 'cp-safety-2', warnings: [],
+          failures: [{ path: '工作篮/a.md', action: 'restore', error: 'EPERM: operation not permitted' }],
+          message: '退回未全部完成：恢复 0 个、删除 0 个、失败 1 个（退前保护点 cp-safety-2）',
+        },
+      }) }
+    }
     点们 = [{
       id: 'cp-safety-1', kind: 'safety', title: '退回前保护', anchorSeq: null, createdAt: Date.now(),
       fileCount: 1, totalBytes: 12, trigger: 'before_restore', complete: true,
@@ -214,6 +245,20 @@ await 等(250)
 查(失败们, 文档.querySelector('.cp-detail')?.textContent.includes('工作篮/a.md'), '管理页点开一行能读检查点明细')
 查(失败们, 文档.querySelector('.cp-detail')?.textContent.includes('10 B → 12 B') && 文档.querySelector('.cp-detail')?.textContent.includes('当时：5 B'), '管理页明细也显示前后大小与「当时」')
 
+// 5b. 关键文件清单：页面上能改能试算——写错了当场看得见，不能默默不保护
+const 白行 = () => [...文档.querySelectorAll('.cp-wl-row')]
+await 等(250)
+查(失败们, 白行().length === 2, '检查点页列出关键文件清单两条（实际：' + 白行().length + '）')
+查(失败们, 文档.querySelector('.cp-wl')?.textContent.includes('认到 6 个') && 文档.querySelector('.cp-wl')?.textContent.includes('认到 0 个'), '每条图样都说了自己认到几个文件（实际：' + (文档.querySelector('.cp-wl')?.textContent ?? '无') + '）')
+查(失败们, 调用们.some((x) => x.includes('/checkpoints/whitelist/check')), '清单算命中数走的是试算接口，不写配置')
+const 白框 = 文档.querySelector('.cp-wl-in')
+if (白框) { 设名.call(白框, '家/记忆/技能/*.md'); 白框.dispatchEvent(new 窗.Event('input', { bubbles: true })) }
+await 等(120)
+查(失败们, 文档.querySelector('.cp-wl')?.textContent.includes('没试算'), '改了图样之后命中数先标成「没试算」，不拿旧的数糊弄')
+文档.querySelector('.cp-wl-save')?.dispatchEvent(new 窗.MouseEvent('click', { bubbles: true }))
+await 等(300)
+查(失败们, 白名单体?.关键文件?.[0] === '家/记忆/技能/*.md', '点保存才 POST /checkpoints/whitelist 带新清单（实际：' + JSON.stringify(白名单体) + '）')
+
 // 6. 预览 → 确认框 → 确认才 restore；退回后退前保护点排最前
 击(文档.querySelector('.cp-prevbtn'))
 await 等(250)
@@ -229,6 +274,22 @@ await 等(350)
 框()?.querySelector('.cp-btn.primary')?.dispatchEvent(new 窗.MouseEvent('click', { bubbles: true }))
 await 等(150)
 查(失败们, !框(), '结果出来后点关闭能收掉弹框')
+
+// 6b. 只退成一部分：顶层 ok:false 也要把明细带回来——红框 + 逐条列失败项
+下次半成 = true
+击(文档.querySelector('.cp-prevbtn'))
+await 等(250)
+查(失败们, !!框() && 框().textContent.includes('确认退回检查点'), '部分失败场景：再点预览又弹出确认框')
+框()?.querySelector('.cp-btn.primary')?.dispatchEvent(new 窗.MouseEvent('click', { bubbles: true }))
+await 等(350)
+const 半结 = 文档.querySelector('.cp-result.err')
+查(失败们, !!半结, '退回没全成时结果框是红的（实际：' + (文档.querySelector('.cp-result')?.className ?? '无') + '）')
+查(失败们, !!半结 && 半结.textContent.includes('未全部完成'), '红框里说清没全部完成')
+查(失败们, !!半结 && 半结.textContent.includes('a.md') && 半结.textContent.includes('EPERM'), '红框逐条列出失败的文件和底层原因')
+查(失败们, !文档.querySelector('.cp-result.ok'), '不能同时显示成绿色成功')
+框()?.querySelector('.cp-btn.primary')?.dispatchEvent(new 窗.MouseEvent('click', { bubbles: true }))
+await 等(150)
+查(失败们, !框(), '部分失败的结果框也能关掉')
 
 // 7. 回对话：最新浮层先给退前保护点；再验 SSE 工具询问的壳根确认框
 const 对话入口 = [...文档.querySelectorAll('.navitem')].find((x) => x.textContent.includes('对话'))

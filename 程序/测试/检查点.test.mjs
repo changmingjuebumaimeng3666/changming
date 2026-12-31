@@ -5,12 +5,13 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { 造检查点, 设检查点依赖 } from '../核心/检查点.js'
+import { 造检查点, 取实例 } from '../核心/检查点.js'
 import { 环境 } from '../核心/环境.js'
 import { 设地盘, 干活 } from '../核心/工作台.js'
 import { 设可写根 } from '../核心/可写根.js'
 import { 设允许根 } from '../核心/工具.js'
 import { 注册 as 注册文件工具 } from '../核心/工具定义/工具-文件.js'
+import { 注册检查点 } from '../../小宿主/宿主/路由/检查点.js'
 
 function 造场() {
   const 根 = mkdtempSync(join(tmpdir(), '检查点-'))
@@ -213,9 +214,12 @@ test('write_file 真走工作台：保存的是写前原文，能退回并再拿
   try {
     设地盘(篮, 环)
     设可写根([篮], 环)
-    const 检 = 设检查点依赖({ 工作篮: 篮, 允许根: 篮 })
-    const 回 = await 干活({ 做: 'write', 路径: 文件, 内容: '写后' }, { 环境: 环, 会话号: 'sw', 检查点轮: 5 })
+    // 2026-12-31：检查点实例从上下文/选项取，不再靠模块级单例——
+    // 并行跑测试时几个文件会互相抢那个单例，单例被换掉就存不上前像。
+    const 检 = 造检查点({ 工作篮: 篮, 允许根: 篮 })
+    const 回 = await 干活({ 做: 'write', 路径: 文件, 内容: '写后' }, { 环境: 环, 会话号: 'sw', 检查点轮: 5, 检查点: 检 })
     assert.equal(回?.错误, undefined, JSON.stringify(回))
+    assert.ok(!String(回?.结果 ?? '').includes('检查点没存'), '前像没存上：' + JSON.stringify(回))
     assert.equal(readFileSync(文件, 'utf8'), '写后')
     const 列 = await 检.列点()
     assert.equal(列.length, 1)
@@ -235,12 +239,15 @@ test('edit_file 真走文件工具：改前自动存原像，确认后退得回'
   try {
     设允许根(篮, 环)
     设地盘(篮, 环)
-    const 检 = 设检查点依赖({ 工作篮: 篮, 允许根: 篮 })
+    const 检 = 造检查点({ 工作篮: 篮, 允许根: 篮 })
     let 编辑 = null
     注册文件工具({ 注册(定义, 执行) { if (定义.name === 'edit_file') 编辑 = 执行 } })
     assert.equal(typeof 编辑, 'function')
-    const 回 = await 编辑({ path: 文件, old_string: '旧', new_string: '新' }, { 环境: 环, 会话号: 'se', 检查点轮: 6 })
+    // 实例从上下文取：这一份要真是给进来的那一份（每根一份的入口）
+    assert.equal(取实例({ 检查点: 检 }), 检, '取实例应返回上下文里那一份')
+    const 回 = await 编辑({ path: 文件, old_string: '旧', new_string: '新' }, { 环境: 环, 会话号: 'se', 检查点轮: 6, 检查点: 检 })
     assert.match(回, /改好了/)
+    assert.ok(!String(回).includes('检查点没存') && !String(回).includes('检查点没记上'), '前像/记账没成：' + String(回))
     assert.equal(readFileSync(文件, 'utf8'), '新文字')
     const 列 = await 检.列点()
     assert.equal(列.length, 1)
@@ -278,5 +285,138 @@ test('主脑工具退：问 UI 的事件不被点类型盖掉，并带工具来�
     const 回 = await 待
     assert.match(回, /已退回/)
     assert.equal(readFileSync(文件, 'utf8'), '原文')
+  } finally { rmSync(根, { recursive: true, force: true }) }
+})
+
+// 2026-12-31：退回是逐项的——十项成九项也是没退完。
+// 以前路由恒回 { ok: true, result }，任何按契约判断成败的调用方都会把「部分失败」读成成功。
+function 假表() {
+  const 存 = {}
+  return { 存, 登记(路径, 处理) { 存[路径] = 处理 } }
+}
+function 假响应() {
+  const r = { code: 0, body: null, writeHead(c) { r.code = c }, end(s) { r.body = JSON.parse(s) } }
+  return r
+}
+
+test('路由 /restore：全部退成时顶层 ok 为真，带 result', async () => {
+  const { 根, 篮 } = 造场()
+  const 文件 = join(篮, '路由成功.txt')
+  try {
+    writeFileSync(文件, '原文', 'utf8')
+    const 检 = 造检查点({ 工作篮: 篮, 允许根: 篮 })
+    const 凭 = await 检.自动前像({ 会话号: 's-route', 锚seq: 1, 路径: 文件, 操作: 'write_file' })
+    writeFileSync(文件, '改后', 'utf8')
+    const 点 = await 检.自动记后(凭, { 成功: true })
+    const 预 = await 检.预览退(点.id)
+    assert.ok(预.token)
+
+    const 表 = 假表()
+    注册检查点(表, { readBody: async () => ({ token: 预.token }), 取轮状态: () => ({ 有轮在跑: false }), 确认退: 检.确认退 })
+    const res = 假响应()
+    await 表.存['/checkpoints/restore']({ method: 'POST' }, res)
+
+    assert.equal(res.code, 200)
+    assert.equal(res.body.ok, true)
+    assert.equal(res.body.result.restored, 1)
+    assert.equal(res.body.error, undefined, '全部退成时不该带 error')
+    assert.equal(readFileSync(文件, 'utf8'), '原文')
+  } finally { rmSync(根, { recursive: true, force: true }) }
+})
+
+test('路由 /restore：部分失败时顶层 ok 为假，带 error 与 result 明细', async () => {
+  // 真实的「部分失败」造不稳：确认前的复核会把任何读不出来的目标拦成 409（不是 failures）。
+  // 所以这里注入一个「只退成一部分」的确认退，钉住路由契约本身——
+  // 顶层 ok 必须跟着结果走，error 要有人话并点名失败文件，result 明细必须整份带回来。
+  const 表 = 假表()
+  const 半成 = {
+    ok: false, restored: 2, deleted: 0, unchanged: 0, noop: 0,
+    failures: [
+      { path: 'E:\\长命\\工作篮\\甲.txt', action: 'restore', error: 'EPERM: operation not permitted' },
+      { path: 'E:\\长命\\工作篮\\乙.txt', action: 'restore', error: 'EACCES: permission denied' },
+    ],
+    warnings: [], safetyId: 'cp-safety-x', pointId: 'cp-auto-x',
+    message: '退回未全部完成：恢复 2 个、删除 0 个、失败 2 个（退前保护点 cp-safety-x）',
+  }
+  注册检查点(表, {
+    readBody: async () => ({ token: 'tok-half' }),
+    取轮状态: () => ({ 有轮在跑: false }),
+    确认退: async () => 半成,
+  })
+  const res = 假响应()
+  await 表.存['/checkpoints/restore']({ method: 'POST' }, res)
+
+  assert.equal(res.code, 200, '退回确实执行过，回 200；这不是服务器错误')
+  assert.equal(res.body.ok, false, '顶层 ok 必须跟着真实结果走')
+  assert.deepEqual(res.body.result, 半成, '明细整份带回来，界面靠它逐条列失败项')
+  assert.match(res.body.error, /未全部完成/)
+  assert.match(res.body.error, /甲\.txt/, 'error 要点名失败的文件')
+  assert.match(res.body.error, /乙\.txt/)
+  assert.match(res.body.error, /EPERM/, 'error 要带上底层原因')
+})
+
+
+// 2026-12-31：根校验跟当前环境走（环境.js 那次迁移漏掉的最后一块）。
+test('自动前像：当前环境的可写根算进校验范围（运行时改了可写根也存得上）', async () => {
+  const { 根, 篮 } = 造场()
+  const 外 = join(根, '外')
+  mkdirSync(外, { recursive: true })
+  const 文件 = join(外, '新根.txt')
+  try {
+    const 检 = 造检查点({ 工作篮: 篮, 允许根: 篮 })
+    // 不带环境：外不在实例建库那一刻的根里 → 存不进来
+    await assert.rejects(
+      () => 检.自动前像({ 会话号: 's-env', 锚seq: 1, 路径: 文件, 操作: 'write_file' }),
+      /不在允许范围内/,
+    )
+    // 运行时把 外 加进可写根，并把它带上前像
+    const 环 = new 环境()
+    设可写根([外], 环)
+    const 凭 = await 检.自动前像({ 会话号: 's-env', 锚seq: 1, 路径: 文件, 操作: 'write_file', 环境: 环 })
+    assert.ok(凭, '环境里的可写根应被算进校验范围')
+    writeFileSync(文件, '新', 'utf8')
+    const 点 = await 检.自动记后(凭, { 成功: true })
+    assert.ok(点?.id)
+    const 列 = await 检.列点()
+    assert.equal(列.length, 1)
+    assert.equal(列[0].entries[0].before.present, false)
+  } finally { rmSync(根, { recursive: true, force: true }) }
+})
+
+test('自动前像：排除目录里的文件只跳过、不进库（库里不能存自己）', async () => {
+  const { 根, 篮 } = 造场()
+  const 库内 = join(篮, '.检查点', 'objects')
+  mkdirSync(库内, { recursive: true })
+  const 文件 = join(库内, 'x.txt')
+  try {
+    writeFileSync(文件, 'x', 'utf8')
+    const 检 = 造检查点({ 工作篮: 篮, 允许根: 篮 })
+    const 凭 = await 检.自动前像({ 会话号: 's-ex', 锚seq: 1, 路径: 文件, 操作: 'write_file' })
+    assert.equal(凭?.跳过, true, '排除目录里的文件不该自动存')
+    assert.match(String(凭?.原因), /排除目录/)
+    await 检.自动记后(凭, { 成功: true })
+    assert.equal((await 检.列点()).length, 0, '排除目录里的东西不该建点')
+  } finally { rmSync(根, { recursive: true, force: true }) }
+})
+
+test('预览退：自动点链只串同一个会话，不拉别的会话的改动', async () => {
+  const { 根, 篮 } = 造场()
+  const 甲文件 = join(篮, '会话甲.txt')
+  const 乙文件 = join(篮, '会话乙.txt')
+  try {
+    writeFileSync(甲文件, '甲原', 'utf8')
+    writeFileSync(乙文件, '乙原', 'utf8')
+    const 检 = 造检查点({ 工作篮: 篮, 允许根: 篮 })
+    const 甲凭 = await 检.自动前像({ 会话号: '甲', 锚seq: 1, 路径: 甲文件, 操作: 'write_file' })
+    writeFileSync(甲文件, '甲改', 'utf8')
+    const 甲点 = await 检.自动记后(甲凭, { 成功: true })
+    const 乙凭 = await 检.自动前像({ 会话号: '乙', 锚seq: 1, 路径: 乙文件, 操作: 'write_file' })
+    writeFileSync(乙文件, '乙改', 'utf8')
+    await 检.自动记后(乙凭, { 成功: true })
+
+    const 预 = await 检.预览退(甲点.id)
+    const 路径们 = 预.actions.map((a) => a.path)
+    assert.ok(路径们.includes(甲文件), '本会话的改动要在')
+    assert.ok(!路径们.includes(乙文件), '别的会话的改动不该被拉进来：' + JSON.stringify(路径们))
   } finally { rmSync(根, { recursive: true, force: true }) }
 })

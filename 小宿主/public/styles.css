@@ -3232,6 +3232,24 @@ body.zen .side { display: none; }
 .cp-kind.auto { background: var(--me); color: var(--text); border-color: var(--me-line); }
 .cp-kind.manual { background: var(--deep); color: var(--text); border-color: var(--line2); }
 .cp-kind.safety { background: var(--warn-soft); color: var(--warn); border-color: var(--line-warn); }
+/* 命令点（2026-12-31）：命令改过的关键文件被抓住了，用「稳」的那支绿。 */
+.cp-kind.cmd { background: var(--ok-soft); color: var(--ok); border-color: var(--line-ok); }
+
+/* —— 关键文件清单（2026-12-31）：能改、能试算 —— */
+.cp-wl {
+  display: flex; flex-direction: column; gap: 8px;
+  margin: var(--sp-3) 0 var(--sp-2); padding: 10px 12px;
+  border: 1px solid var(--line-soft); border-radius: 10px; background: var(--bg-soft);
+}
+.cp-wl-head { display: flex; align-items: center; gap: 8px; font-size: var(--fs-xs); color: var(--dim); line-height: 1.5; }
+.cp-wl-head > svg { flex: none; color: var(--dim2); }
+.cp-wl-list { display: flex; flex-direction: column; gap: 6px; }
+.cp-wl-row { display: flex; align-items: center; gap: 8px; }
+.cp-wl-in { flex: 1; min-width: 0; font-size: var(--fs-xs); }
+.cp-wl-n { flex: none; min-width: 76px; font-size: var(--fs-xs); color: var(--dim2); }
+.cp-wl-n.zero { color: var(--warn); }
+.cp-wl-add { display: flex; align-items: center; gap: 8px; }
+.cp-wl-add .cp-input { flex: 1; min-width: 0; font-size: var(--fs-xs); }
 .cp-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .cp-row-title { font-size: var(--fs-base); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cp-incomplete { margin-left: 6px; padding: 1px 5px; border-radius: 4px; background: var(--warn-soft); color: var(--warn); font-style: normal; font-size: var(--fs-xs); font-weight: 400; }

@@ -21,6 +21,31 @@ const 默认配置 = {
   强制覆盖外部改动默认: false,
   敏感文件名: ['.env', '.env.*', '*.pem', '*.key', 'id_rsa*', 'id_ed25519*', '*凭据*', '*密钥*', '*token*', '*secret*'],
   排除目录: ['.git', 'node_modules', '.venv', '__pycache__', '回收', '_回收', '.检查点', '.临时', '.工具输出', 'dist', 'build'],
+  // 关键文件白名单（2026-12-31）：命令前后像只管这几个文件。
+  //
+  // 为什么是白名单不是排除表：排除表是黑名单，漏一个目录就给出「我管住了」的假信心；
+  // 白名单漏一个只是少管一个文件，不会骗人。也不做整根扫描——工作篮十万多个文件、
+  // 二十几 GB，整根扫一遍每条命令都要几十秒。
+  //
+  // 默认这几项是「改了就有后果、平时又很少被动」的东西：人格（宪法、我、相处）、
+  // 提示词、技能、角色权限、自留地的笔记。
+  // 时间线、代谢日志、茅房索引这些每轮都在变的故意不放进来——放了就是天天误报。
+  关键文件: [
+    '家/记忆/人格/*.md',
+    '家/记忆/人格/*.txt',
+    '家/记忆/人格/*.jsonl',
+    '家/记忆/人格/*.json',
+    '家/记忆/提示词/*.md',
+    '家/记忆/技能/*.md',
+    '家/记忆/角色型/*/权限.json',
+    '家/自留地/*.md',
+  ],
+  // 命令覆盖（2026-12-31）：命令跑之前留前像、跑完比对。
+  命令覆盖: true,
+  // 命令点另给一份配额，不跟自动/手动/退前保护抢位子。
+  命令点保留份数: 30,
+  // 一条命令最多看多少个关键文件（防着白名单写太宽）。
+  关键文件上限: 500,
 }
 
 function 时戳(d = new Date()) {
@@ -43,9 +68,38 @@ function 同态(a, b) {
   return Boolean(a.present) === Boolean(b.present) &&
     (a.sha256 ?? '') === (b.sha256 ?? '') && Number(a.size ?? 0) === Number(b.size ?? 0)
 }
+// 错误码（2026-12-31）：给路由判 HTTP 状态用，别再靠猜消息里的字。
+// 语义：conflict=409（状态变了/令牌问题，要重新预览）、notfound=404、bad=400（默认）。
+function 带码(码, 文) {
+  const e = new Error(文)
+  e.code = 码
+  return e
+}
 function 通配正则(图样) {
   return new RegExp('^' + String(图样).replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$', 'i')
 }
+
+/**
+ * 路径图样转正则（2026-12-31）：给「关键文件」白名单用。
+ * * 只在一个名字里（不跨目录分隔符），** 跨目录，? 匹配一个字符。
+ */
+function 路径正则(图样) {
+  const s = String(图样 ?? '').replace(/\\/g, '/')
+  let 出 = ''
+  for (let i = 0; i < s.length; i += 1) {
+    const c = s[i]
+    if (c === '*') {
+      if (s[i + 1] === '*') {
+        i += 1
+        if (s[i + 1] === '/') { i += 1; 出 += '(?:.*/)?' } else 出 += '.*'
+      } else 出 += '[^/]*'
+    } else if (c === '?') 出 += '[^/]'
+    else if ('.+^${}()|[]\\'.includes(c)) 出 += '\\' + c
+    else 出 += c
+  }
+  return new RegExp('^' + 出 + '$', 'i')
+}
+function 规整路(p) { return String(p ?? '').replace(/\\/g, '/') }
 
 export function 造检查点(依赖 = {}) {
   let 当前依赖 = { ...依赖 }
@@ -57,6 +111,22 @@ export function 造检查点(依赖 = {}) {
     if (typeof x === 'string' && x.trim() !== '') 根们.push(resolve(x))
   }
   根们 = [...new Set(根们)]
+  // 2026-12-31：根校验跟当前环境走，不跟设依赖那一刻的快照走。
+  // 环境.js 那次迁移把「会互相覆盖的状态」从模块级单例挪到每根一份（见该文件头注释），
+  // 检查点是漏掉的那个：实例里的 根们 是建库那一刻的快照——运行时新增的可写根它不知道，
+  // 换过的允许根它也不知道。这里取「实例的根 ∪ 当前环境的根」，是并集不是收窄：
+  // 检查点是安全网，宁可多存；子根那一份更窄的允许根不该把宿主的东西挡在门外。
+  function 根集合(环) {
+    if (!环 || typeof 环 !== 'object') return []
+    const 出 = []
+    const 推 = (x) => { if (typeof x === 'string' && x.trim() !== '') 出.push(resolve(x)) }
+    推(环.允许根)
+    for (const x of (Array.isArray(环.允许根们) ? 环.允许根们 : [])) 推(x)
+    for (const x of (Array.isArray(环.可写根们) ? 环.可写根们 : [])) 推(x)
+    for (const x of (Array.isArray(环.额外根们) ? 环.额外根们 : [])) 推(x)
+    推(环.地盘根)
+    return [...new Set(出)]
+  }
 
   const 设置 = () => {
     const 原 = typeof 配置源 === 'function' ? 配置源() : 配置源
@@ -68,15 +138,20 @@ export function 造检查点(依赖 = {}) {
       if (原.单文件MB !== undefined) 出.单文件上限MB = 原.单文件MB
       if (原.目录最多文件 !== undefined) 出.目录文件上限 = 原.目录最多文件
       if (原.排除文件 !== undefined) 出.敏感文件名 = 原.排除文件
+      if (原.关键路径 !== undefined) 出.关键文件 = 原.关键路径
+      if (原.命令前像 !== undefined) 出.命令覆盖 = 原.命令前像
     }
     return 出
   }
   const 库 = () => join(工作篮, '.检查点')
   const 路 = {
     库: 库, 对象: () => join(库(), 'objects'), 点: () => join(库(), 'points'), 临时: () => join(库(), 'tmp'), 审计: () => join(库(), 'audit.jsonl'),
+    // 前像档（2026-12-31）：命令跑之前的快照，落盘——后台任务跨轮次、宿主可能重启，
+    // 放内存里等命令跑完再比对是不成立的。
+    前像: () => join(库(), '前像'),
   }
   function 准备() {
-    for (const d of [路.库(), 路.对象(), 路.点(), 路.临时()]) mkdirSync(d, { recursive: true })
+    for (const d of [路.库(), 路.对象(), 路.点(), 路.临时(), 路.前像()]) mkdirSync(d, { recursive: true })
   }
   function 日志(lv, msg) {
     try { 当前依赖.日志?.[lv]?.(msg) } catch (e) { 静默(e, '检查点') }
@@ -134,27 +209,24 @@ export function 造检查点(依赖 = {}) {
     存好一个对象(sha, 临)
     return { present: true, sha256: sha, size: st.size, mtimeMs: Math.round(st.mtimeMs) }
   }
-  async function 存盘内容字(内容, 路径) {
-    const buf = Buffer.isBuffer(内容) ? 内容 : Buffer.from(String(内容), 'utf8')
-    const 限 = Math.max(1, Number(设置().单文件上限MB) || 50) * 1024 * 1024
-    if (buf.length > 限) throw new Error(`文件超过检查点单文件上限（${Math.round(限 / 1048576)}MB），没有写入：${路径}`)
-    const sha = createHash('sha256').update(buf).digest('hex')
-    if (!对象在(sha)) {
-      存对象验证(buf.length)
-      const 临 = join(路.临时(), 'obj-' + randomBytes(8).toString('hex'))
-      writeFileSync(临, buf)
-      存好一个对象(sha, 临)
-    }
-    let mtimeMs = Date.now()
-    try { mtimeMs = Math.round(statSync(路径).mtimeMs) } catch (e) { 静默(e, '检查点') }
-    return { present: true, sha256: sha, size: buf.length, mtimeMs }
-  }
-  function 敏感名(全) {
+function 敏感名(全) {
     const b = basename(全)
     return (设置().敏感文件名 || []).some((图) => 通配正则(图).test(b))
   }
   function 是排除目录(名) {
     return (设置().排除目录 || []).some((x) => String(x).toLowerCase() === String(名).toLowerCase())
+  }
+  // 路径里任一段落在排除目录表里就算。只看相对于某个根的那部分，
+  // 否则允许根本身叫 dist 之类的会被误伤。
+  function 路径含排除目录(全, 根们们) {
+    for (const r of (根们们 || [])) {
+      if (!在根内(全, r)) continue
+      const 相对 = relative(resolve(r), resolve(全))
+      if (!相对) continue
+      const 段们 = 相对.split(/[\\/]+/).filter(Boolean)
+      if (段们.some((段) => 是排除目录(段))) return true
+    }
+    return false
   }
   function 是普通路径(全) {
     try {
@@ -181,6 +253,19 @@ export function 造检查点(依赖 = {}) {
     if (st.isSymbolicLink()) return { present: false, 原因: '符号链接' }
     if (!st.isFile()) return { present: false, 原因: '不是普通文件' }
     return { present: true, size: st.size, mtimeMs: Math.round(st.mtimeMs) }
+  }
+  // 元态：只有大小和改写时间，不算哈希。命令后校验先比这个，
+  // 一样的直接跳过——哈希只给真的可能变了的那几个文件（2026-12-31）。
+  function 元态(全) {
+    try {
+      const st = lstatSync(全)
+      if (st.isSymbolicLink()) return { present: false, 原因: '符号链接' }
+      if (!st.isFile()) return { present: false, 原因: '不是普通文件' }
+      return { present: true, size: st.size, mtimeMs: Math.round(st.mtimeMs) }
+    } catch (e) {
+      if (e.code === 'ENOENT') return { present: false }
+      return { present: false, 原因: '读不到' }
+    }
   }
   async function 现态哈希(全) {
     let st
@@ -271,7 +356,7 @@ export function 造检查点(依赖 = {}) {
   async function 读点(id) {
     if (typeof id !== 'string' || !/^[A-Za-z0-9._-]+$/.test(id)) throw new Error('检查点编号不合法')
     const 全 = join(路.点(), id + '.json')
-    if (!existsSync(全)) throw new Error('找不到这个检查点：' + id)
+    if (!existsSync(全)) throw 带码('notfound', '找不到这个检查点：' + id)
     return JSON.parse(readFileSync(全, 'utf8'))
   }
   async function 删点(点) {
@@ -285,18 +370,40 @@ export function 造检查点(依赖 = {}) {
     const 天数 = Math.max(1, Number(设.保留天数) || 30)
     const 最早自动 = 全部.find((p) => p.kind === 'auto')
     const 最新安全 = [...全部].reverse().find((p) => p.kind === 'safety')
+    const 最新命令 = [...全部].reverse().find((p) => p.kind === 'cmd')
     const 要删 = new Set()
-    const 按份 = [...全部].sort((a, b) => Number(b.seq) - Number(a.seq))
-    for (let i = 份数; i < 按份.length; i += 1) 要删.add(按份[i].id)
+    // 分 kind 配额（2026-12-31）：命令点另给一份，不跟自动/手动/退前保护抢位子。
+    // 以前所有 kind 一起按 seq 排——命令点一起来，自动点会被挤掉；
+    // 而自动点是文件工具的救命网，不该让命令点把它顶没。
+    const 命令份数 = Math.max(1, Number(设.命令点保留份数) || 30)
+    const 非命令 = 全部.filter((p) => p.kind !== 'cmd').sort((a, b) => Number(b.seq) - Number(a.seq))
+    for (let i = 份数; i < 非命令.length; i += 1) 要删.add(非命令[i].id)
+    const 命令们 = 全部.filter((p) => p.kind === 'cmd').sort((a, b) => Number(b.seq) - Number(a.seq))
+    for (let i = 命令份数; i < 命令们.length; i += 1) 要删.add(命令们[i].id)
     const 线 = Date.now() - 天数 * 86400000
     for (const p of 全部) if (Date.parse(p.createdAt) < 线) 要删.add(p.id)
     if (最早自动) 要删.delete(最早自动.id)
     if (最新安全) 要删.delete(最新安全.id)
+    if (最新命令) 要删.delete(最新命令.id)
     const 留 = 全部.filter((p) => !要删.has(p.id))
     for (const p of 全部) if (要删.has(p.id)) await 删点(p)
     const 引用 = new Set()
     for (const p of 留) for (const e of (p.entries || [])) {
       for (const 态 of [e.before, e.after]) if (态?.present && 态.sha256) 引用.add(态.sha256)
+    }
+    // 待用的前像档也算引用（2026-12-31）：它还没变成点，对象不能先被回收掉。
+    // 一天前的残留（宿主崩了、命令没跑完）直接扔掉：命令老早跑完了，留着只是占地方。
+    if (existsSync(路.前像())) {
+      const 过线 = Date.now() - 86400000
+      for (const f of readdirSync(路.前像(), { withFileTypes: true })) {
+        if (!f.isFile()) continue
+        const 全 = join(路.前像(), f.name)
+        try {
+          if (statSync(全).mtimeMs < 过线) { unlinkSync(全); continue }
+          const 档 = JSON.parse(readFileSync(全, 'utf8'))
+          for (const e of (档.entries || [])) if (e.before?.present && e.before.sha256) 引用.add(e.before.sha256)
+        } catch (e) { 静默(e, '检查点') }
+      }
     }
     let 删对象 = 0
     if (existsSync(路.对象())) {
@@ -348,13 +455,19 @@ export function 造检查点(依赖 = {}) {
   async function 自动前像(参数 = {}) {
     const 设 = 设置()
     if (设.开 === false) return null
-    const { 会话号, 锚seq, 路径, 操作 = 'write', 内容 } = 参数
-    if (!仍有效(会话号, 锚seq)) return null
+    // 2026-12-31：原来这里还有个「内容」参数（调用方直接给新内容、不必先落盘），
+    // 三处调用方都不传它，那个分支是死代码——已连同 存盘内容字() 一起删掉。
+    const { 会话号, 锚seq, 路径, 操作 = 'write' } = 参数
+    // 没有锚点也是「不做」的一种。以前这里静默返回 null，工具以为存上了、什么都不说——
+    // 现在按跳过处理，把原因带出去，别让人以为有前像。
+    if (!仍有效(会话号, 锚seq)) return { key: '', path: String(路径 ?? ''), 跳过: true, 原因: '这一轮没有锚点（检查点轮为空），不入检查点' }
     if (typeof 路径 !== 'string' || 路径.trim() === '') return null
     const 全 = resolve(路径)
-    // 2026-12-31：自动前像也走跟手动打点一样的根校验。写工具已经被守门和挡宪法拦过一遍，
-    // 这里再核一次是纵深防御——自动前像 是导出的，插件直接调也能把允许范围外的文件存进库。
-    if (!根们.some((r) => 在根内(全, r))) throw new Error('路径不在允许范围内：' + 路径)
+    // 2026-12-31：根校验用「实例的根 ∪ 当前环境的根」，不只认建库那一刻的快照。
+    // 写工具已经被守门和挡宪法拦过一遍，这里再核一次是纵深防御——自动前像 是导出的，
+    // 插件直接调也能把允许范围外的文件存进库。
+    const 校验根们 = [...new Set([...根们, ...根集合(参数.环境)])]
+    if (!校验根们.some((r) => 在根内(全, r))) throw new Error('路径不在允许范围内：' + 路径)
     if (basename(全).toLowerCase() === '宪法.md') throw new Error('宪法不进检查点')
     return await 串行器(async () => {
       准备()
@@ -362,6 +475,14 @@ export function 造检查点(依赖 = {}) {
       if (s.entries.has(全)) return { key: 自动键(会话号, 锚seq), path: 全, 已记: true }
       if (s.pending.has(全)) return { key: 自动键(会话号, 锚seq), path: 全, 待写: true }
       const p = (v) => s.pending.set(全, v)
+      // 2026-12-31：排除目录也要查。以前只有手动打点与预览遍历查，
+      // 于是对 .检查点\...、node_modules\... 做 write_file/edit_file 会把库自己的东西存进库。
+      // 按敏感文件那样跳过（不拦写入），只是不进点。
+      if (路径含排除目录(全, 校验根们)) {
+        const 凭 = { key: 自动键(会话号, 锚seq), path: 全, 跳过: true, 原因: '排除目录不自动存', 操作 }
+        p({ 跳过: true, 凭 })
+        return 凭
+      }
       if (敏感名(全)) {
         const 凭 = { key: 自动键(会话号, 锚seq), path: 全, 跳过: true, 原因: '敏感文件不自动存', 操作 }
         p({ 跳过: true, 凭 })
@@ -387,7 +508,7 @@ export function 造检查点(依赖 = {}) {
       if (st.size > 限) throw new Error(`文件超过检查点单文件上限（${Math.round(限 / 1048576)}MB），没有写入：${全}`)
       let before
       try {
-        before = 内容 !== undefined ? await 存盘内容字(内容, 全) : await 存盘内容盘(全)
+        before = await 存盘内容盘(全)
       } catch (e) {
         s.pending.delete(全)
         throw e instanceof Error ? e : new Error(String(e))
@@ -484,6 +605,259 @@ export function 造检查点(依赖 = {}) {
       }
       return '已清空本轮挂账'
     })
+  }
+
+  // ── 命令覆盖（2026-12-31）──────────────────────────────────────
+  // 命令跑之前留一份「关键文件」的前像（落盘），命令跑完比对一遍：
+  //   变了 → 记一个 kind:'cmd' 的点（能退回去），并把改动说给模型和用户听；
+  //   没变 → 什么都不发生，不留噪音。
+  //
+  // 范围口径（2026-12-31 定）：跟着环境的根走，不跟守门那个「像在写」的启发式走。
+  //   守门判的是「这条命令看起来像在写什么」，`node -e "fs.writeFileSync(...)"` 就漏了；
+  //   检查点是安全网，宁可多看几个文件，也不能因为命令长得不像写就放过去。
+  //   白名单管「看哪些文件」，环境的根管「允许落在哪儿」。
+  function 关键模式们() {
+    const 设 = 设置()
+    const 们 = Array.isArray(设.关键文件) ? 设.关键文件 : []
+    return 们.filter((x) => typeof x === 'string' && x.trim() !== '')
+  }
+  function 模式解们(模式们, 基准根们) {
+    const 出 = []
+    for (const 原 of 模式们) {
+      const s = String(原).replace(/\\/g, '/').trim()
+      if (s === '') continue
+      const 全们 = []
+      if (/^[A-Za-z]:\//.test(s) || s.startsWith('/')) 全们.push(s)
+      else for (const 根 of 基准根们) 全们.push(join(根, ...s.split('/').filter(Boolean)))
+      for (const 全 of 全们) {
+        const 规 = 全.replace(/\\/g, '/')
+        const i = 规.search(/[*?]/)
+        let 枚根 = 规
+        let 余 = ''
+        if (i >= 0) {
+          const j = 规.lastIndexOf('/', i)
+          枚根 = j < 0 ? '' : 规.slice(0, j)
+          余 = 规.slice(j + 1)
+        }
+        // 深：这个图样要往下钻几层才算数（`*/权限.json` 是一层，`**` 是无限）。
+        const 深 = 余.includes('**') ? Infinity : (余.match(/\//g) || []).length
+        出.push({ 正则: 路径正则(规), 枚根: 枚根 === '' ? '' : resolve(枚根), 深 })
+      }
+    }
+    return 出
+  }
+  function 枚举关键文件(解们) {
+    const 出 = new Set()
+    for (const m of 解们) {
+      if (!m.枚根) continue
+      let st
+      try { st = lstatSync(m.枚根) } catch (e) { continue }
+      if (st.isFile()) {
+        if (m.正则.test(规整路(m.枚根))) 出.add(m.枚根)
+        continue
+      }
+      if (!st.isDirectory()) continue
+      const 递归 = (d, 层) => {
+        if (层 > m.深) return
+        let 项
+        try { 项 = readdirSync(d, { withFileTypes: true }) } catch (e) { return }
+        for (const it of 项) {
+          const 全 = join(d, it.name)
+          if (it.isSymbolicLink()) continue
+          if (it.isDirectory()) {
+            if (是排除目录(it.name)) continue
+            递归(全, 层 + 1)
+            continue
+          }
+          if (!it.isFile()) continue
+          if (m.正则.test(规整路(全))) 出.add(全)
+        }
+      }
+      递归(m.枚根, 0)
+    }
+    return [...出]
+  }
+
+  /**
+   * 命令前像（2026-12-31）：命令跑之前把关键文件存一份下来。
+   * 落盘（不是内存）：后台任务可能跨轮次才跑完，宿主也可能中间重启。
+   */
+  async function 命令前像(参数 = {}) {
+    const 设 = 设置()
+    if (设.开 === false) return { 跳过: true, 原因: '检查点关着' }
+    if (设.命令覆盖 === false) return { 跳过: true, 原因: '命令覆盖关着（配置 检查点.命令覆盖=false）' }
+    const 模式们 = 关键模式们()
+    if (模式们.length === 0) return { 跳过: true, 原因: '没有配关键文件清单' }
+    const 环境 = 参数.环境 ?? null
+    const 根集合们 = [...new Set([...根们, ...根集合(环境)])]
+    // 库目录要先备好：存对象要往 .检查点\\tmp 里落临时文件，目录后建就拷不进去。
+    准备()
+    const 解们 = 模式解们(模式们, 根集合们)
+    const 文件们 = 枚举关键文件(解们)
+    const 上限 = Math.max(1, Number(设.关键文件上限) || 500)
+    const 单限 = Math.max(1, Number(设.单文件上限MB) || 50) * 1024 * 1024
+    const entries = []
+    const skipped = []
+    for (const 全 of 文件们.slice(0, 上限)) {
+      if (!根集合们.some((r) => 在根内(全, r))) { skipped.push({ path: 全, reason: '不在允许范围内' }); continue }
+      if (敏感名(全)) { skipped.push({ path: 全, reason: '敏感文件不存' }); continue }
+      if (路径含排除目录(全, 根集合们)) { skipped.push({ path: 全, reason: '排除目录不存' }); continue }
+      const 态 = 元态(全)
+      if (!态.present) { skipped.push({ path: 全, reason: 态.原因 || '读不到' }); continue }
+      if (态.size > 单限) { skipped.push({ path: 全, reason: '单文件超过上限' }); continue }
+      try {
+        const before = await 存盘内容盘(全)
+        before.mtimeMs = Math.round(before.mtimeMs)
+        entries.push({ path: 全, before })
+      } catch (e) {
+        skipped.push({ path: 全, reason: String(e?.message ?? e) })
+      }
+    }
+    准备()
+    const 档 = {
+      id: '前像-' + 时标() + '-' + randomBytes(4).toString('hex'),
+      at: new Date().toISOString(),
+      会话号: String(参数.会话号 ?? ''),
+      命令: String(参数.命令 ?? ''),
+      编号: 参数.编号 ?? null,
+      模式们, 根们: 根集合们, entries, skipped,
+    }
+    try {
+      writeFileSync(join(路.前像(), 档.id + '.json'), JSON.stringify(档), 'utf8')
+    } catch (e) {
+      静默(e, '检查点')
+      return { 跳过: true, 原因: '前像档存不下：' + (e?.message ?? e) }
+    }
+    审计({ 动作: '命令前像', id: 档.id, 文件: entries.length, 跳过: skipped.length, 命令: String(参数.命令 ?? '').slice(0, 80) })
+    return { 档号: 档.id, 文件数: entries.length, 跳过数: skipped.length }
+  }
+
+  /** 前像用不上了就扔掉（比如命令压根没起来）。 */
+  async function 丢弃前像(档号) {
+    const 号 = String(档号 ?? '')
+    if (号 === '') return false
+    try { unlinkSync(join(路.前像(), 号 + '.json')); return true } catch (e) { 静默(e, '检查点'); return false }
+  }
+
+  /**
+   * 命令后校验（2026-12-31）：命令跑完，比一遍关键文件。
+   * 真变了 → 记一个 kind:'cmd' 的点（before 是命令前的内容，能退回去）。
+   * 没变 → 什么都不做，不留噪音。
+   */
+  async function 命令后校验(参数 = {}) {
+    const 设 = 设置()
+    if (设.开 === false) return null
+    const 号 = String(参数.档号 ?? '')
+    if (号 === '') return null
+    return await 串行器(async () => {
+      const 档路 = join(路.前像(), 号 + '.json')
+      if (!existsSync(档路)) return null      // 已经校过一遍了，或者前像丢了
+      let 档
+      try { 档 = JSON.parse(readFileSync(档路, 'utf8')) } catch (e) {
+        静默(e, '检查点')
+        try { unlinkSync(档路) } catch (e2) { 静默(e2, '检查点') }
+        return null
+      }
+      // 先删档：同一条命令只能校一次，重入直接当没有。
+      try { unlinkSync(档路) } catch (e) { 静默(e, '检查点') }
+      const 根集合们 = Array.isArray(档.根们) && 档.根们.length > 0 ? 档.根们 : 根们
+      const 解们 = 模式解们(档.模式们 || [], 根集合们)
+      const 现在们 = 枚举关键文件(解们)
+      const 前表 = new Map((档.entries || []).map((e) => [e.path, e.before]))
+      const 改动 = []
+      for (const 全 of 现在们) {
+        const 前 = 前表.get(全)
+        const 态 = 元态(全)
+        if (!态.present) continue
+        if (前) {
+          // 先比元数据：大小和改写时间都没动，就别浪费一次哈希。
+          if (Number(前.size ?? 0) === 态.size && Number(前.mtimeMs ?? -1) === 态.mtimeMs) continue
+          const 现 = await 现态哈希(全)
+          if (!现.present || 现.sha256 === 前.sha256) continue   // 内容其实没变（只是被摸了一下）
+          改动.push({ path: 全, before: 前, after: 现, ops: 1 })
+        } else {
+          // 命令前没有、现在有：命令新建的文件。
+          const 现 = await 现态哈希(全)
+          if (!现.present) continue
+          改动.push({ path: 全, before: { present: false }, after: 现, ops: 1 })
+        }
+      }
+      // 命令前有、现在没有：被删掉的文件。
+      for (const [全, 前] of 前表) {
+        if (元态(全).present) continue
+        改动.push({ path: 全, before: 前, after: { present: false }, ops: 1 })
+      }
+      const 命令 = String(档.命令 ?? '')
+      if (改动.length === 0) {
+        审计({ 动作: '命令后校验', 档号: 号, 结论: '关键文件没变', 命令: 命令.slice(0, 80) })
+        return { 改动数: 0, 点号: null, 文件们: [] }
+      }
+      const 短 = 命令.replace(/\s+/g, ' ').trim().slice(0, 40)
+      const 点 = await 新建点({
+        kind: 'cmd', title: '命令 · ' + (短 || '未命名'), session: String(档.会话号 ?? ''), anchorSeq: null,
+        source: 'cmd', trigger: '命令前像', scope: null, complete: true,
+        entries: 改动, skipped: 档.skipped || [],
+        extra: { 命令: 命令.slice(0, 400), 编号: 档.编号 ?? null, 退出码: 参数.退出码 ?? null },
+      })
+      try { await 清旧内() } catch (e) { 静默(e, '检查点') }
+      审计({ 动作: '命令改动了关键文件', 档号: 号, 点号: 点.id, 文件: 改动.map((x) => x.path), 命令: 命令.slice(0, 80), 退出码: 参数.退出码 ?? null })
+      try { 发事件({ kind: 'checkpoint', 动作: '建档', 点: 轻点(点), 会话号: 点.session }) } catch (e) { 静默(e, '检查点') }
+      return { 改动数: 改动.length, 点号: 点.id, 文件们: 改动.map((x) => x.path), 点: 轻点(点) }
+    })
+  }
+
+  // ── 关键文件清单：试算与改写（2026-12-31）────────────────────────
+  /**
+   * 试算（2026-12-31）：给一条（或一组）图样，算它现在认到哪些文件。
+   * 白名单最大的坑是写错了还默默不保护——所以加一条之前，先让它说说自己认到几个。
+   */
+  async function 试算关键(参数 = {}) {
+    const 模式们 = Array.isArray(参数.模式们) ? 参数.模式们.filter((x) => typeof x === 'string' && x.trim() !== '') : []
+    const 根集合们 = [...new Set([...根们, ...根集合(参数.环境 ?? null)])]
+    const 出 = []
+    for (const 原 of 模式们) {
+      const 解们 = 模式解们([原], 根集合们)
+      const 命中 = 解们.length > 0 ? 枚举关键文件(解们) : []
+      出.push({
+        图样: String(原),
+        命中数: 命中.length,
+        样例: 命中.slice(0, 6),
+        解到: 解们.length > 0 ? 解们[0].枚根 : '',
+        有解: 解们.length > 0,
+      })
+    }
+    return 出
+  }
+  /** 校清单：一堆图样，干净、有限、不重复。 */
+  function 校清单(们) {
+    const 出 = []
+    const 跳过 = []
+    for (const 原 of (Array.isArray(们) ? 们 : [])) {
+      if (typeof 原 !== 'string') { 跳过.push({ 图样: String(原), 原因: '不是文字' }); continue }
+      const s = 原.trim()
+      if (s === '') continue
+      if (s.length > 200) { 跳过.push({ 图样: s.slice(0, 40) + '…', 原因: '太长' }); continue }
+      if (s.includes('\0')) { 跳过.push({ 图样: s, 原因: '含非法字符' }); continue }
+      if (出.includes(s)) continue
+      出.push(s)
+      if (出.length >= 100) { 跳过.push({ 图样: '…', 原因: '清单最多 100 条' }); break }
+    }
+    return { 清单: 出, 跳过 }
+  }
+  /**
+   * 改清单（2026-12-31）：写配置 + 回一份试算。
+   * 写配置.json 这件事归宿主（文件在宿主手里），核心只管校、算、传话。
+   * 注意：谁调用这个函数，谁就得先拿到用户的批准——这里不设闸，
+   * 闸在守门/审批那一层（模型那条路见 插件/检查点 的 checkpoint_protect）。
+   */
+  async function 改清单(参数 = {}) {
+    const { 清单, 跳过 } = 校清单(参数.清单)
+    if (typeof 当前依赖.改配置 !== 'function') throw new Error('这个环境不支持改清单（配置不在宿主手里）')
+    const 保存 = 当前依赖.改配置({ 关键文件: 清单 })
+    审计({ 动作: '改关键文件清单', 条数: 清单.length, 清单 })
+    const 试算 = await 试算关键({ 模式们: 清单, 环境: 参数.环境 })
+    try { 发事件({ kind: 'checkpoint', 动作: '改清单', 清单, 试算 }) } catch (e) { 静默(e, '检查点') }
+    return { 清单, 试算, 跳过, 保存: 保存 ?? null }
   }
 
   async function 手动打点(参数 = {}) {
@@ -614,13 +988,22 @@ export function 造检查点(依赖 = {}) {
       const 最后 = new Map()
       if (点.kind === 'auto') {
         const 全部 = await 读全部点()
-        const 后 = 全部.filter((p) => p.kind === 'auto' && Number(p.seq) >= Number(点.seq)).sort((a, b) => Number(a.seq) - Number(b.seq))
+        // 2026-12-31：自动点链只串同一个会话的。点的 seq 是检查点库内全局递增的，
+        // 库共享时（多会话各自账本、同一工作篮）不按会话限会把别的会话的改动也拉进来。
+        const 同会话 = (p) => 点.session === '' || p.session === 点.session
+        const 后 = 全部.filter((p) => p.kind === 'auto' && Number(p.seq) >= Number(点.seq) && 同会话(p)).sort((a, b) => Number(a.seq) - Number(b.seq))
         for (const q of 后) for (const e of (q.entries || [])) {
           if (!目标.has(e.path)) 目标.set(e.path, e.before)
           最后.set(e.path, e.after)
         }
       } else {
-        for (const e of (点.entries || [])) { 目标.set(e.path, e.before); 最后.delete(e.path) }
+        for (const e of (点.entries || [])) {
+          目标.set(e.path, e.before)
+          // 命令点（kind:'cmd'，2026-12-31）：拿命令跑完那一刻的状态当「最新」，
+          // 命令之后又被改过的文件就算外部改动，默认不覆盖。
+          if (点.kind === 'cmd' && e.after) 最后.set(e.path, e.after)
+          else 最后.delete(e.path)
+        }
       }
       const 范围新 = new Set()
       const 跳过 = []
@@ -638,7 +1021,7 @@ export function 造检查点(依赖 = {}) {
         try { 现 = await 现态哈希(全) } catch (e) { 跳过.push({ path: 全, reason: '现在读不了：' + (e?.message ?? e) }); continue }
         if (现.原因) { 跳过.push({ path: 全, reason: 现.原因 }); continue }
         let 被外改 = false
-        if (点.kind === 'auto') {
+        if (点.kind === 'auto' || 点.kind === 'cmd') {
           const 记 = 最后.get(全)
           if (记 && !同态(现, 记)) { 被外改 = true; 外部 = true }
         }
@@ -666,7 +1049,9 @@ export function 造检查点(依赖 = {}) {
         for (const [k, v] of 令牌表) if (v.expiresAt <= Date.now()) 令牌表.delete(k)
       }
       const 语义 = 点.kind === 'auto' ? '撤销这一轮及之后由文件工具产生的改动' :
-        (点.kind === 'safety' ? '回到退回前保护时的内容' : '把下面这些文件恢复为打点时的内容；当时不存在、后来新建的也会删掉')
+        (点.kind === 'safety' ? '回到退回前保护时的内容' :
+          (点.kind === 'cmd' ? '把这条命令改过的文件恢复成命令跑之前的样子；命令新建的文件会删掉'
+            : '把下面这些文件恢复为打点时的内容；当时不存在、后来新建的也会删掉'))
       return {
         ok: true, pointId: 点.id, kind: 点.kind, token, actions, counts, externalChanged: 外部,
         强制外部覆盖: 强制, skipped: 跳过, message: 可动 ? null : '没有需要退回的改动',
@@ -679,10 +1064,10 @@ export function 造检查点(依赖 = {}) {
   async function 确认退(令牌, 选项 = {}) {
     return await 串行器(async () => {
       const 票 = 令牌表.get(令牌)
-      if (!票) throw new Error('确认令牌无效、已过期或已经用过，请重新预览')
-      if (票.expiresAt <= Date.now()) { 令牌表.delete(令牌); throw new Error('确认令牌已过期，请重新预览') }
+      if (!票) throw 带码('conflict', '确认令牌无效、已过期或已经用过，请重新预览')
+      if (票.expiresAt <= Date.now()) { 令牌表.delete(令牌); throw 带码('conflict', '确认令牌已过期，请重新预览') }
       if (选项.同意 === false) { 令牌表.delete(令牌); return { ok: false, cancelled: true, 同意: false } }
-      if (票.强制 && 选项.强制 !== true) throw new Error('这次预览带强制外部覆盖，确认时也要明确强制')
+      if (票.强制 && 选项.强制 !== true) throw 带码('conflict', '这次预览带强制外部覆盖，确认时也要明确强制')
       const 来源 = 选项.来源 ?? 'ui'
       const 会话号 = String(选项.会话号 ?? '')
       令牌表.delete(令牌)
@@ -690,7 +1075,7 @@ export function 造检查点(依赖 = {}) {
       for (const a of 票.actions) {
         let 现
         try { 现 = await 现态哈希(a.path) } catch (e) { 现 = { present: false, 原因: '读取失败' } }
-        if (现.原因 || !同态(现, a.current)) throw new Error('预览之后文件又变了，请重新预览：' + basename(a.path))
+        if (现.原因 || !同态(现, a.current)) throw 带码('conflict', '预览之后文件又变了，请重新预览：' + basename(a.path))
         if (a.action === 'restore' && (!a.target?.present || !(await 对象完好(a.target)))) throw new Error('备份对象缺失或损坏：' + basename(a.path))
       }
       const 要动 = 票.actions.filter((a) => a.action === 'restore' || a.action === 'delete')
@@ -710,7 +1095,7 @@ export function 造检查点(依赖 = {}) {
               throw new Error('退前自保内容存不下来，已中止：' + basename(a.path) + '（' + (e?.message ?? e) + '）')
             }
             if (!存态?.present || 存态.sha256 !== before.sha256 || 存态.size !== before.size) {
-              throw new Error('预览之后文件又变了，已中止：' + basename(a.path))
+              throw 带码('conflict', '预览之后文件又变了，已中止：' + basename(a.path))
             }
           }
           安entries.push({ path: a.path, before: 存态, ops: 0 })
@@ -832,9 +1217,24 @@ export function 造检查点(依赖 = {}) {
     return {
       开: 设置().开 !== false, 工作篮, 库目录: 库(), 点数: 全部.length,
       对象字节: 对象总字节(), 配置: 设置(),
-      点数明细: { auto: 全部.filter((p) => p.kind === 'auto').length, manual: 全部.filter((p) => p.kind === 'manual').length, safety: 全部.filter((p) => p.kind === 'safety').length },
+      命令覆盖: 设置().命令覆盖 !== false,
+      关键文件: 关键模式们(),
+      点数明细: {
+        auto: 全部.filter((p) => p.kind === 'auto').length,
+        manual: 全部.filter((p) => p.kind === 'manual').length,
+        safety: 全部.filter((p) => p.kind === 'safety').length,
+        cmd: 全部.filter((p) => p.kind === 'cmd').length,
+      },
     }
   }
+  /**
+   * 运行时改依赖（配置/根）。
+   * 2026-12-31：全仓没有调用方，但**保留**——它不是死代码，是留给「配置改了要立刻生效」
+   * 的那一步的接口。保留的理由：根校验已经不靠实例的根快照了（见 根集合()），
+   * 所以运行时改根**不会**让新前像漏收或误收；它现在只影响「哪些路径算在允许范围内」
+   * 这个边界，改不改都不影响安全网本身的正确性。
+   * 真要用的时候记得：改完要重新 造检查点()，否则实例里的 根们 还是旧的。
+   */
   function 改依赖(新) {
     当前依赖 = { ...当前依赖, ...(新 || {}) }
     if (新 && '配置' in 新) 配置源 = 新.配置
@@ -848,6 +1248,7 @@ export function 造检查点(依赖 = {}) {
   }
   return {
     自动前像, 自动记后, 收尾轮, 手动打点, 列点, 取点, 预览退, 确认退, 检查点工具退, 答检查点询问: 答询问, 清旧, 看状态, 看配置: 配置对象, 改依赖,
+    命令前像, 命令后校验, 丢弃前像, 试算关键, 改清单,
   }
 }
 
@@ -857,12 +1258,26 @@ export function 设检查点依赖(依赖 = {}) {
   return 当前实例
 }
 export function 取检查点实例() { return 当前实例 }
+/**
+ * 取这次调用该用的检查点实例（2026-12-31）。
+ * 优先用上下文里那一份（每根一份），没有就用宿主那一份。
+ * 把「实例从哪来」从「硬读模块级单例」改成「走上下文」——
+ * 将来多会话各自一份检查点时，只要在各自的 ctx / 工具服务上挂 检查点 就行，调用方不用再改。
+ */
+export function 取实例(上下文) { return 上下文?.检查点 ?? 当前实例 }
 function 实例() {
   if (!当前实例) throw new Error('检查点还没初始化')
   return 当前实例
 }
 export async function 自动前像(...args) { return 当前实例 ? 当前实例.自动前像(...args) : null }
 export async function 自动记后(...args) { return 当前实例 ? 当前实例.自动记后(...args) : null }
+// 命令覆盖（2026-12-31）：前像留档 + 跑完比对，模块级出口跟其他函数一个路子。
+export async function 命令前像(...args) { return 当前实例 ? 当前实例.命令前像(...args) : null }
+export async function 命令后校验(...args) { return 当前实例 ? 当前实例.命令后校验(...args) : null }
+export async function 丢弃前像(...args) { return 当前实例 ? 当前实例.丢弃前像(...args) : false }
+// 关键文件清单（2026-12-31）：试算与改写。
+export async function 试算关键(...args) { return 实例().试算关键(...args) }
+export async function 改清单(...args) { return 实例().改清单(...args) }
 export async function 收尾轮(...args) { return 当前实例 ? 当前实例.收尾轮(...args) : null }
 export async function 手动打点(...args) { return 实例().手动打点(...args) }
 export async function 列点(...args) { return 实例().列点(...args) }

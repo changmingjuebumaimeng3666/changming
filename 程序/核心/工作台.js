@@ -18,7 +18,7 @@ import { 有可写根, 在可写根内 } from './可写根.js'
 import { 静默 } from './日志.js'
 import { 看管理端口 } from './管理口.js'
 import { 默认环境 } from './环境.js'
-import { 自动前像, 自动记后 } from './检查点.js'
+import { 取实例 } from './检查点.js'
 
 const 本目录 = dirname(fileURLToPath(import.meta.url))
 const 执行进程 = join(本目录, '工作台-进程.mjs')
@@ -226,20 +226,24 @@ export async function 干活(请求, 选项 = {}) {
     const 本次环 = 本次选项.环境 ?? 默认环境
     const 全 = resolve(本次环.地盘根, String(本次请求?.路径 ?? ''))
     let 凭 = null
+    // 2026-12-31：实例从选项/上下文取（每根一份），不再硬读模块级单例。
+    // 没有检查点实例时不拦写，但要留痕（写不是前像的前提）。
+    const 检 = 本次选项.检查点 ?? 取实例(本次选项)
     try {
-       凭 = await 自动前像({ 会话号: 本次选项.会话号 ?? '', 锚seq: 本次选项.检查点轮 ?? null, 路径: 全, 操作: 'write_file' })
+       凭 = 检 ? await 检.自动前像({ 会话号: 本次选项.会话号 ?? '', 锚seq: 本次选项.检查点轮 ?? null, 路径: 全, 操作: 'write_file', 环境: 本次环 }) : null
     } catch (e) {
       return { 错误: '被拦住了：检查点没存上（' + (e?.message ?? e) + '）；文件未改动。' }
     }
     const 回 = await 干活一次(本次请求, 本次选项)
     const 成 = !回?.错误
     try {
-      await 自动记后(凭, { 成功: 成, 操作: 'write_file' })
+      if (检) await 检.自动记后(凭, { 成功: 成, 操作: 'write_file' })
     } catch (e) {
       if (成) 回.结果 = String(回?.结果 ?? '') + '\n检查点没记上：' + (e?.message ?? e)
       静默(e, '工作台')
     }
-    if (成 && 凭?.跳过) 回.结果 = String(回?.结果 ?? '') + '\n（检查点没存：' + (凭.原因 || '敏感文件不自动存') + '）'
+    if (成 && !检) 回.结果 = String(回?.结果 ?? '') + '\n（检查点没存：这次没有可用的检查点实例）'
+    else if (成 && 凭?.跳过) 回.结果 = String(回?.结果 ?? '') + '\n（检查点没存：' + (凭.原因 || '敏感文件不自动存') + '）'
     return 回
   }
   const 一次 = await 带检查一次(请求, 这次选项)

@@ -47,10 +47,12 @@ export function 检查点确认框({ 初件, 关, 通知 }) {
         通知?.('已同意退回，长命正在处理')
         关?.()
       } else {
-        const d = await 调检查点('/checkpoints/restore', { token: 令牌, forceExternal: 已强制 })
-        设结果(d.result ?? { ok: true })
+        // 2026-12-31：退回可能只成一部分——让顶层 ok:false 也把 result 带回来，
+        // 下面按 结果.ok 决定红绿并逐条列失败项，而不是抛成一句「接口失败」丢掉明细。
+        const d = await 调检查点('/checkpoints/restore', { token: 令牌, forceExternal: 已强制 }, { 允许失败: true })
+        设结果(d.result ?? { ok: d.ok !== false, message: String(d.error ?? '检查点已退回') })
         发检查点事件({ 类型: '刷新' })
-        通知?.(d.result?.message ?? '检查点已退回')
+        通知?.(d.result?.message ?? d.error ?? '检查点已退回')
       }
     } catch (e) {
       设错(String(e?.message ?? e))

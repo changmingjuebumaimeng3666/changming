@@ -45,7 +45,7 @@ export function 注册任务(表) {
         回(res, { ok: false, 错误: r.错误 })
         return
       }
-      回(res, { ok: true, 编号: r.编号, 状态: r.状态, 跑了: r.跑了, 输出: r.输出 })
+      回(res, { ok: true, 编号: r.编号, 状态: r.状态, 退出码: r.退出码 ?? null, 跑了: r.跑了, 输出: r.输出 })
     } catch (e) {
       回(res, { ok: false, 错误: String(e?.message ?? e) }, 500)
     }

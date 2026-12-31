@@ -55,7 +55,10 @@ export default {
       async ({ id }) => {
         const r = 读(String(id))
         if (r?.错误) return r.错误
-        const 头 = `状态：${r.状态}　编号：${r.编号 ?? id}`
+        // 退出码（2026-12-31）单独摆出来：状态字符串里那层「出错（码 N）」是给人看的，
+        // 模型要判断「这条命令正常结束没有」得有一个数可读。
+        const 码 = r.退出码 === null || r.退出码 === undefined ? '还在跑或没有退出码' : String(r.退出码)
+        const 头 = `状态：${r.状态}　退出码：${码}　编号：${r.编号 ?? id}`
         return 头 + '\n\n' + String(r.输出 ?? '')
       },
       { 用法: '取后台结果用 read_job，别用 echo 去等。', 超时: 15000 }

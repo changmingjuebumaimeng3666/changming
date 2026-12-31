@@ -8,7 +8,7 @@ import { 展开标记 } from './工具定义/工具-记忆.js'
 import { 判该补 } from './触发.js'
 import { 造请求, 补这一圈的悬空 } from './配平.js'
 import { 静默 } from './日志.js'
-import { 收尾轮 } from './检查点.js'
+import { 取实例 } from './检查点.js'
 
 /**
  * 干活拐了弯，补捞两条 (2026-11-30)。
@@ -292,7 +292,7 @@ export async function 跑工具循环({ 会话, 稳定, 带用法, 选项, ctx, 
       会话.append('assistant/message', { message: { content: [{ type: 'text', text: 回复 }] }, reasoning: 思考全文 })
     }
   } finally {
-    try { await 收尾轮({ 会话号, 锚seq }) } catch (e) { 静默(e, '检查点') }
+    try { await (ctx?.检查点 ?? 取实例())?.收尾轮({ 会话号, 锚seq }) } catch (e) { 静默(e, '检查点') }
   }
 
   return { 回复, 圈数 }

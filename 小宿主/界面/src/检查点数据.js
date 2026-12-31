@@ -17,8 +17,10 @@ export function 订检查点(回) {
   return () => { 订户们.delete(回) }
 }
 
-/** 调检查点接口：非 2xx 或 ok:false 都抛成带人话的 Error。 */
-export async function 调检查点(路径, 体) {
+/** 调检查点接口：非 2xx 或 ok:false 都抛成带人话的 Error。
+ *  选项.允许失败=true：只认 HTTP 状态，顶层 ok:false 不抛——退回是逐项的，
+ *  部分失败也要把 result 明细带回来逐条列，不能只给一句「接口失败」丢掉明细。 */
+export async function 调检查点(路径, 体, 选项 = {}) {
   let r
   try {
     r = await fetch(接口(路径), 体 === undefined ? undefined : {
@@ -29,11 +31,11 @@ export async function 调检查点(路径, 体) {
   }
   let d
   try { d = await r.json() } catch { throw new Error('宿主的检查点接口回了一份看不懂的东西') }
-  if (!r?.ok || d?.ok === false) throw new Error(String(d?.error ?? d?.错误 ?? ('检查点接口失败（' + (r?.status ?? '?') + '）')))
+  if (!r?.ok || (d?.ok === false && 选项?.允许失败 !== true)) throw new Error(String(d?.error ?? d?.错误 ?? ('检查点接口失败（' + (r?.status ?? '?') + '）')))
   return d
 }
 
-export const 类名表 = { auto: '自动', manual: '手动', safety: '退前保护' }
+export const 类名表 = { auto: '自动', manual: '手动', safety: '退前保护', cmd: '命令' }
 export const 动作表 = { restore: '恢复', delete: '删除', noop: '不变' }
 
 export function 时字(t) {
