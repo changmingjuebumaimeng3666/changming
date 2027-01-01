@@ -29,12 +29,28 @@ function 今天() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
-/** 运行号：run-日期-时间-序号。人和程序都认得。 */
+/**
+ * 运行号：run-日期-时间-毫秒-序号。人和程序都认得。
+ *
+ * 毫秒是 2027-01-01 加的：以前只有「日期-时分秒-序号」，而序号在每个宿主进程里都从 01 开始。
+ * 一批任务每条一个宿主（排队的规矩：一条一个会话、一份运行记录），两个宿主在同一秒里收工，
+ * 就写出同一个文件名——后写的把前写的盖掉，三条任务的记录只剩两份。
+ * CI 上跑得快，真撞上过（0022fbe 那次 CI 就红在这条断言上）。
+ *
+ * @param {{时刻?: Date|number|string, 序号?: number}} 选
+ * @returns {string} 运行号
+ */
+export function 造运行号({ 时刻 = new Date(), 序号 = 1 } = {}) {
+  const d = 时刻 instanceof Date ? 时刻 : new Date(时刻)
+  const p = (v) => String(v).padStart(2, '0')
+  const 毫 = String(d.getMilliseconds()).padStart(3, '0')
+  return `run-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${毫}-${p(序号)}`
+}
+
+/** 造号：进程内序号自增。 */
 function 造号() {
   序号 += 1
-  const d = new Date()
-  const p = (v) => String(v).padStart(2, '0')
-  return `run-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${String(序号).padStart(2, '0')}`
+  return 造运行号({ 时刻: new Date(), 序号 })
 }
 
 /**
@@ -115,17 +131,34 @@ export function 收运行(记录, 判决 = {}, 会话 = null) {
   for (const 指 of Object.values(记.指针 ?? {})) {
     if (指 && typeof 指 === 'object') 指.轮 = 记.轮
   }
-  落盘(记)
+  写运行记录(记)
   if (当前 === 记) 当前 = null
   return 记
 }
 
-/** 落盘：家\自留地\日志\运行\run-<号>.json */
-function 落盘(记) {
+/**
+ * 落盘：家\自留地\日志\运行\run-<号>.json
+ *
+ * 撞名不覆盖（2027-01-01）：同一个运行号只能有一份记录——
+ * 撞上了就给文件加个后缀，运行号也跟着改（这样按号还能查得到）。
+ * 记录是判决，判决不许被盖掉。
+ *
+ * @param {object} 记 运行记录
+ * @returns {boolean} 写成了没有
+ */
+export function 写运行记录(记) {
   try {
     const 目 = join(记.家根, '自留地', '日志', '运行')
     mkdirSync(目, { recursive: true })
-    writeFileSync(join(目, 记.运行号 + '.json'), JSON.stringify(记, null, 2) + '\n', 'utf8')
+    const 号 = String(记.运行号 ?? '')
+    let 名 = 号 + '.json'
+    let 份 = 1
+    while (existsSync(join(目, 名))) {
+      份 += 1
+      名 = 号 + '-' + 份 + '.json'
+    }
+    if (份 > 1) 记.运行号 = 号 + '-' + 份
+    writeFileSync(join(目, 名), JSON.stringify(记, null, 2) + '\n', 'utf8')
     return true
   } catch { return false }
 }

@@ -67,6 +67,9 @@ test('端到端：排队跑三条任务，两成一败，退出码 8，明细逐
     // 三条任务三个会话：上下文互不相见
     const 会话号们 = new Set(体.任务们.map((t) => String(t.会话号)))
     assert.equal(会话号们.size, 3, '三条任务三个会话：' + [...会话号们].join('、'))
+    // 三条任务三个运行号：撞名就会把记录盖掉（CI 上真撞过）
+    const 运行号们 = new Set(体.任务们.map((t) => String(t.运行号)))
+    assert.equal(运行号们.size, 3, '三条任务三个运行号：' + [...运行号们].join('、'))
     // 每条一份运行记录
     const 记目录 = join(家, '自留地', '日志', '运行')
     assert.ok(existsSync(记目录), '运行记录目录在')
