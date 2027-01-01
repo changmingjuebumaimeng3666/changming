@@ -23,6 +23,14 @@ function 今天() {
 
 /** 往今天的花费账里塞一笔，把闸顶过去（模拟「今天已经花超了」）。 */
 function 顶过闸(宿主, 元 = 99) {
+  // 塞在**钱包**那本账上：闸看的是钱包（花费记在钱包那儿，闸就得看那本）。
+  const 目 = join(宿主.钱包根, '自留地', '日志')
+  mkdirSync(目, { recursive: true })
+  writeFileSync(join(目, `花费-${今天()}.jsonl`), JSON.stringify({ 时: Date.now(), 元, 来源: '测试' }) + '\n', 'utf8')
+}
+
+/** 往家根那本账里塞一笔——那是隔离家的账，不是钱包的账，闸不该看它。 */
+function 塞家根(宿主, 元 = 99) {
   const 目 = join(宿主.临时, '家', '自留地', '日志')
   mkdirSync(目, { recursive: true })
   writeFileSync(join(目, `花费-${今天()}.jsonl`), JSON.stringify({ 时: Date.now(), 元, 来源: '测试' }) + '\n', 'utf8')
@@ -82,5 +90,15 @@ test('端到端：跑一轮.mjs 撞上预算闸，进程退出码是 3', async (
     const 体 = JSON.parse(String(出.标准输出))
     assert.equal(体.退出码, 3, '结果里的退出码也是 3')
     assert.equal(体.状态, '超预算', '状态是超预算')
+  })
+})
+
+test('端到端：钱记在家根那本账上不算数——闸看的是钱包（2027-01-01 收口）', async () => {
+  await 用宿主([{ 正文: '该跑就跑。' }], async (宿主) => {
+    塞家根(宿主) // 99 元记在隔离家那本账上（不是钱包那本）
+    const 答 = await 宿主.发('/chat', { messages: [{ role: 'user', content: '说句话' }] })
+    const 文 = await 答.text()
+    assert.equal(答.status, 200, '家根那本账闸不看：不是 429')
+    assert.ok(宿主.模型请求们.length > 0, '模型确实被调了（闸没拦）：' + 文.slice(0, 400))
   })
 })

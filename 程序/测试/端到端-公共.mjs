@@ -301,6 +301,10 @@ export async function 起宿主({ 剧本 = [{ 正文: '好。' }], 根 = null, �
   const 地盘 = join(临时, '工作篮')
   const 会话 = join(临时, 'sessions')
   const 日志 = join(临时, 'logs')
+  // 钱包（2027-01-01）：测试的钱包必须隔开——测试一个字节都不碰生产那本账。
+  // 宿主默认的钱包跟着真家根走（临时家 → 临时钱包），这里再显式指一次，
+  // 免得哪天 真家根 的算法一变、测试就写进生产账本。
+  const 钱包 = join(临时, '钱包')
   if (建目录) {
     for (const 目 of [家, join(家, '人格'), 地盘, 会话, 日志, join(临时, '临时')]) {
       mkdirSync(目, { recursive: true })
@@ -331,6 +335,7 @@ export async function 起宿主({ 剧本 = [{ 正文: '好。' }], 根 = null, �
         DSH_ALLOW_ROOT: 临时,
         DSH_SESSIONS: 会话,
         DSH_LOG_DIR: 日志,
+        DSH_WALLET_ROOT: 钱包,
         DSH_HEARTBEAT: '0',
         DSH_SANDBOX: '0',
         DEEPSEEK_BASE_URL: `http://127.0.0.1:${假端口}/v1`,
@@ -363,6 +368,7 @@ export async function 起宿主({ 剧本 = [{ 正文: '好。' }], 根 = null, �
   const 宿主 = {
     临时,
     端口,
+    钱包根: 钱包,
     模型请求们: 假.请求们,
     日志: () => 输出,
     取: (路) => fetch(基 + 路),
