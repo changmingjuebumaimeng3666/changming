@@ -13,7 +13,8 @@ import { 查门禁, 挂安全头 } from './宿主/门禁.js'
 import { 账本库, 读会话元, 写会话元 } from './宿主/账本.js'
 import { 设推送, 断推送, 发出去, 问页面, 问页面一句, 答审批, 答问题, 有听众 } from './宿主/推送.js'
 import { 占轮锁, 放轮锁, 强制放轮锁, 叫停当前, 取轮锁状态, 轮被叫停 } from './宿主/轮锁.js'
-import { 起运行, 收运行 } from './宿主/运行记录.js'
+import { 起运行, 收运行, 最近运行 } from './宿主/运行记录.js'
+import { 跑一轮无头 } from './宿主/无头.js'
 import { 建根, 服务说明, 看体检, 放根 } from './应用.js'
 import { 跑一轮 } from '../程序/核心/一轮.js'
 import { 干活 } from '../程序/核心/干活.js'
@@ -27,6 +28,7 @@ import { 启动记, 兜住崩溃, info, warn, 静默, error as 日志错, 最近
 import { 查模型, 记模型结果 } from '../程序/核心/探活.js'
 import { 算这一轮, 记一笔, 看预算, 默认单价, 查单价, 今天花了 } from '../程序/核心/花费.js'
 import { 守闸, 是超预算 } from '../程序/核心/预算闸.js'
+import { 展开档 } from '../程序/核心/授权档.js'
 import { 做守门 } from '../程序/核心/守门.js'
 import { 看全部 as 看能力们, 拨 as 拨能力 } from '../程序/核心/插件表.js'
 import { 设问答 } from '../程序/核心/问答.js'
@@ -114,6 +116,18 @@ if (位置.__配置坏了) {
 }
 const SESSIONS = process.env.DSH_SESSIONS || join(ROOT, 'sessions')   // 2026-12-12：测试可以把它指到临时目录
 
+// 无头模式（2027-01-01）：DSH_HEADLESS=任务 → 不监听端口，进程内跑一轮，跑完就退。
+// 常驻形态是为「人在旁边」设计的；无头要的是另一头：一条命令进去，一次任务出来。
+const 无头任务 = String(process.env.DSH_HEADLESS ?? '').trim()
+const 无头档 = String(process.env.DSH_HEADLESS_档 ?? '对话').trim()
+const 无头允许 = String(process.env.DSH_HEADLESS_允许 ?? '') === '1'
+const 无头超时毫秒 = Math.max(5, Number(process.env.DSH_HEADLESS_超时 ?? 900)) * 1000
+if (无头任务 !== '') {
+  // 无头模式：stdout 只放答案（这是市面上的无头入口都在守的约定），
+  // 别的全走 stderr——宿主启动那一路的日志别混进答案里。
+  console.log = (...args) => console.error(...args)
+}
+
 // 首启自举（2026-12-13）：把该有的目录建出来；配置里的根没了（搬盘/换机器）就按当前目录重设。
 // 放在最前面：后面所有路径都从 位置 推，位置得先对。
 const 首启 = 首启整家({
@@ -169,9 +183,18 @@ const 费用来源 = 配置根 !== ROOT ? '无头' : '对话'
 // 隔离实例的家在别处，从家推会推出外头的目录，所以改成从代码根推（2027-01-01）。
 const 长命根 = resolve(ROOT, '..')
 // 可写根（2026-12-12）：写落在这些目录之外要点头。配置里写了就用它，没写按默认这套。
-const 可写根们 = (Array.isArray(位置.可写根) && 位置.可写根.length > 0)
+const 默认可写根们 = (Array.isArray(位置.可写根) && 位置.可写根.length > 0)
   ? 位置.可写根
   : [工作篮, 假家根, resolve(真家根, '自留地'), join(假家根, '人格')]
+// 授权档（2027-01-01）：三档落在「可写根 + 审批策略 + 沙箱开关」这三个输入上。
+// 配置里没有「授权档」节点时按工作区档算——跟以前一个样。
+const 授权档 = 展开档(位置.授权档, {
+  可写根们: 默认可写根们,
+  审批策略: String(位置.审批策略 ?? '问'),
+  沙箱开: 位置.沙箱开 === true,
+  家根: 真家根,
+})
+const 可写根们 = 授权档.可写根们
 
 function dayStr(date = new Date()) {
   const p = (v) => String(v).padStart(2, '0')
@@ -250,9 +273,11 @@ const 选项 = {
   家根: 假家根,
   // 临时根（2027-01-01）：跟着地盘走，不跟着代码根走——隔离实例的临时产物该在它自己家里。
   临时根: join(resolve(位置.地盘, '..'), '临时'),
-  审批策略: String(位置.审批策略 ?? '问'),
+  审批策略: 授权档.审批策略,
   // 写闸（2026-12-12）：允许根管读，可写根管写
   可写根: 可写根们,
+  // 只读档（2027-01-01）：所有写都算越界——跟可写根名单是两条轴。
+  只读: 授权档.只读,
   // 水位真数要动态读：心跳和对话一样，后置挂账认的是这一轮主调用刚回来的数，
   // 不是上一轮的旧数（否则压缩完那一轮会拿旧水位立刻再挂一笔）。
   get 实测提示() {
@@ -290,14 +315,15 @@ try { void 清旧检查点().catch((e) => 静默(e, '检查点')) } catch (e) { 
 兜住崩溃('小宿主')
 
 // 会话可以有好几个：每个一个根、一个账本文件（2026-11-30）
-let 根 = await 建根({ id: 'kernel-' + dayStr(), archiveRoot, 允许根: 位置.允许根, 设应答方: 问页面, 设问答: 问页面一句, 宿主根: ROOT, 命令行程序: (位置.命令行程序 ?? 'pwsh'), 沙箱: { 开: (位置.沙箱开 === true), 执行器: (位置.沙箱执行器 || join(位置.搬家根, '插件', '启动器-沙箱.exe')), 模式: (位置.沙箱模式 ?? 'workspace-write'), 额外根: (Array.isArray(位置.沙箱额外根) ? 位置.沙箱额外根 : []) }, ...选项 })
+let 根 = await 建根({ id: 'kernel-' + dayStr(), archiveRoot, 允许根: 位置.允许根, 设应答方: 问页面, 设问答: 问页面一句, 宿主根: ROOT, 命令行程序: (位置.命令行程序 ?? 'pwsh'), 沙箱: { 开: 授权档.沙箱开, 执行器: (位置.沙箱执行器 || join(位置.搬家根, '插件', '启动器-沙箱.exe')), 模式: (位置.沙箱模式 ?? 'workspace-write'), 额外根: (Array.isArray(位置.沙箱额外根) ? 位置.沙箱额外根 : []) }, ...选项 })
 // 检查点实例挂到根上（2026-12-31）：跟环境一个路子——每根可各有一份。
 // 工具服务会把它合进每次工具调用的上下文，工具就拿自己那一份；
 // 没挂的根（角色根等）自动回落到宿主那一份，行为不变。
 try { 根.tools?.设检查点?.(检查点实例) } catch (e) { 静默(e, 'server') }
 try { 根.检查点 = 检查点实例 } catch (e) { 静默(e, 'server') }
 // 预热向量模型（2026-12-05）：第一次加载要几秒，谁先撞上谁等。启动时先把它焐热。
-try {
+// 无头模式（2027-01-01）不预热——省下这几秒，真要用到时它自己会懒加载。
+if (无头任务 === '') try {
   const { loadModel } = await import('../程序/dsh-metabolism/向量.js')
   void loadModel(dirname(位置.记忆根), (m) => console.log('[预热] ' + m)).catch((e) => console.log('[预热] 失败：' + (e?.message ?? e)))
   // 单元表也一起读进缓存：冷读一次三四秒，别让第一句问话去撞（2026-12-05）
@@ -400,7 +426,7 @@ await 装插件()
     设问答: 问页面一句,
     宿主根: ROOT,
     命令行程序: (位置.命令行程序 ?? 'pwsh'),
-    沙箱: { 开: (位置.沙箱开 === true), 执行器: (位置.沙箱执行器 || join(位置.搬家根, '插件', '启动器-沙箱.exe')), 模式: (位置.沙箱模式 ?? 'workspace-write'), 额外根: (Array.isArray(位置.沙箱额外根) ? 位置.沙箱额外根 : []) },
+    沙箱: { 开: 授权档.沙箱开, 执行器: (位置.沙箱执行器 || join(位置.搬家根, '插件', '启动器-沙箱.exe')), 模式: (位置.沙箱模式 ?? 'workspace-write'), 额外根: (Array.isArray(位置.沙箱额外根) ? 位置.沙箱额外根 : []) },
     服务们: ['session', 'tools', 'models', 'approval'],
     子根: true,
     // 蜂群子根也拿一份派生环境（2026-12-31）：放行簿不跟主脑共用——
@@ -440,7 +466,7 @@ await 装插件()
       设问答: 问页面一句,
       宿主根: ROOT,
       命令行程序: (位置.命令行程序 ?? 'pwsh'),
-      沙箱: { 开: (位置.沙箱开 === true), 执行器: (位置.沙箱执行器 || join(位置.搬家根, '插件', '启动器-沙箱.exe')), 模式: (位置.沙箱模式 ?? 'workspace-write'), 额外根: (Array.isArray(位置.沙箱额外根) ? 位置.沙箱额外根 : []) },
+      沙箱: { 开: 授权档.沙箱开, 执行器: (位置.沙箱执行器 || join(位置.搬家根, '插件', '启动器-沙箱.exe')), 模式: (位置.沙箱模式 ?? 'workspace-write'), 额外根: (Array.isArray(位置.沙箱额外根) ? 位置.沙箱额外根 : []) },
       服务们: ['session', 'tools', 'models', 'approval', 'persona'],
       角色卡,
       子根: true,
@@ -481,7 +507,7 @@ async function 开会话(号) {
   // 换会话前先把旧根的定时器停掉；否则旧心跳还在往旧根上跑。
   const 旧根 = 根
   try { 旧根?.heartbeat?.停?.() } catch (e) { 静默(e, 'server') }
-  根 = await 建根({ id: 号, archiveRoot, 允许根: 位置.允许根, 设应答方: 问页面, 设问答: 问页面一句, 宿主根: ROOT, 命令行程序: (位置.命令行程序 ?? 'pwsh'), 沙箱: { 开: (位置.沙箱开 === true), 执行器: (位置.沙箱执行器 || join(位置.搬家根, '插件', '启动器-沙箱.exe')), 模式: (位置.沙箱模式 ?? 'workspace-write'), 额外根: (Array.isArray(位置.沙箱额外根) ? 位置.沙箱额外根 : []) }, ...选项 })
+  根 = await 建根({ id: 号, archiveRoot, 允许根: 位置.允许根, 设应答方: 问页面, 设问答: 问页面一句, 宿主根: ROOT, 命令行程序: (位置.命令行程序 ?? 'pwsh'), 沙箱: { 开: 授权档.沙箱开, 执行器: (位置.沙箱执行器 || join(位置.搬家根, '插件', '启动器-沙箱.exe')), 模式: (位置.沙箱模式 ?? 'workspace-write'), 额外根: (Array.isArray(位置.沙箱额外根) ? 位置.沙箱额外根 : []) }, ...选项 })
 // 开会话会重建根：新根也要挂上检查点实例（见上面建根处那句注释）。
 try { 根.tools?.设检查点?.(检查点实例) } catch (e) { 静默(e, 'server') }
 try { 根.检查点 = 检查点实例 } catch (e) { 静默(e, 'server') }
@@ -616,6 +642,8 @@ const 路由 = new 路由表()
   服务说明, 取选项: () => 选项, 位置,
   取最近注入: () => 最近注入, 取假家根: () => 假家根,
   看预算, 看体检, archiveRoot, 读日志最近: 最近,
+  // 授权档（2027-01-01）：面板上要看得见自己在哪一档。
+  取授权档: () => 授权档,
   看首启: () => 首启.报告,
   工作篮, readConfig, writeConfig, ROOT,
   读模型配置, 写模型配置,
@@ -648,6 +676,47 @@ try {
   看默认模型()
 } catch (e) {
   console.log('[自检] 路由依赖有坏引用：' + (e?.message ?? e))
+}
+
+// 无头模式（2027-01-01）：不起 HTTP 服务，在进程内跑一轮，跑完就退。
+// 不复制 /chat 的逻辑——直接调它那条路由，假 req/res 喂进去，记账、判决、运行记录全走原路。
+if (无头任务 !== '') {
+  const 处理聊天 = 路由.找('/chat')
+  if (typeof 处理聊天 !== 'function') {
+    console.error('[无头] 找不到 /chat 的处理函数，起不来')
+    process.exit(5)
+  }
+  let 结果 = null
+  try {
+    结果 = await 跑一轮无头(处理聊天, {
+      任务: 无头任务,
+      档: 无头档,
+      允许: 无头允许,
+      超时毫秒: 无头超时毫秒,
+      叫停: () => { try { 叫停当前() } catch (e) { 静默(e, 'server') } },
+      取判决: () => 最近运行(),
+    })
+  } catch (e) {
+    console.error('[无头] 这一轮炸了：' + String(e?.message ?? e))
+    try { await 放根(根) } catch (e2) { /* 收不干净就算了 */ }
+    process.exit(6)
+  }
+  // stdout 是答案，stderr 是过程——跟市面上的无头入口一个口径。
+  const 要JSON = String(process.env.DSH_HEADLESS_JSON ?? '') === '1'
+  const 过程类 = ['tool', 'tool结果', 'reason', 'error', 'approval']
+  for (const 件 of 结果.事件) {
+    if (!过程类.includes(件.kind)) continue
+    const 内容 = String(件.delta ?? 件.出 ?? '')
+    const 行 = [件.kind, String(件.名 ?? ''), 内容].filter((x) => x !== '').join(' ')
+    process.stderr.write('[过程] ' + 行.slice(0, 400) + '\n')
+  }
+  if (要JSON) {
+    process.stdout.write(JSON.stringify({ 状态: 结果.状态, 退出码: 结果.退出码, 答复: 结果.答复 }, null, 2) + '\n')
+  } else {
+    process.stdout.write(结果.答复 + '\n')
+  }
+  try { await 放根(根) } catch (e) { /* 收不干净就算了 */ }
+  process.exit(Number(结果.退出码) || 0)
 }
 
 const server = createServer(async (req, res) => {

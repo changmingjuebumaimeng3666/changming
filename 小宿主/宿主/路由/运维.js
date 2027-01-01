@@ -43,7 +43,7 @@ function 读心跳状态(路径) {
 }
 
 export function 注册运维(表, 依赖) {
-  const { 取会话, dayStr, 取根, 取上次清单, 取上次提示, 判模型, readBody, UI错误日志, 服务说明, 取选项, 位置, 取最近注入, 取假家根, 看预算, 看体检, archiveRoot, 读日志最近, 看首启, 取轮状态 } = 依赖
+  const { 取会话, dayStr, 取根, 取上次清单, 取上次提示, 判模型, readBody, UI错误日志, 服务说明, 取选项, 位置, 取最近注入, 取假家根, 看预算, 看体检, archiveRoot, 读日志最近, 看首启, 取轮状态, 取授权档 } = 依赖
 
   表.登记('/health', async (req, res) => {
     const 会话 = 取会话()
@@ -63,6 +63,8 @@ export function 注册运维(表, 依赖) {
       表层: 会话?.surface?.nodes?.length ?? 0,
       账本: 会话?.allEvents?.().length ?? 0,
       路由: 表.路径们().length,
+      // 授权档（2027-01-01）：这一份实例在哪一档，写要不要点头。
+      授权档: 取授权档 ? { 档: 取授权档().档, 说明: 取授权档().说明, 只读: 取授权档().只读, 审批策略: 取授权档().审批策略 } : null,
     }))
   })
   表.登记('/ui-error', async (req, res) => {
@@ -226,6 +228,8 @@ const 基 = String(条?.地址 ?? 'https://api.deepseek.com/v1').replace(/\/v1\/
         工具用法: 根?.tools?.用法表 ? 根.tools.用法表() : {},
         阈值, 注入们, 工具们: 工具名们, 工具版本: 工具版本号, 花费, 体检: 看体检(),
         心跳: 根?.heartbeat?.看 ? 根.heartbeat.看() : null,
+        // 授权档（2027-01-01）：这一份实例现在在哪一档，写要不要点头。
+        授权档: 取授权档 ? { 档: 取授权档().档, 说明: 取授权档().说明, 只读: 取授权档().只读, 审批策略: 取授权档().审批策略 } : null,
       }))
     } catch (e) {
       res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })

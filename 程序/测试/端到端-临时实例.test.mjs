@@ -153,7 +153,10 @@ test('临时实例：跑一轮.mjs --家 自起一个实例，跑完收工，退
     const 体 = JSON.parse(String(出.标准输出))
     assert.equal(体.退出码, 0, '结果里的退出码也是 0')
     assert.ok(String(体.答复 ?? '').includes('干完了'), '答复带回来了')
-    assert.ok(String(出.标准错误).includes('临时实例：端口'), '说了自己起了临时实例：\n' + 出.标准错误.slice(-400))
+    // 无头模式（2027-01-01）：stdout 里只有结果（这次是 --json 的摘要），
+    // 宿主启动那一路的日志全在 stderr——不混进结果里。
+    assert.equal(JSON.parse(String(出.标准输出)).答复, '干完了。', 'stdout 只有结果：\n' + 出.标准输出)
+    assert.ok(String(出.标准错误).trim() !== '', '过程走 stderr')
     assert.ok(existsSync(join(临时家, '宿主', '配置.json')), '临时家有自己那份配置')
     // 跑完不留孤儿：端口应该已经空了（起第二个就撞端口）
     const 起第二个 = await 起临时实例({ 家目录: 临时家, 钱包根: 临时钱包, 环境: 假.环境 })
