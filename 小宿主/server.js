@@ -5,7 +5,7 @@
 import { createServer } from 'node:http'
 import { readFileSync, writeFileSync, existsSync, mkdirSync, appendFileSync, statSync, readdirSync, unlinkSync, createWriteStream, watch } from 'node:fs'
 import { join, resolve, sep, dirname } from 'node:path'
-import { ROOT, 读位置 } from './宿主/位置.js'
+import { ROOT, 配置根, 读位置 } from './宿主/位置.js'
 import { 路由表 } from './宿主/路由表.js'
 import { 注册全部 } from './装配.js'
 import { readBody } from './宿主/请求.js'
@@ -23,9 +23,10 @@ import { 复读闸, 思考退化闸 } from '../程序/核心/防退化.js'
 import { Service } from '@deepseek-ai/cordis'
 import { 装插件们 } from '../程序/插件/加载.js'
 import { 压一轮, 计量 } from '../程序/核心/压缩.js'
-import { 启动记, 兜住崩溃, info, warn, 静默, error as 日志错, 最近 } from '../程序/核心/日志.js'
+import { 启动记, 兜住崩溃, info, warn, 静默, error as 日志错, 最近, 日志目录 } from '../程序/核心/日志.js'
 import { 查模型, 记模型结果 } from '../程序/核心/探活.js'
 import { 算这一轮, 记一笔, 看预算, 默认单价, 查单价, 今天花了 } from '../程序/核心/花费.js'
+import { 守闸, 是超预算 } from '../程序/核心/预算闸.js'
 import { 做守门 } from '../程序/核心/守门.js'
 import { 看全部 as 看能力们, 拨 as 拨能力 } from '../程序/核心/插件表.js'
 import { 设问答 } from '../程序/核心/问答.js'
@@ -49,10 +50,12 @@ let 插件们 = null
 // 插件授权（2026-12-05）：外来插件第一次要挂，先问用户；批准结果写进配置，之后不再问。
 // 配置合一（2026-12-13，M3）：四份配置收成两份。
 // 必须在 readEnv 之前跑：迁移会把旧清单里的钥匙搬进 .env，晚一步这轮就拿不到它。
-const 迁移 = 迁移配置({ 根: ROOT })
+// 隔离实例（2027-01-01，DSH_HOST_ROOT）：不跑配置迁移——迁移要写生产那份 配置.json，
+// 隔离实例的手只该碰自己那份。
+const 迁移 = 配置根 !== ROOT ? { 迁移了: false, 说明: '隔离实例：不跑配置迁移' } : 迁移配置({ 根: ROOT })
 if (迁移.迁移了) console.log('[配置] ' + 迁移.说明)
 
-const { 读配置, 写配置, readConfig, writeConfig, readEnv, 挂配置审计, 看模型们, 看默认模型, 设默认模型 } = 造配置(ROOT)
+const { 读配置, 写配置, readConfig, writeConfig, readEnv, 挂配置审计, 看模型们, 看默认模型, 设默认模型 } = 造配置(ROOT, 配置根)
 readEnv()
 
 async function 装插件(目标根 = 根) {
@@ -154,8 +157,17 @@ const 假家根 = 位置.记忆根
 const archiveRoot = (typeof 位置.茅房 === 'string' && 位置.茅房 !== '') ? resolve(位置.茅房) : join(假家根, '茅房')
 // 真家根：记忆的上一层。自留地、花费账本都在这下面（2026-11-30）
 const 真家根 = resolve(假家根, '..')
-// 长命根：家上一层的项目根（2026-12-11 清硬编码路径，logs/临时 都从它推）
-const 长命根 = resolve(真家根, '..')
+// 钱包（2027-01-01）：花费账记在哪儿。默认真家根。
+// 隔离实例用 DSH_WALLET_ROOT 指到同一个钱包——钱是同一个钱包的：家分开、钱不分家。
+// 不然两个实例各花一份、当日上限形同虚设（8 块能花成 16 块）。
+const 钱包根 = process.env.DSH_WALLET_ROOT && String(process.env.DSH_WALLET_ROOT) !== ''
+  ? resolve(String(process.env.DSH_WALLET_ROOT))
+  : 真家根
+// 花费行的来源：隔离实例记「无头」，生产实例记「对话」——同一本账里分得清谁花的。
+const 费用来源 = 配置根 !== ROOT ? '无头' : '对话'
+// 长命根：代码根（小宿主 的上一层）。2026-12-11 清硬编码路径时从家推的——
+// 隔离实例的家在别处，从家推会推出外头的目录，所以改成从代码根推（2027-01-01）。
+const 长命根 = resolve(ROOT, '..')
 // 可写根（2026-12-12）：写落在这些目录之外要点头。配置里写了就用它，没写按默认这套。
 const 可写根们 = (Array.isArray(位置.可写根) && 位置.可写根.length > 0)
   ? 位置.可写根
@@ -236,7 +248,8 @@ const 选项 = {
   // 给「地盘与许可」那段用：路径和审批策略
   地盘: 工作篮,
   家根: 假家根,
-  临时根: join(长命根, '临时'),
+  // 临时根（2027-01-01）：跟着地盘走，不跟着代码根走——隔离实例的临时产物该在它自己家里。
+  临时根: join(resolve(位置.地盘, '..'), '临时'),
   审批策略: String(位置.审批策略 ?? '问'),
   // 写闸（2026-12-12）：允许根管读，可写根管写
   可写根: 可写根们,
@@ -315,7 +328,7 @@ function 装心跳() {
     const 装好了 = 根?.heartbeat?.装配({
       叫醒: 心跳醒来,
       查余额: 查余额,
-      查花费: () => 今天花了(真家根),
+      查花费: () => 今天花了(钱包根),
       每日心跳上限元: Number(位置.心跳上限 ?? 6),
       睡窗起: Number(位置.心跳睡窗起 ?? 23),
       睡窗止: Number(位置.心跳睡窗止 ?? 7),
@@ -519,6 +532,15 @@ async function 心跳醒来(info) {
   let 成 = false
   let 记录 = null
   try {
+    // 预算闸（2027-01-01）：当天花超了，这一拍不醒——心跳也是花钱的。
+    // 心跳自己那道闸（每日心跳上限元）只算它自己；这一道算当天全部。
+    try {
+      守闸(钱包根, Number(选项.每日上限 ?? 8))
+    } catch (闸错) {
+      if (!是超预算(闸错)) throw 闸错
+      console.log('[心跳] ' + String(闸错?.message ?? 闸错) + '，这一拍不醒')
+      return '（今天花超了，这一拍不醒）'
+    }
     const 时 = new Date()
     const 时分 = String(时.getHours()).padStart(2, "0") + ":" + String(时.getMinutes()).padStart(2, "0")
     // 先把卡片推出去，让人一眼看见「这轮是它自己醒的」
@@ -560,7 +582,7 @@ async function 心跳醒来(info) {
       const 率 = 提示数 === 0 ? 0 : Math.round((命中数 / 提示数) * 100)
       if (提示数 > 0) {
         const 这轮 = 算这一轮({ 提示: 提示数, 完成: 完成数, 缓存命中率: 率 }, 查单价(readConfig().model))
-        记一笔(真家根, { 元: 这轮.元, 来源: "心跳", 命中率: 率 })
+        记一笔(钱包根, { 元: 这轮.元, 来源: "心跳", 命中率: 率 })
       }
     } catch (e) { 静默(e, 'server') }
     关一轮()
@@ -590,7 +612,7 @@ const 路由 = new 路由表()
   取上次清单: () => 上次清单,
   取上次提示: () => 上次提示,
   判模型, readBody,
-  UI错误日志: join(长命根, 'logs', 'ui-error.log'),
+  UI错误日志: join(日志目录, 'ui-error.log'),
   服务说明, 取选项: () => 选项, 位置,
   取最近注入: () => 最近注入, 取假家根: () => 假家根,
   看预算, 看体检, archiveRoot, 读日志最近: 最近,
@@ -612,6 +634,8 @@ const 路由 = new 路由表()
   // 换一家服务商，单价差好几倍，用一份固定单价算出来的账是错的。
   算这一轮: (用量, 单价) => 算这一轮(用量, 单价 ?? 查单价(readConfig().model)),
   记一笔, 默认单价, 取真家根: () => 真家根,
+  // 钱包（2027-01-01）：花费账跟家分开——家各自一份，钱记同一个钱包。
+  取钱包根: () => 钱包根, 费用来源,
   warn, info, 日志错,
   今天花了, 查余额, 心跳醒来, 计量, 发出去, 压一轮,
   插件目录: join(位置.搬家根, '插件', '界面'),

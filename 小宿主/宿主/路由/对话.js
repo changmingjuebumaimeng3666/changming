@@ -6,6 +6,7 @@ import { existsSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { 开一轮, 关一轮 } from '../../../程序/核心/请求.js'
 import { 起运行, 收运行, 记工具, 记审批请求, 记审批结果 } from '../运行记录.js'
+import { 守闸, 是超预算 } from '../../../程序/核心/预算闸.js'
 import { 在根内 } from '../../../程序/核心/路径范围.js'
 import { 静默 } from '../../../程序/核心/日志.js'
 import { 取压缩态 } from '../../../程序/核心/压缩.js'
@@ -38,7 +39,7 @@ export function 注册对话(表, 依赖) {
     取轮状态, 占轮锁, 放轮锁, 强制放轮锁, 叫停当前, 断推送, 轮被叫停, 答问题, 答审批, readBody,
     工作篮, 设推送, 取根, 取会话, 取选项, 存账本,
     // 运行记录（2027-01-01）：落点、当前会话号、今日花费。
-    SESSIONS, 取当前号, 今天花了,
+    SESSIONS, 取当前号, 今天花了, 取钱包根, 费用来源,
     跑一轮, 干活, 调模型稳, 清配对, 判模型,
     取用量, 取上次提示, 设上次提示, 设最近注入, 设上次清单,
     算这一轮, 记一笔, 默认单价, 取真家根, 日志们,
@@ -154,6 +155,41 @@ export function 注册对话(表, 依赖) {
       // 目标模式（2026-12-24）：独立第三档。mode 的取值一个不动（chat / work），
       // 只多认一个 目标 字段——现有字段和语义都不改，老页面照发老请求一样能用。
       const 目标 = body?.目标 === true
+      // 预算闸（2027-01-01）：模型调用之前先看当天花了多少，超了就不许再调模型。
+      // 拦在轮开始之前：一次模型都不调，账上一分钱不花。
+      const 每日上限元 = Number(取选项()?.每日上限 ?? 8)
+      try {
+        守闸(取真家根(), 每日上限元)
+      } catch (闸错) {
+        if (!是超预算(闸错)) throw 闸错
+        // 被预算闸拦下的这次也得有判决（超预算 → 退出码 3），不能悄悄没声。
+        开一轮('对话')
+        const 挡 = 起运行({
+          家根: 取真家根(),
+          地盘: 工作篮,
+          会话目录: SESSIONS,
+          会话号: 取当前号(),
+          来源: '对话',
+          档: 目标 ? '目标' : (mode === 'work' ? '干活' : '对话'),
+          会话: 取会话(),
+        })
+        收运行(挡, {
+          状态: '超预算',
+          失败原因: String(闸错?.message ?? 闸错),
+          补充: { 花费: { 本次: 0, 今日: Number(今天花了?.(取钱包根()) ?? 0) } },
+        }, 取会话())
+        关一轮()
+        放轮锁(我的令牌)
+        warn('预算闸：' + String(闸错?.message ?? 闸错))
+        res.writeHead(429, { 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({
+          ok: false,
+          退出码: 3,
+          错误: String(闸错?.message ?? 闸错),
+          花费: { 已花: Number(闸错?.已花 ?? 0), 上限: Number(闸错?.上限 ?? 每日上限元), 剩: 0 },
+        }))
+        return
+      }
       // 拖进来的附件（2026-12-04 修）：Electron 给的是真实路径（可能在桌面）。
       // 2026-12-11 收口：只认地盘与桌面/下载/图片/文档，别的路径一律不收（审计 P1-1）。
       const 附件根们 = 算附件根们(工作篮)
@@ -248,10 +284,23 @@ export function 注册对话(表, 依赖) {
         你说,
         附件们: 图片们,
         // 2026-12-25：主对话的调用才许写 末次提示（水位真数）——判模型那些小调用不带这个开关。
-        调模型: (msgs, tools) => 调模型稳(清配对(msgs), tools, 4000, (kind, delta) => 推(kind, delta), 本轮控制器.signal, { 记末次: true }),
+        // 预算闸（2027-01-01）：每次主调用之前再看一次当日花费。
+        // 只在轮开头看一次不够：一轮里可能调很多次模型，跑到一半超了也得当场停。
+        调模型: (msgs, tools) => {
+          守闸(取真家根(), 每日上限元)
+          return 调模型稳(清配对(msgs), tools, 4000, (kind, delta) => 推(kind, delta), 本轮控制器.signal, { 记末次: true })
+        },
         // 静默通道：压缩时主脑自己写摘要走这条，不往页面推流（摘要不是回复）。
-        调模型静: (msgs, tools) => 调模型稳(清配对(msgs), tools, 8000, () => {}, 本轮控制器.signal),
-        判模型,
+        调模型静: (msgs, tools) => {
+          守闸(取真家根(), 每日上限元)
+          return 调模型稳(清配对(msgs), tools, 8000, () => {}, 本轮控制器.signal)
+        },
+        // 判模型那些小调用一样花钱，也得过闸（2027-01-01）。
+        // 这里抛的错多半被内核各处兜住，但下一道主调用闸一定会把它顶出来。
+        判模型: (...args) => {
+          守闸(取真家根(), 每日上限元)
+          return 判模型(...args)
+        },
         // 目标档：走子目标循环（拆计划 → 逐步打勾），并且把计划落进账本，刷新后还在。
         // 不传 目标账本 的话子目标模式照旧只给子代理用，主脑这条路不会开。
         选项: 选项用,
@@ -305,7 +354,7 @@ export function 注册对话(表, 依赖) {
         try {
           const 这轮 = 算这一轮({ 提示, 完成, 缓存命中率: 提示 === 0 ? 0 : Math.round((命中 / 提示) * 100) })
           本次花费 = Number(这轮.元) || 0
-          记一笔(取真家根(), { 元: 这轮.元, 轮: 会话.allEvents().filter((e) => e.type === 'user/message').length })
+          记一笔(取钱包根(), { 元: 这轮.元, 来源: 费用来源, 轮: 会话.allEvents().filter((e) => e.type === 'user/message').length })
         } catch (e) {
           warn('花费记账失败：' + (e?.message ?? e))
         }
@@ -350,7 +399,7 @@ export function 注册对话(表, 依赖) {
               完成: Number(用.完成) - Number(用量前.完成),
               命中: Number(用.命中) - Number(用量前.命中),
             },
-            花费: { 本次: 本次花费, 今日: Number(今天花了?.(取真家根()) ?? 0) },
+            花费: { 本次: 本次花费, 今日: Number(今天花了?.(取钱包根()) ?? 0) },
           },
         }, 会话)
         try { 会话.append('run/记录', { 运行号: 记录.运行号, 状态: 记录.状态, 退出码: 记录.退出码 }) } catch (e) { 静默(e, '对话') }
@@ -374,7 +423,9 @@ export function 注册对话(表, 依赖) {
       // 运行记录（2027-01-01）：这一轮炸了也要有判决——没成就是没成，不能悄悄没声。
       try {
         if (记录 !== null) {
-          收运行(记录, { 状态: '内部错', 失败原因: String(error?.message ?? error) }, 取会话())
+          // 超预算不是内部错（2027-01-01）：它是「不许再花钱」，退出码 3，得跟别的错分得开。
+          const 超 = 是超预算(error)
+          收运行(记录, { 状态: 超 ? '超预算' : '内部错', 失败原因: String(error?.message ?? error) }, 取会话())
         }
       } catch (e) { 静默(e, '对话') }
       // 这一轮崩了，也别把已经发生的事丢了：先把账本存下去（2026-12-12）。
@@ -389,7 +440,7 @@ export function 注册对话(表, 依赖) {
         res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
         res.end(JSON.stringify({ error: String(error?.message ?? error) }))
       } else {
-        res.write(`data: ${JSON.stringify({ kind: 'error', delta: String(error?.message ?? error) })}\n\n`)
+        res.write(`data: ${JSON.stringify({ kind: 'error', delta: String(error?.message ?? error), 退出码: 是超预算(error) ? 3 : 6 })}\n\n`)
         res.end()
       }
     }

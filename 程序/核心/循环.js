@@ -282,6 +282,9 @@ export async function 跑工具循环({ 会话, 稳定, 带用法, 选项, ctx, 
     // 这一步炸了：先把这圈已发出的工具调用补上「中断」结果，再抛（照 DSH 的 ToolCallRecovery，2026-12-02）
     // 不补的话账本里留着悬空调用，挑段找不到干净切点，下一次请求还会被接口拒。
     try { 补这一圈的悬空(会话, log) } catch (e) { 静默(e, '一轮') }
+    // 预算闸（2027-01-01）：超预算不是「这一轮没接上模型」，是「不许再花钱」。
+    // 得往上抛，让宿主判它超预算（退出码 3）——收成一句道歉，判决就没了。
+    if (error?.超预算 === true) throw error
     if (error?.叫停 === true) {
       回复 = '（你叫停了，我停在这儿。）'
       会话.append('assistant/message', { message: { content: [{ type: 'text', text: 回复 }] }, reasoning: 思考全文 })

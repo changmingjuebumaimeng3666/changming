@@ -18,7 +18,11 @@ const 程序根 = join(长命根, '程序')
 function 导库(名) {
   return import(pathToFileURL(join(程序根, 'dsh-study', 'lib', 名)).href + '?v=' + Date.now())
 }
-const 家 = join(长命根, '家', '记忆')
+// 家（2027-01-01）：跟着记忆根走。以前写死生产家——隔离实例的归档会写回真家，
+// 临时家跟真家两头留着同一份东西。宿主那边的记忆根由 DSH_MEM_ROOT 指。
+const 家 = process.env.DSH_MEM_ROOT && String(process.env.DSH_MEM_ROOT) !== ''
+  ? String(process.env.DSH_MEM_ROOT)
+  : join(长命根, '家', '记忆')
 // 茅房根（2026-12-07 修）：工具要的是「茅房」这一层，不是「记忆」。
 // 给错一级，它会在旁边另建 家\人格、家\茅房索引，写进去也不报错——昨天就是这么漏的。
 const 茅房根 = 家 + '\\茅房'

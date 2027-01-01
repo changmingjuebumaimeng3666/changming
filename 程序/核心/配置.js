@@ -24,8 +24,15 @@ export function 设默认模型(值) { if (typeof 值 === 'string' && 值 !== ''
 /** 可选的模型清单（没有 ROOT 的地方用）。 */
 export function 看模型们() { return [...兜底模型们] }
 
-export function 造配置(ROOT) {
-  const 配置路 = join(ROOT, '配置.json')
+/**
+ * @param {string} ROOT 机器根：.env（钥匙）在它下面。
+ * @param {string} [配置根] 配置.json 在哪儿（2027-01-01 加）。
+ *   默认跟 ROOT 一样；隔离实例（DSH_HOST_ROOT）指到别处，
+ *   于是「这间屋子的配置」跟生产那份脱钩，而钥匙仍旧从 ROOT 的 .env 读——
+ *   钥匙是机器的，不是这间屋子的。
+ */
+export function 造配置(ROOT, 配置根 = ROOT) {
+  const 配置路 = join(配置根, '配置.json')
 
   /** 读配置.json（位置/授权）。只有文件真的不存在才照样板复制；坏了就报错，绝不覆盖。 */
   function 读配置() {
@@ -75,7 +82,7 @@ export function 造配置(ROOT) {
    * 清单是唯一真值：地址、模型名、钥匙都在这儿（钥匙的值在 .env，列表里只留变量名）。
    */
   function 默认接口条() {
-    const 表 = 读模型配置(ROOT)
+    const 表 = 读模型配置(配置根)
     const 名 = String(表.默认 ?? '')
     const 们 = Array.isArray(表.接口们) ? 表.接口们 : []
     return 们.find((x) => String(x?.名 ?? '') === 名) ?? 们[0] ?? null
@@ -135,7 +142,7 @@ export function 造配置(ROOT) {
    */
   function 看模型们() {
     const 们 = []
-    for (const x of (读模型配置(ROOT).接口们 ?? [])) {
+    for (const x of (读模型配置(配置根).接口们 ?? [])) {
       const m = String(x?.模型 ?? '')
       if (m !== '' && !们.includes(m)) 们.push(m)
     }
