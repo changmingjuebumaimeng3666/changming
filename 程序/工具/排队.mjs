@@ -82,7 +82,7 @@ try {
   process.exit(5)
 }
 if (任务们.length === 0) {
-  说('用法：node 程序\工具\排队.mjs --清单 <文件> [--家 <目录>] [--钱包 <目录>] [--授权档 只读|工作区|完全] [--json]')
+  说('用法：node 程序\工具\排队.mjs --清单 <文件> [--家 <目录>] [--钱包 <目录>] [--授权档 只读|工作区|完全] [--json] [--流式]')
   说('      node 程序\工具\排队.mjs --任务 "第一件" --任务 "第二件"')
   process.exit(5)
 }
@@ -92,7 +92,9 @@ const 钱包根 = 参['钱包'] ? resolve(String(参['钱包'])) : undefined
 const 档 = String(参['档'] ?? '对话')
 const 允许 = 参['允许'] === true || 参['允许'] === 'true'
 const 超时毫秒 = Math.max(5, Number(参['超时'] ?? 900)) * 1000
-const 要JSON = 参['json'] === true || 参['json'] === 'true'
+// 流式（2027-01-01）：stdout 变成 NDJSON——每条任务的事件一行（带 序/任务/会话号），最后一行是汇总。
+const 要流式 = 参['流式'] === true || 参['流式'] === 'true'
+const 要JSON = 参['json'] === true || 参['json'] === 'true' || 要流式
 const 要过程 = 参['过程'] === true || 参['过程'] === 'true'
 const 要schema = 参['output-schema'] !== undefined
 
@@ -106,6 +108,8 @@ const 批 = await 跑批条({
   判据: String(参['验收'] ?? ''),
   家根也认: 档 === '目标',
   要过程,
+  流式: 要流式,
+  事件: 要流式 ? (件) => 出(JSON.stringify(件)) : null,
   说,
   进度: (记录, 序) => {
     if (要JSON) return
@@ -131,7 +135,8 @@ if (要JSON || 要schema) {
     const 汇总果 = 校输出(汇总, 内置排队schema, '汇总')
     if (!汇总果.过) 过了 = false
   }
-  出(JSON.stringify(汇总, null, 2))
+  // 流式：最后一行是汇总（单行，NDJSON 的最后一行）。
+  出(要流式 ? JSON.stringify(汇总) : JSON.stringify(汇总, null, 2))
   if (!过了) {
     说('输出不合契约：那是长命自己的毛病（退出码 6）')
     process.exit(6)

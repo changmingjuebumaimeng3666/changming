@@ -99,7 +99,7 @@ export async function 空闲端口() {
  */
 export async function 跑无头({
   家目录, 任务, 档 = '对话', 允许 = false, 超时毫秒 = 900000, 端口 = 0, 会话号 = '',
-  档位 = '', 钱包根 = 生产家根(), 环境 = {}, JSON输出 = false, 流式 = false, 死线毫秒 = 180000,
+  档位 = '', 钱包根 = 生产家根(), 环境 = {}, JSON输出 = false, 流式 = false, 事件出口 = null, 死线毫秒 = 180000,
 } = {}) {
   const 家 = 备好目录(String(家目录 ?? ''))
   // 不监听，但 server.js 要个端口值（管理口那几处要用）。
@@ -150,7 +150,12 @@ export async function 跑无头({
     try { 件 = JSON.parse(净) } catch { 件 = null }
     if (件 === null || typeof 件 !== 'object') return
     if (typeof 件.kind === 'string') {
-      try { process.stdout.write(净 + '\n') } catch (e) { /* 写不出去算了 */ }
+      // 出口：默认自己写 stdout（NDJSON 一行一条）；调用方给了出口就交给它
+      // （批量那边要给每条事件加上序号和任务名）。
+      try {
+        if (typeof 事件出口 === 'function') 事件出口(件)
+        else process.stdout.write(净 + '\n')
+      } catch (e) { /* 写不出去算了 */ }
       return
     }
     标准输出 += 净 + '\n'

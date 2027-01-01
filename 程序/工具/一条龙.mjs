@@ -101,7 +101,10 @@ if (!表 || typeof 表 !== 'object' || Array.isArray(表)) {
 
 const 基准 = dirname(全)
 const 名 = String(表.名 ?? '一条龙')
-const 要JSON = 参['json'] === true || 参['json'] === 'true'
+// 流式（2027-01-01）：配置文件里写「流式」或命令行给 --流式 都算。
+// stdout 变成 NDJSON：每条任务的事件一行（带 序/任务/会话号），最后一行是汇总。
+const 要流式 = 参['流式'] === true || 参['流式'] === 'true' || 表.流式 === true
+const 要JSON = 参['json'] === true || 参['json'] === 'true' || 要流式
 const 要过程 = 参['过程'] === true || 参['过程'] === 'true'
 
 // 任务们：清单 + 直接写的任务们
@@ -133,7 +136,9 @@ const 判据路径 = 照基准(基准, 表.判据)
 const schema路径 = 表.schema !== undefined && String(表.schema).trim() !== '' ? 照基准(基准, 表.schema) : ''
 const 留档 = 表.输出 !== undefined && String(表.输出).trim() !== '' ? 照基准(基准, 表.输出) : ''
 
+// 流式时 stdout 只放 JSON 行，那句人话挪去 stderr（免得混进机器读的那份里）。
 if (!要JSON) 出('一条龙：' + 名 + '（' + 任务们.length + ' 条）')
+else if (要流式) 说('一条龙：' + 名 + '（' + 任务们.length + ' 条）')
 
 const 批 = await 跑批条({
   任务们,
@@ -147,6 +152,8 @@ const 批 = await 跑批条({
   家根也认: 档 === '目标',
   遇错即停,
   要过程,
+  流式: 要流式,
+  事件: 要流式 ? (件) => 出(JSON.stringify(件)) : null,
   说,
   进度: (记录, 序) => {
     if (要JSON) return
@@ -170,8 +177,9 @@ if (schema路径 !== '') {
 const 汇总果 = 校输出(汇总, 内置排队schema, '汇总')
 if (!汇总果.过) 过了 = false
 
+// 流式：最后一行是汇总（单行，NDJSON 的最后一行）；不流式时照旧给人看。
 if (要JSON) {
-  出(JSON.stringify(汇总, null, 2))
+  出(要流式 ? JSON.stringify(汇总) : JSON.stringify(汇总, null, 2))
 } else {
   出('—— ' + 批.总 + ' 条：' + 批.成 + ' 成 ' + 批.败 + ' 败 ——')
   出(JSON.stringify(汇总, null, 2))

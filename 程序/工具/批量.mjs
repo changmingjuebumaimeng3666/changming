@@ -55,12 +55,14 @@ export function 认一项(项) {
  * 一条龙条子（任务）。
  * @param {object} 选项
  *   任务们 [{任务, 判据}]、家目录、钱包根、档、允许、超时毫秒、
- *   判据（全批共用的判据路径）、家根也认、遇错即停、说（stderr 回调）、进度（每条完成后回调）
+ *   判据（全批共用的判据路径）、家根也认、遇错即停、说（stderr 回调）、进度（每条完成后回调）、
+ *   流式（要不要事件流）、事件（流式时每条事件的出口，事件已带 序/任务/会话号）
  * @returns {Promise<{总:number, 成:number, 败:number, 任务们:object[], 耗时秒:number}>}
  */
 export async function 跑批条({
   任务们 = [], 家目录 = '', 钱包根 = undefined, 档 = '对话', 允许 = false,
   超时毫秒 = 900000, 判据 = '', 家根也认 = false, 遇错即停 = false, 档位 = '', 要过程 = false,
+  流式 = false, 事件 = null,
   说 = () => {}, 进度 = () => {}, 时刻 = '',
 } = {}) {
   const 戳 = String(时刻 || Date.now().toString(36))
@@ -90,6 +92,11 @@ export async function 跑批条({
       档位: String(档位 || ''),
       钱包根,
       JSON输出: true,
+      // 流式（2027-01-01）：每条任务的事件当场交出去，并标上「第几条、什么任务、哪个会话」。
+      流式: 流式 === true,
+      事件出口: 流式 === true
+        ? (件) => { try { 事件?.({ ...件, 序, 任务: 条.任务, 会话号 }) } catch (e) { /* 推不出去算了 */ } }
+        : null,
     })
     let 体 = null
     try { 体 = JSON.parse(String(跑出.标准输出 ?? '').trim()) } catch { /* 不是 JSON 就按退出码算 */ }
