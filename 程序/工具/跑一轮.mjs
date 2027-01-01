@@ -66,100 +66,27 @@ function 端口() {
 // 基址：连哪个宿主。给了 --家 就改成连那个临时实例（2027-01-01）。
 let 基址 = `http://127.0.0.1:${端口()}`
 
-/** 读 SSE：把帧收下来，同时把审批卡自己答了。 */
+/** 接一轮：走客户端模块（2027-01-01，一份真值——SDK 与命令行共用一套调用）。 */
 async function 跑(任务, 档, 超时毫秒, 允许, 流式 = false) {
-  const 体 = { messages: [{ role: 'user', content: 任务 }] }
-  if (档 === '干活') 体.mode = 'work'
-  if (档 === '目标') 体.目标 = true
-  const 答 = await fetch(基址 + '/chat', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(体),
+  const { 接一轮, 批准, 回答 } = await import('../核心/客户端.js')
+  return await 接一轮({
+    基址,
+    任务,
+    档,
+    允许,
+    超时毫秒,
+    // 流式：收到一条就吐一行（NDJSON），不等跑完。
+    逐事件: 流式 === true
+      ? (件) => { try { process.stdout.write(JSON.stringify(件) + '\n') } catch (e) { /* 写不出去算了 */ } }
+      : null,
+    // 审批自己答：默认拒（fail-closed），加了 --允许 才放行这一次。
+    答审批: async (卡) => {
+      try { await 批准(基址, 卡.id, 允许 === true) } catch (e) { 说('审批没答上：' + String(e?.message ?? e)) }
+    },
+    答提问: async (卡) => {
+      try { await 回答(基址, 卡.id, '') } catch (e) { 说('提问没答上：' + String(e?.message ?? e)) }
+    },
   })
-  if (答.status === 409) {
-    const 文 = await 答.text()
-    let 体2 = {}
-    try { 体2 = JSON.parse(文) } catch { /* 不是 JSON 也认 */ }
-    return { 忙: true, 状态: 409, 答复: '', 事件: [], 错: 体2?.错误 ?? 文 }
-  }
-  if (答.status === 429) {
-    // 预算闸（2027-01-01）：超预算 → 退出码 3。这不是「起不来」，是「不许再花钱」。
-    const 文 = await 答.text()
-    let 体2 = {}
-    try { 体2 = JSON.parse(文) } catch { /* 不是 JSON 也认 */ }
-    return {
-      忙: false,
-      超预算: true,
-      状态: 429,
-      退出码: Number(体2?.退出码 ?? 3),
-      答复: '',
-      事件: [],
-      花费: 体2?.花费 ?? null,
-      错: 体2?.错误 ?? ('宿主说今天花超了：' + 文.slice(0, 300)),
-    }
-  }
-  if (!答.ok) {
-    const 文 = await 答.text()
-    return { 忙: false, 状态: 答.status, 答复: '', 事件: [], 错: '宿主回了个 ' + 答.status + '：' + 文.slice(0, 300) }
-  }
-  const 读 = 答.body.getReader()
-  const 解 = new TextDecoder()
-  let 缓 = ''
-  let 正文 = ''
-  const 事件 = []
-  const 死线 = Date.now() + 超时毫秒
-  while (Date.now() < 死线) {
-    const { done, value } = await Promise.race([
-      读.read(),
-      new Promise((决) => setTimeout(() => 决({ done: true, value: undefined }), Math.max(200, 死线 - Date.now()))),
-    ])
-    if (done) break
-    缓 += 解.decode(value, { stream: true })
-    let 切 = 缓.indexOf('\n\n')
-    while (切 >= 0) {
-      const 段 = 缓.slice(0, 切)
-      缓 = 缓.slice(切 + 2)
-      const 净 = 段.trim()
-      if (净.startsWith('data: ')) {
-        const 原 = 净.slice(6).trim()
-        if (原 !== '' && 原 !== '[DONE]') {
-          let 件 = null
-          try { 件 = JSON.parse(原) } catch { /* 不是 JSON 的帧不算 */ }
-          if (件 !== null) {
-            事件.push(件)
-            // 流式：收到一条就吐一行（NDJSON），不等跑完。
-            if (流式 === true) { try { process.stdout.write(JSON.stringify(件) + '\n') } catch (e) { /* 写不出去算了 */ } }
-            if (件.kind === 'text') 正文 += String(件.delta ?? '')
-            if (件.kind === 'approval') {
-              // 审批自己答：默认拒（fail-closed），加了 --允许 才放行这一次。
-              try {
-                await fetch(基址 + '/approve', {
-                  method: 'POST',
-                  headers: { 'content-type': 'application/json' },
-                  body: JSON.stringify({ id: 件.id, 允许: 允许 === true }),
-                })
-              } catch (e) { 说('审批没答上：' + String(e?.message ?? e)) }
-            }
-            if (件.kind === 'ask') {
-              try {
-                await fetch(基址 + '/answer', {
-                  method: 'POST',
-                  headers: { 'content-type': 'application/json' },
-                  body: JSON.stringify({ id: 件.id, 答案: '' }),
-                })
-              } catch (e) { 说('提问没答上：' + String(e?.message ?? e)) }
-            }
-          }
-        }
-      }
-      切 = 缓.indexOf('\n\n')
-    }
-  }
-  const 超了 = Date.now() >= 死线
-  if (超了) {
-    try { await fetch(基址 + '/stop', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }) } catch { /* 停了就行 */ }
-  }
-  return { 忙: false, 状态: 200, 答复: 正文, 事件, 超时: 超了 }
 }
 
 /** 要 JSON 吗（--json）。 */
