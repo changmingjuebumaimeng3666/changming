@@ -21,8 +21,14 @@ import { readFileSync, existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { 读判据, 找判据, 跑判据, 讲判据 } from '../核心/判据.js'
+import { 造结果 } from '../核心/输出.js'
+import { 校, 读schema, 讲毛病 } from '../核心/schema.js'
 
 const 根 = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
+
+// 内置 schema（2027-01-01）：--output-schema 不带路径时用它。
+const 内置schema = join(根, '程序', '工具', '输出.schema.json')
+const 内置排队schema = join(根, '程序', '工具', '输出-排队.schema.json')
 
 function 取参(argv) {
   const 出 = {}
@@ -148,6 +154,33 @@ async function 跑(任务, 档, 超时毫秒, 允许) {
   return { 忙: false, 状态: 200, 答复: 正文, 事件, 超时: 超了 }
 }
 
+/** 要 JSON 吗（--json）。 */
+function 要JSON() { return 参['json'] === true || 参['json'] === 'true' }
+
+/** 要 schema 吗（--output-schema）。 */
+function 要schema() { return 参['output-schema'] !== undefined }
+
+/** 用哪份 schema：给了路径用那份，不带路径用内置的。 */
+function schema路径() {
+  if (!要schema()) return ''
+  const v = 参['output-schema']
+  return v === true ? 内置schema : String(v)
+}
+
+/**
+ * 校一份输出对不对得上 schema。
+ * 校不过：说清哪儿不对，然后退出码 6（内部错——输出不合契约是我们自己的毛病）。
+ */
+function 校输出(值, 路径, 标签) {
+  if (!路径) return { 过: true }
+  let 表
+  try { 表 = 读schema(路径) }
+  catch (e) { 说(标签 + '的 schema 读不了：' + String(e?.message ?? e)); return { 过: false } }
+  const 果 = 校(值, 表)
+  if (!果.过) 说(标签 + '不合契约：' + 讲毛病(果))
+  return 果
+}
+
 /** 家根：判据的家。--家 给了就是那个；没给就从配置.json 的记忆根往上找一层。 */
 function 家根() {
   if (参['家']) return resolve(String(参['家']))
@@ -199,7 +232,7 @@ async function 要运行记录() {
 async function 主() {
   const 任务 = String(参['任务'] ?? 参['t'] ?? '').trim()
   if (任务 === '') {
-    说('用法：node 程序\工具\跑一轮.mjs --任务 "要做什么" [--档 对话|干活|目标] [--超时 秒] [--json] [--允许] [--家 <目录>] [--钱包 <目录>] [--授权档 只读|工作区|完全] [--验收 <判据.json>]')
+    说('用法：node 程序\工具\跑一轮.mjs --任务 "要做什么" [--档 对话|干活|目标] [--超时 秒] [--json] [--允许] [--家 <目录>] [--钱包 <目录>] [--授权档 只读|工作区|完全] [--验收 <判据.json>] [--output-schema [schema.json]]')
     return 5
   }
   const 档 = String(参['档'] ?? '对话')
@@ -230,7 +263,7 @@ async function 主() {
         端口: Number(参['端口'] ?? 0) || 0,
         档位: String(参['授权档'] ?? ''),
         钱包根: 参['钱包'] ? String(参['钱包']) : undefined,
-        JSON输出: 参['json'] === true || 参['json'] === 'true',
+        JSON输出: 要JSON() || 要schema(),
       })
       if (String(跑出.标准错误 ?? '') !== '') process.stderr.write(String(跑出.标准错误))
       if (跑出.码 === null) {
@@ -240,14 +273,23 @@ async function 主() {
       }
       // 判据（2027-01-01）：这一轮成了，才轮到「过没过」这件事。
       const 判 = await 过判据(Number(跑出.码), 判据源)
-      const 要JSON = 参['json'] === true || 参['json'] === 'true'
-      if (要JSON) {
+      if (要JSON() || 要schema()) {
         let 体 = null
         try { 体 = JSON.parse(String(跑出.标准输出 ?? '').trim()) } catch { /* 不是 JSON 就原样透传 */ }
         if (体 && typeof 体 === 'object') {
-          体.退出码 = 判.码
-          体.验收 = 判.验收
-          出(JSON.stringify(体, null, 2))
+          // 固定结构（2027-01-01）：一份形状，跑一轮和排队的每条任务都是它。
+          const 结果体 = 造结果({
+            ...体,
+            工具: '跑一轮',
+            任务,
+            档,
+            退出码: 判.码,
+            验收: 判.验收,
+            判据: 判据源 ? { 路径: 判据源.路径, 来源: 判据源.来源 } : null,
+          })
+          const 校过 = 校输出(结果体, schema路径(), '结果')
+          if (!校过.过) return 6
+          出(JSON.stringify(结果体, null, 2))
         } else {
           if (String(跑出.标准输出 ?? '') !== '') process.stdout.write(String(跑出.标准输出))
           if (判.验收) 出(讲判据(判.验收))
@@ -275,8 +317,11 @@ async function 主() {
 
   const 结果 = await 跑(任务, 档, 超时毫秒, 允许)
   if (结果.忙) {
-    if (参['json'] === true || 参['json'] === 'true') {
-      出(JSON.stringify({ 状态: '忙', 退出码: 7, 错误: 结果.错 }, null, 2))
+    if (要JSON() || 要schema()) {
+      const 体 = 造结果({ 工具: '跑一轮', 任务, 状态: '忙', 退出码: 7, 错误: String(结果.错 ?? '') })
+      const 校过 = 校输出(体, schema路径(), '结果')
+      if (!校过.过) return 6
+      出(JSON.stringify(体, null, 2))
     } else {
       说('宿主忙：' + String(结果.错 ?? ''))
     }
@@ -284,16 +329,26 @@ async function 主() {
   }
   if (结果.超预算 === true) {
     const 码 = Number(结果.退出码 ?? 3)
-    if (参['json'] === true || 参['json'] === 'true') {
-      出(JSON.stringify({ 状态: '超预算', 退出码: 码, 错误: 结果.错, 花费: 结果.花费 ?? null }, null, 2))
+    if (要JSON() || 要schema()) {
+      const 体 = 造结果({
+        工具: '跑一轮', 任务, 状态: '超预算', 退出码: 码,
+        错误: String(结果.错 ?? ''),
+        花费: { 已花: Number(结果.花费?.已花 ?? 0), 上限: Number(结果.花费?.上限 ?? 0) },
+      })
+      const 校过 = 校输出(体, schema路径(), '结果')
+      if (!校过.过) return 6
+      出(JSON.stringify(体, null, 2))
     } else {
       说('超预算：' + String(结果.错 ?? ''))
     }
     return 码
   }
   if (结果.错) {
-    if (参['json'] === true || 参['json'] === 'true') {
-      出(JSON.stringify({ 状态: '起不来', 退出码: 5, 错误: 结果.错 }, null, 2))
+    if (要JSON() || 要schema()) {
+      const 体 = 造结果({ 工具: '跑一轮', 任务, 状态: '起不来', 退出码: 5, 错误: String(结果.错 ?? '') })
+      const 校过 = 校输出(体, schema路径(), '结果')
+      if (!校过.过) return 6
+      出(JSON.stringify(体, null, 2))
     } else {
       说('没跑起来：' + String(结果.错))
     }
@@ -322,15 +377,24 @@ async function 主() {
   }
   // 判据（2027-01-01）：跑完了才轮到「过没过」。
   const 判 = await 过判据(码, 判据源)
-  摘要.退出码 = 判.码
-  摘要.验收 = 判.验收
-  if (参['json'] === true || 参['json'] === 'true') {
-    出(JSON.stringify(摘要, null, 2))
+  // 固定结构（2027-01-01）：一份形状，跑一轮和排队的每条任务都是它。
+  const 结果体 = 造结果({
+    ...摘要,
+    工具: '跑一轮',
+    任务,
+    退出码: 判.码,
+    验收: 判.验收,
+    判据: 判据源 ? { 路径: 判据源.路径, 来源: 判据源.来源 } : null,
+  })
+  if (要JSON() || 要schema()) {
+    const 校过 = 校输出(结果体, schema路径(), '结果')
+    if (!校过.过) return 6
+    出(JSON.stringify(结果体, null, 2))
   } else {
-    出('【' + 摘要.状态 + '】退出码 ' + 判.码 + (摘要.失败原因 ? '（' + 摘要.失败原因 + '）' : ''))
-    if (摘要.答复 !== '') 出(摘要.答复)
-    if (摘要.产物.length > 0) 出('产物：' + 摘要.产物.join('、'))
-    出('用了 ' + 摘要.耗时秒 + ' 秒，花了 ' + Number(摘要.花费?.本次 ?? 0).toFixed(4) + ' 元')
+    出('【' + 结果体.状态 + '】退出码 ' + 结果体.退出码 + (结果体.失败原因 ? '（' + 结果体.失败原因 + '）' : ''))
+    if (结果体.答复 !== '') 出(结果体.答复)
+    if (结果体.产物.length > 0) 出('产物：' + 结果体.产物.join('、'))
+    出('用了 ' + 结果体.耗时秒 + ' 秒，花了 ' + Number(结果体.花费?.本次 ?? 0).toFixed(4) + ' 元')
     if (判.验收) 出(讲判据(判.验收))
   }
   if (结果.超时) 说('超时了（' + Math.round(超时毫秒 / 1000) + ' 秒），已经叫停。')

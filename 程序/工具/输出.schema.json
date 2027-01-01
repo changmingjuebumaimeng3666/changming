@@ -1,0 +1,225 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "长命 · 一条任务的结果",
+  "type": "object",
+  "required": [
+    "版本",
+    "工具",
+    "任务",
+    "状态",
+    "退出码",
+    "答复",
+    "产物",
+    "验收",
+    "花费",
+    "用量",
+    "耗时秒",
+    "运行号",
+    "会话号",
+    "错误"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "版本": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "工具": {
+      "type": "string"
+    },
+    "任务": {
+      "type": "string"
+    },
+    "档": {
+      "type": "string"
+    },
+    "状态": {
+      "type": "string"
+    },
+    "退出码": {
+      "type": "integer"
+    },
+    "失败原因": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "答复": {
+      "type": "string"
+    },
+    "产物": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "验收": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "过",
+        "总",
+        "过数",
+        "条目们"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "过": {
+          "type": "boolean"
+        },
+        "总": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "过数": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "条目们": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "说明",
+              "命令",
+              "期望退出码",
+              "实际退出码",
+              "过了",
+              "原因"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "说明": {
+                "type": "string"
+              },
+              "命令": {
+                "type": "string"
+              },
+              "期望退出码": {
+                "type": "integer"
+              },
+              "实际退出码": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "过了": {
+                "type": "boolean"
+              },
+              "原因": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "判据": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "路径",
+        "来源"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "路径": {
+          "type": "string"
+        },
+        "来源": {
+          "type": "string"
+        }
+      }
+    },
+    "花费": {
+      "type": "object",
+      "required": [
+        "本次",
+        "今日",
+        "已花",
+        "上限"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "本次": {
+          "type": "number"
+        },
+        "今日": {
+          "type": "number"
+        },
+        "已花": {
+          "type": "number"
+        },
+        "上限": {
+          "type": "number"
+        }
+      }
+    },
+    "用量": {
+      "type": "object",
+      "required": [
+        "提示",
+        "完成",
+        "命中"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "提示": {
+          "type": "integer"
+        },
+        "完成": {
+          "type": "integer"
+        },
+        "命中": {
+          "type": "integer"
+        }
+      }
+    },
+    "耗时秒": {
+      "type": "number"
+    },
+    "轮数": {
+      "type": "integer"
+    },
+    "工具调用": {
+      "type": "integer"
+    },
+    "审批": {
+      "type": "object",
+      "required": [
+        "请求",
+        "拒绝"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "请求": {
+          "type": "integer"
+        },
+        "拒绝": {
+          "type": "integer"
+        }
+      }
+    },
+    "运行号": {
+      "type": "string"
+    },
+    "会话号": {
+      "type": "string"
+    },
+    "记录": {
+      "type": "string"
+    },
+    "指针": {
+      "type": "object"
+    },
+    "错误": {
+      "type": "string"
+    }
+  }
+}

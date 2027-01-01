@@ -9,7 +9,7 @@
 //
 //   node 程序\工具\排队.mjs --清单 任务.txt [--家 D:\临时\试] [--钱包 D:\临时\钱包]
 //                              [--授权档 只读|工作区|完全] [--档 对话|干活|目标] [--允许] [--json] [--过程]
-//                              [--验收 判据.json]
+//                              [--验收 判据.json] [--output-schema [schema.json]]
 //   node 程序\工具\排队.mjs --任务 "第一件" --任务 "第二件"
 //
 // 清单：文本文件（每行一个任务；空行和 # 开头的行跳过）或 JSON 数组文件。
@@ -18,9 +18,28 @@
 
 import { readFileSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join, resolve, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { 跑无头 } from './临时实例.mjs'
 import { 读判据, 找判据, 跑判据, 讲判据 } from '../核心/判据.js'
+import { 造结果, 造汇总 } from '../核心/输出.js'
+import { 校, 读schema, 讲毛病 } from '../核心/schema.js'
+
+const 根 = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
+// 内置 schema（2027-01-01）：--output-schema 不带路径时用它。
+const 内置schema = join(根, '程序', '工具', '输出.schema.json')
+const 内置排队schema = join(根, '程序', '工具', '输出-排队.schema.json')
+
+/** 校一份输出对不对得上 schema。校不过就说清哪儿不对。 */
+function 校输出(值, 路径, 标签) {
+  if (!路径) return { 过: true }
+  let 表
+  try { 表 = 读schema(路径) }
+  catch (e) { 说(标签 + '的 schema 读不了：' + String(e?.message ?? e)); return { 过: false } }
+  const 果 = 校(值, 表)
+  if (!果.过) 说(标签 + '不合契约：' + 讲毛病(果))
+  return 果
+}
 
 function 取参(argv) {
   const 出 = {}
@@ -98,7 +117,7 @@ for (let 序 = 1; 序 <= 任务们.length; 序 += 1) {
     家根: 家目录,
     家根也认: 档 === '目标',
   })
-  const 出 = await 跑无头({
+  const 跑出 = await 跑无头({
     家目录,
     任务,
     档,
@@ -110,8 +129,8 @@ for (let 序 = 1; 序 <= 任务们.length; 序 += 1) {
     JSON输出: true,
   })
   let 体 = null
-  try { 体 = JSON.parse(String(出.标准输出 ?? '').trim()) } catch { /* 不是 JSON 就按退出码算 */ }
-  let 码 = 出.码 === null ? 2 : Number(出.码)
+  try { 体 = JSON.parse(String(跑出.标准输出 ?? '').trim()) } catch { /* 不是 JSON 就按退出码算 */ }
+  let 码 = 跑出.码 === null ? 2 : Number(跑出.码)
   // 判据：这一条自己成了，才轮到「过没过」。判据不过 → 退出码 1（验收不过）。
   let 验收 = null
   if (判据源 && 码 === 0) {
@@ -127,16 +146,19 @@ for (let 序 = 1; 序 <= 任务们.length; 序 += 1) {
       码 = 5
     }
   }
-  const 记录 = {
+  // 固定结构（2027-01-01）：跟跑一轮的是同一个形状——
+  // 外面脚本不用分「跑一轮」和「排队」两套写法。
+  const 记录 = 造结果({
     序,
+    工具: '跑一轮',
     任务,
-    状态: String(体?.状态 ?? (出.码 === null ? '超时' : '内部错')),
+    状态: String(体?.状态 ?? (跑出.码 === null ? '超时' : '内部错')),
     退出码: 码,
     答复: String(体?.答复 ?? ''),
     运行号: String(体?.运行号 ?? ''),
     会话号: String(体?.会话号 ?? 会话号),
-    验收: 验收 ? { 过: 验收.过, 总: 验收.总, 过数: 验收.过数 } : null,
-  }
+    验收,
+  })
   结果们.push(记录)
   if (!要JSON) {
     出(`【${序}/${任务们.length}】${记录.状态} · 退出码 ${码}`)
@@ -145,7 +167,7 @@ for (let 序 = 1; 序 <= 任务们.length; 序 += 1) {
   }
   // 过程：默认只在没成的时候摊出来（成了的话那一屏插件日志只是吵）
   if (要过程 || 码 !== 0) {
-    for (const 行 of String(出.标准错误 ?? '').split('\n')) {
+    for (const 行 of String(跑出.标准错误 ?? '').split('\n')) {
       if (行.trim() !== '') 说('[过程 ' + 序 + '] ' + 行)
     }
   }
@@ -153,8 +175,28 @@ for (let 序 = 1; 序 <= 任务们.length; 序 += 1) {
 
 const 成 = 结果们.filter((r) => r.退出码 === 0).length
 const 败 = 结果们.length - 成
-if (要JSON) {
-  出(JSON.stringify({ 总: 结果们.length, 成, 败, 退出码: 败 === 0 ? 0 : 8, 家目录, 任务们: 结果们 }, null, 2))
+const 汇总 = 造汇总({ 总: 结果们.length, 成, 败, 退出码: 败 === 0 ? 0 : 8, 家目录, 任务们: 结果们 })
+const 要schema = 参['output-schema'] !== undefined
+if (要JSON || 要schema) {
+  // schema 校验（2027-01-01）：每条任务各校一份（跟跑一轮同一个形状），汇总再校一份。
+  let 过了 = true
+  if (要schema) {
+    const 路径 = 参['output-schema'] === true ? 内置schema : String(参['output-schema'])
+    for (const 条 of 汇总.任务们) {
+      // 「序」是排队长特有的编号，不属于「一条任务的结果」——
+      // 校结果的时候把它剥掉（结果结构跟跑一轮是同一个形状）。
+      const { 序, ...纯 } = 条
+      const 果 = 校输出(纯, 路径, '第 ' + 条.序 + ' 条')
+      if (!果.过) 过了 = false
+    }
+    const 汇总果 = 校输出(汇总, 内置排队schema, '汇总')
+    if (!汇总果.过) 过了 = false
+  }
+  出(JSON.stringify(汇总, null, 2))
+  if (!过了) {
+    说('输出不合契约：那是长命自己的毛病（退出码 6）')
+    process.exit(6)
+  }
 } else {
   出('—— ' + 结果们.length + ' 条：' + 成 + ' 成 ' + 败 + ' 败 ——')
   说('[排队] 运行记录在 ' + join(家目录, '自留地', '日志', '运行'))

@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "长命 · 排队汇总",
+  "type": "object",
+  "required": [
+    "版本",
+    "工具",
+    "总",
+    "成",
+    "败",
+    "退出码",
+    "家目录",
+    "任务们"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "版本": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "工具": {
+      "enum": [
+        "排队"
+      ]
+    },
+    "总": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "成": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "败": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "退出码": {
+      "type": "integer"
+    },
+    "家目录": {
+      "type": "string"
+    },
+    "任务们": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "序",
+          "工具",
+          "任务",
+          "状态",
+          "退出码",
+          "答复"
+        ],
+        "properties": {
+          "序": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  }
+}
