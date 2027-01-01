@@ -122,6 +122,8 @@ const 无头任务 = String(process.env.DSH_HEADLESS ?? '').trim()
 const 无头档 = String(process.env.DSH_HEADLESS_档 ?? '对话').trim()
 const 无头允许 = String(process.env.DSH_HEADLESS_允许 ?? '') === '1'
 const 无头超时毫秒 = Math.max(5, Number(process.env.DSH_HEADLESS_超时 ?? 900)) * 1000
+// 流式（2027-01-01）：DSH_HEADLESS_流式=1 → 事件一行一行吐到 stdout（NDJSON），最后一行才是结果体。
+const 无头流式 = String(process.env.DSH_HEADLESS_流式 ?? '') === '1'
 // 会话号（2027-01-01）：默认 kernel-<日期>。
 // DSH_SESSION_ID 指一个别的号，就能起一个自己的会话——批处理里每条任务一本账，
 // 上下文互不相见。
@@ -703,6 +705,7 @@ if (无头任务 !== '') {
       超时毫秒: 无头超时毫秒,
       叫停: () => { try { 叫停当前() } catch (e) { 静默(e, 'server') } },
       取判决: () => 最近运行(),
+      流式: 无头流式 ? (件) => { try { process.stdout.write(JSON.stringify(件) + '\n') } catch (e) { 静默(e, 'server') } } : null,
     })
   } catch (e) {
     console.error('[无头] 这一轮炸了：' + String(e?.message ?? e))
@@ -736,7 +739,7 @@ if (无头任务 !== '') {
       指针: 记?.指针 ?? {},
       运行号: String(记?.运行号 ?? ''),
       会话号: String(记?.会话号 ?? ''),
-    }, null, 2) + '\n')
+    }, null, 无头流式 ? 0 : 2) + '\n')
   } else {
     process.stdout.write(结果.答复 + '\n')
   }

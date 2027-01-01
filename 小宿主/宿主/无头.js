@@ -39,7 +39,7 @@ function 假请求(体) {
 }
 
 /** 假的 res：收状态码、收 SSE 帧；碰到审批卡当场答。 */
-function 假响应(允许 = false) {
+function 假响应(允许 = false, 流式 = null) {
   const 收集 = { 状态码: 200, 帧: [], 结束: false, 审批: 0, 提问: 0 }
   const res = {
     headersSent: false,
@@ -53,6 +53,10 @@ function 假响应(允许 = false) {
     write(串) {
       收集.帧.push(String(串))
       for (const 件 of 读帧(串)) {
+        // 流式（2027-01-01）：收到一条就交出去（调用方当场打成 NDJSON 一行）。
+        if (typeof 流式 === 'function') {
+          try { 流式(件) } catch (e) { /* 推不出去就算了 */ }
+        }
         if (件.kind === 'approval') {
           收集.审批 += 1
           // 没人点头 = 拒。允许要显式开（--允许），别默认放行。
@@ -85,6 +89,7 @@ function 假响应(允许 = false) {
  * @param {number} [选项.超时毫秒] 到点叫停
  * @param {function} [选项.叫停] 叫停当前那一轮
  * @param {function} [选项.取判决] 取最近这次运行的判决（{状态, 退出码}）
+ * @param {function} [选项.流式] 每收到一个 SSE 事件就调一次（流式输出用）
  * @returns {Promise<object>} { 退出码, 状态, 答复, 事件, 收集 }
  */
 export async function 跑一轮无头(处理聊天, 选项 = {}) {
@@ -97,7 +102,7 @@ export async function 跑一轮无头(处理聊天, 选项 = {}) {
   if (档 === '干活') 体.mode = 'work'
   if (档 === '目标') 体.目标 = true
 
-  const { 收集, res } = 假响应(允许)
+  const { 收集, res } = 假响应(允许, 选项.流式)
   const req = 假请求(体)
 
   // 超时：到点叫停这一轮（进程内叫，不用 HTTP 的 /stop）。

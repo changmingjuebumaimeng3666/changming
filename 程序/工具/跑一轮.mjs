@@ -4,7 +4,12 @@
 // 一次任务，跑完就退，退出码带语义。
 //
 //   node 程序\工具\跑一轮.mjs --任务 "把 X 做了" [--档 对话|干活|目标] [--超时 900] [--json] [--允许]
-//                                   [--验收 <判据.json>]
+//                                   [--验收 <判据.json>] [--流式] [--续 <会话号>] [--家 <目录>]
+//
+// 流式（2027-01-01）：--流式 → stdout 是 NDJSON：每个 SSE 事件一行（原样事件对象），
+//   最后一行是最终结果（跟 --json 同一份固定结构）。自带 --json 语义；schema 只校最后那份结果。
+// 续会话（2027-01-01）：--续 <会话号> 要配 --家：在那个家里找 sessions\<号>.jsonl（宿主同一口径洗号），
+//   找不到就是 5（续不上）——不悄悄开一本新账装续上了。
 //
 // 它连的是**已经在跑**的宿主（默认 127.0.0.1:8123，端口从 小宿主\配置.json 读）：
 //   · 不起新进程 → 不抢端口、不碰生产的家与账本；
@@ -21,6 +26,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { 读判据, 找判据, 跑判据, 讲判据 } from '../核心/判据.js'
+import { 找旧会话, 讲续不上 } from '../核心/续会话.js'
 import { 造结果 } from '../核心/输出.js'
 import { 校, 读schema, 讲毛病 } from '../核心/schema.js'
 
@@ -61,7 +67,7 @@ function 端口() {
 let 基址 = `http://127.0.0.1:${端口()}`
 
 /** 读 SSE：把帧收下来，同时把审批卡自己答了。 */
-async function 跑(任务, 档, 超时毫秒, 允许) {
+async function 跑(任务, 档, 超时毫秒, 允许, 流式 = false) {
   const 体 = { messages: [{ role: 'user', content: 任务 }] }
   if (档 === '干活') 体.mode = 'work'
   if (档 === '目标') 体.目标 = true
@@ -121,6 +127,8 @@ async function 跑(任务, 档, 超时毫秒, 允许) {
           try { 件 = JSON.parse(原) } catch { /* 不是 JSON 的帧不算 */ }
           if (件 !== null) {
             事件.push(件)
+            // 流式：收到一条就吐一行（NDJSON），不等跑完。
+            if (流式 === true) { try { process.stdout.write(JSON.stringify(件) + '\n') } catch (e) { /* 写不出去算了 */ } }
             if (件.kind === 'text') 正文 += String(件.delta ?? '')
             if (件.kind === 'approval') {
               // 审批自己答：默认拒（fail-closed），加了 --允许 才放行这一次。
@@ -155,7 +163,12 @@ async function 跑(任务, 档, 超时毫秒, 允许) {
 }
 
 /** 要 JSON 吗（--json）。 */
-function 要JSON() { return 参['json'] === true || 参['json'] === 'true' }
+function 要流式() { return 参['流式'] === true || 参['流式'] === 'true' }
+/** --流式 自带 --json 语义：最后一行是那份固定结构的结果。 */
+function 要JSON() { return 参['json'] === true || 参['json'] === 'true' || 要流式() }
+
+/** 打一份结果：流式时一行（NDJSON 的最后一行），否则给人看的多行。 */
+function 打结果(体) { 出(要流式() ? JSON.stringify(体) : JSON.stringify(体, null, 2)) }
 
 /** 要 schema 吗（--output-schema）。 */
 function 要schema() { return 参['output-schema'] !== undefined }
@@ -232,12 +245,32 @@ async function 要运行记录() {
 async function 主() {
   const 任务 = String(参['任务'] ?? 参['t'] ?? '').trim()
   if (任务 === '') {
-    说('用法：node 程序\工具\跑一轮.mjs --任务 "要做什么" [--档 对话|干活|目标] [--超时 秒] [--json] [--允许] [--家 <目录>] [--钱包 <目录>] [--授权档 只读|工作区|完全] [--验收 <判据.json>] [--output-schema [schema.json]]')
+    说('用法：node 程序\工具\跑一轮.mjs --任务 "要做什么" [--档 对话|干活|目标] [--超时 秒] [--json] [--流式] [--允许] [--家 <目录>] [--钱包 <目录>] [--授权档 只读|工作区|完全] [--续 <会话号>] [--验收 <判据.json>] [--output-schema [schema.json]]')
     return 5
   }
   const 档 = String(参['档'] ?? '对话')
   const 超时毫秒 = Math.max(5, Number(参['超时'] ?? 900)) * 1000
   const 允许 = 参['允许'] === true || 参['允许'] === 'true'
+  // 续会话（2027-01-01）：续的是「那个家里」那本账，所以必须配 --家；
+  // 找不到那本账就是 5（续不上）——不悄悄开一本新账装续上了。
+  let 续号 = ''
+  if (参['续'] === true) {
+    说('--续 后面要有会话号')
+    return 5
+  }
+  if (参['续'] !== undefined) {
+    if (!参['家']) {
+      说('--续 要跟 --家 一起用：续的是那个隔离家里面的会话')
+      return 5
+    }
+    const 找 = 找旧会话(String(参['家']), String(参['续']))
+    if (!找.在) {
+      说(讲续不上(String(参['家']), String(参['续'])))
+      return 5
+    }
+    续号 = 找.号
+    说('续会话：' + 续号 + '（' + 找.文件 + '）')
+  }
   // 判据（2027-01-01）：退出码 1「验收不过」的主人在这里。
   // 三处找，命令行指定 > 任务里写的 > 家根的 判据.json（只有目标档自动带家根那份）。
   const 判据源 = 找判据({
@@ -263,7 +296,9 @@ async function 主() {
         端口: Number(参['端口'] ?? 0) || 0,
         档位: String(参['授权档'] ?? ''),
         钱包根: 参['钱包'] ? String(参['钱包']) : undefined,
+        会话号: 续号,
         JSON输出: 要JSON() || 要schema(),
+        流式: 要流式(),
       })
       if (String(跑出.标准错误 ?? '') !== '') process.stderr.write(String(跑出.标准错误))
       if (跑出.码 === null) {
@@ -289,7 +324,7 @@ async function 主() {
           })
           const 校过 = 校输出(结果体, schema路径(), '结果')
           if (!校过.过) return 6
-          出(JSON.stringify(结果体, null, 2))
+          打结果(结果体)
         } else {
           if (String(跑出.标准输出 ?? '') !== '') process.stdout.write(String(跑出.标准输出))
           if (判.验收) 出(讲判据(判.验收))
@@ -315,13 +350,13 @@ async function 主() {
     return 5
   }
 
-  const 结果 = await 跑(任务, 档, 超时毫秒, 允许)
+  const 结果 = await 跑(任务, 档, 超时毫秒, 允许, 要流式())
   if (结果.忙) {
     if (要JSON() || 要schema()) {
       const 体 = 造结果({ 工具: '跑一轮', 任务, 状态: '忙', 退出码: 7, 错误: String(结果.错 ?? '') })
       const 校过 = 校输出(体, schema路径(), '结果')
       if (!校过.过) return 6
-      出(JSON.stringify(体, null, 2))
+      打结果(体)
     } else {
       说('宿主忙：' + String(结果.错 ?? ''))
     }
@@ -337,7 +372,7 @@ async function 主() {
       })
       const 校过 = 校输出(体, schema路径(), '结果')
       if (!校过.过) return 6
-      出(JSON.stringify(体, null, 2))
+      打结果(体)
     } else {
       说('超预算：' + String(结果.错 ?? ''))
     }
@@ -348,7 +383,7 @@ async function 主() {
       const 体 = 造结果({ 工具: '跑一轮', 任务, 状态: '起不来', 退出码: 5, 错误: String(结果.错 ?? '') })
       const 校过 = 校输出(体, schema路径(), '结果')
       if (!校过.过) return 6
-      出(JSON.stringify(体, null, 2))
+      打结果(体)
     } else {
       说('没跑起来：' + String(结果.错))
     }
@@ -389,7 +424,7 @@ async function 主() {
   if (要JSON() || 要schema()) {
     const 校过 = 校输出(结果体, schema路径(), '结果')
     if (!校过.过) return 6
-    出(JSON.stringify(结果体, null, 2))
+    打结果(结果体)
   } else {
     出('【' + 结果体.状态 + '】退出码 ' + 结果体.退出码 + (结果体.失败原因 ? '（' + 结果体.失败原因 + '）' : ''))
     if (结果体.答复 !== '') 出(结果体.答复)

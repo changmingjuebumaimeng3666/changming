@@ -99,7 +99,7 @@ export async function 空闲端口() {
  */
 export async function 跑无头({
   家目录, 任务, 档 = '对话', 允许 = false, 超时毫秒 = 900000, 端口 = 0, 会话号 = '',
-  档位 = '', 钱包根 = 生产家根(), 环境 = {}, JSON输出 = false, 死线毫秒 = 180000,
+  档位 = '', 钱包根 = 生产家根(), 环境 = {}, JSON输出 = false, 流式 = false, 死线毫秒 = 180000,
 } = {}) {
   const 家 = 备好目录(String(家目录 ?? ''))
   // 不监听，但 server.js 要个端口值（管理口那几处要用）。
@@ -131,6 +131,7 @@ export async function 跑无头({
       DSH_HEADLESS_允许: 允许 === true ? '1' : '0',
       DSH_HEADLESS_超时: String(Math.max(5, Math.round(Number(超时毫秒 ?? 900000) / 1000))),
       DSH_HEADLESS_JSON: JSON输出 === true ? '1' : '0',
+      DSH_HEADLESS_流式: 流式 === true ? '1' : '0',
       // 会话号（2027-01-01）：批处理里每条任务一个会话，上下文互不相见。
       ...(String(会话号 ?? '').trim() !== '' ? { DSH_SESSION_ID: String(会话号).trim() } : {}),
       ...环境,
@@ -139,7 +140,32 @@ export async function 跑无头({
   })
   let 标准输出 = ''
   let 标准错误 = ''
-  子.stdout.on('data', (块) => { 标准输出 += String(块) })
+  // 流式（2027-01-01）：子进程把事件一行一行吐在 stdout 上（NDJSON）。
+  // 带 kind 的是事件，当场转给外面；最后那份结果体留下，由调用方包成固定结构再打。
+  let 流式缓 = ''
+  const 吃流式行 = (行) => {
+    const 净 = 行.trim()
+    if (净 === '') return
+    let 件 = null
+    try { 件 = JSON.parse(净) } catch { 件 = null }
+    if (件 === null || typeof 件 !== 'object') return
+    if (typeof 件.kind === 'string') {
+      try { process.stdout.write(净 + '\n') } catch (e) { /* 写不出去算了 */ }
+      return
+    }
+    标准输出 += 净 + '\n'
+  }
+  子.stdout.on('data', (块) => {
+    const 文 = String(块)
+    if (流式 !== true) { 标准输出 += 文; return }
+    流式缓 += 文
+    let 切 = 流式缓.indexOf('\n')
+    while (切 >= 0) {
+      吃流式行(流式缓.slice(0, 切))
+      流式缓 = 流式缓.slice(切 + 1)
+      切 = 流式缓.indexOf('\n')
+    }
+  })
   子.stderr.on('data', (块) => { 标准错误 += String(块) })
   const 码 = await new Promise((决) => {
     const 钟 = setTimeout(() => {
@@ -148,6 +174,7 @@ export async function 跑无头({
     }, 死线毫秒)
     子.on('close', (c) => { clearTimeout(钟); 决(c) })
   })
+  if (流式 === true && 流式缓.trim() !== '') 吃流式行(流式缓)
   return { 码, 标准输出, 标准错误, 家目录: 家, 钱包根: 钱包 }
 }
 
