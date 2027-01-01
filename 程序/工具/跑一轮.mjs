@@ -4,6 +4,7 @@
 // 一次任务，跑完就退，退出码带语义。
 //
 //   node 程序\工具\跑一轮.mjs --任务 "把 X 做了" [--档 对话|干活|目标] [--超时 900] [--json] [--允许]
+//                                   [--验收 <判据.json>]
 //
 // 它连的是**已经在跑**的宿主（默认 127.0.0.1:8123，端口从 小宿主\配置.json 读）：
 //   · 不起新进程 → 不抢端口、不碰生产的家与账本；
@@ -19,6 +20,7 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { 读判据, 找判据, 跑判据, 讲判据 } from '../核心/判据.js'
 
 const 根 = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -146,6 +148,45 @@ async function 跑(任务, 档, 超时毫秒, 允许) {
   return { 忙: false, 状态: 200, 答复: 正文, 事件, 超时: 超了 }
 }
 
+/** 家根：判据的家。--家 给了就是那个；没给就从配置.json 的记忆根往上找一层。 */
+function 家根() {
+  if (参['家']) return resolve(String(参['家']))
+  try {
+    const 配 = JSON.parse(readFileSync(join(根, '小宿主', '配置.json'), 'utf8').replace(/^\uFEFF/, ''))
+    const 记忆 = String(配?.记忆根 ?? '')
+    return 记忆 === '' ? '' : resolve(记忆, '..')
+  } catch { return '' }
+}
+
+/** 命令行程序：跑判据用哪个壳。跟宿主配置走（默认 pwsh）。 */
+function 命令行程序() {
+  try {
+    const 配 = JSON.parse(readFileSync(join(根, '小宿主', '配置.json'), 'utf8').replace(/^\uFEFF/, ''))
+    return String(配?.命令行程序 ?? 'pwsh') || 'pwsh'
+  } catch { return 'pwsh' }
+}
+
+/**
+ * 跑一遍判据。一轮本身没成的就不跑（没东西可验），原码不动。
+ * 判据全过 → 还是 0；有不过 → 1（验收不过）。判据文件读不了 → 5（配置坏，起不来）。
+ */
+async function 过判据(一轮码, 判据源) {
+  if (!判据源) return { 码: Number(一轮码), 验收: null }
+  if (Number(一轮码) !== 0) return { 码: Number(一轮码), 验收: null }
+  let 判据
+  try {
+    判据 = 读判据(判据源.路径)
+  } catch (e) {
+    说('判据读不了：' + String(e?.message ?? e))
+    return { 码: 5, 验收: null }
+  }
+  const 结果 = await 跑判据(判据, { 工作目录: process.cwd(), 命令行程序: 命令行程序() })
+  for (const 条 of (结果.条目们 ?? [])) {
+    if (!条.过了) 说('  ✗ ' + 条.说明 + '：' + 条.原因 + (条.输出尾 ? '\n    ' + String(条.输出尾).slice(-400) : ''))
+  }
+  return { 码: 结果.过 ? 0 : 1, 验收: { ...结果, 来源: 判据源.来源 } }
+}
+
 /** 要一份运行记录：这次运行的判决与指针都在里面。 */
 async function 要运行记录() {
   try {
@@ -158,12 +199,21 @@ async function 要运行记录() {
 async function 主() {
   const 任务 = String(参['任务'] ?? 参['t'] ?? '').trim()
   if (任务 === '') {
-    说('用法：node 程序\工具\跑一轮.mjs --任务 "要做什么" [--档 对话|干活|目标] [--超时 秒] [--json] [--允许] [--家 <目录>] [--钱包 <目录>] [--授权档 只读|工作区|完全]')
+    说('用法：node 程序\工具\跑一轮.mjs --任务 "要做什么" [--档 对话|干活|目标] [--超时 秒] [--json] [--允许] [--家 <目录>] [--钱包 <目录>] [--授权档 只读|工作区|完全] [--验收 <判据.json>]')
     return 5
   }
   const 档 = String(参['档'] ?? '对话')
   const 超时毫秒 = Math.max(5, Number(参['超时'] ?? 900)) * 1000
   const 允许 = 参['允许'] === true || 参['允许'] === 'true'
+  // 判据（2027-01-01）：退出码 1「验收不过」的主人在这里。
+  // 三处找，命令行指定 > 任务里写的 > 家根的 判据.json（只有目标档自动带家根那份）。
+  const 判据源 = 找判据({
+    指定: String(参['验收'] ?? ''),
+    任务,
+    家根: 家根(),
+    家根也认: 档 === '目标',
+  })
+  if (判据源) 说('判据：' + 判据源.路径 + '（' + 判据源.来源 + '）')
 
   // 家（2027-01-01）：给了 --家 就自起一个隔离实例——真家一个字节不碰，跑完收工。
   // 无头模式（2027-01-01）：这个实例**不监听端口**，在进程内跑一轮（轻路径），
@@ -171,7 +221,7 @@ async function 主() {
   if (参['家']) {
     try {
       const { 跑无头 } = await import('./临时实例.mjs')
-      const 出 = await 跑无头({
+      const 跑出 = await 跑无头({
         家目录: String(参['家']),
         任务,
         档,
@@ -182,13 +232,31 @@ async function 主() {
         钱包根: 参['钱包'] ? String(参['钱包']) : undefined,
         JSON输出: 参['json'] === true || 参['json'] === 'true',
       })
-      if (String(出.标准错误 ?? '') !== '') process.stderr.write(String(出.标准错误))
-      if (String(出.标准输出 ?? '') !== '') process.stdout.write(String(出.标准输出))
-      if (出.码 === null) {
+      if (String(跑出.标准错误 ?? '') !== '') process.stderr.write(String(跑出.标准错误))
+      if (跑出.码 === null) {
+        if (String(跑出.标准输出 ?? '') !== '') process.stdout.write(String(跑出.标准输出))
         说('超时了，没等到判决')
         return 2
       }
-      return Number(出.码)
+      // 判据（2027-01-01）：这一轮成了，才轮到「过没过」这件事。
+      const 判 = await 过判据(Number(跑出.码), 判据源)
+      const 要JSON = 参['json'] === true || 参['json'] === 'true'
+      if (要JSON) {
+        let 体 = null
+        try { 体 = JSON.parse(String(跑出.标准输出 ?? '').trim()) } catch { /* 不是 JSON 就原样透传 */ }
+        if (体 && typeof 体 === 'object') {
+          体.退出码 = 判.码
+          体.验收 = 判.验收
+          出(JSON.stringify(体, null, 2))
+        } else {
+          if (String(跑出.标准输出 ?? '') !== '') process.stdout.write(String(跑出.标准输出))
+          if (判.验收) 出(讲判据(判.验收))
+        }
+      } else {
+        if (String(跑出.标准输出 ?? '') !== '') process.stdout.write(String(跑出.标准输出))
+        if (判.验收) 出(讲判据(判.验收))
+      }
+      return 判.码
     } catch (e) {
       说('隔离实例没起来：' + String(e?.message ?? e))
       return 5
@@ -252,16 +320,21 @@ async function 主() {
     记录: 记录?.账本?.文件 ?? '',
     指针: 记录?.指针 ?? {},
   }
+  // 判据（2027-01-01）：跑完了才轮到「过没过」。
+  const 判 = await 过判据(码, 判据源)
+  摘要.退出码 = 判.码
+  摘要.验收 = 判.验收
   if (参['json'] === true || 参['json'] === 'true') {
     出(JSON.stringify(摘要, null, 2))
   } else {
-    出('【' + 摘要.状态 + '】退出码 ' + 码 + (摘要.失败原因 ? '（' + 摘要.失败原因 + '）' : ''))
+    出('【' + 摘要.状态 + '】退出码 ' + 判.码 + (摘要.失败原因 ? '（' + 摘要.失败原因 + '）' : ''))
     if (摘要.答复 !== '') 出(摘要.答复)
     if (摘要.产物.length > 0) 出('产物：' + 摘要.产物.join('、'))
     出('用了 ' + 摘要.耗时秒 + ' 秒，花了 ' + Number(摘要.花费?.本次 ?? 0).toFixed(4) + ' 元')
+    if (判.验收) 出(讲判据(判.验收))
   }
   if (结果.超时) 说('超时了（' + Math.round(超时毫秒 / 1000) + ' 秒），已经叫停。')
-  return 码
+  return 判.码
 }
 
 const 码 = await 主()

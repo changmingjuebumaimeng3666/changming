@@ -96,3 +96,30 @@ test('端到端：排队的清单可以走文件，条目照样逐条判决', as
     await 假.关()
   }
 })
+
+test('端到端：排队带判据——每条自己不过就是自己不过（1），批量还是 8', async () => {
+  const 家 = mkdtempSync(join(tmpdir(), '排队-'))
+  const 钱包 = mkdtempSync(join(tmpdir(), '排队-钱包-'))
+  const 判据 = join(家, '判据.json')
+  writeFileSync(判据, JSON.stringify({
+    判据: [{ 说明: '这一条该过', 程序: 'node', 参数: ['-e', 'process.exit(1)'] }],
+  }), 'utf8')
+  const 假 = await 起假模型([{ 正文: '干完了。' }])
+  try {
+    const 出 = await 跑程序([
+      '--任务', '第一件', '--任务', '第二件',
+      '--家', 家, '--钱包', 钱包, '--验收', 判据, '--json',
+    ], 300000, 假.环境)
+    assert.equal(出.超时, false, '跑完了：\n' + 出.标准错误.slice(-600))
+    assert.equal(出.码, 8, '批量有失败就是 8：\n' + 出.标准错误.slice(-600))
+    const 体 = JSON.parse(String(出.标准输出))
+    assert.equal(体.总, 2, '跑了两条')
+    assert.equal(体.成, 0, '两条都没过')
+    assert.equal(体.败, 2, '败了两条')
+    assert.equal(体.任务们[0].退出码, 1, '第一条验收不过 → 退出码 1')
+    assert.equal(体.任务们[0].验收.过, false, '第一条判据没过')
+    assert.equal(体.任务们[1].退出码, 1, '第二条也是 1')
+  } finally {
+    await 假.关()
+  }
+})
