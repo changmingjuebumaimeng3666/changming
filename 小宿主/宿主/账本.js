@@ -130,6 +130,25 @@ export class 账本库 {
   }
 }
 
+/**
+ * 挑开机用哪个会话号（2027-01-01 修）。
+ *
+ * 以前默认是 kernel-<今天>：宿主每次重启都新开一本空账，老会话冷落在旁边。
+ * 毛病是看得见的——侧栏的「对话/记忆」数的是当前会话，当前会话是空的，
+ * 于是永远是 0，而记忆页里老会话的账本几千条摆在那儿，两边对不上。
+ * 现在：指定了就用指定的（批处理、演练），没指定就回到上次那个。
+ *
+ * @param {{指定?: string, 上次?: string|null, 上次有账本?: boolean, 今天?: string}} 选
+ * @returns {string} 会话号
+ */
+export function 挑会话号({ 指定 = '', 上次 = null, 上次有账本 = false, 今天 = '' } = {}) {
+  const 定 = String(指定 ?? '').trim()
+  if (定 !== '') return 定.replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 80)
+  const 上 = String(上次 ?? '').trim()
+  if (上 !== '' && 上次有账本 === true) return 上
+  return `kernel-${今天}`
+}
+
 /** 元信息（标题、归档）单独一份。 */
 export function 元文件(目录) {
   return join(目录, '_元.json')

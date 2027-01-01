@@ -43,7 +43,7 @@ function 读心跳状态(路径) {
 }
 
 export function 注册运维(表, 依赖) {
-  const { 取会话, dayStr, 取根, 取上次清单, 取上次提示, 判模型, readBody, UI错误日志, 服务说明, 取选项, 位置, 取最近注入, 取假家根, 看预算, 看体检, archiveRoot, 读日志最近, 看首启, 取轮状态, 取授权档 } = 依赖
+  const { 取会话, dayStr, 取根, 取上次清单, 取上次提示, 判模型, readBody, UI错误日志, 服务说明, 取选项, 位置, 取最近注入, 取假家根, 看预算, 看体检, archiveRoot, 读日志最近, 看首启, 取轮状态, 取授权档, 取当前号 } = 依赖
 
   表.登记('/health', async (req, res) => {
     const 会话 = 取会话()
@@ -342,7 +342,11 @@ const 基 = String(条?.地址 ?? 'https://api.deepseek.com/v1').replace(/\/v1\/
       try {
         const 身 = readFileSync(join(记忆, 名), 'utf8')
         return JSON.parse(身)
-      } catch (e) { 静默(e, '运维'); return 取默认 }
+      } catch (e) {
+        // 文件还没有是常态（比如还没派过活，待办.json 根本不存在）——不算错，别刷 静默.log（2027-01-01）。
+        if (e?.code !== 'ENOENT') 静默(e, '运维')
+        return 取默认
+      }
     }
     // 沙箱：跟 /sandbox 一样现读配置，别拿开机时那份。
     let 开 = false
@@ -472,12 +476,17 @@ const 基 = String(条?.地址 ?? 'https://api.deepseek.com/v1').replace(/\/v1\/
       数.内核 = Array.isArray(体检) ? 体检.length : 0
     } catch (e) { 静默(e, '运维') }
     try {
-      // 待办：还悬着几件
-      const 身 = JSON.parse(readFileSync(join(位置.记忆根, '待办.json'), 'utf8'))
-      数.待办 = Array.isArray(身?.items) ? 身.items.length : 0
+      // 待办：还悬着几件。
+      // 文件还没有是常态（还没派过活）——别当错。以前这里每 5 秒往 静默.log 写一条 ENOENT，
+      // 静默.log 都快 1MB 了，别的错埋在里面都找不着（2027-01-01）。
+      const 待办路 = join(位置.记忆根, '待办.json')
+      if (existsSync(待办路)) {
+        const 身 = JSON.parse(readFileSync(待办路, 'utf8'))
+        数.待办 = Array.isArray(身?.items) ? 身.items.length : 0
+      }
     } catch (e) { 静默(e, '运维') }
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
-    res.end(JSON.stringify({ ok: true, 数 }))
+    res.end(JSON.stringify({ ok: true, 数, 会话号: String(取当前号?.() ?? '') }))
   })
 
   // 界面版本（2026-12-13）：宿主这边换了新包，界面自己好知道。

@@ -15410,6 +15410,26 @@ function 载入(键, 取数, 选项 = {}) {
   })();
   t.承诺 = 承诺;
   return 承诺;
+}
+
+/**
+ * 起一个轮询：每 毫秒 取一次数。返回一个「停」函数。
+ *
+ * 为什么要有（2027-01-01）：有些数得自己会动——侧栏的「对话/记忆」数的是当前会话，
+ * 换会话、聊完一轮都会变。以前只在挂载时取一次，那个数就一直停在那儿（曾经停在 0）。
+ * 放这儿是为了能单测：这个文件不依赖 React。
+ *
+ * @param {number} 毫秒 间隔；小于等于 0 等于不轮询
+ * @param {() => any} 取数 每次要做的事
+ * @returns {() => void} 停
+ */
+function 起轮询(毫秒, 取数) {
+  const 间隔 = Number(毫秒 ?? 0);
+  if (间隔 <= 0 || typeof 取数 !== 'function') return () => {};
+  const 表 = setInterval(() => {
+    取数();
+  }, 间隔);
+  return () => clearInterval(表);
 }// 状态层（2026-12-12）：React 那边的口子。
 // 核心逻辑在 状态仓.js（不依赖 React，能单测）；这里只做三件事：
 //   · 把「键 + 地址」变成一个 hook；
@@ -15437,18 +15457,31 @@ function 取一次(键, 地址, 选项) {
  *
  * @param {string} 键 仓里的键，比如 '模型表'
  * @param {string} 地址 相对接口地址，比如 '/models'
- * @param {{保鲜?: number, 依赖?: any}} 选项 保鲜：多少毫秒内不重取；依赖：变了就重取
+ * @param {{保鲜?: number, 依赖?: any, 轮询?: number}} 选项 保鲜：多少毫秒内不重取；依赖：变了就重取；轮询：多少毫秒自己取一次（0 = 不轮询）
  * @returns {{数据:any, 错:Error|null, 加载中:boolean, 时刻:number, 重取:() => Promise<any>}}
  */
 function 用数据(键, 地址, 选项 = {}) {
   const 快照 = reactExports.useSyncExternalStore(订阅, () => 读(键));
   const 保鲜 = Number(选项.保鲜 ?? 0);
   const 依赖 = 选项.依赖 ?? '';
+  const 轮询 = Number(选项.轮询 ?? 0);
   reactExports.useEffect(() => {
     取一次(键, 地址, {
       保鲜
     });
   }, [键, 地址, 保鲜, 依赖]);
+
+  // 轮询（2027-01-01）：有些数得自己会动。侧栏的「对话/记忆」数的是当前会话——
+  // 换会话、聊完一轮都会变。以前只在挂载时取一次，那个数就一直停在那儿（曾经停在 0）。
+  // 别的页面（右栏、顶栏）早就会动了，侧栏这条是漏网的。
+  reactExports.useEffect(() => {
+    if (typeof globalThis.fetch !== 'function') return undefined;
+    return 起轮询(轮询, () => {
+      取一次(键, 地址, {
+        保鲜
+      });
+    });
+  }, [键, 地址, 保鲜, 轮询]);
   const 重取 = reactExports.useCallback(() => 取一次(键, 地址, {
     强制: true
   }), [键, 地址]);
@@ -15514,10 +15547,14 @@ function 侧栏({
 }) {
   const 未归档 = 会话们.filter(s => !s.归档);
   // 各页的条数：现算的，宿主那边一改就跟着变。
+  // 轮询 5 秒、跟着会话号走（2027-01-01 修）：以前只在挂载时取一次，
+  // 换会话、聊完一轮都不重取——那个数就一直停着（当前会话是空会话时就更是 0）。
   const {
     数据: 计数
   } = 用数据('侧栏计数', '/counts', {
-    保鲜: 5000
+    保鲜: 2000,
+    轮询: 5000,
+    依赖: 当前号
   });
   const 数 = 计数?.数 ?? {};
   return /*#__PURE__*/jsxRuntimeExports.jsxs("aside", {

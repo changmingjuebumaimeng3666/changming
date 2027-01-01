@@ -10,7 +10,7 @@ import { 路由表 } from './宿主/路由表.js'
 import { 注册全部 } from './装配.js'
 import { readBody } from './宿主/请求.js'
 import { 查门禁, 挂安全头 } from './宿主/门禁.js'
-import { 账本库, 读会话元, 写会话元 } from './宿主/账本.js'
+import { 账本库, 读会话元, 写会话元, 挑会话号 } from './宿主/账本.js'
 import { 设推送, 断推送, 发出去, 问页面, 问页面一句, 答审批, 答问题, 有听众 } from './宿主/推送.js'
 import { 占轮锁, 放轮锁, 强制放轮锁, 叫停当前, 取轮锁状态, 轮被叫停 } from './宿主/轮锁.js'
 import { 起运行, 收运行, 最近运行 } from './宿主/运行记录.js'
@@ -124,13 +124,18 @@ const 无头允许 = String(process.env.DSH_HEADLESS_允许 ?? '') === '1'
 const 无头超时毫秒 = Math.max(5, Number(process.env.DSH_HEADLESS_超时 ?? 900)) * 1000
 // 流式（2027-01-01）：DSH_HEADLESS_流式=1 → 事件一行一行吐到 stdout（NDJSON），最后一行才是结果体。
 const 无头流式 = String(process.env.DSH_HEADLESS_流式 ?? '') === '1'
-// 会话号（2027-01-01）：默认 kernel-<日期>。
+// 会话号（2027-01-01）：默认回到上次那个会话。
 // DSH_SESSION_ID 指一个别的号，就能起一个自己的会话——批处理里每条任务一本账，
 // 上下文互不相见。
+// 2027-01-01 修：以前默认开 kernel-<日期>，宿主每次重启都新开一本空账，
+// 老会话冷落在旁边——侧栏的「对话/记忆」数的是当前会话，当前会话是空的，
+// 于是永远是 0（而老会话的账本几千条摆在那儿）。现在读 _当前.json 回到上次那个。
 const 会话号 = (() => {
   const 定的 = String(process.env.DSH_SESSION_ID ?? '').trim()
-  if (定的 === '') return 'kernel-' + dayStr()
-  return 定的.replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 80)
+  const 上次 = 回到上次会话()
+  const 有账本 = 上次 !== null && 上次 !== '' && existsSync(join(SESSIONS, 上次 + '.jsonl'))
+  if (定的 === '') return 挑会话号({ 上次, 上次有账本: 有账本, 今天: dayStr() })
+  return 挑会话号({ 指定: 定的, 今天: dayStr() })
 })()
 if (无头任务 !== '') {
   // 无头模式：stdout 只放答案（这是市面上的无头入口都在守的约定），
@@ -543,6 +548,7 @@ function 记会话文件(号) {
 /** 开机时回到上次那个会话。 */
 function 回到上次会话() {
   try {
+    if (!existsSync(join(SESSIONS, '_当前.json'))) return null
     const j = JSON.parse(readFileSync(join(SESSIONS, '_当前.json'), 'utf8'))
     if (typeof j?.号 === 'string' && j.号 !== '') return j.号
   } catch (e) { 静默(e, 'server') }

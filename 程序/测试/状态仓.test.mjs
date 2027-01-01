@@ -3,7 +3,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { 读, 写, 作废, 载入, 订阅, 清空 } from '../../小宿主/界面/src/状态仓.js'
+import { 读, 写, 作废, 载入, 订阅, 清空, 起轮询 } from '../../小宿主/界面/src/状态仓.js'
 
 test("没取过的键回空快照，引用稳定", () => {
   清空()
@@ -73,6 +73,25 @@ test("失败：记下错、加载中收回去、锁也放掉（下次能重新�
   assert.equal(次数, 1)
   assert.equal(数据, '好')
   assert.equal(读('k').错, null)
+})
+
+test("轮询：到点自己取；停了就不再取（侧栏的数得会动，2027-01-01）", async () => {
+  let 次数 = 0
+  const 停 = 起轮询(20, () => { 次数 += 1 })
+  await new Promise((r) => setTimeout(r, 75))
+  停()
+  const 停后 = 次数
+  assert.ok(停后 >= 2, "轮询期间至少取了两次，实际：" + 停后)
+  await new Promise((r) => setTimeout(r, 60))
+  assert.equal(次数, 停后, "停了就不再取")
+})
+
+test("轮询间隔不给就等于不轮询", async () => {
+  let 次数 = 0
+  const 停 = 起轮询(0, () => { 次数 += 1 })
+  await new Promise((r) => setTimeout(r, 50))
+  停()
+  assert.equal(次数, 0)
 })
 
 test("订阅：写一次叫一次；退订之后不再叫", () => {

@@ -92,6 +92,24 @@ export function 载入(键, 取数, 选项 = {}) {
   return 承诺
 }
 
+/**
+ * 起一个轮询：每 毫秒 取一次数。返回一个「停」函数。
+ *
+ * 为什么要有（2027-01-01）：有些数得自己会动——侧栏的「对话/记忆」数的是当前会话，
+ * 换会话、聊完一轮都会变。以前只在挂载时取一次，那个数就一直停在那儿（曾经停在 0）。
+ * 放这儿是为了能单测：这个文件不依赖 React。
+ *
+ * @param {number} 毫秒 间隔；小于等于 0 等于不轮询
+ * @param {() => any} 取数 每次要做的事
+ * @returns {() => void} 停
+ */
+export function 起轮询(毫秒, 取数) {
+  const 间隔 = Number(毫秒 ?? 0)
+  if (间隔 <= 0 || typeof 取数 !== 'function') return () => {}
+  const 表 = setInterval(() => { 取数() }, 间隔)
+  return () => clearInterval(表)
+}
+
 /** 清空（测试用）：把仓里的东西全扔掉。 */
 export function 清空() {
   仓.clear()

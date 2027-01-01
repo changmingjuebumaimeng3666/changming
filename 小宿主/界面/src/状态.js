@@ -7,7 +7,7 @@
 import { useSyncExternalStore, useEffect, useCallback } from 'react'
 import { 接口 } from './接口.js'
 import { 静默 } from './静默.js'
-import { 订阅, 读, 写, 作废, 载入 } from './状态仓.js'
+import { 订阅, 读, 写, 作废, 载入, 起轮询 } from './状态仓.js'
 
 /** 默认取数器：取 JSON；不 ok 就抛，让仓记下错。 */
 async function 取JSON(地址) {
@@ -29,17 +29,26 @@ export function 取一次(键, 地址, 选项) {
  *
  * @param {string} 键 仓里的键，比如 '模型表'
  * @param {string} 地址 相对接口地址，比如 '/models'
- * @param {{保鲜?: number, 依赖?: any}} 选项 保鲜：多少毫秒内不重取；依赖：变了就重取
+ * @param {{保鲜?: number, 依赖?: any, 轮询?: number}} 选项 保鲜：多少毫秒内不重取；依赖：变了就重取；轮询：多少毫秒自己取一次（0 = 不轮询）
  * @returns {{数据:any, 错:Error|null, 加载中:boolean, 时刻:number, 重取:() => Promise<any>}}
  */
 export function 用数据(键, 地址, 选项 = {}) {
   const 快照 = useSyncExternalStore(订阅, () => 读(键))
   const 保鲜 = Number(选项.保鲜 ?? 0)
   const 依赖 = 选项.依赖 ?? ''
+  const 轮询 = Number(选项.轮询 ?? 0)
 
   useEffect(() => {
     取一次(键, 地址, { 保鲜 })
   }, [键, 地址, 保鲜, 依赖])
+
+  // 轮询（2027-01-01）：有些数得自己会动。侧栏的「对话/记忆」数的是当前会话——
+  // 换会话、聊完一轮都会变。以前只在挂载时取一次，那个数就一直停在那儿（曾经停在 0）。
+  // 别的页面（右栏、顶栏）早就会动了，侧栏这条是漏网的。
+  useEffect(() => {
+    if (typeof globalThis.fetch !== 'function') return undefined
+    return 起轮询(轮询, () => { 取一次(键, 地址, { 保鲜 }) })
+  }, [键, 地址, 保鲜, 轮询])
 
   const 重取 = useCallback(() => 取一次(键, 地址, { 强制: true }), [键, 地址])
 
