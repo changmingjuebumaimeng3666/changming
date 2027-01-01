@@ -92,6 +92,10 @@ export async function 跑工具循环({ 会话, 稳定, 带用法, 选项, ctx, 
   } catch (e) { 静默(e, '一轮') }
   let 回复 = ''
   let 圈数 = 0
+  // 接不上（2027-01-01）：模型没接上（报错、断流、重试用尽）。
+  // 内核把它收成一句道歉——但那是给人看的，判决不能跟着道歉：
+  // 那一轮是「没成」，退出码 6（内部错），不是 0。
+  let 接不上 = false
   let 思考全文 = ''
   // 拐弯补捞：补进来的那块、上一圈用过哪些工具、补过几次（最多两次）
   let 补块 = ''
@@ -291,6 +295,7 @@ export async function 跑工具循环({ 会话, 稳定, 带用法, 选项, ctx, 
       log('info', '用户叫停，这一轮停在输出中间')
     } else {
       log('warn', `模型挂了：${error?.message ?? error}`)
+      接不上 = true
       回复 = '（这一轮没接上模型：' + String(error && error.message ? error.message : error).slice(0, 140) + '）'
       会话.append('assistant/message', { message: { content: [{ type: 'text', text: 回复 }] }, reasoning: 思考全文 })
     }
@@ -298,5 +303,5 @@ export async function 跑工具循环({ 会话, 稳定, 带用法, 选项, ctx, 
     try { await (ctx?.检查点 ?? 取实例())?.收尾轮({ 会话号, 锚seq }) } catch (e) { 静默(e, '检查点') }
   }
 
-  return { 回复, 圈数 }
+  return { 回复, 圈数, 接不上 }
 }

@@ -122,6 +122,14 @@ const 无头任务 = String(process.env.DSH_HEADLESS ?? '').trim()
 const 无头档 = String(process.env.DSH_HEADLESS_档 ?? '对话').trim()
 const 无头允许 = String(process.env.DSH_HEADLESS_允许 ?? '') === '1'
 const 无头超时毫秒 = Math.max(5, Number(process.env.DSH_HEADLESS_超时 ?? 900)) * 1000
+// 会话号（2027-01-01）：默认 kernel-<日期>。
+// DSH_SESSION_ID 指一个别的号，就能起一个自己的会话——批处理里每条任务一本账，
+// 上下文互不相见。
+const 会话号 = (() => {
+  const 定的 = String(process.env.DSH_SESSION_ID ?? '').trim()
+  if (定的 === '') return 'kernel-' + dayStr()
+  return 定的.replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 80)
+})()
 if (无头任务 !== '') {
   // 无头模式：stdout 只放答案（这是市面上的无头入口都在守的约定），
   // 别的全走 stderr——宿主启动那一路的日志别混进答案里。
@@ -201,7 +209,7 @@ function dayStr(date = new Date()) {
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`
 }
 
-const 账 = new 账本库(SESSIONS)
+const 账 = new 账本库(SESSIONS, 会话号)
 
 /** 把新事件落盘（账本）。写失败要报错、要推给页面——原文永存，不能闷声丢。 */
 function 存账本(会话) {
@@ -315,7 +323,7 @@ try { void 清旧检查点().catch((e) => 静默(e, '检查点')) } catch (e) { 
 兜住崩溃('小宿主')
 
 // 会话可以有好几个：每个一个根、一个账本文件（2026-11-30）
-let 根 = await 建根({ id: 'kernel-' + dayStr(), archiveRoot, 允许根: 位置.允许根, 设应答方: 问页面, 设问答: 问页面一句, 宿主根: ROOT, 命令行程序: (位置.命令行程序 ?? 'pwsh'), 沙箱: { 开: 授权档.沙箱开, 执行器: (位置.沙箱执行器 || join(位置.搬家根, '插件', '启动器-沙箱.exe')), 模式: (位置.沙箱模式 ?? 'workspace-write'), 额外根: (Array.isArray(位置.沙箱额外根) ? 位置.沙箱额外根 : []) }, ...选项 })
+let 根 = await 建根({ id: 会话号, archiveRoot, 允许根: 位置.允许根, 设应答方: 问页面, 设问答: 问页面一句, 宿主根: ROOT, 命令行程序: (位置.命令行程序 ?? 'pwsh'), 沙箱: { 开: 授权档.沙箱开, 执行器: (位置.沙箱执行器 || join(位置.搬家根, '插件', '启动器-沙箱.exe')), 模式: (位置.沙箱模式 ?? 'workspace-write'), 额外根: (Array.isArray(位置.沙箱额外根) ? 位置.沙箱额外根 : []) }, ...选项 })
 // 检查点实例挂到根上（2026-12-31）：跟环境一个路子——每根可各有一份。
 // 工具服务会把它合进每次工具调用的上下文，工具就拿自己那一份；
 // 没挂的根（角色根等）自动回落到宿主那一份，行为不变。
@@ -345,7 +353,7 @@ try {
   })
 } catch (e) { 静默(e, 'server') }
 let 会话 = 根.session
-let 当前号 = 'kernel-' + dayStr()
+let 当前号 = 会话号
 灌账本(会话)
 // 心跳：根上的服务，带开关（2026-12-01）
 // 装配抽成函数：启动和开会话后都要调——开会话重建根，心跳服务是新的，不重装配就会漏醒（2026-12-10 修）。
@@ -711,7 +719,14 @@ if (无头任务 !== '') {
     process.stderr.write('[过程] ' + 行.slice(0, 400) + '\n')
   }
   if (要JSON) {
-    process.stdout.write(JSON.stringify({ 状态: 结果.状态, 退出码: 结果.退出码, 答复: 结果.答复 }, null, 2) + '\n')
+    const 记 = 最近运行()
+    process.stdout.write(JSON.stringify({
+      状态: 结果.状态,
+      退出码: 结果.退出码,
+      答复: 结果.答复,
+      运行号: String(记?.运行号 ?? ''),
+      会话号: String(记?.会话号 ?? ''),
+    }, null, 2) + '\n')
   } else {
     process.stdout.write(结果.答复 + '\n')
   }

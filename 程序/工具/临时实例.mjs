@@ -98,7 +98,7 @@ export async function 空闲端口() {
  * @returns {Promise<object>} { 码, 标准输出, 标准错误, 家目录, 钱包根 }
  */
 export async function 跑无头({
-  家目录, 任务, 档 = '对话', 允许 = false, 超时毫秒 = 900000, 端口 = 0,
+  家目录, 任务, 档 = '对话', 允许 = false, 超时毫秒 = 900000, 端口 = 0, 会话号 = '',
   档位 = '', 钱包根 = 生产家根(), 环境 = {}, JSON输出 = false, 死线毫秒 = 180000,
 } = {}) {
   const 家 = 备好目录(String(家目录 ?? ''))
@@ -131,6 +131,8 @@ export async function 跑无头({
       DSH_HEADLESS_允许: 允许 === true ? '1' : '0',
       DSH_HEADLESS_超时: String(Math.max(5, Math.round(Number(超时毫秒 ?? 900000) / 1000))),
       DSH_HEADLESS_JSON: JSON输出 === true ? '1' : '0',
+      // 会话号（2027-01-01）：批处理里每条任务一个会话，上下文互不相见。
+      ...(String(会话号 ?? '').trim() !== '' ? { DSH_SESSION_ID: String(会话号).trim() } : {}),
       ...环境,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
