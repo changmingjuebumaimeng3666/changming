@@ -12,7 +12,7 @@ import { spawn } from 'node:child_process'
 import { copyFileSync, existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { 造假模型, 长命根 } from './端到端-公共.mjs'
+import { 造假模型, 长命根, 用宿主 } from './端到端-公共.mjs'
 
 const 跑一轮工具 = join(长命根, '程序', '工具', '跑一轮.mjs')
 
@@ -68,6 +68,27 @@ test('端到端：--流式 → stdout 是 NDJSON（事件行 + 最后一行结�
   } finally {
     await 假.关()
   }
+})
+
+test('端到端：--流式 连常驻宿主也是 NDJSON（事件行 + 最后一行结果）', async () => {
+  const 钱包 = mkdtempSync(join(tmpdir(), '流式宿主-钱包-'))
+  await 用宿主([{ 正文: '宿主那边也流。' }], async (宿主) => {
+    const 出 = await 跑程序(['--任务', '说句话', '--端口', String(宿主.端口), '--流式'], 120000)
+    assert.equal(出.超时, false, '跑完了：\n' + 出.标准错误.slice(-600))
+    assert.equal(出.码, 0, '退出码 0：\n' + 出.标准错误.slice(-600))
+    const 行们 = String(出.标准输出).split('\n').map((x) => x.trim()).filter((x) => x !== '')
+    assert.ok(行们.length >= 2, '至少一条事件 + 一行结果：\n' + 出.标准输出.slice(0, 400))
+    const 解们 = 行们.map((行) => JSON.parse(行))
+    const 结果 = 解们[解们.length - 1]
+    assert.equal(结果.版本, 1)
+    assert.equal(结果.工具, '跑一轮')
+    assert.equal(结果.状态, '完成')
+    assert.ok(String(结果.答复).includes('宿主那边也流'), '结果里带答复')
+    const 事件们 = 解们.slice(0, -1)
+    assert.ok(事件们.every((件) => typeof 件.kind === 'string'), '前面每行都是带 kind 的事件')
+    const 正文 = 事件们.filter((件) => 件.kind === 'text').map((件) => String(件.delta ?? '')).join('')
+    assert.ok(正文.includes('宿主那边也流'), '事件里能看见正文增量')
+  }, { 环境: { DSH_WALLET_ROOT: 钱包 } })
 })
 
 test('端到端：--续 <会话号> 接着那本账跑，旧话进上下文、新话进同一本账', async () => {
