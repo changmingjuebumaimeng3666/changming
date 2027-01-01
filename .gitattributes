@@ -1,0 +1,35 @@
+# .gitattributes（2027-01-01）
+#
+# 换行：仓库里一律存 LF，工作区在 Windows 上取 CRLF。
+# 以前靠每台机器自己的 core.autocrlf 兜着——换台电脑、换个设置，同一个文件就换个样；
+# 新写的文件是 LF、老文件是 CRLF，混着难受。写死在仓库里才稳。
+# 这个项目只跑 Windows，出库 CRLF 没有代价。
+* text=auto eol=crlf
+
+# 二进制：换行符转换不许碰（截图、图标、封面图、安装包、字体、Office 文件）
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.bmp binary
+*.ico binary
+*.exe binary
+*.dll binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.7z binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.docx binary
+*.xlsx binary
+*.pptx binary
+
+# 这几类保持 LF：GitHub Actions 的工作流、补丁、脚本
+*.yml text eol=lf
+*.yaml text eol=lf
+*.sh text eol=lf
+*.patch text eol=lf
+*.diff text eol=lf
