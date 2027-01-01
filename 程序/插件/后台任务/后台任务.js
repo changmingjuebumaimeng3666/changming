@@ -12,6 +12,7 @@ import { 读自检, 跑自检进程 } from '../../核心/命令行档.js'
 import { openSync, closeSync, mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync } from 'node:fs'
 import { 静默 } from '../../核心/日志.js'
 import { 碰管理口 } from '../../核心/管理口.js'
+import { 当前轮 } from '../../核心/请求.js'
 
 let 地盘根 = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '工作篮')
 const 内存表 = new Map()
@@ -134,7 +135,9 @@ export function 起(命令, 选项 = {}) {
   const 环 = 选项?.环境 ?? 默认环境
   const 输出目录 = 目录()
   序号 += 1
-  const 编号 = `job-${Date.now().toString(36)}-${序号}`
+  // 编号带轮号（2027-01-01）：这样「一次运行」起的后台任务，从文件名上就认得出来。
+  const 轮号 = 当前轮()
+  const 编号 = `job-${轮号 ?? 'x'}-${Date.now().toString(36)}-${序号}`
   const 出文件 = join(输出目录, 编号 + '.out')
   const 错文件 = join(输出目录, 编号 + '.err')
 

@@ -20,7 +20,7 @@ function 桩响应() {
 }
 
 function 桩依赖(盖 = {}) {
-  const 记 = { 压了几次: 0, 设锁: [], 存账本: 0 }
+  const 记 = { 压了几次: 0, 设锁: [], 存账本: 0, 令: 0 }
   const 依赖 = {
     取会话: () => ({ surfaceEvents: () => [], append: () => {} }),
     取选项: () => ({}),
@@ -29,7 +29,9 @@ function 桩依赖(盖 = {}) {
     计量: () => ({}),
     存账本: () => { 记.存账本 += 1 },
     取轮状态: () => ({ 有轮在跑: false, 开始于: 0 }),
-    设轮在跑: (v) => 记.设锁.push(v),
+    // 2027-01-01：锁改成带令牌的——占锁领号，放锁凭号，别人的锁一个字节都不动。
+    占轮锁: () => { 记.令 += 1; 记.设锁.push('占' + 记.令); return { 令牌: 记.令 } },
+    放轮锁: (t) => { 记.设锁.push('放' + t); return true },
     取上次提示: () => 0,
     发出去: () => {},
   }
@@ -48,7 +50,7 @@ test('没有轮在跑：自己占锁，收完自己放', async () => {
   await 等收尾()
   assert.equal(JSON.parse(应.体).开始, true)
   assert.equal(记.压了几次, 1)
-  assert.deepEqual(记.设锁, [true, false], '先占后放，只动自己这把')
+  assert.deepEqual(记.设锁, ['占1', '放1'], '先占后放，只动自己这把')
 })
 
 test('有轮在跑、界面按的：先不收，锁一个都不动', async () => {
@@ -91,7 +93,7 @@ test('上一回收还没跑完：再来一次直接劝回', async () => {
   assert.ok(String(JSON.parse(乙.体).说明).includes('还在跑'))
   await new Promise((决) => setTimeout(决, 120))
   assert.equal(记.压了几次, 1, '只压了一次')
-  assert.deepEqual(记.设锁, [true, false])
+  assert.deepEqual(记.设锁, ['占1', '放1'])
 })
 
 test('压一轮起手就炸：锁和在收标记都要还回去，不留死锁', async () => {
@@ -101,7 +103,7 @@ test('压一轮起手就炸：锁和在收标记都要还回去，不留死锁',
   const 应 = 桩响应()
   await 表.找('/compact')({ url: '/compact', method: 'POST' }, 应)
   await 等收尾()
-  assert.deepEqual(记.设锁, [true, false], '锁放掉了')
+  assert.deepEqual(记.设锁, ['占1', '放1'], '锁放掉了')
   const 状态 = 桩响应()
   await 表.找('/compact/status')({ url: '/compact/status', method: 'GET' }, 状态)
   assert.equal(JSON.parse(状态.体).在收, false, '没有卡在「在收」')
@@ -115,7 +117,7 @@ test('压缩中途失败：锁照样放掉', async () => {
   const 应 = 桩响应()
   await 表.找('/compact')({ url: '/compact', method: 'POST' }, 应)
   await 等收尾()
-  assert.deepEqual(记.设锁, [true, false])
+  assert.deepEqual(记.设锁, ['占1', '放1'])
   const 状态 = 桩响应()
   await 表.找('/compact/status')({ url: '/compact/status', method: 'GET' }, 状态)
   assert.equal(JSON.parse(状态.体).上次.状态, '失败')

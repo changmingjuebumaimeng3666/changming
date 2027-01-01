@@ -7,6 +7,7 @@
 
 import { appendFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { 当前轮 } from './请求.js'
 
 /**
  * 记一行审计。
@@ -18,7 +19,9 @@ export function 记审计(文件, 行) {
   try {
     if (typeof 文件 !== 'string' || 文件 === '') return false
     mkdirSync(dirname(文件), { recursive: true })
-    appendFileSync(文件, JSON.stringify({ 时: new Date().toISOString(), ...行 }) + '\n', 'utf8')
+    // 「轮」（2027-01-01）：一次运行一个轮号，审计靠它归到那次运行名下。
+    const 轮 = 当前轮()
+    appendFileSync(文件, JSON.stringify({ 时: new Date().toISOString(), ...(轮 !== null ? { 轮 } : {}), ...行 }) + '\n', 'utf8')
     return true
   } catch {
     return false

@@ -68,6 +68,14 @@ export function 记(级, 事, 细) {
   return 行
 }
 
+/**
+ * 今天的日志文件在哪（2027-01-01）：运行记录要指它。
+ * 一天的量就一个文件，按「轮」编号就能把一次运行的那几行捞出来。
+ */
+export function 日志文件() {
+  return join(日志目录, `${今天()}.jsonl`)
+}
+
 export const info = (事, 细) => 记('info', 事, 细)
 export const warn = (事, 细) => 记('warn', 事, 细)
 export const error = (事, 细) => 记('error', 事, 细)

@@ -5,6 +5,7 @@ import { resolve, join } from 'node:path'
 import { existsSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { 开一轮, 关一轮 } from '../../../程序/核心/请求.js'
+import { 起运行, 收运行, 记工具, 记审批请求, 记审批结果 } from '../运行记录.js'
 import { 在根内 } from '../../../程序/核心/路径范围.js'
 import { 静默 } from '../../../程序/核心/日志.js'
 import { 取压缩态 } from '../../../程序/核心/压缩.js'
@@ -34,8 +35,10 @@ function 算附件根们(工作篮) {
 
 export function 注册对话(表, 依赖) {
   const {
-    取轮状态, 设叫停, 设轮在跑, 设本轮中断, 答问题, 答审批, readBody,
+    取轮状态, 占轮锁, 放轮锁, 强制放轮锁, 叫停当前, 断推送, 轮被叫停, 答问题, 答审批, readBody,
     工作篮, 设推送, 取根, 取会话, 取选项, 存账本,
+    // 运行记录（2027-01-01）：落点、当前会话号、今日花费。
+    SESSIONS, 取当前号, 今天花了,
     跑一轮, 干活, 调模型稳, 清配对, 判模型,
     取用量, 取上次提示, 设上次提示, 设最近注入, 设上次清单,
     算这一轮, 记一笔, 默认单价, 取真家根, 日志们,
@@ -43,16 +46,28 @@ export function 注册对话(表, 依赖) {
   const { warn, info, 日志错 } = 日志们
 
   表.登记('/stop', async (req, res) => {
-    const { 有轮在跑, 本轮中断 } = 取轮状态()
+    const { 有轮在跑 } = 取轮状态()
     if (!有轮在跑) {
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify({ ok: true, 说明: '现在没有在跑的一轮，不用叫停' }))
       return
     }
-    设叫停(true)
-    // 2026-12-11 改：以前这里两秒后自己复位，跑工具的时候等于没叫停（工具一跑就是几十秒）。
-    // 旗子留着，跑到这一轮结束才落；下一轮开头本来就会复位（/chat 里 设叫停(false)）。
-    try { 本轮中断?.abort() } catch (e) { 静默(e, '对话') }
+    // 2027-01-01：叫停 = 立旗子 + 立刻断掉正在跑的那次模型请求（中断器归轮锁管了）。
+    叫停当前()
+    // 2027-01-01：?强制=1 是给程序用的逃生门——卡死不收尾的轮子，靠它才把锁拿得回来。
+    // 默认的叫停只叫停、不放锁：锁要等那一轮自己收尾才放，放了就有两轮同写一本账本。
+    let 强制 = false
+    try {
+      强制 = new URL(req?.url ?? '/', 'http://127.0.0.1').searchParams.get('强制') === '1'
+    } catch (e) { 静默(e, '对话') }
+    if (强制) {
+      const 旧 = 强制放轮锁()
+      if (旧) { try { 断推送(旧.令牌) } catch (e) { 静默(e, '对话') } }
+      warn('单轮锁：强制收尾，卡住的那一轮被放了（令牌 ' + (旧?.令牌 ?? 0) + '）')
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: true, 强制: true, 说明: '这一轮强制收了，锁拿回来了', 旧令牌: 旧?.令牌 ?? 0 }))
+      return
+    }
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
     res.end(JSON.stringify({ ok: true, 说明: '这一轮松手了' }))
   })
@@ -83,6 +98,8 @@ export function 注册对话(表, 依赖) {
         res.end(JSON.stringify({ ok: false, 说明: '这张待批已经过期或者答过' }))
         return
       }
+      // 运行记录（2027-01-01）：审批被拒要数进这次运行——「没人点头就没人放行」是正确行为。
+      记审批结果(body?.允许 === true)
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify({ ok: true, 说明: body?.允许 === true ? '允许这一次' : '拒绝' }))
     } catch (e) {
@@ -101,28 +118,33 @@ export function 注册对话(表, 依赖) {
       try { clearInterval(落盘钟) } catch (e) { 静默(e, '对话') }
       落盘钟 = null
     }
+    // 我的令牌、记录（2027-01-01）：正常收尾和异常分支都要用，所以声明在 try 外面。
+    let 我的令牌 = 0
+    let 记录 = null
     try {
       // 2026-12-11 单轮锁（第三方审计）：同一时刻只许一轮。两个页面并发会共用会话与账本。
-      // 2026-12-11 补：卡死的锁要能自己开。工具挂着不收尾时，锁会一直不放，
-      // 人就再也发不出话（今天踩过：409 一直来）。超过十分钟没收尾，强制放开并记一笔。
-      const 轮状态 = 取轮状态?.() ?? {}
-      if (轮状态.有轮在跑 === true) {
+      // 2027-01-01 改成带令牌的锁：占锁领号，收尾凭号放。
+      // 到点兜底不再「无声放锁让新轮并行进来」——那正是两轮同写一本账本的由来。
+      // 现在到点只叫停旧轮（abort），锁等旧轮自己收尾；程序可以用 /stop?强制=1 强行拿回来。
+      let 锁 = 占轮锁()
+      if (锁 === null) {
+        const 轮状态 = 取轮状态?.() ?? {}
         const 多久 = Number(轮状态.开始于) > 0 ? Date.now() - Number(轮状态.开始于) : 0
-        if (多久 > 10 * 60 * 1000) {
-          warn('单轮锁：上一轮挂了 ' + Math.round(多久 / 60000) + ' 分钟没收尾，强制放开')
-          设轮在跑(false)
-        } else {
-          const 秒 = Math.max(1, Math.round(多久 / 1000))
+        const 秒 = Math.max(1, Math.round(多久 / 1000))
+        if (多久 > 30 * 60 * 1000) {
+          warn('单轮锁：上一轮挂了 ' + Math.round(多久 / 60000) + ' 分钟没收尾，叫停它，等它落地')
+          叫停当前()
           res.writeHead(409, { 'content-type': 'application/json; charset=utf-8' })
-          res.end(JSON.stringify({ ok: false, 错误: '上一轮还在收尾（第 ' + 秒 + ' 秒），等它落地再发；要是一直不走，点停止，再不行就重启' }))
+          res.end(JSON.stringify({ ok: false, 忙: true, 退出码: 7, 错误: '上一轮挂了 ' + Math.round(多久 / 60000) + ' 分钟没收尾，已经叫停它；等它落地再发，或者用 /stop?强制=1 把锁拿回来' }))
           return
         }
+        res.writeHead(409, { 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({ ok: false, 忙: true, 退出码: 7, 错误: '上一轮还在收尾（第 ' + 秒 + ' 秒），等它落地再发；要是一直不走，点停止，再不行就重启' }))
+        return
       }
       // 先把锁占住、把取消信号挂上，再读请求体；读完再上锁会放两个同时到达的请求进来。
-      设轮在跑(true)
-      设叫停(false)
-      const 本轮控制器 = new AbortController()
-      设本轮中断?.(本轮控制器)
+      我的令牌 = 锁.令牌
+      const 本轮控制器 = 锁.中断
       const body = await readBody(req)
       const messages = Array.isArray(body.messages) ? body.messages : []
       const last = messages[messages.length - 1]
@@ -155,10 +177,35 @@ export function 注册对话(表, 依赖) {
 
       // 新的一轮（锁和取消信号已在读请求前进来了）
       开一轮('对话')
+      // 运行记录（2027-01-01）：一次运行一份记录——判决、计数、六处日志的指针都收在这儿。
+      记录 = 起运行({
+        家根: 取真家根(),
+        地盘: 工作篮,
+        会话目录: SESSIONS,
+        会话号: 取当前号(),
+        来源: '对话',
+        档: 目标 ? '目标' : (mode === 'work' ? '干活' : '对话'),
+        会话: 取会话(),
+      })
       const 推事件 = (obj) => {
+        // 运行记录（2027-01-01）：工具调用、审批请求、交付物在这儿数。
+        if (obj?.kind === 'tool') {
+          记工具()
+          try {
+            if (String(obj?.名 ?? '') === 'present') {
+              const 参 = JSON.parse(String(obj?.参 ?? '{}'))
+              for (const f of (Array.isArray(参?.files) ? 参.files : [])) {
+                const p = String(f?.path ?? '').trim()
+                if (p !== '' && !记录.产物.includes(p)) 记录.产物.push(p)
+              }
+            }
+          } catch (e) { /* 产物拿不到不影响判决 */ }
+        }
+        if (obj?.kind === 'approval') 记审批请求()
         try { res.write('data: ' + JSON.stringify(obj) + '\n\n') } catch (e) { 静默(e, '对话') }
       }
       let 推过正文字数 = 0
+      let 本次花费 = 0
       const 推 = (kind, delta) => {
         if (kind === 'text') 推过正文字数 += String(delta ?? '').length
         try {
@@ -178,7 +225,7 @@ export function 注册对话(表, 依赖) {
         }
       }
       // 这一轮期间，工具可以往页面要点头
-      设推送(推事件)
+      设推送(推事件, 我的令牌)
       const 用量前 = { ...取用量() }
       try { 取用量().末次提示 = 0 } catch (e) { 静默(e, '对话') }
       const 起钟 = Date.now()
@@ -197,7 +244,7 @@ export function 注册对话(表, 依赖) {
       const 选项用 = 目标 ? { ...选项这轮, 子目标: true, 目标账本: true } : 选项这轮
       if (选项用 !== 选项这轮) Object.defineProperty(选项用, '实测提示', { enumerable: true, get: 取这轮实测 })
       const 结果 = await (mode === 'work' || 目标 ? 干活 : 跑一轮)(取根(), {
-        该停: () => 取轮状态().叫停了 === true,
+        该停: () => 轮被叫停(我的令牌),
         你说,
         附件们: 图片们,
         // 2026-12-25：主对话的调用才许写 末次提示（水位真数）——判模型那些小调用不带这个开关。
@@ -257,6 +304,7 @@ export function 注册对话(表, 依赖) {
         const 毫秒 = Date.now() - 起钟
         try {
           const 这轮 = 算这一轮({ 提示, 完成, 缓存命中率: 提示 === 0 ? 0 : Math.round((命中 / 提示) * 100) })
+          本次花费 = Number(这轮.元) || 0
           记一笔(取真家根(), { 元: 这轮.元, 轮: 会话.allEvents().filter((e) => e.type === 'user/message').length })
         } catch (e) {
           warn('花费记账失败：' + (e?.message ?? e))
@@ -285,24 +333,57 @@ export function 注册对话(表, 依赖) {
         })
       } catch (e) { 静默(e, '对话') }
 
+      // 运行记录（2027-01-01）：填判决、落一份 run.json，账本里也留一笔。
+      // 判决口径：被叫停 → 中断；动作全被审批拒了 → 被拒；其余 → 完成。
+      try {
+        const 用 = 取用量()
+        const 状态 = 轮被叫停(我的令牌)
+          ? '中断'
+          : ((记录.审批.拒绝 > 0 && 推过正文字数 === 0) ? '被拒' : '完成')
+        收运行(记录, {
+          状态,
+          失败原因: 状态 === '被拒' ? '这一轮的动作全被审批拒了' : (状态 === '中断' ? '被叫停了' : null),
+          补充: {
+            轮数: 会话.allEvents().filter((e) => e.type === 'user/message').length,
+            用量: {
+              提示: Number(用.提示) - Number(用量前.提示),
+              完成: Number(用.完成) - Number(用量前.完成),
+              命中: Number(用.命中) - Number(用量前.命中),
+            },
+            花费: { 本次: 本次花费, 今日: Number(今天花了?.(取真家根()) ?? 0) },
+          },
+        }, 会话)
+        try { 会话.append('run/记录', { 运行号: 记录.运行号, 状态: 记录.状态, 退出码: 记录.退出码 }) } catch (e) { 静默(e, '对话') }
+      } catch (e) {
+        warn('运行记录没写成：' + (e?.message ?? e))
+      }
+
       // 提示清单和用量是上面那次存账本之后才 append 的，这里再存一次，别等下一轮（2026-12-12）
       try { 存账本(会话) } catch (e) { 静默(e, '对话') }
 
-      设推送(null)
-      设轮在跑(false)
-      设本轮中断?.(null)
+      // 收尾（2027-01-01）：凭令牌放锁、凭令牌断推送——令牌对不上说明这一轮早被换下去了，
+      // 一个字都不碰（以前这里无条件清，新轮的推送槽和中断器就是这么没的）。
+      放轮锁(我的令牌)
+      断推送(我的令牌)
       关一轮()
       res.write('data: [DONE]\n\n')
       res.end()
     } catch (error) {
       console.error('[chat] ' + (error?.message ?? error) + '\n' + (error?.stack ?? ''))
       收落盘钟()
+      // 运行记录（2027-01-01）：这一轮炸了也要有判决——没成就是没成，不能悄悄没声。
+      try {
+        if (记录 !== null) {
+          收运行(记录, { 状态: '内部错', 失败原因: String(error?.message ?? error) }, 取会话())
+        }
+      } catch (e) { 静默(e, '对话') }
       // 这一轮崩了，也别把已经发生的事丢了：先把账本存下去（2026-12-12）。
       // 以前这里直接回错误页，用户那句话和已经跑完的工具结果就只留在内存里。
       try { 存账本?.(取会话()) } catch (e) { 静默(e, '对话') }
-      设推送(null)
-      设轮在跑(false)
-      设本轮中断?.(null)
+      // 收尾（2027-01-01）：凭令牌放锁、凭令牌断推送——令牌对不上说明这一轮早被换下去了，
+      // 一个字都不碰（以前这里无条件清，新轮的推送槽和中断器就是这么没的）。
+      放轮锁(我的令牌)
+      断推送(我的令牌)
       关一轮()
       if (!res.headersSent) {
         res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })

@@ -1,0 +1,212 @@
+#!/usr/bin/env node
+// 长命 · 跑一轮（2027-01-01）
+//
+// 一次任务，跑完就退，退出码带语义。
+//
+//   node 程序\工具\跑一轮.mjs --任务 "把 X 做了" [--档 对话|干活|目标] [--超时 900] [--json] [--允许]
+//
+// 它连的是**已经在跑**的宿主（默认 127.0.0.1:8123，端口从 小宿主\配置.json 读）：
+//   · 不起新进程 → 不抢端口、不碰生产的家与账本；
+//   · 审批卡自己答（默认一律拒，加 --允许 才放行）→ 不用干等 120 秒；
+//   · 跑完从宿主要一份运行记录（run.json），判决和退出码原样带出来。
+//
+// 退出码（程序\核心\退出码.js）：
+//   0 完成 / 1 验收不过 / 2 超时或被叫停 / 3 超预算 / 4 被审批拒绝
+//   5 起不来 / 6 内部错 / 7 宿主忙（上一轮还在跑）
+//
+// 规矩：stdout 只打结果（--json 时是 JSON），过程与毛病走 stderr。
+
+import { readFileSync, existsSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const 根 = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
+
+function 取参(argv) {
+  const 出 = {}
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i]
+    if (!a.startsWith('--')) continue
+    const 名 = a.slice(2)
+    const 值 = argv[i + 1]
+    if (值 === undefined || 值.startsWith('--')) { 出[名] = true; continue }
+    出[名] = 值
+    i += 1
+  }
+  return 出
+}
+
+const 参 = 取参(process.argv.slice(2))
+
+function 说(str) { process.stderr.write(String(str) + '\n') }
+function 出(str) { process.stdout.write(String(str) + '\n') }
+
+function 端口() {
+  if (参['端口']) return Number(参['端口'])
+  try {
+    const 配 = JSON.parse(readFileSync(join(根, '小宿主', '配置.json'), 'utf8').replace(/^\uFEFF/, ''))
+    return Number(配?.端口) || 8123
+  } catch { return 8123 }
+}
+
+const 基址 = `http://127.0.0.1:${端口()}`
+
+/** 读 SSE：把帧收下来，同时把审批卡自己答了。 */
+async function 跑(任务, 档, 超时毫秒, 允许) {
+  const 体 = { messages: [{ role: 'user', content: 任务 }] }
+  if (档 === '干活') 体.mode = 'work'
+  if (档 === '目标') 体.目标 = true
+  const 答 = await fetch(基址 + '/chat', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(体),
+  })
+  if (答.status === 409) {
+    const 文 = await 答.text()
+    let 体2 = {}
+    try { 体2 = JSON.parse(文) } catch { /* 不是 JSON 也认 */ }
+    return { 忙: true, 状态: 409, 答复: '', 事件: [], 错: 体2?.错误 ?? 文 }
+  }
+  if (!答.ok) {
+    const 文 = await 答.text()
+    return { 忙: false, 状态: 答.status, 答复: '', 事件: [], 错: '宿主回了个 ' + 答.status + '：' + 文.slice(0, 300) }
+  }
+  const 读 = 答.body.getReader()
+  const 解 = new TextDecoder()
+  let 缓 = ''
+  let 正文 = ''
+  const 事件 = []
+  const 死线 = Date.now() + 超时毫秒
+  while (Date.now() < 死线) {
+    const { done, value } = await Promise.race([
+      读.read(),
+      new Promise((决) => setTimeout(() => 决({ done: true, value: undefined }), Math.max(200, 死线 - Date.now()))),
+    ])
+    if (done) break
+    缓 += 解.decode(value, { stream: true })
+    let 切 = 缓.indexOf('\n\n')
+    while (切 >= 0) {
+      const 段 = 缓.slice(0, 切)
+      缓 = 缓.slice(切 + 2)
+      const 净 = 段.trim()
+      if (净.startsWith('data: ')) {
+        const 原 = 净.slice(6).trim()
+        if (原 !== '' && 原 !== '[DONE]') {
+          let 件 = null
+          try { 件 = JSON.parse(原) } catch { /* 不是 JSON 的帧不算 */ }
+          if (件 !== null) {
+            事件.push(件)
+            if (件.kind === 'text') 正文 += String(件.delta ?? '')
+            if (件.kind === 'approval') {
+              // 审批自己答：默认拒（fail-closed），加了 --允许 才放行这一次。
+              try {
+                await fetch(基址 + '/approve', {
+                  method: 'POST',
+                  headers: { 'content-type': 'application/json' },
+                  body: JSON.stringify({ id: 件.id, 允许: 允许 === true }),
+                })
+              } catch (e) { 说('审批没答上：' + String(e?.message ?? e)) }
+            }
+            if (件.kind === 'ask') {
+              try {
+                await fetch(基址 + '/answer', {
+                  method: 'POST',
+                  headers: { 'content-type': 'application/json' },
+                  body: JSON.stringify({ id: 件.id, 答案: '' }),
+                })
+              } catch (e) { 说('提问没答上：' + String(e?.message ?? e)) }
+            }
+          }
+        }
+      }
+      切 = 缓.indexOf('\n\n')
+    }
+  }
+  const 超了 = Date.now() >= 死线
+  if (超了) {
+    try { await fetch(基址 + '/stop', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }) } catch { /* 停了就行 */ }
+  }
+  return { 忙: false, 状态: 200, 答复: 正文, 事件, 超时: 超了 }
+}
+
+/** 要一份运行记录：这次运行的判决与指针都在里面。 */
+async function 要运行记录() {
+  try {
+    const 答 = await fetch(基址 + '/run/latest')
+    const 体 = await 答.json()
+    return 体?.运行 ?? null
+  } catch { return null }
+}
+
+async function 主() {
+  const 任务 = String(参['任务'] ?? 参['t'] ?? '').trim()
+  if (任务 === '') {
+    说('用法：node 程序\工具\跑一轮.mjs --任务 "要做什么" [--档 对话|干活|目标] [--超时 秒] [--json] [--允许]')
+    return 5
+  }
+  const 档 = String(参['档'] ?? '对话')
+  const 超时毫秒 = Math.max(5, Number(参['超时'] ?? 900)) * 1000
+  const 允许 = 参['允许'] === true || 参['允许'] === 'true'
+
+  // 宿主在不在：在不在就是「起不来」，退出码 5。
+  try {
+    const 健 = await fetch(基址 + '/health')
+    if (健.status >= 500) throw new Error('宿主说 ' + 健.status)
+  } catch (e) {
+    说('宿主没起来（' + 基址 + '）：' + String(e?.message ?? e))
+    说('先 npm start 把宿主拉起来。')
+    return 5
+  }
+
+  const 结果 = await 跑(任务, 档, 超时毫秒, 允许)
+  if (结果.忙) {
+    if (参['json'] === true || 参['json'] === 'true') {
+      出(JSON.stringify({ 状态: '忙', 退出码: 7, 错误: 结果.错 }, null, 2))
+    } else {
+      说('宿主忙：' + String(结果.错 ?? ''))
+    }
+    return 7
+  }
+  if (结果.错) {
+    if (参['json'] === true || 参['json'] === 'true') {
+      出(JSON.stringify({ 状态: '起不来', 退出码: 5, 错误: 结果.错 }, null, 2))
+    } else {
+      说('没跑起来：' + String(结果.错))
+    }
+    return 5
+  }
+
+  const 记录 = await 要运行记录()
+  const 码 = Number(记录?.退出码 ?? (结果.超时 ? 2 : 6))
+  const 摘要 = {
+    运行号: 记录?.运行号 ?? '',
+    会话号: 记录?.会话号 ?? '',
+    档: 记录?.档 ?? 档,
+    状态: 记录?.状态 ?? (结果.超时 ? '中断' : '完成'),
+    退出码: 码,
+    失败原因: 记录?.失败原因 ?? null,
+    答复: 结果.答复,
+    产物: 记录?.产物 ?? [],
+    轮数: 记录?.轮数 ?? 0,
+    工具调用: 记录?.工具调用 ?? 0,
+    审批: 记录?.审批 ?? { 请求: 0, 拒绝: 0 },
+    花费: 记录?.花费 ?? { 本次: 0, 今日: 0 },
+    用量: 记录?.用量 ?? { 提示: 0, 完成: 0, 命中: 0 },
+    耗时秒: 记录?.耗时秒 ?? 0,
+    记录: 记录?.账本?.文件 ?? '',
+    指针: 记录?.指针 ?? {},
+  }
+  if (参['json'] === true || 参['json'] === 'true') {
+    出(JSON.stringify(摘要, null, 2))
+  } else {
+    出('【' + 摘要.状态 + '】退出码 ' + 码 + (摘要.失败原因 ? '（' + 摘要.失败原因 + '）' : ''))
+    if (摘要.答复 !== '') 出(摘要.答复)
+    if (摘要.产物.length > 0) 出('产物：' + 摘要.产物.join('、'))
+    出('用了 ' + 摘要.耗时秒 + ' 秒，花了 ' + Number(摘要.花费?.本次 ?? 0).toFixed(4) + ' 元')
+  }
+  if (结果.超时) 说('超时了（' + Math.round(超时毫秒 / 1000) + ' 秒），已经叫停。')
+  return 码
+}
+
+const 码 = await 主()
+process.exit(Number(码) || 0)

@@ -6,7 +6,7 @@ import { 造主脑审摘要 } from '../../../程序/核心/主脑摘要.js'
 // 宿主 · 路由 · 压缩（2026-12-04 从 server.js 抽出来）
 // 手动收一段：不等到阈值，按一次最多十二万从最老的收，保底八万。
 export function 注册压缩(表, 依赖) {
-  const { 取会话, 取选项, 判模型, 压一轮, 计量, 存账本, 取轮状态, 设轮在跑, 取上次提示, 发出去, 调模型稳, 取根 } = 依赖
+  const { 取会话, 取选项, 判模型, 压一轮, 计量, 存账本, 取轮状态, 占轮锁, 放轮锁, 取上次提示, 发出去, 调模型稳, 取根 } = 依赖
   const 看压缩态 = (会话) => { try { return 取压缩态(会话) } catch (e) { 静默(e, '压缩'); return null } }
 
   // 手动收改成「点了就回、后台收」（2026-12-06）：
@@ -43,8 +43,17 @@ export function 注册压缩(表, 依赖) {
       return
     }
     // 没轮在跑才自己占锁；回合内来的不占（锁是那一轮的），收完也就不放。
-    const 占锁 = !有轮
-    if (占锁) 设轮在跑(true)
+    // 2027-01-01：占锁领令牌，收尾凭令牌放——别人的锁一个字节都不动。
+    let 我的锁 = null
+    if (!回合内) {
+      我的锁 = 占轮锁()
+      if (我的锁 === null) {
+        // 抢锁没抢上：有人刚好在这一刻开了轮，先不收。
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({ ok: true, 开始: false, 上次, 说明: '现在有一轮刚开，先不收；等这一轮落地再收。' }))
+        return
+      }
+    }
     在收 = true
     上次 = { 状态: '在收', 起于: new Date().toISOString() }
 
@@ -115,12 +124,12 @@ export function 注册压缩(表, 依赖) {
         .finally(() => {
           在收 = false
           // 只放自己占的那把锁；回合内来的（compact_now）锁是那一轮的，一个字都不动。
-          if (占锁) 设轮在跑(false)
+          if (我的锁) 放轮锁(我的锁.令牌)
         })
     } catch (e) {
       // 起手就炸了（取会话、压一轮本身抛了）：锁和「在收」都得还回去，不能留个死锁。
       在收 = false
-      if (占锁) 设轮在跑(false)
+      if (我的锁) 放轮锁(我的锁.令牌)
       上次 = { 状态: '失败', 错误: String(e?.message ?? e), 止于: new Date().toISOString() }
       try {
         if (!res.headersSent) {
