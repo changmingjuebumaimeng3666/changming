@@ -5,6 +5,7 @@ import {
   existsSync, mkdirSync, readdirSync, lstatSync, statSync, readFileSync, writeFileSync,
   appendFileSync, renameSync, unlinkSync, copyFileSync, chmodSync, rmSync,
 } from 'node:fs'
+import { gzipSync, gunzipSync } from 'node:zlib'
 import { join, resolve, relative, isAbsolute, basename, dirname, sep } from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
@@ -42,6 +43,21 @@ const 默认配置 = {
   ],
   // 命令覆盖（2026-12-31）：命令跑之前留前像、跑完比对。
   命令覆盖: true,
+  // 全量覆盖（2027-01-03）：命令前后把可写根整根扫一遍，比出到底哪些文件变了。
+  //
+  // 为什么现在敢扫：作者当初的结论是「工作篮十万多个文件、二十几 GB，整根扫一遍每条命令都要几十秒」，
+  // 所以只留了关键文件白名单。那个结论是按**内容哈希**算的，不是按遍历算的——
+  // 2027-01-03 实测：工作篮三万三千个文件，纯元数据遍历（readdir + stat）热缓存 0.6 秒、
+  // 冷缓存 3.2 秒；贵的是给每个文件算哈希。「整根扫」现在是秒级的事。
+  //
+  // 分层（两条线，别混）：
+  //   · 白名单这层存**内容**：改了能退回去。
+  //   · 全量这层存**元数据**（大小 + 改写时间）：改了能被认出来，但退不回去。
+  // 分层的理由：二十几 GB 的内容存不下（对象库总上限 2 GB），
+  // 而「哪些文件被动过」这件事本身就该知道——以前白名单外的改动没人知道。
+  命令全量: true,
+  // 全量扫描一次最多看多少个文件（超了就记「扫不全」，不假装扫完了）。
+  全量文件上限: 200000,
   // 命令点另给一份配额，不跟自动/手动/退前保护抢位子。
   命令点保留份数: 30,
   // 一条命令最多看多少个关键文件（防着白名单写太宽）。
@@ -149,9 +165,11 @@ export function 造检查点(依赖 = {}) {
     // 前像档（2026-12-31）：命令跑之前的快照，落盘——后台任务跨轮次、宿主可能重启，
     // 放内存里等命令跑完再比对是不成立的。
     前像: () => join(库(), '前像'),
+    // 发现清单（2027-01-03）：全量层认出来的变化写在这儿，一行一个文件。
+    报告: () => join(库(), '报告'),
   }
   function 准备() {
-    for (const d of [路.库(), 路.对象(), 路.点(), 路.临时(), 路.前像()]) mkdirSync(d, { recursive: true })
+    for (const d of [路.库(), 路.对象(), 路.点(), 路.临时(), 路.前像(), 路.报告()]) mkdirSync(d, { recursive: true })
   }
   function 日志(lv, msg) {
     try { 当前依赖.日志?.[lv]?.(msg) } catch (e) { 静默(e, '检查点') }
@@ -678,6 +696,88 @@ function 敏感名(全) {
     return [...出]
   }
 
+  // ---------- 全量层（2027-01-03）：发现变化，不管退回去 ----------
+
+  /**
+   * 全量扫描要扫哪些根（2027-01-03）。
+   * 只扫「能写的地方」：可写根 + 地盘 + 工作篮。
+   * 别的地方被改了也不归这张网管——扫了也是白扫，还慢。
+   */
+  function 全量根们(环) {
+    const 出 = []
+    const 推 = (x) => { if (typeof x === 'string' && x.trim() !== '') 出.push(resolve(x)) }
+    for (const x of (Array.isArray(环?.可写根们) ? 环.可写根们 : [])) 推(x)
+    推(环?.地盘根)
+    推(工作篮)
+    return [...new Set(出)]
+  }
+
+  /**
+   * 扫一棵根，收下每个普通文件的元数据（2027-01-03）。
+   * 只收「大小 + 改写时间」，不读内容——这一层是发现用的，不是备份。
+   * 符号链接跳过：跟的是链接本身，不是它指的东西（那属于路径真实化那一层）。
+   */
+  function 扫全量(根们们, 上限) {
+    const 表 = new Map()
+    const 状态 = { 数: 0, 超: false }
+    const 走 = (目录) => {
+      let 项们
+      try { 项们 = readdirSync(目录, { withFileTypes: true }) } catch (e) { return }
+      for (const 项 of 项们) {
+        if (状态.数 >= 上限) { 状态.超 = true; return }
+        const 全 = join(目录, 项.name)
+        if (项.isSymbolicLink()) continue
+        if (项.isDirectory()) {
+          if (是排除目录(项.name)) continue
+          走(全)
+          continue
+        }
+        if (!项.isFile()) continue
+        let st
+        try { st = lstatSync(全) } catch (e) { continue }
+        表.set(全, { size: st.size, mtimeMs: Math.round(st.mtimeMs) })
+        状态.数 += 1
+      }
+    }
+    for (const 根 of (根们们 || [])) {
+      if (typeof 根 !== 'string' || 根.trim() === '') continue
+      if (!existsSync(根)) continue
+      走(resolve(根))
+    }
+    return { 表, 数: 状态.数, 超: 状态.超 }
+  }
+
+  /**
+   * 全量前后对比（2027-01-03）：命令跑完之后把整根再扫一遍，跟前像比。
+   * 比出来的是「哪些文件变了」——元数据，不是内容。
+   */
+  function 全量差异(号, 档, 设) {
+    const 空 = { 全部: [], 毫秒: 0 }
+    if (!档?.全量 || 设.命令全量 === false) return 空
+    const 起 = Date.now()
+    let 前 = null
+    try {
+      const 档路 = join(路.前像(), 号 + '.全.gz')
+      if (!existsSync(档路)) return 空
+      前 = JSON.parse(gunzipSync(readFileSync(档路)).toString('utf8'))
+    } catch (e) { 静默(e, '检查点'); return 空 }
+    const 扫 = 扫全量(Array.isArray(前.根们) ? 前.根们 : [], Math.max(1, Number(设.全量文件上限) || 200000))
+    const 前表 = (前.表 && typeof 前.表 === 'object') ? 前.表 : {}
+    const 全部 = []
+    for (const [p, s] of 扫.表) {
+      const 旧 = 前表[p]
+      if (旧 === undefined) { 全部.push({ path: p, 类型: '新', 后: s }); continue }
+      if (Number(旧[0]) !== Number(s.size) || Number(旧[1]) !== Number(s.mtimeMs)) {
+        全部.push({ path: p, 类型: '变', 前: { size: Number(旧[0]), mtimeMs: Number(旧[1]) }, 后: s })
+      }
+    }
+    for (const p of Object.keys(前表)) {
+      if (扫.表.has(p)) continue
+      全部.push({ path: p, 类型: '删', 前: { size: Number(前表[p][0]), mtimeMs: Number(前表[p][1]) } })
+    }
+    return { 全部, 毫秒: Date.now() - 起 }
+  }
+
   /**
    * 命令前像（2026-12-31）：命令跑之前把关键文件存一份下来。
    * 落盘（不是内存）：后台任务可能跨轮次才跑完，宿主也可能中间重启。
@@ -687,7 +787,10 @@ function 敏感名(全) {
     if (设.开 === false) return { 跳过: true, 原因: '检查点关着' }
     if (设.命令覆盖 === false) return { 跳过: true, 原因: '命令覆盖关着（配置 检查点.命令覆盖=false）' }
     const 模式们 = 关键模式们()
-    if (模式们.length === 0) return { 跳过: true, 原因: '没有配关键文件清单' }
+    const 要全量 = 设.命令全量 !== false
+    // 白名单空了也还要全量扫描（2027-01-03）：全量层负责「发现变化」，不靠白名单撑着。
+    // 两样都关才是真的不覆盖。
+    if (模式们.length === 0 && !要全量) return { 跳过: true, 原因: '没有配关键文件清单' }
     const 环境 = 参数.环境 ?? null
     const 根集合们 = [...new Set([...根们, ...根集合(环境)])]
     // 库目录要先备好：存对象要往 .检查点\\tmp 里落临时文件，目录后建就拷不进去。
@@ -722,20 +825,41 @@ function 敏感名(全) {
       编号: 参数.编号 ?? null,
       模式们, 根们: 根集合们, entries, skipped,
     }
+    // 全量前像（2027-01-03）：整棵可写根的元数据快照，压成 gzip 落盘。
+    // 只存「大小 + 改写时间」，不存内容——二十几 GB 存不下，存了也没地方放。
+    let 全量 = null
+    if (要全量) {
+      const 起 = Date.now()
+      try {
+        const 根们们 = 全量根们(环境)
+        const 扫 = 扫全量(根们们, Math.max(1, Number(设.全量文件上限) || 200000))
+        const 表 = {}
+        for (const [p, s] of 扫.表) 表[p] = [s.size, s.mtimeMs]
+        const 字节 = gzipSync(Buffer.from(JSON.stringify({ 根们: 根们们, 表 }), 'utf8'))
+        writeFileSync(join(路.前像(), 档.id + '.全.gz'), 字节)
+        全量 = { 根们: 根们们, 文件数: 扫.数, 超: 扫.超, 毫秒: Date.now() - 起, 字节: 字节.length }
+        档.全量 = { 根们: 根们们, 文件数: 扫.数, 超: 扫.超 }
+      } catch (e) {
+        全量 = null
+        skipped.push({ path: '（全量扫描）', reason: String(e?.message ?? e) })
+      }
+    }
     try {
       writeFileSync(join(路.前像(), 档.id + '.json'), JSON.stringify(档), 'utf8')
     } catch (e) {
       静默(e, '检查点')
       return { 跳过: true, 原因: '前像档存不下：' + (e?.message ?? e) }
     }
-    审计({ 动作: '命令前像', id: 档.id, 文件: entries.length, 跳过: skipped.length, 命令: String(参数.命令 ?? '').slice(0, 80) })
-    return { 档号: 档.id, 文件数: entries.length, 跳过数: skipped.length }
+    审计({ 动作: '命令前像', id: 档.id, 文件: entries.length, 跳过: skipped.length, 全量: 全量?.文件数 ?? 0, 全量毫秒: 全量?.毫秒 ?? 0, 命令: String(参数.命令 ?? '').slice(0, 80) })
+    return { 档号: 档.id, 文件数: entries.length, 跳过数: skipped.length, 全量数: 全量?.文件数 ?? 0, 全量毫秒: 全量?.毫秒 ?? 0 }
   }
 
   /** 前像用不上了就扔掉（比如命令压根没起来）。 */
   async function 丢弃前像(档号) {
     const 号 = String(档号 ?? '')
     if (号 === '') return false
+    // 全量前像（2027-01-03）跟主档一起扔——留着是白占地方。
+    try { unlinkSync(join(路.前像(), 号 + '.全.gz')) } catch (e) { /* 没有就算了 */ }
     try { unlinkSync(join(路.前像(), 号 + '.json')); return true } catch (e) { 静默(e, '检查点'); return false }
   }
 
@@ -787,22 +911,56 @@ function 敏感名(全) {
         if (元态(全).present) continue
         改动.push({ path: 全, before: 前, after: { present: false }, ops: 1 })
       }
+      // 全量差异（2027-01-03）：白名单只管那几十个文件；整根的变化靠全量扫描认出来。
+      // 这一层只「发现」——白名单外的文件没存过内容，退不回去，如实说清楚。
+      const 发现 = 全量差异(号, 档, 设置())
+      const 已知 = new Set(改动.map((x) => x.path))
+      const 发现们 = 发现.全部.filter((x) => !已知.has(x.path))
+      let 清单路 = ''
+      if (发现们.length > 0) {
+        try {
+          准备()
+          清单路 = join(路.报告(), '发现-' + 号 + '.json')
+          writeFileSync(清单路, JSON.stringify({ 档号: 号, 命令: String(档.命令 ?? ''), 文件们: 发现们 }, null, 2), 'utf8')
+        } catch (e) { 静默(e, '检查点'); 清单路 = '' }
+        审计({
+          动作: '命令全量发现',
+          档号: 号,
+          数: 发现们.length,
+          变: 发现们.filter((x) => x.类型 === '变').length,
+          新: 发现们.filter((x) => x.类型 === '新').length,
+          删: 发现们.filter((x) => x.类型 === '删').length,
+          命令: String(档.命令 ?? '').slice(0, 80),
+        })
+      }
       const 命令 = String(档.命令 ?? '')
       if (改动.length === 0) {
-        审计({ 动作: '命令后校验', 档号: 号, 结论: '关键文件没变', 命令: 命令.slice(0, 80) })
-        return { 改动数: 0, 点号: null, 文件们: [] }
+        审计({ 动作: '命令后校验', 档号: 号, 结论: '关键文件没变', 发现: 发现们.length, 命令: 命令.slice(0, 80) })
+        return {
+          改动数: 0, 点号: null, 文件们: [],
+          发现数: 发现们.length,
+          发现们: 发现们.slice(0, 10).map((x) => x.path),
+          发现清单: 清单路,
+          扫描毫秒: 发现.毫秒,
+        }
       }
       const 短 = 命令.replace(/\s+/g, ' ').trim().slice(0, 40)
       const 点 = await 新建点({
         kind: 'cmd', title: '命令 · ' + (短 || '未命名'), session: String(档.会话号 ?? ''), anchorSeq: null,
         source: 'cmd', trigger: '命令前像', scope: null, complete: true,
         entries: 改动, skipped: 档.skipped || [],
-        extra: { 命令: 命令.slice(0, 400), 编号: 档.编号 ?? null, 退出码: 参数.退出码 ?? null },
+        extra: { 命令: 命令.slice(0, 400), 编号: 档.编号 ?? null, 退出码: 参数.退出码 ?? null, 发现数: 发现们.length, 发现清单: 清单路 },
       })
       try { await 清旧内() } catch (e) { 静默(e, '检查点') }
       审计({ 动作: '命令改动了关键文件', 档号: 号, 点号: 点.id, 文件: 改动.map((x) => x.path), 命令: 命令.slice(0, 80), 退出码: 参数.退出码 ?? null })
       try { 发事件({ kind: 'checkpoint', 动作: '建档', 点: 轻点(点), 会话号: 点.session }) } catch (e) { 静默(e, '检查点') }
-      return { 改动数: 改动.length, 点号: 点.id, 文件们: 改动.map((x) => x.path), 点: 轻点(点) }
+      return {
+        改动数: 改动.length, 点号: 点.id, 文件们: 改动.map((x) => x.path), 点: 轻点(点),
+        发现数: 发现们.length,
+        发现们: 发现们.slice(0, 10).map((x) => x.path),
+        发现清单: 清单路,
+        扫描毫秒: 发现.毫秒,
+      }
     })
   }
 

@@ -5,9 +5,10 @@
 import {
   readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync, realpathSync,
 } from 'node:fs'
-import { resolve, join, dirname, basename } from 'node:path'
+import { resolve, join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { 在根内, 在任一根内 } from './路径范围.js'
+import { 真实路径 } from './真实路径.js'
 import { 默认环境 } from './环境.js'
 import { 干活, 看地盘, 设额外根, 设沙箱禁写, 设地盘 as 设工作台地盘 } from './工作台.js'
 import { search, renderHits } from '../dsh-metabolism/recall.js'
@@ -220,25 +221,9 @@ export function 挡宪法(路径) {
   if (真 !== '' && 是宪法名(真.split(/[\\/]/).pop())) throw new Error(宪法错)
 }
 
-/**
- * 跟到真实路径：存在的部分用 realpath 解开；还不存在的尾巴拼到最近存在的父目录真实路径上。
- * 这样 junction / symlink 不能把路径判断骗到根外，新建文件也能在创建前判出来。
- */
-function 真实路径(路径) {
-  let 当前 = resolve(String(路径 ?? ''))
-  const 尾巴 = []
-  for (;;) {
-    try {
-      const 真 = realpathSync.native ? realpathSync.native(当前) : realpathSync(当前)
-      return 尾巴.length === 0 ? 真 : join(真, ...尾巴.reverse())
-    } catch {
-      const 上一级 = dirname(当前)
-      if (上一级 === 当前) return resolve(String(路径 ?? ''))
-      尾巴.push(basename(当前))
-      当前 = 上一级
-    }
-  }
-}
+// 真实路径（2027-01-03）搬去 核心/真实路径.js 了。
+// 为什么搬：守门、可写根、工具三处都要判「这东西到底落在哪儿」，
+// 三处各写一份就会分家——一层放行、一层拦住，两边说法还不一样。
 
 export function 安全检查(路径, 环 = 默认环境) {
   // 2026-12-24：允许根可以是一串，落在任意一个里就算在内。

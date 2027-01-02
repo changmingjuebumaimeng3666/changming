@@ -10,12 +10,17 @@ import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, existsSync
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
+import { createHash } from 'node:crypto'
 
 const 这里 = dirname(fileURLToPath(import.meta.url))
 const 程序根 = join(这里, '..', '..')
 const 执行器 = process.argv[2] && process.argv[2] !== '' ? process.argv[2] : join(程序根, '程序', '插件', '启动器-沙箱.exe')
 const 脚本 = join(这里, '沙箱自检.ps1')
-const 缓存 = join(程序根, 'logs', '沙箱自检-' + new Date().toISOString().slice(0, 10) + '.json')
+// 2027-01-03：文件名里带执行器的指纹。
+// 以前只按天：同一天换一副执行器，两边的结论互相盖——
+// 一台机器上跑两套（隔离实例各有各的执行器）时，A 的结论会把 B 的顶掉。
+const 指纹 = createHash('sha256').update(String(执行器)).digest('hex').slice(0, 8)
+const 缓存 = join(程序根, 'logs', '沙箱自检-' + new Date().toISOString().slice(0, 10) + '-' + 指纹 + '.json')
 
 function 落盘(果) {
   try {
