@@ -4,6 +4,7 @@
 // 为什么是单例：server.js 的 开会话() 每切会话重建根、重装插件，MCP server 进程绝不能跟着重起。
 //   插件 index.js 每次重跑只把缓存的工具重新注册到新根，连接和进程都复用这一份。
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { Client } from '@modelcontextprotocol/client'
@@ -25,6 +26,22 @@ export async function 重置mcp管理器() {
 }
 
 const 图后缀 = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' }
+
+/**
+ * 杀整棵进程树（2027-01-02）。
+ * 为什么：文件只读档下 server 是执行器（启动器-沙箱.exe）的子进程，
+ * 只杀执行器，server 那边就剩个孤儿在跑（Windows 上父进程退了它照样活着）。
+ */
+function 杀树(pid) {
+  const 号 = Number(pid)
+  if (!Number.isFinite(号) || 号 <= 0) return false
+  try {
+    const r = spawnSync('taskkill', ['/PID', String(号), '/T', '/F'], { windowsHide: true, stdio: 'ignore' })
+    if (r.status === 0) return true
+  } catch { /* taskkill 不可用就退回 kill */ }
+  try { process.kill(号, 'SIGKILL') } catch { /* 已经退了 */ }
+  return false
+}
 
 /**
  * 把 SDK 的 callTool 结果规整成给模型/界面看的东西。isError 抛错，不伪造成功。
@@ -69,15 +86,20 @@ class MCP管理器 {
   #离线 = new Set()
   #错误们 = []
   #存图目录 = ''
+  // 沙箱执行器 + 私有临时根（2027-01-02）：给「文件只读」档用。
+  #执行器 = ''
+  #临时根 = ''
 
   constructor(选项 = {}) {
     this.#配置 = 选项.配置 ?? null
     this.#配置路径 = typeof 选项.配置路径 === 'string' ? 选项.配置路径 : ''
     this.#存图目录 = typeof 选项.存图目录 === 'string' ? 选项.存图目录 : ''
+    this.#执行器 = typeof 选项.执行器 === 'string' ? 选项.执行器 : ''
+    this.#临时根 = typeof 选项.临时根 === 'string' ? 选项.临时根 : ''
   }
 
   async #连(项) {
-    const 传输 = new StdioClientTransport(组传输参数(项))
+    const 传输 = new StdioClientTransport(组传输参数(项, { 执行器: this.#执行器, 临时根: this.#临时根 }))
     const 客户端 = new Client({ name: 'changming', version: '0.1.0' })
     await 客户端.connect(传输)
     const { tools } = await 客户端.listTools()
@@ -152,6 +174,8 @@ class MCP管理器 {
     for (const [, 项] of this.#服务器们) {
       try { await 项.客户端.close() } catch { /* 关不掉不拦 */ }
       try { await 项.传输?.close?.() } catch { /* 关不掉不拦 */ }
+      // 传输关掉只收了执行器，server 那个孙进程还在——补一刀杀整棵树。
+      if (typeof 项.进程号 === 'number' && 项.进程号 > 0) 杀树(项.进程号)
     }
     this.#服务器们.clear()
     this.#离线.clear()
@@ -166,9 +190,7 @@ class MCP管理器 {
   立刻关() {
     for (const [, 项] of this.#服务器们) {
       const 号 = 项.进程号
-      if (typeof 号 === 'number' && 号 > 0) {
-        try { process.kill(号, 'SIGKILL') } catch { /* 已经退了 */ }
-      }
+      if (typeof 号 === 'number' && 号 > 0) 杀树(号)
     }
     this.#服务器们.clear()
     this.#离线.clear()

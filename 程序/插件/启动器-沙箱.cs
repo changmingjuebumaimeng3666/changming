@@ -372,7 +372,8 @@ public static class 沙箱 {
       命令.Add(args[i]);
     }
     if (命令.Count == 0) 死文("参数", "没有要跑的命令");
-    if (模式 != "workspace-write" && 模式 != "read-only") 死文("参数", "模式只能是 workspace-write 或 read-only");
+    bool 文件只读 = (模式 == "文件只读");
+    if (模式 != "workspace-write" && 模式 != "read-only" && !文件只读) 死文("参数", "模式只能是 workspace-write、read-only 或 文件只读");
     if (工作区 == null || 工作区 == "") 死文("参数", "缺少 --工作区");
     if (!System.IO.Directory.Exists(工作区)) 死文("参数", "工作区不存在：" + 工作区);
     // 临时目录从工作区的父目录推（2026-12-11 清硬编码路径）：以前写死 E:\长命\临时。
@@ -451,6 +452,20 @@ public static class 沙箱 {
     }
 
     // 4) 授权目录
+    if (文件只读) {
+      // 文件只读档（2027-01-02）：给外来 MCP server 用的。
+      // 工作区一个字节都不改——改 ACL、标低完整性会伤到宿主：
+      // 历史事故「重标把程序目录整棵刷成 Low，启动器继承后降级」（提交 de713f3 / c66892b）。
+      // 可写的只有额外根：server 自己的私有临时区（我们建的空目录，标 Low 随它写）。
+      // 读不设限、网络不设限——这一档管的是「写」。
+      foreach (string 根 in 额外根们) {
+        if (!System.IO.Directory.Exists(根)) continue;
+        授目录(根, 能力文本);
+        标低完整性(根);
+        授目录树(根, 能力文本);
+        打标记(根, 能力文本);
+      }
+    } else {
     // 已授权就不再写（2026-12-06）：每次重写四个目录要 1.7 秒，只回读核对就快得多。
     if (降完整性 && !已授权过(工作区, 能力文本)) {
       授目录(工作区, 能力文本);
@@ -484,9 +499,10 @@ public static class 沙箱 {
         打标记(根, 能力文本);
       }
     }
+    }
 
     // 5) 造限制令牌：限制列表 = 登录 SID + Everyone +（可写模式才加能力 SID）
-    int 个数 = (模式 == "workspace-write") ? 3 : 2;
+    int 个数 = (模式 == "read-only") ? 2 : 3;
     IntPtr 列表 = Marshal.AllocHGlobal((IntPtr.Size + 8) * 个数);
     for (int i = 0; i < 个数; i++) {
       IntPtr sid = (i == 0) ? 登录SID : (i == 1) ? 世界SID : 能力SID;
@@ -499,7 +515,7 @@ public static class 沙箱 {
       死("CreateRestrictedToken", Marshal.GetLastWin32Error());
 
     // 6) 默认 DACL 补能力 SID（可写模式才需要）
-    if (模式 == "workspace-write") 补默认DACL(新令牌, 能力文本);
+    if (模式 != "read-only") 补默认DACL(新令牌, 能力文本);
     if (降完整性) 降为低完整性(新令牌);
 
     // 7) 拼命令行并起进程

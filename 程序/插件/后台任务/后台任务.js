@@ -12,6 +12,7 @@ import { 读自检, 跑自检进程 } from '../../核心/命令行档.js'
 import { openSync, closeSync, mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync } from 'node:fs'
 import { 静默 } from '../../核心/日志.js'
 import { 碰管理口 } from '../../核心/管理口.js'
+import { 命令环境 } from '../../核心/命令环境.js'
 import { 当前轮 } from '../../核心/请求.js'
 
 let 地盘根 = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '工作篮')
@@ -209,11 +210,17 @@ export function 起(命令, 选项 = {}) {
         命令: String(命令).slice(0, 80),
       })
     }
+    // 每次调用解析一份策略（2026-12-06）：模式、根、额外根、临时区都从它来。
+    // 本次额外根（审批放宽）优先，再并上默认白名单
+    const 额外 = [...(Array.isArray(选项.额外根) ? 选项.额外根 : []), ...(沙.额外根 ?? [])]
+    const 策 = 解析策略({ 根: 地盘根, 额外根: 额外, 会话: 'kernel' })
+    // 环境脱敏（2027-01-02）：命令不继承宿主那份 process.env。
+    // 理由见 核心/命令环境.js：.env 里的模型钥匙顺着继承整份漏进命令，
+    // 而沙箱只挡写、不挡读、也不挡出站网络——读钥匙 + 联网 = 一条完整的外泄路径。
+    // 沙箱里系统 TEMP 写不进去（不在可写根），所以把 TEMP 指到这一趟的临时区。
+    const 临时目录 = (走沙箱 && 策.临时区) ? 策.临时区 : ''
+    const 子环境 = 命令环境(沙.环境键们 ?? [], 临时目录)
     if (走沙箱) {
-      // 每次调用解析一份策略（2026-12-06）：模式、根、额外根、临时区都从它来。
-      // 本次额外根（审批放宽）优先，再并上默认白名单
-      const 额外 = [...(Array.isArray(选项.额外根) ? 选项.额外根 : []), ...(沙.额外根 ?? [])]
-      const 策 = 解析策略({ 根: 地盘根, 额外根: 额外, 会话: 'kernel' })
       const 沙参 = [...策略转参数(策)]
       // 审批放行的目录：不动标签、不递归（2026-12-06 踩过）
       if (Array.isArray(选项.额外根) && 选项.额外根.length > 0) 沙参.push('--放宽')
@@ -222,12 +229,14 @@ export function 起(命令, 选项 = {}) {
         cwd: 地盘根,
         stdio: ['ignore', fd出, fd错],
         windowsHide: true,
+        env: 子环境,
       })
     } else {
       子 = spawn(壳名, 壳参, {
         cwd: 地盘根,
         stdio: ['ignore', fd出, fd错],
         windowsHide: true,
+        env: 子环境,
       })
     }
   } catch (e) {

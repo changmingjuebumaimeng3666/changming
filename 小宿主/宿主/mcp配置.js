@@ -2,7 +2,9 @@
 // 读 mcp.json、校验字段、脱敏环境、组装 stdio 传输参数、压平 inputSchema。
 // 这里全是纯函数 + 读文件，不起进程、不连服务器——进程和连接归 mcp.js 管。
 // 为什么不放 程序\核心：核心保持零依赖，这里是 MCP 专用，跟 SDK 一伙，放宿主侧。
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
 
 /** server/tool 名只留中英文字母、数字、下划线和短横，其余（空格/斜杠等）压成下划线，超长截断。 */
 export function 洗名(名, 上限 = 64) {
@@ -66,12 +68,16 @@ function 规范服务器(项, 序号) {
   const 超时毫秒 = Math.max(1000, Number(项.超时毫秒) || 60000)
   if (传输 === 'stdio') {
     if (typeof 项.命令 !== 'string' || 项.命令 === '') throw new Error('「' + 名 + '」缺「命令」')
-    // 隔离只认「独立进程」。文件只读档（包进 启动器-沙箱.exe）是可选步骤 7，还没做——
-    // 现在不静默降级，明说没做，让人改回 独立进程。
-    if (String(项.隔离 ?? '独立进程') !== '独立进程') throw new Error('「' + 名 + '」的「隔离」只认「独立进程」（文件只读档还没做）')
+    // 隔离认两种（2027-01-02 把「文件只读」档做出来了，原计划里的步骤 7）：
+    //   独立进程 —— 老样子，server 以你的身份跑，只靠环境脱敏 + 每次审批兜着。
+    //   文件只读 —— 包进 启动器-沙箱.exe 的「文件只读」档：读不设限、网络不设限
+    //              （server 大多要联网），写只许它自己的私有临时区。
+    const 隔离 = String(项.隔离 ?? '独立进程')
+    if (隔离 !== '独立进程' && 隔离 !== '文件只读') throw new Error('「' + 名 + '」的「隔离」只认「独立进程」或「文件只读」')
     return {
       名,
       传输,
+      隔离,
       命令: 项.命令,
       参数: Array.isArray(项.参数) ? 项.参数.map(String) : [],
       环境: 项.环境 ?? {},
@@ -105,9 +111,35 @@ export function 校验(配置) {
   return { 开, 服务器们, 错误们 }
 }
 
-/** 组装 stdio 传输参数（给 StdioClientTransport）。 */
-export function 组传输参数(项) {
-  const 出 = { command: 项.命令, args: 项.参数, env: 脱敏环境(项.环境) }
+/**
+ * 组装 stdio 传输参数（给 StdioClientTransport）。
+ * 文件只读档（2027-01-02）：把 server 包进 启动器-沙箱.exe 的「文件只读」档。
+ *   · 读不设限、网络不设限——server 大多要联网，而文件沙箱本来就不挡网络
+ *     （挡网络的是容器档）；README 里「MCP 不套沙箱因为容器会断网」那条理由，
+ *     对这一档不成立。
+ *   · 写只许它自己的私有临时区（我们建的空目录，交给沙箱授权限）。
+ *   · 拿不到执行器就起不来（失败关闭），不静默退回「独立进程」。
+ */
+export function 组传输参数(项, 选项 = {}) {
+  const 环境 = 脱敏环境(项.环境)
+  if (项.隔离 === '文件只读') {
+    const 执行器 = String(选项.执行器 ?? '')
+    if (执行器 === '') throw new Error('文件只读档要有沙箱执行器（没找到 启动器-沙箱.exe）')
+    const 根 = join(String(选项.临时根 ?? tmpdir()), 'mcp-' + 洗名(项.名, 32))
+    const 工作区 = join(根, 'ws')
+    const 临时区 = join(根, 'tmp')
+    mkdirSync(工作区, { recursive: true })
+    mkdirSync(临时区, { recursive: true })
+    环境.TEMP = 临时区
+    环境.TMP = 临时区
+    return {
+      command: 执行器,
+      args: ['--模式', '文件只读', '--工作区', 工作区, '--额外根', 临时区, '--', 项.命令, ...(项.参数 ?? [])],
+      env: 环境,
+      cwd: 工作区,
+    }
+  }
+  const 出 = { command: 项.命令, args: 项.参数, env: 环境 }
   if (项.工作目录 !== '') 出.cwd = 项.工作目录
   return 出
 }

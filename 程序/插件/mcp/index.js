@@ -18,7 +18,15 @@ export default {
     const 记 = typeof config?.记 === 'function' ? config.记 : () => {}
     const 配置路径 = fileURLToPath(new URL('./mcp.json', import.meta.url))
     // 截图落盘目录（2026-12-24）：MCP 回图片时存到工作篮附件下，/file 路由能直接供界面看
-    const 管理器 = 取mcp管理器({ 配置路径, 存图目录: join(读位置().地盘, '附件') })
+    // 沙箱执行器 + 私有临时根（2027-01-02）：给「文件只读」档用。
+    // 执行器不在 → 那一档起不来（失败关闭），不静默退回「独立进程」。
+    const 位置 = 读位置()
+    const 管理器 = 取mcp管理器({
+      配置路径,
+      存图目录: join(位置.地盘, '附件'),
+      执行器: join(位置.搬家根, '插件', '启动器-沙箱.exe'),
+      临时根: join(位置.搬家根, '..', '临时'),
+    })
     const 工具们 = await 管理器.列工具()
     const 卸们 = []
     for (const 工具 of 工具们) {
