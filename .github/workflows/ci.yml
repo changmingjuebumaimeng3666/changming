@@ -23,3 +23,5 @@ jobs:
         run: npm run check
         env:
           CI: 1
+      - name: 编程入口冒烟：一条龙 + 本地假模型（不花钱、不联网）
+        run: node 程序/工具/一条龙-冒烟.mjs
