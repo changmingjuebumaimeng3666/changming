@@ -7,11 +7,16 @@
 //   node 程序\工具\查运行.mjs --最近
 //   node 程序\工具\查运行.mjs --运行号 run-20270101-1612-01
 //
-// 位置默认从 小宿主\配置.json 读（记忆根 → 家根、地盘 → 工作篮）。
+// 位置跟宿主同一个口径（2027-01-02）：配置默认读 小宿主\配置.json；DSH_HOST_ROOT 指到哪儿
+// 就读哪儿的 配置.json（隔离实例在 <家>\宿主\配置.json）；DSH_MEM_ROOT / DSH_WORK_ROOT /
+// DSH_LOG_DIR 跟宿主一样能盖掉配置里的路径。显式参数 --家 / --地盘 / --日志 永远优先。
+//
+// 退出码：0 捞到了；9 查无此记录（程序\核心\退出码.js；以前退 1，撞了「验收不过」）。
 
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { 认 } from '../核心/退出码.js'
 
 const 根 = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -29,14 +34,24 @@ function 取参(argv) {
 }
 const 参 = 取参(process.argv.slice(2))
 
+// 配置根（2027-01-02）：跟宿主（小宿主\宿主\位置.js）同一个口径——DSH_HOST_ROOT 指到哪儿就读哪儿的 配置.json。
+// 以前硬读 小宿主\配置.json：隔离实例（起临时实例 / 跑一轮 --家）不传 --家 就会捞到生产那本账。
+const 配置根 = process.env.DSH_HOST_ROOT && String(process.env.DSH_HOST_ROOT) !== ''
+  ? resolve(String(process.env.DSH_HOST_ROOT))
+  : join(根, '小宿主')
 function 配置() {
   try {
-    return JSON.parse(readFileSync(join(根, '小宿主', '配置.json'), 'utf8').replace(/^\uFEFF/, ''))
+    return JSON.parse(readFileSync(join(配置根, '配置.json'), 'utf8').replace(/^\uFEFF/, ''))
   } catch { return {} }
 }
 const 配 = 配置()
-const 家根 = String(参['家'] ?? resolve(String(配?.记忆根 ?? join(根, '家', '记忆')), '..'))
-const 地盘 = String(参['地盘'] ?? 配?.地盘 ?? join(根, '工作篮'))
+// 环境覆盖（2027-01-02）：隔离实例的 记忆根/地盘 靠 DSH_MEM_ROOT / DSH_WORK_ROOT 指过去。
+// 优先级跟宿主一样：显式参数 > 环境变量 > 配置.json > 默认。
+const 环境记忆根 = String(process.env.DSH_MEM_ROOT ?? '').trim()
+const 环境地盘 = String(process.env.DSH_WORK_ROOT ?? '').trim()
+const 记忆根 = 环境记忆根 !== '' ? 环境记忆根 : String(配?.记忆根 ?? join(根, '家', '记忆'))
+const 家根 = String(参['家'] ?? resolve(记忆根, '..'))
+const 地盘 = String(参['地盘'] ?? (环境地盘 !== '' ? 环境地盘 : (配?.地盘 ?? join(根, '工作篮'))))
 const 日志目录 = String(参['日志'] ?? process.env.DSH_LOG_DIR ?? join(根, '日志'))
 
 function 读行(文件) {
@@ -81,7 +96,9 @@ const 号 = 参['运行号'] ? String(参['运行号']) : ''
 const 记录 = 取记录(号)
 if (记录 === null) {
   process.stderr.write('没有这次运行的记录' + (号 ? '：' + 号 : '') + '\n')
-  process.exit(1)
+  // 查无此记录（2027-01-02）：以前退 1，撞了「验收不过」——脚本会把「查不到」读成「验收没过」。
+  // 名字走 认()：没登记按内部错（fail-closed），不会静默退 0。
+  process.exit(认('查无此记录'))
 }
 const 轮 = 记录?.轮 ?? null
 
