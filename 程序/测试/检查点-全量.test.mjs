@@ -103,3 +103,42 @@ test('全量层关掉：就只管白名单（老行为，不该被顺手改掉�
     assert.equal(校?.发现数 ?? 0, 0, '关了全量层就只管白名单')
   } finally { rmSync(根, { recursive: true, force: true }) }
 })
+
+test('宿主自己写的不算到命令头上：代谢日志、时间线不报，用户文件照报', async () => {
+  const { 根, 篮, 环, 检 } = 造场()
+  try {
+    const 模型 = join(篮, '代谢日志', '模型')
+    const 用户 = join(篮, '论文')
+    mkdirSync(模型, { recursive: true })
+    mkdirSync(用户, { recursive: true })
+    writeFileSync(join(模型, '前一个.onnx'), '旧', 'utf8')
+    writeFileSync(join(篮, '时间线.jsonl'), '一行\n', 'utf8')
+    const 用户文件 = join(用户, '草稿.md')
+    writeFileSync(用户文件, '原文', 'utf8')
+
+    const 前 = await 检.命令前像({ 环境: 环, 会话号: 's-full6', 命令: '改文件' })
+    // 宿主在同一个窗口里自己写：下模型、刷时间线、写心跳状态
+    writeFileSync(join(模型, 'model_quantized.onnx'), '新下的模型', 'utf8')
+    writeFileSync(join(篮, '时间线.jsonl'), '一行\n两行\n', 'utf8')
+    writeFileSync(join(篮, '代谢日志', '心跳状态.json'), '{}', 'utf8')
+    // 命令真改了用户文件
+    writeFileSync(用户文件, '被命令改了', 'utf8')
+
+    const 校 = await 检.命令后校验({ 档号: 前.档号, 环境: 环, 会话号: 's-full6', 命令: '改文件', 退出码: 0 })
+    assert.equal(校?.发现数, 1, '只该报命令真改的那一个：' + JSON.stringify(校?.发现们))
+    assert.ok(String(校?.发现们?.[0] ?? '').includes('草稿.md'), '报的是用户文件，不是模型缓存：' + JSON.stringify(校?.发现们))
+  } finally { rmSync(根, { recursive: true, force: true }) }
+})
+
+test('全量排除设成空数组：恢复整根都算（宿主写的也报）', async () => {
+  const { 根, 篮, 环, 检 } = 造场({ 全量排除: [] })
+  try {
+    const 模型 = join(篮, '代谢日志', '模型')
+    mkdirSync(模型, { recursive: true })
+    const 前 = await 检.命令前像({ 环境: 环, 会话号: 's-full7', 命令: '下模型' })
+    writeFileSync(join(模型, 'model_quantized.onnx'), '新下的模型', 'utf8')
+    const 校 = await 检.命令后校验({ 档号: 前.档号, 环境: 环, 会话号: 's-full7', 命令: '下模型', 退出码: 0 })
+    assert.equal(校?.发现数, 1, '排除表清了就整根都算：' + JSON.stringify(校?.发现们))
+    assert.ok(String(校?.发现们?.[0] ?? '').includes('model_quantized.onnx'))
+  } finally { rmSync(根, { recursive: true, force: true }) }
+})
